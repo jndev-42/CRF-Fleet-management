@@ -1,5 +1,11 @@
 # Changelog
 
+## [5.59.3] — 29 novembre 2026
+
+### 🐛 Corrigé
+
+- Photo d'un véhicule : une image PNG ou WebP à fond transparent garde sa transparence au lieu d'apparaître sur fond noir. Elle s'affiche sur le fond de l'appli, clair en thème clair et sombre en thème sombre, dans la vignette, l'aperçu et l'agrandissement. Les photos déjà déposées ne changent pas : redéposez l'image pour en profiter.
+
 ## [5.59.2] — 25 novembre 2026
 
 ### 🔄 Modifié

@@ -27,6 +27,7 @@ import {
     vehicleMediaFolder,
 } from '@/lib/r2';
 import { toMediaUlSegment } from '@/lib/media/refs';
+import { storedPhotoContentType } from '@/lib/vehiclePhoto';
 
 type SqlArg = string | null;
 type Stmt = { sql: string; args: SqlArg[] };
@@ -128,9 +129,10 @@ export function relocatedStagingKey(key: string, ulSegment: string): string | nu
     return `${EXPENSE_STAGING_PREFIX}/${ulSegment}/${parsed.stagingId}/${parsed.file}`;
 }
 
-/** Type de l'objet d'après ses octets (`%PDF`), jamais d'après l'extension de la clé. */
+/** Type de l'objet d'après ses octets (`%PDF`, `RIFF…WEBP`), jamais d'après l'extension de la clé. */
 export function contentTypeOfBody(body: Buffer): string {
-    return body.subarray(0, 4).toString('latin1') === '%PDF' ? 'application/pdf' : 'image/jpeg';
+    if (body.subarray(0, 4).toString('latin1') === '%PDF') return 'application/pdf';
+    return storedPhotoContentType(body);
 }
 
 /** Lignes portant une clé à ranger (ou déjà rangée : `relocateRow` répond alors `unchanged`). */

@@ -27,6 +27,8 @@ interface PhotoPickerProps {
     onError?: (error: string | null) => void;
     /** Le bouton « Appareil photo » ouvre le scanner de document (PDF redressé) au lieu de l'appareil photo natif */
     scanDocument?: boolean;
+    /** Garde la transparence d'un PNG / WebP à la compression (WebP au lieu de JPEG) */
+    keepTransparency?: boolean;
 }
 
 /** Aperçu d'une image sélectionnée ; un fichier d'un autre type n'est jamais affiché. */
@@ -44,7 +46,7 @@ function ImagePreview({ file }: { file: File }) {
         <img
             ref={imgRef}
             alt="Aperçu"
-            style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+            style={{ width: '100%', height: '100%', objectFit: 'cover', background: 'var(--bg-secondary)' }}
         />
     );
 }
@@ -63,6 +65,7 @@ export default function PhotoPicker({
     className,
     onError,
     scanDocument = false,
+    keepTransparency = false,
 }: PhotoPickerProps) {
     const cameraInputRef = useRef<HTMLInputElement>(null);
     const galleryInputRef = useRef<HTMLInputElement>(null);
@@ -86,7 +89,7 @@ export default function PhotoPicker({
         const incoming = Array.from(newFiles);
 
         // Pre-compress images in background so submit is instant
-        const compressedIncoming = await compressImages(incoming);
+        const compressedIncoming = await compressImages(incoming, { keepTransparency });
 
         if (isMultiple) {
             let currentTotal = currentPhotos.reduce((acc, f) => acc + f.size, 0);
@@ -121,7 +124,7 @@ export default function PhotoPicker({
         } else {
             const rawSelected = compressedIncoming[0];
             if (rawSelected) {
-                const selected = await compressImage(rawSelected);
+                const selected = await compressImage(rawSelected, undefined, undefined, { keepTransparency });
                 if (selected.size > maxSize) {
                     setErr(`Le fichier "${selected.name}" (${(selected.size / (1024 * 1024)).toFixed(1)} Mo) dépasse la limite de ${maxSizeMB} Mo par fichier.`);
                     return;

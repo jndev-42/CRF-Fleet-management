@@ -263,12 +263,31 @@ describe('POST /api/vehicles/[id]/photo — normalisation', () => {
         expect([width, height]).toEqual([64, 48]);
     });
 
-    it('convertit un PNG en JPEG, transparence sur fond blanc', async () => {
+    it('garde la transparence d\'un PNG : WebP avec canal alpha, clé .webp', async () => {
         const png = await sharp({ create: { width: 8, height: 8, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } } }).png().toBuffer();
-        const stored = await storedAfterUpload(png, 'photo.png', 'image/png');
+        const res = await postPhoto(uploadRequest(png, 'photo.png', 'image/png'), params());
+        expect(res.status).toBe(200);
+        const key = 'vehicle-photos/ul-paris-18/vpsp-182/att1.webp';
+        expect((await photoRow()).photoR2Key).toBe(key);
+        expect(putObject).toHaveBeenCalledWith(key, expect.any(Buffer), 'image/webp');
+        const stored = bucket.get(key)!;
+        const meta = await sharp(stored).metadata();
+        expect(meta.format).toBe('webp');
+        expect(meta.hasAlpha).toBe(true);
+        expect((await sharp(stored).stats()).isOpaque).toBe(false);
+    });
+
+    it('sert une photo transparente en image/webp', async () => {
+        const png = await sharp({ create: { width: 8, height: 8, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } } }).png().toBuffer();
+        expect((await postPhoto(uploadRequest(png, 'photo.png', 'image/png'), params())).status).toBe(200);
+        const res = await getPhoto(photoRequest(), params());
+        expect(res.status).toBe(200);
+        expect(res.headers.get('Content-Type')).toBe('image/webp');
+    });
+
+    it('convertit un PNG opaque en JPEG', async () => {
+        const stored = await storedAfterUpload(await solid(16, 16).png().toBuffer(), 'photo.png', 'image/png');
         expect((await sharp(stored).metadata()).format).toBe('jpeg');
-        const { dominant } = await sharp(stored).stats();
-        expect(dominant.r).toBeGreaterThan(240);
     });
 
     it('accepte un WebP et le convertit en JPEG', async () => {

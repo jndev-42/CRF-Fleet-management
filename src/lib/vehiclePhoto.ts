@@ -25,7 +25,20 @@ function startsWith(bytes: Uint8Array, signature: number[], offset = 0): boolean
 export function hasAcceptedPhotoSignature(bytes: Uint8Array): boolean {
     return startsWith(bytes, [0xff, 0xd8, 0xff]) // JPEG
         || startsWith(bytes, [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]) // PNG
-        || (startsWith(bytes, [0x52, 0x49, 0x46, 0x46]) && startsWith(bytes, [0x57, 0x45, 0x42, 0x50], 8)); // RIFF…WEBP
+        || isWebp(bytes); // RIFF…WEBP
+}
+
+/** Photo enregistrée en WebP (RIFF…WEBP) ? */
+export function isWebp(bytes: Uint8Array): boolean {
+    return startsWith(bytes, [0x52, 0x49, 0x46, 0x46]) && startsWith(bytes, [0x57, 0x45, 0x42, 0x50], 8);
+}
+
+/**
+ * Type MIME d'une photo enregistrée, d'après ses octets : WebP quand l'image garde
+ * sa transparence, JPEG sinon (et pour toutes les photos déposées avant).
+ */
+export function storedPhotoContentType(bytes: Uint8Array): 'image/webp' | 'image/jpeg' {
+    return isWebp(bytes) ? 'image/webp' : 'image/jpeg';
 }
 
 /**
