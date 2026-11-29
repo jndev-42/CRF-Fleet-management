@@ -3,6 +3,7 @@ import {
     MAX_PHOTO_SIZE,
     hasAcceptedPhotoSignature,
     omitVehicleR2Keys,
+    storedPhotoContentType,
     vehiclePhotoUrl,
 } from '@/lib/vehiclePhoto';
 import { buildVehiclePhotoKey } from '@/lib/r2';
@@ -70,11 +71,26 @@ describe('buildVehiclePhotoKey', () => {
         expect(buildVehiclePhotoKey('paris-18', 'VPSP 182', 'ab12cd34')).toBe('vehicle-photos/paris-18/vpsp-182/ab12cd34.jpg');
     });
 
+    it('prend l\'extension .webp pour une photo transparente', () => {
+        expect(buildVehiclePhotoKey('paris-18', 'VPSP 182', 'ab12cd34', 'webp')).toBe('vehicle-photos/paris-18/vpsp-182/ab12cd34.webp');
+    });
+
     it('neutralise les caractères de chemin', () => {
         expect(buildVehiclePhotoKey('paris-18', '../x', 'a/b')).toBe('vehicle-photos/paris-18/x/ab.jpg');
     });
 
     it('exige un segment UL', () => {
         expect(() => buildVehiclePhotoKey('', 'VPSP 182', 'a')).toThrow();
+    });
+});
+
+describe('storedPhotoContentType', () => {
+    it('reconnaît le WebP à ses octets', () => {
+        expect(storedPhotoContentType(ascii('RIFF\0\0\0\0WEBPVP8L'))).toBe('image/webp');
+    });
+
+    it('JPEG par défaut (photos déposées avant la transparence)', () => {
+        expect(storedPhotoContentType(bytes(0xff, 0xd8, 0xff, 0xe0))).toBe('image/jpeg');
+        expect(storedPhotoContentType(ascii('RIFF\0\0\0\0WAVE'))).toBe('image/jpeg');
     });
 });

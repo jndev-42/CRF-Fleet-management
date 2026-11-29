@@ -36,6 +36,8 @@
 
 .image {
     display: block;
+    /* Une photo transparente (PNG/WebP) se détache sur le fond du thème, pas sur le voile noir. */
+    background: var(--bg-primary);
     max-width: 100%;
     max-height: 100%;
     object-fit: contain;

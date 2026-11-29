@@ -8,6 +8,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createClient, type Client } from '@libsql/client';
 import {
+    contentTypeOfBody,
     legacyKeyOf,
     readRelocationRows,
     relocateRow,
@@ -408,5 +409,13 @@ describe('--delete-old en passe séparée (après un --apply sans --delete-old)'
         expect(legacyKeyOf({ kind: 'expense-staging' }, `expenses-staging/paris-18/${SID}/f.jpg`)).toBe(`expenses-staging/${SID}/f.jpg`);
         expect(legacyKeyOf({ kind: 'vehicle-photo', vehicleId: 'v1' }, 'vehicle-photos/v1/a.jpg')).toBeNull();
         expect(legacyKeyOf({ kind: 'expense-staging' }, `expenses-staging/${SID}/f.jpg`)).toBeNull();
+    });
+});
+
+describe('contentTypeOfBody', () => {
+    it('PDF, WebP (photo transparente) ou JPEG d\'après les octets', () => {
+        expect(contentTypeOfBody(Buffer.from('%PDF-1.7'))).toBe('application/pdf');
+        expect(contentTypeOfBody(Buffer.from('RIFF\0\0\0\0WEBPVP8L'))).toBe('image/webp');
+        expect(contentTypeOfBody(Buffer.from([0xff, 0xd8, 0xff, 0xe0]))).toBe('image/jpeg');
     });
 });

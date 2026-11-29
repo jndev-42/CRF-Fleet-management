@@ -131,8 +131,8 @@ async function postHandler(
             return NextResponse.json({ error: PHOTO_TOO_LARGE_ERROR }, { status: 413 });
         }
 
-        const body = await normalizeVehiclePhoto(Buffer.from(await file.arrayBuffer()));
-        if (!body) {
+        const photo = await normalizeVehiclePhoto(Buffer.from(await file.arrayBuffer()));
+        if (!photo) {
             return NextResponse.json({ error: PHOTO_INVALID_ERROR }, { status: 400 });
         }
 
@@ -142,10 +142,10 @@ async function postHandler(
         const previousKey = (vehicle.photoR2Key as string | null) || null;
         const { ulSegmentOf } = await import('@/lib/media/server');
         const ulSegment = await ulSegmentOf(String(vehicle.ulId ?? ''));
-        const key = buildVehiclePhotoKey(ulSegment, vehicle.name, newAttemptId());
+        const key = buildVehiclePhotoKey(ulSegment, vehicle.name, newAttemptId(), photo.ext);
         const photoUpdatedAt = new Date().toISOString();
 
-        await putObject(key, body, 'image/jpeg');
+        await putObject(key, photo.body, photo.contentType);
 
         try {
             await db.execute({

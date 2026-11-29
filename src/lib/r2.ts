@@ -272,10 +272,10 @@ export function buildVehicleGuideKey(ulSegment: string, vehicleName: unknown, at
 
 /**
  * Clé R2 de la photo d'un véhicule, VERSIONNÉE comme celle des documents :
- * `vehicle-photos/{UL}/{nom du véhicule}/{tentative}.jpg`.
+ * `vehicle-photos/{UL}/{nom du véhicule}/{tentative}.jpg` (`.webp` pour une image transparente).
  */
-export function buildVehiclePhotoKey(ulSegment: string, vehicleName: unknown, attempt: string): string {
-    return `${vehicleMediaFolder(VEHICLE_PHOTO_PREFIX, ulSegment, vehicleName)}/${safeAttemptOf(attempt)}.jpg`;
+export function buildVehiclePhotoKey(ulSegment: string, vehicleName: unknown, attempt: string, ext: 'jpg' | 'webp' = 'jpg'): string {
+    return `${vehicleMediaFolder(VEHICLE_PHOTO_PREFIX, ulSegment, vehicleName)}/${safeAttemptOf(attempt)}.${ext}`;
 }
 
 const MAX_ATTEMPTS = 3;

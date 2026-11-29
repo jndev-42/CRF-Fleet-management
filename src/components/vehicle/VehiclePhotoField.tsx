@@ -46,7 +46,7 @@ export default function VehiclePhotoField({ currentSrc, value, onChange, disable
                                 src={currentSrc}
                                 alt="Photo actuelle du véhicule"
                                 onError={() => setFailedSrc(currentSrc)}
-                                style={{ width: 80, height: 80, objectFit: 'cover', borderRadius: 6, border: '1px solid var(--border-primary)' }}
+                                style={{ width: 80, height: 80, objectFit: 'cover', borderRadius: 6, border: '1px solid var(--border-primary)', background: 'var(--bg-secondary)' }}
                             />
                         )}
                         <div data-testid="photo-status" style={{ flex: '1 1 160px', fontSize: 14, color: 'var(--text-secondary)' }}>
@@ -74,6 +74,7 @@ export default function VehiclePhotoField({ currentSrc, value, onChange, disable
                     accept={PHOTO_ACCEPT}
                     maxSizeMB={4}
                     maxTotalSizeMB={4}
+                    keepTransparency
                 />
             </fieldset>
         </div>
