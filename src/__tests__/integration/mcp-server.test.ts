@@ -32,7 +32,7 @@ vi.mock('@/lib/vehicle-connection', async (importOriginal) => ({
     isConnectedInDb: vi.fn().mockResolvedValue(false),
 }));
 
-import { POST as MCP_POST } from '@/app/api/mcp/route';
+import { GET as MCP_GET, POST as MCP_POST } from '@/app/api/mcp/route';
 import { GET as GET_VEHICLES } from '@/app/api/vehicles/route';
 import { PATCH as PATCH_VEHICLE } from '@/app/api/vehicles/[id]/route';
 import { MCP_ASSERTION_HEADER, verifyMcpAssertion } from '@/lib/mcp/assertion';
@@ -156,6 +156,69 @@ describe('authentification de /api/mcp', () => {
         currentHeaders.value = new Headers({ authorization: `Bearer ${token}` });
         const res = await GET_VEHICLES(new Request('http://localhost/api/vehicles', { headers: { authorization: `Bearer ${token}` } }));
         expect(res.status).toBe(401);
+    });
+});
+
+describe('clients génériques (OpenClaw, ponts HTTP…)', () => {
+    async function post(token: string, accept: string | null, method: string, params: Record<string, unknown> = {}) {
+        const headers: Record<string, string> = { 'content-type': 'application/json', authorization: `Bearer ${token}` };
+        if (accept) headers.accept = accept;
+        return MCP_POST(new Request('http://localhost/api/mcp', {
+            method: 'POST', headers, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }),
+        }));
+    }
+
+    it.each([['sans en-tête Accept', null], ['avec Accept: application/json seul', 'application/json']])(
+        '%s : initialize et tools/call répondent en JSON simple', async (_label, accept) => {
+            const { token } = await createMcpToken({ userId: 'u-admin', name: 'OpenClaw', scope: 'read', validityDays: 90 });
+            const init = await post(token, accept, 'initialize', { protocolVersion: '2025-03-26', capabilities: {}, clientInfo: { name: 'openclaw', version: '1' } });
+            expect(init.status).toBe(200);
+            expect(init.headers.get('content-type')).toBe('application/json');
+            expect(await init.json()).toMatchObject({ id: 1, result: { serverInfo: { name: 'crf-fleet' } } });
+
+            const call = await post(token, accept, 'tools/call', { name: 'whoami', arguments: {} });
+            expect(call.headers.get('content-type')).toBe('application/json');
+            const body = await call.json() as { result: { content: { text: string }[] } };
+            expect(JSON.parse(body.result.content[0].text)).toMatchObject({ email: 'u-admin@croix-rouge.fr' });
+        });
+
+    it("GET (ancien transport SSE) : 401 sans jeton valide, 405 sinon", async () => {
+        const { token } = await createMcpToken({ userId: 'u-admin', name: 'OpenClaw', scope: 'read', validityDays: 90 });
+        const get = (auth?: string) => MCP_GET(new Request('http://localhost/api/mcp', { headers: { accept: 'text/event-stream', ...(auth ? { authorization: auth } : {}) } }));
+        expect((await get()).status).toBe(401);
+        expect((await get(`Bearer ${token}`)).status).toBe(405);
+    });
+
+    it('client SSE seul (Accept: text/event-stream) : en-tête complété, réponse SSE', async () => {
+        const { token } = await createMcpToken({ userId: 'u-admin', name: 'OpenClaw', scope: 'read', validityDays: 90 });
+        const res = await post(token, 'text/event-stream', 'tools/list');
+        expect(res.status).toBe(200);
+        expect(res.headers.get('content-type')).toContain('text/event-stream');
+    });
+
+    it('un jeton invalide reste refusé (401) quel que soit Accept', async () => {
+        expect((await post('pas-un-jeton', null, 'tools/list')).status).toBe(401);
+    });
+
+    it('tools/list publie des schémas JSON portables', async () => {
+        const { token } = await createMcpToken({ userId: 'u-admin', name: 'OpenClaw', scope: 'read', validityDays: 90 });
+        const res = await post(token, 'application/json', 'tools/list');
+        const raw = await res.text();
+        expect(raw).not.toContain('$schema');
+        expect(raw).not.toContain('propertyNames');
+        expect(raw).not.toContain('anyOf');
+        const { result } = JSON.parse(raw) as { result: { tools: { name: string; inputSchema: { properties: Record<string, { type?: string }> } }[] } };
+        const apiRequestTool = result.tools.find(t => t.name === 'api_request');
+        expect(apiRequestTool?.inputSchema.properties.body.type).toBe('object');
+        expect(apiRequestTool?.inputSchema.properties.query.type).toBe('object');
+    });
+
+    it('arguments invalides : erreur outil lisible, aucun appel HTTP', async () => {
+        const { token } = await createMcpToken({ userId: 'u-admin', name: 'OpenClaw', scope: 'read', validityDays: 90 });
+        const { text, isError } = await callTool(token, 'api_request', { method: 'GET', path: '/api/vehicles', query: { a: { b: 1 } } });
+        expect(isError).toBe(true);
+        expect(text).toMatch(/Arguments invalides — query\.a/);
+        expect(fetchSpy).not.toHaveBeenCalled();
     });
 });
 
