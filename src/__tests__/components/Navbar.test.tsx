@@ -161,6 +161,48 @@ describe('Navbar', () => {
         expect(screen.queryByText('Missions')).toBeNull();
     });
 
+    it('Missions : sous-menu Rapports et Photos pour un ADMIN', () => {
+        render(<Navbar user={{ email: 'admin@test.com', roles: ['ADMIN'] }} />);
+        const toggle = screen.getByRole('button', { name: /Missions/, hidden: true });
+        expect(toggle.getAttribute('aria-expanded')).toBe('false');
+        fireEvent.click(toggle);
+        expect(screen.getByRole('link', { name: 'Rapports', hidden: true }).getAttribute('href')).toBe('/missions');
+        expect(screen.getByRole('link', { name: 'Photos', hidden: true }).getAttribute('href')).toBe('/missions/photos');
+    });
+
+    it('Missions : RESP_COMMUNICATION ne voit que Photos', () => {
+        render(<Navbar user={{ email: 'com@test.com', roles: ['RESP_COMMUNICATION'] }} />);
+        fireEvent.click(screen.getByRole('button', { name: /Missions/, hidden: true }));
+        expect(screen.getByRole('link', { name: 'Photos', hidden: true })).toBeTruthy();
+        expect(screen.queryByRole('link', { name: 'Rapports', hidden: true })).toBeNull();
+        expect(screen.queryByText('Administration')).toBeNull();
+    });
+
+    it('Missions : CI/RPAPS ne voit que Rapports', () => {
+        render(<Navbar user={{ email: 'ci@test.com', roles: ['CI/RPAPS'] }} />);
+        fireEvent.click(screen.getByRole('button', { name: /Missions/, hidden: true }));
+        expect(screen.getByRole('link', { name: 'Rapports', hidden: true })).toBeTruthy();
+        expect(screen.queryByRole('link', { name: 'Photos', hidden: true })).toBeNull();
+    });
+
+    it('Missions : admin_only masque Photos au RESP_COMMUNICATION, menu désactivé le masque à tous', () => {
+        mockGetVisibility = vi.fn((key: string) => (key === 'missions' ? 'admin_only' : 'available'));
+        const { unmount } = render(<Navbar user={{ email: 'com@test.com', roles: ['RESP_COMMUNICATION'] }} />);
+        expect(screen.queryByText('Missions')).toBeNull();
+        unmount();
+        mockGetVisibility = vi.fn((key: string) => (key === 'missions' ? 'disabled' : 'available'));
+        render(<Navbar user={{ email: 'admin@test.com', roles: ['ADMIN'] }} />);
+        expect(screen.queryByText('Missions')).toBeNull();
+    });
+
+    it('Missions : marque Photos comme page active sur /missions/photos', () => {
+        mockPathname = '/missions/photos';
+        render(<Navbar user={{ email: 'admin@test.com', roles: ['ADMIN'] }} />);
+        fireEvent.click(screen.getByRole('button', { name: /Missions/, hidden: true }));
+        expect(screen.getByRole('link', { name: 'Photos', hidden: true }).getAttribute('aria-current')).toBe('page');
+        expect(screen.getByRole('link', { name: 'Rapports', hidden: true }).getAttribute('aria-current')).toBeNull();
+    });
+
     it('super_admin_only : masqué pour un ADMIN, visible pour un SUPER_ADMIN', () => {
         mockGetVisibility = vi.fn((key: string) => (key === 'stats' ? 'super_admin_only' : 'available'));
         const { unmount } = render(<Navbar user={{ email: 'admin@test.com', roles: ['ADMIN'] }} />);

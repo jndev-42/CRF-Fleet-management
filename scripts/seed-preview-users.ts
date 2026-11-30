@@ -47,10 +47,11 @@ async function seed() {
             ('preview-user-resp-uniforme', 'preview-resp-uniforme@preview.local', 'Resp. Uniforme Preview', 1, ?, 'System Preview'),
             ('preview-user-resp-inventaire', 'preview-resp-inventaire@preview.local', 'Resp. Inventaire Preview', 1, ?, 'System Preview'),
             ('preview-user-resp-mission', 'preview-resp-mission@preview.local', 'Resp. Mission Preview', 1, ?, 'System Preview'),
+            ('preview-user-resp-communication', 'preview-resp-communication@preview.local', 'Resp. Communication Preview', 1, ?, 'System Preview'),
             ('preview-user-chvl',       'preview-chvl@preview.local',        'Chauffeur Preview', 1, ?, 'System Preview'),
             ('preview-user-ci',          'preview-ci@preview.local',          'CI/RPAPS Preview', 1, ?, 'System Preview'),
             ('preview-user-inactif',     'preview-inactif@preview.local',     'Inactif Preview', 1, ?, 'System Preview')`,
-        args: Array(13).fill(today),
+        args: Array(14).fill(today),
     });
     console.log('    Users inserted/updated with validated papers');
 
@@ -58,10 +59,10 @@ async function seed() {
     const ulId = 'ul-paris-18';
     console.log(`🏠 Using UL: ${ulId}`);
 
-    // Les rôles RESPO, RESP_VEHICULE, RESP_UNIFORME, RESP_INVENTAIRE et RESP_MISSION sont récents : la base preview peut ne pas
+    // Les rôles RESPO, RESP_VEHICULE, RESP_UNIFORME, RESP_INVENTAIRE, RESP_MISSION et RESP_COMMUNICATION sont récents : la base preview peut ne pas
     // encore les porter, et sans ligne `Role` le repli global `UserRole` ci-dessous
     // les ignorerait.
-    for (const [roleId, roleName] of [['role-respo', 'RESPO'], ['role-resp_vehicule', 'RESP_VEHICULE'], ['role-resp_uniforme', 'RESP_UNIFORME'], ['role-resp_inventaire', 'RESP_INVENTAIRE'], ['role-resp_mission', 'RESP_MISSION']]) {
+    for (const [roleId, roleName] of [['role-respo', 'RESPO'], ['role-resp_vehicule', 'RESP_VEHICULE'], ['role-resp_uniforme', 'RESP_UNIFORME'], ['role-resp_inventaire', 'RESP_INVENTAIRE'], ['role-resp_mission', 'RESP_MISSION'], ['role-resp_communication', 'RESP_COMMUNICATION']]) {
         await db.execute({
             sql: `INSERT OR IGNORE INTO "Role" (id, name) VALUES (?, ?)`,
             args: [roleId, roleName],
@@ -80,6 +81,7 @@ async function seed() {
         { userId: 'preview-user-resp-uniforme', roles: 'RESP_UNIFORME' },
         { userId: 'preview-user-resp-inventaire', roles: 'RESP_INVENTAIRE' },
         { userId: 'preview-user-resp-mission', roles: 'RESP_MISSION' },
+        { userId: 'preview-user-resp-communication', roles: 'RESP_COMMUNICATION' },
         { userId: 'preview-user-chvl',       roles: 'CHVL' },
         { userId: 'preview-user-ci',         roles: 'CI/RPAPS' },
         { userId: 'preview-user-inactif',    roles: 'INACTIF' },

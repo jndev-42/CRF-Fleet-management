@@ -1,5 +1,15 @@
 # Changelog
 
+## [5.60.0] — 30 novembre 2026
+
+### ✨ Ajouté
+
+- Menu Missions : il s'ouvre désormais sur deux entrées, « Rapports » (les comptes rendus, comme avant) et « Photos ». Chacun ne voit que les entrées auxquelles il a accès.
+- Missions › Photos : la liste des postes de secours (DPS et PAPS) de votre UL qui ont des photos de communication, du plus récent au plus ancien, avec le nom du poste, la date, les horaires et le nombre de photos. Vous pouvez chercher un poste par son nom et filtrer par période.
+- Depuis un poste, consultez ses photos de communication, téléchargez-les une par une ou toutes d'un coup dans une archive ZIP.
+- Nouveau rôle « Responsable communication », attribuable par UL dans Gestion des utilisateurs : il donne accès à Missions › Photos de son UL et à rien d'autre (ni comptes rendus, ni rapports signés).
+- Missions › Photos est aussi ouvert aux administrateurs, présidents, cadres et responsables mission. Si le menu Missions est réservé aux administrateurs, seuls les administrateurs et les responsables mission le voient.
+
 ## [5.59.3] — 29 novembre 2026
 
 ### 🐛 Corrigé

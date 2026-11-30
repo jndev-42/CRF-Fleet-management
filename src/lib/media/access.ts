@@ -1,6 +1,6 @@
 import type { Session } from 'next-auth';
 import { db } from '@/lib/db';
-import { isQrBlocked, isSuperAdmin } from '@/lib/roles';
+import { canViewMissionPhotos, isQrBlocked, isSuperAdmin } from '@/lib/roles';
 import { validateMediaKey } from '@/lib/media/refs';
 import { canReadMissionReport, resolveSessionUserId, withAuthorHomeUl, type MissionReportAccessInfo } from '@/lib/missions/access';
 
@@ -75,6 +75,14 @@ export async function canAccessFolder(session: Session, folderId: string): Promi
     if (!owner) return false;
 
     if (owner.kind === 'mission') {
+        // Écran Missions › Photos : les photos de communication (et elles seules —
+        // le rapport signé passe par `canAccessSignedReport`) d'un rapport de l'UL
+        // active, sans droit de lecture sur le compte rendu lui-même.
+        const activeUl = session.user.ulId;
+        if (canViewMissionPhotos(roles) && activeUl && activeUl !== 'default'
+            && owner.reports.some(r => r.ulId === activeUl)) {
+            return true;
+        }
         // Même règle que GET /api/missions/[id] : qui lit le rapport voit ses photos.
         return canReadAnyMissionReport(session, owner.reports);
     }

@@ -48,9 +48,9 @@ describe('Roles helper functions', () => {
     });
 
     describe('canManageExpenseBudgets', () => {
-        // Matrice complète des 15 rôles gérables (MANAGEABLE_ROLES).
+        // Matrice complète des 16 rôles gérables (MANAGEABLE_ROLES).
         const AUTHORIZED = [ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.PRESIDENT, ROLES.TRESORIER, ROLES.CADRE];
-        const DENIED = [ROLES.RESPO, ROLES.RESP_VEHICULE, ROLES.RESP_UNIFORME, ROLES.RESP_INVENTAIRE, ROLES.RESP_MISSION, ROLES.DT, ROLES.CHVPSP, ROLES.CHVL, ROLES.CI_RPAPS, ROLES.INACTIF];
+        const DENIED = [ROLES.RESPO, ROLES.RESP_VEHICULE, ROLES.RESP_UNIFORME, ROLES.RESP_INVENTAIRE, ROLES.RESP_MISSION, ROLES.RESP_COMMUNICATION, ROLES.DT, ROLES.CHVPSP, ROLES.CHVL, ROLES.CI_RPAPS, ROLES.INACTIF];
 
         it('couvre tous les rôles gérables', () => {
             expect([...AUTHORIZED, ...DENIED].sort()).toEqual([...MANAGEABLE_ROLES].sort());
@@ -523,6 +523,7 @@ describe('Roles helper functions', () => {
                 'canPayExpense',
                 'canSuperviseVehicles',
                 'canValidateExpenseAsRespo',
+                'canViewMissionPhotos',
                 'canViewStatsPage',
                 'hasDTRole',
                 'isAdmin',

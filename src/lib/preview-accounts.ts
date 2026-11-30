@@ -89,6 +89,14 @@ export const PREVIEW_ACCOUNTS = [
         label: 'Resp. mission',
     },
     {
+        key: 'preview-resp-communication',
+        email: 'preview-resp-communication@preview.local',
+        name: 'Resp. Communication Preview',
+        badge: 'RESP_COM',
+        color: '#6366f1',
+        label: 'Resp. communication',
+    },
+    {
         key: 'preview-chvl',
         email: 'preview-chvl@preview.local',
         name: 'Chauffeur Preview',

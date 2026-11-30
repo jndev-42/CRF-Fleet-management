@@ -21,6 +21,7 @@ const MANAGEABLE_ROLES = [
     'RESP_UNIFORME',
     'RESP_INVENTAIRE',
     'RESP_MISSION',
+    'RESP_COMMUNICATION',
     'CHVPSP',
     'CHVL',
     'CI/RPAPS',
