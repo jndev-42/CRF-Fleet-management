@@ -125,7 +125,7 @@ async function verifyToken(req: Request, bearerToken?: string): Promise<AuthInfo
 const authenticatedHandler = withMcpAuth(mcpHandler, verifyToken, { required: true });
 
 async function handler(req: Request): Promise<Response> {
-    const { request, wantsJson } = normalizeMcpRequest(req);
+    const { request, wantsJson } = await normalizeMcpRequest(req);
     const res = await authenticatedHandler(request);
     return wantsJson ? sseToJsonResponse(res) : res;
 }

@@ -3,6 +3,7 @@
  * portabilité des schémas d'outils publiés (`src/lib/mcp/tools.ts`).
  */
 import { describe, it, expect } from 'vitest';
+import { NextRequest } from 'next/server';
 import { normalizeMcpRequest, sseToJsonResponse } from '@/lib/mcp/compat';
 import { z } from 'zod';
 import {
@@ -17,9 +18,9 @@ function post(accept?: string): Request {
 }
 
 describe('normalizeMcpRequest', () => {
-    it('laisse passer un client conforme (JSON et SSE déclarés)', () => {
+    it('laisse passer un client conforme (JSON et SSE déclarés)', async () => {
         const req = post('application/json, text/event-stream');
-        const { request, wantsJson } = normalizeMcpRequest(req);
+        const { request, wantsJson } = await normalizeMcpRequest(req);
         expect(request).toBe(req);
         expect(wantsJson).toBe(false);
     });
@@ -28,22 +29,37 @@ describe('normalizeMcpRequest', () => {
         ['absent', undefined],
         ['JSON seul', 'application/json'],
         ['joker', '*/*'],
-    ])("en-tête Accept %s : complété, réponse en JSON simple", (_label, accept) => {
-        const { request, wantsJson } = normalizeMcpRequest(post(accept));
+    ])("en-tête Accept %s : complété, réponse en JSON simple", async (_label, accept) => {
+        const { request, wantsJson } = await normalizeMcpRequest(post(accept));
         expect(request.headers.get('accept')).toBe('application/json, text/event-stream');
         expect(request.headers.get('authorization')).toBe('Bearer x');
         expect(wantsJson).toBe(true);
     });
 
-    it('client SSE seul : en-tête complété, réponse SSE conservée', () => {
-        const { request, wantsJson } = normalizeMcpRequest(post('text/event-stream'));
+    it('client SSE seul : en-tête complété, réponse SSE conservée', async () => {
+        const { request, wantsJson } = await normalizeMcpRequest(post('text/event-stream'));
         expect(request.headers.get('accept')).toBe('application/json, text/event-stream');
         expect(wantsJson).toBe(false);
     });
 
-    it('ne touche pas aux autres méthodes', () => {
+    it('ne touche pas aux autres méthodes', async () => {
         const req = new Request('http://localhost/api/mcp', { method: 'GET' });
-        expect(normalizeMcpRequest(req)).toEqual({ request: req, wantsJson: false });
+        expect(await normalizeMcpRequest(req)).toEqual({ request: req, wantsJson: false });
+    });
+
+    it('NextRequest (production) : requête reconstruite, corps et en-têtes conservés', async () => {
+        const req = new NextRequest('http://localhost/api/mcp', {
+            method: 'POST',
+            headers: { 'content-type': 'application/json', accept: 'application/json', authorization: 'Bearer x' },
+            body: '{"jsonrpc":"2.0","id":1,"method":"tools/list"}',
+        });
+        const { request, wantsJson } = await normalizeMcpRequest(req);
+        expect(wantsJson).toBe(true);
+        expect(request.method).toBe('POST');
+        expect(request.url).toBe('http://localhost/api/mcp');
+        expect(request.headers.get('authorization')).toBe('Bearer x');
+        expect(request.headers.get('accept')).toBe('application/json, text/event-stream');
+        expect(await request.json()).toEqual({ jsonrpc: '2.0', id: 1, method: 'tools/list' });
     });
 });
 
