@@ -5,7 +5,10 @@
 import { describe, it, expect } from 'vitest';
 import { normalizeMcpRequest, sseToJsonResponse } from '@/lib/mcp/compat';
 import { z } from 'zod';
-import { API_REQUEST_JSON_SCHEMA, LIST_API_ROUTES_JSON_SCHEMA, WHOAMI_JSON_SCHEMA, apiRequestInput, listApiRoutesInput } from '@/lib/mcp/tools';
+import {
+    API_REQUEST_JSON_SCHEMA, DESCRIBE_API_ROUTE_JSON_SCHEMA, LIST_API_ROUTES_JSON_SCHEMA, WHOAMI_JSON_SCHEMA,
+    apiRequestInput, describeApiRouteInput, listApiRoutesInput,
+} from '@/lib/mcp/tools';
 
 function post(accept?: string): Request {
     const headers: Record<string, string> = { 'content-type': 'application/json', authorization: 'Bearer x' };
@@ -96,6 +99,7 @@ describe("schémas d'outils publiés", () => {
     it.each([
         ['whoami', WHOAMI_JSON_SCHEMA],
         ['list_api_routes', LIST_API_ROUTES_JSON_SCHEMA],
+        ['describe_api_route', DESCRIBE_API_ROUTE_JSON_SCHEMA],
         ['api_request', API_REQUEST_JSON_SCHEMA],
     ])('%s : objet, propriétés toutes typées, sans mot-clé non portable', (_name, schema) => {
         expect(schema.type).toBe('object');
@@ -106,6 +110,7 @@ describe("schémas d'outils publiés", () => {
 describe('schémas publiés synchronisés avec Zod', () => {
     it.each([
         ['list_api_routes', LIST_API_ROUTES_JSON_SCHEMA, listApiRoutesInput],
+        ['describe_api_route', DESCRIBE_API_ROUTE_JSON_SCHEMA, describeApiRouteInput],
         ['api_request', API_REQUEST_JSON_SCHEMA, apiRequestInput],
     ] as const)('%s : mêmes propriétés, obligations, énumérations et longueurs', (_name, published, zod) => {
         const derived = z.toJSONSchema(zod, { io: 'input' }) as { properties: Record<string, Record<string, unknown>>; required?: string[] };

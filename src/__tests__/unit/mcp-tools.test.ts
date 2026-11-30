@@ -3,7 +3,7 @@
  * `api_request` est couvert par `integration/mcp-server.test.ts`.
  */
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { apiRequest, internalOrigin, listApiRoutes, mcpUserAgent } from '@/lib/mcp/tools';
+import { apiRequest, describeApiRoute, internalOrigin, listApiRoutes, mcpUserAgent } from '@/lib/mcp/tools';
 import type { McpPrincipal } from '@/lib/mcp/tokens';
 
 const principal: McpPrincipal = {
@@ -50,6 +50,42 @@ describe('listApiRoutes', () => {
         expect(write).toContain('/api/bugs/report');
         expect(listApiRoutes(principal, 'bugs', withPostOnly).content[0].text).toMatch(/exigent un jeton en lecture-écriture/);
         expect(listApiRoutes(principal, 'zzz', withPostOnly).content[0].text).toBe('Aucune route ne correspond à ce filtre.');
+    });
+});
+
+describe('describeApiRoute', () => {
+    const catalog = [
+        { path: '/api/vehicles/[id]/reservations', methods: ['GET', 'POST'] as const },
+        { path: '/api/vehicles/calendar', methods: ['GET'] as const },
+        { path: '/api/vehicles/[id]', methods: ['GET', 'PATCH'] as const },
+    ];
+    const schemas = { '/api/vehicles/[id]/reservations': 'const s = z.object({ onBehalfOfUserId: z.string().optional() });' };
+
+    it('format du catalogue ou chemin concret : méthodes et schémas', () => {
+        for (const path of ['/api/vehicles/[id]/reservations', '/api/vehicles/VL186/reservations/']) {
+            const { content, isError } = describeApiRoute({ ...principal, scope: 'write' }, path, catalog, schemas);
+            expect(isError).toBeUndefined();
+            expect(content[0].text).toContain('Route : /api/vehicles/[id]/reservations');
+            expect(content[0].text).toContain('Méthodes : GET, POST');
+            expect(content[0].text).toContain('onBehalfOfUserId');
+        }
+    });
+
+    it('route statique prioritaire, sans schéma : le signale', () => {
+        const { content } = describeApiRoute(principal, '/api/vehicles/calendar', catalog, schemas);
+        expect(content[0].text).toContain('Route : /api/vehicles/calendar');
+        expect(content[0].text).toContain('Aucun schéma de validation Zod détecté');
+    });
+
+    it('jeton en lecture seule : le rappelle à côté des méthodes', () => {
+        expect(describeApiRoute(principal, '/api/vehicles/[id]', catalog, schemas).content[0].text)
+            .toContain('Méthodes : GET, PATCH (jeton en lecture seule : GET uniquement)');
+    });
+
+    it('route inconnue, exclue ou chemin invalide : erreur outil', () => {
+        for (const path of ['/api/inconnue', '/api/cron/daily-alerts', '../etc/passwd', '/api/vehicles/[x]/y']) {
+            expect(describeApiRoute(principal, path, catalog, schemas).isError).toBe(true);
+        }
     });
 });
 

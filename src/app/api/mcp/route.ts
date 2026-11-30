@@ -5,6 +5,8 @@
  * Administration → « Accès IA (MCP) ». Seuls les clients qui acceptent un en-tête
  * Authorization personnalisé (Claude Code, Cursor, agents comme OpenClaw…) s'y connectent ;
  * les connecteurs web qui exigent OAuth (claude.ai, ChatGPT) ne sont pas pris en charge.
+ * Outils : `whoami`, `list_api_routes`, `describe_api_route` (schémas Zod d'une route, générés
+ * dans `schemas.generated.ts`), `api_request`.
  * Compatible avec les clients génériques : en-tête `Accept` incomplet toléré, réponse JSON
  * simple à qui ne lit pas le flux SSE (`compat.ts`), schémas d'outils JSON Schema portables.
  * L'IA agit en tant que le propriétaire du jeton, sur son UL d'attache :
@@ -20,8 +22,9 @@ import { version } from '../../../../package.json';
 import { verifyMcpToken, type McpPrincipal } from '@/lib/mcp/tokens';
 import { normalizeMcpRequest, sseToJsonResponse } from '@/lib/mcp/compat';
 import {
-    API_REQUEST_JSON_SCHEMA, LIST_API_ROUTES_JSON_SCHEMA, WHOAMI_JSON_SCHEMA,
-    apiRequest, apiRequestInput, internalOrigin, listApiRoutes, listApiRoutesInput, whoami, type ToolResult,
+    API_REQUEST_JSON_SCHEMA, DESCRIBE_API_ROUTE_JSON_SCHEMA, LIST_API_ROUTES_JSON_SCHEMA, WHOAMI_JSON_SCHEMA,
+    apiRequest, apiRequestInput, describeApiRoute, describeApiRouteInput, internalOrigin, listApiRoutes, listApiRoutesInput, whoami,
+    type ToolResult,
 } from '@/lib/mcp/tools';
 
 interface McpAuthExtra {
@@ -69,10 +72,23 @@ const mcpHandler = createMcpHandler(server => {
         return parsed.success ? listApiRoutes(auth.principal, parsed.data.filter) : invalidArguments(parsed.error);
     });
 
+    server.registerTool('describe_api_route', {
+        title: "Champs d'une route",
+        description: "Décrit une route de l'API : méthodes et code source des schémas Zod de validation (corps JSON et paramètres de requête, "
+            + 'champs obligatoires et options facultatives). À appeler avant un POST, PUT ou PATCH pour connaître les champs acceptés.',
+        inputSchema: portable(DESCRIBE_API_ROUTE_JSON_SCHEMA),
+        annotations: { readOnlyHint: true },
+    }, async (args, ctx) => {
+        const auth = authExtra(ctx.http?.authInfo);
+        if (!auth) return unauthenticated;
+        const parsed = describeApiRouteInput.safeParse(args ?? {});
+        return parsed.success ? describeApiRoute(auth.principal, parsed.data.path) : invalidArguments(parsed.error);
+    });
+
     server.registerTool('api_request', {
         title: "Appel de l'API",
         description: "Appelle une route REST de l'application avec les droits du propriétaire du jeton (mêmes rôles), toujours sur son unité locale d'attache. "
-            + 'Corps JSON uniquement ; les réponses binaires sont résumées. Un jeton en lecture seule ne permet que GET.',
+            + 'Corps JSON uniquement (champs donnés par describe_api_route) ; les réponses binaires sont résumées. Un jeton en lecture seule ne permet que GET.',
         inputSchema: portable(API_REQUEST_JSON_SCHEMA),
     }, async (args, ctx) => {
         const auth = authExtra(ctx.http?.authInfo);
@@ -87,7 +103,10 @@ const mcpHandler = createMcpHandler(server => {
         + "comptes rendus de mission et photos des postes, notes de frais et budgets, uniformes, référentiel secourisme, notifications, "
         + "unités locales, utilisateurs, statistiques et journal d'audit. "
         + "Commencer par whoami, puis list_api_routes (filtre texte, ex. « fleet-tracking ») pour trouver la route, "
-        + "puis api_request avec le chemin concret. Les droits sont ceux du propriétaire du jeton, sur son unité locale d'attache.",
+        + "describe_api_route pour connaître ses champs (les options facultatives y figurent), puis api_request avec le chemin concret. "
+        + "Les droits sont ceux du propriétaire du jeton, sur son unité locale d'attache. "
+        + "Repère : réserver un véhicule = POST /api/vehicles/[id]/reservations ; un gestionnaire peut réserver pour un autre chauffeur "
+        + "(onBehalfOfUserId, identifiant tiré de GET /api/users?vehicleType=VL ou VPSP) ou pour un « chauffeur non décidé » (isUnassignedDriver: true).",
 });
 
 async function verifyToken(req: Request, bearerToken?: string): Promise<AuthInfo | undefined> {

@@ -145,10 +145,10 @@ describe('authentification de /api/mcp', () => {
         expect((await rpc(token, 'tools/list')).status).toBe(401);
     });
 
-    it('propose whoami, list_api_routes et api_request', async () => {
+    it('propose whoami, list_api_routes, describe_api_route et api_request', async () => {
         const { token } = await createMcpToken({ userId: 'u-admin', name: 'Claude', scope: 'read', validityDays: 90 });
         const result = await rpcResult(await rpc(token, 'tools/list')) as { tools: { name: string }[] };
-        expect(result.tools.map(t => t.name).sort()).toEqual(['api_request', 'list_api_routes', 'whoami']);
+        expect(result.tools.map(t => t.name).sort()).toEqual(['api_request', 'describe_api_route', 'list_api_routes', 'whoami']);
     });
 
     it("le jeton brut n'ouvre aucune autre route de l'API (401)", async () => {
@@ -223,6 +223,16 @@ describe('clients génériques (OpenClaw, ponts HTTP…)', () => {
 });
 
 describe('outils', () => {
+    it('describe_api_route : les options de la réservation (pour autrui, chauffeur non décidé), sans appel HTTP', async () => {
+        const { token } = await createMcpToken({ userId: 'u-admin', name: 'Claude', scope: 'write', validityDays: 90 });
+        const { text, isError } = await callTool(token, 'describe_api_route', { path: '/api/vehicles/VL186/reservations' });
+        expect(isError).toBe(false);
+        expect(text).toContain('Route : /api/vehicles/[id]/reservations');
+        expect(text).toContain('onBehalfOfUserId');
+        expect(text).toContain('isUnassignedDriver');
+        expect(fetchSpy).not.toHaveBeenCalled();
+    });
+
     it('whoami : le propriétaire, ses rôles, son UL et la portée du jeton', async () => {
         const { token } = await createMcpToken({ userId: 'u-admin', name: 'Claude', scope: 'read', validityDays: 90 });
         const { text } = await callTool(token, 'whoami', {});

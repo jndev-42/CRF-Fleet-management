@@ -1,5 +1,15 @@
 # Changelog
 
+## [5.62.0] — 30 novembre 2026
+
+### 🐛 Corrigé
+
+- Accès IA (MCP) : l'IA peut désormais réserver un véhicule pour un autre chauffeur ou pour un « chauffeur non décidé », comme dans l'appli. Ces options étaient déjà permises aux gestionnaires des réservations, mais l'IA ne les connaissait pas.
+
+### ✨ Ajouté
+
+- Accès IA (MCP) : l'IA peut consulter les champs qu'accepte chaque action de l'application, options facultatives comprises, avant de l'utiliser. Elle se trompe moins et découvre toutes les possibilités (réservations, suivi technique, inventaire, missions, notes de frais…).
+
 ## [5.61.0] — 30 novembre 2026
 
 ### ✨ Ajouté

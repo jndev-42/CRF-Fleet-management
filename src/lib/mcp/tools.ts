@@ -8,6 +8,7 @@
  */
 import { z } from 'zod';
 import { MCP_API_CATALOG } from './catalog.generated';
+import { MCP_ROUTE_SCHEMAS } from './schemas.generated';
 import { MCP_ASSERTION_HEADER, signMcpAssertion } from './assertion';
 import { HTTP_METHODS, findCatalogRoute, normalizeApiPath, type CatalogRoute } from './routes';
 import type { McpPrincipal } from './tokens';
@@ -53,6 +54,10 @@ export const apiRequestInput = z.object({
 });
 export type ApiRequestInput = z.infer<typeof apiRequestInput>;
 
+export const describeApiRouteInput = z.object({
+    path: z.string().min(1).max(300).describe('Route au format du catalogue (/api/vehicles/[id]/reservations) ou chemin concret (/api/vehicles/VL186/reservations)'),
+});
+
 export const listApiRoutesInput = z.object({
     filter: z.string().max(200).optional().describe('Texte à rechercher dans le chemin, ex. « vehicles »'),
 });
@@ -71,6 +76,17 @@ export const LIST_API_ROUTES_JSON_SCHEMA = {
     properties: {
         filter: { type: 'string', maxLength: 200, description: 'Texte à rechercher dans le chemin, ex. « vehicles »' },
     },
+} as const;
+
+export const DESCRIBE_API_ROUTE_JSON_SCHEMA = {
+    type: 'object',
+    properties: {
+        path: {
+            type: 'string', minLength: 1, maxLength: 300,
+            description: 'Route au format du catalogue (/api/vehicles/[id]/reservations) ou chemin concret (/api/vehicles/VL186/reservations)',
+        },
+    },
+    required: ['path'],
 } as const;
 
 export const API_REQUEST_JSON_SCHEMA = {
@@ -121,13 +137,42 @@ export function listApiRoutes(principal: McpPrincipal, filter?: string, catalog:
         .filter(r => r.methods.length > 0);
     const lines = routes.map(r => `${r.methods.join(', ').padEnd(26)} ${r.path}`);
     const header = readOnly
-        ? 'Routes appelables avec api_request (jeton en lecture seule : routes GET uniquement ; remplacer les [paramètres] par leur valeur) :'
-        : 'Routes appelables avec api_request (remplacer les [paramètres] par leur valeur) :';
+        ? 'Routes appelables avec api_request (jeton en lecture seule : routes GET uniquement ; remplacer les [paramètres] par leur valeur ; describe_api_route donne les champs acceptés) :'
+        : 'Routes appelables avec api_request (remplacer les [paramètres] par leur valeur ; describe_api_route donne les champs acceptés, options facultatives comprises) :';
     if (lines.length) return text(`${header}\n${lines.join('\n')}`);
     const hiddenByScope = readOnly && catalog.some(r => !needle || r.path.toLowerCase().includes(needle));
     return text(hiddenByScope
         ? 'Aucune route en lecture (GET) ne correspond à ce filtre : les routes correspondantes exigent un jeton en lecture-écriture.'
         : 'Aucune route ne correspond à ce filtre.');
+}
+
+/**
+ * Méthodes et schémas Zod (code source) d'une route : champs du corps et des paramètres de
+ * requête, obligatoires ou facultatifs. Accepte le format du catalogue ou un chemin concret.
+ */
+export function describeApiRoute(
+    principal: McpPrincipal,
+    path: string,
+    catalog: readonly CatalogRoute[] = MCP_API_CATALOG,
+    schemas: Readonly<Record<string, string>> = MCP_ROUTE_SCHEMAS,
+): ToolResult {
+    const trimmed = path.trim().replace(/\/+$/, '');
+    const exact = catalog.find(r => r.path === trimmed);
+    const concrete = exact ? null : normalizeApiPath(trimmed);
+    const route = exact ?? (concrete ? findCatalogRoute(concrete, catalog) : null);
+    if (!route) {
+        return text(`Route inconnue ou non autorisée (${path}). Utiliser list_api_routes pour voir les routes disponibles.`, true);
+    }
+    const methods = principal.scope === 'write'
+        ? route.methods.join(', ')
+        : `${route.methods.join(', ')} (jeton en lecture seule : GET uniquement)`;
+    const source = schemas[route.path];
+    const body = source
+        ? 'Schémas de validation Zod utilisés par la route (code source). Ils décrivent le corps JSON des écritures '
+            + 'et les paramètres de requête des lectures ; les champs `.optional()` sont des options :\n\n' + source
+        : 'Aucun schéma de validation Zod détecté pour cette route (pas de corps, ou corps lu sans schéma). '
+            + 'En cas de doute, le message d\'erreur 400 de la route indique les champs attendus.';
+    return text(`Route : ${route.path}\nMéthodes : ${methods}\n\n${body}`);
 }
 
 function buildUrl(origin: string, path: string, query: ApiRequestInput['query']): string {
