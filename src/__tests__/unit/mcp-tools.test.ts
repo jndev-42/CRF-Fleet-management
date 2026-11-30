@@ -38,6 +38,19 @@ describe('listApiRoutes', () => {
         expect(listApiRoutes({ ...principal, scope: 'write' }, undefined, catalog).content[0].text).not.toMatch(/lecture seule/);
         expect(listApiRoutes(principal, 'zzz', catalog).content[0].text).toBe('Aucune route ne correspond à ce filtre.');
     });
+
+    it('jeton en lecture seule : seules les routes et méthodes GET sont proposées', () => {
+        const withPostOnly = [...catalog, { path: '/api/bugs/report', methods: ['POST'] as const }];
+        const read = listApiRoutes(principal, undefined, withPostOnly).content[0].text;
+        expect(read).toMatch(/^GET\s+\/api\/vehicles$/m);
+        expect(read).not.toContain('POST');
+        expect(read).not.toContain('/api/bugs/report');
+        const write = listApiRoutes({ ...principal, scope: 'write' }, undefined, withPostOnly).content[0].text;
+        expect(write).toMatch(/^GET, POST\s+\/api\/vehicles$/m);
+        expect(write).toContain('/api/bugs/report');
+        expect(listApiRoutes(principal, 'bugs', withPostOnly).content[0].text).toMatch(/exigent un jeton en lecture-écriture/);
+        expect(listApiRoutes(principal, 'zzz', withPostOnly).content[0].text).toBe('Aucune route ne correspond à ce filtre.');
+    });
 });
 
 describe('internalOrigin', () => {

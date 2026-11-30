@@ -1,5 +1,17 @@
 # Changelog
 
+## [5.61.0] — 30 novembre 2026
+
+### ✨ Ajouté
+
+- Accès IA (MCP) : les assistants IA généralistes, comme OpenClaw, peuvent désormais se connecter à l'application avec un jeton d'accès, en plus de Claude Code, Claude Desktop et Cursor. L'onglet « Accès IA (MCP) » d'Administration donne un exemple de configuration.
+
+### 🔄 Modifié
+
+- Accès IA (MCP) : les outils proposés à l'IA sont décrits de façon à être acceptés par davantage de modèles (Gemini, GPT…). Une erreur de saisie de l'IA est désormais expliquée clairement au lieu d'échouer sans détail.
+- Accès IA (MCP) : avec un jeton en lecture seule, l'IA ne se voit plus proposer que les consultations, et plus les actions qu'elle n'a pas le droit de faire.
+- Accès IA (MCP) : l'IA connaît désormais tous les domaines de l'application, dont le suivi technique, les déclarations d'incident, les photos des postes de secours, les budgets et le référentiel secourisme.
+
 ## [5.60.0] — 30 novembre 2026
 
 ### ✨ Ajouté

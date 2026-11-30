@@ -57,6 +57,39 @@ export const listApiRoutesInput = z.object({
     filter: z.string().max(200).optional().describe('Texte à rechercher dans le chemin, ex. « vehicles »'),
 });
 
+/**
+ * Schémas d'entrée publiés aux clients (`tools/list`). JSON Schema volontairement réduit au
+ * sous-ensemble courant des fournisseurs de modèles (Gemini, OpenAI…) : pas de `$schema`, de
+ * `propertyNames`, d'`anyOf`, d'`additionalProperties` ni de type en tableau, chaque propriété typée.
+ * (Le mode « strict » d'OpenAI, qui exige des objets fermés, n'est pas visé.)
+ * La validation fine reste celle des schémas Zod ci-dessus, appliquée à chaque appel.
+ */
+export const WHOAMI_JSON_SCHEMA = { type: 'object', properties: {} } as const;
+
+export const LIST_API_ROUTES_JSON_SCHEMA = {
+    type: 'object',
+    properties: {
+        filter: { type: 'string', maxLength: 200, description: 'Texte à rechercher dans le chemin, ex. « vehicles »' },
+    },
+} as const;
+
+export const API_REQUEST_JSON_SCHEMA = {
+    type: 'object',
+    properties: {
+        method: { type: 'string', enum: [...HTTP_METHODS], description: 'Méthode HTTP' },
+        path: { type: 'string', minLength: 1, description: 'Chemin concret de la route, paramètres résolus, ex. /api/vehicles/VL186 (jamais /api/vehicles/[id])' },
+        query: {
+            type: 'object',
+            description: 'Paramètres de requête (?clé=valeur), facultatifs. Valeur : texte, nombre, booléen ou liste de ces valeurs.',
+        },
+        body: {
+            type: 'object',
+            description: 'Corps JSON (objet) de la requête (POST, PUT, PATCH, DELETE), facultatif ; pas de dépôt de fichier',
+        },
+    },
+    required: ['method', 'path'],
+} as const;
+
 /** User-Agent des appels internes ; un en-tête HTTP n'accepte que l'ASCII imprimable. */
 export function mcpUserAgent(tokenName: string): string {
     const ascii = tokenName.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^\x20-\x7e]/gu, '_').trim();
@@ -80,12 +113,21 @@ export function whoami(principal: McpPrincipal): ToolResult {
 
 export function listApiRoutes(principal: McpPrincipal, filter?: string, catalog: readonly CatalogRoute[] = MCP_API_CATALOG): ToolResult {
     const needle = filter?.trim().toLowerCase();
-    const routes = needle ? catalog.filter(r => r.path.toLowerCase().includes(needle)) : catalog;
+    const readOnly = principal.scope !== 'write';
+    // Jeton en lecture seule : seules les routes (et méthodes) GET sont appelables, les autres ne sont pas proposées.
+    const routes = catalog
+        .filter(r => !needle || r.path.toLowerCase().includes(needle))
+        .map(r => (readOnly ? { ...r, methods: r.methods.filter(m => m === 'GET') } : r))
+        .filter(r => r.methods.length > 0);
     const lines = routes.map(r => `${r.methods.join(', ').padEnd(26)} ${r.path}`);
-    const header = principal.scope === 'write'
-        ? 'Routes appelables avec api_request (remplacer les [paramètres] par leur valeur) :'
-        : 'Routes appelables avec api_request (jeton en lecture seule : GET uniquement ; remplacer les [paramètres] par leur valeur) :';
-    return text(lines.length ? `${header}\n${lines.join('\n')}` : 'Aucune route ne correspond à ce filtre.');
+    const header = readOnly
+        ? 'Routes appelables avec api_request (jeton en lecture seule : routes GET uniquement ; remplacer les [paramètres] par leur valeur) :'
+        : 'Routes appelables avec api_request (remplacer les [paramètres] par leur valeur) :';
+    if (lines.length) return text(`${header}\n${lines.join('\n')}`);
+    const hiddenByScope = readOnly && catalog.some(r => !needle || r.path.toLowerCase().includes(needle));
+    return text(hiddenByScope
+        ? 'Aucune route en lecture (GET) ne correspond à ce filtre : les routes correspondantes exigent un jeton en lecture-écriture.'
+        : 'Aucune route ne correspond à ce filtre.');
 }
 
 function buildUrl(origin: string, path: string, query: ApiRequestInput['query']): string {
