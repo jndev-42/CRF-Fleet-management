@@ -362,10 +362,10 @@ export async function insertMissionReport(
     sessionUlId?: string | null,
 ): Promise<InsertMissionReportResult> {
     // Le rattachement vient du client : vérifier qu'il désigne une vraie UL /
-    // une DT réellement portée par une UL. Sans ce contrôle, un `ulId` inventé
+    // une DT réellement rattachée à une UL. Sans ce contrôle, un `ulId` inventé
     // rendrait le rapport invisible dans « Tous les rapports » sans erreur, et
-    // un `dt_code` libre créerait une DT fantôme — or une DT n'existe QUE comme
-    // valeur d'un `UniteLocale.dtCode`.
+    // un `dt_code` libre créerait une DT fantôme — `dt_code` reçoit le NOM d'une DT
+    // (`DirectionTerritoriale.name`) qui a au moins une UL.
     if (data.selected_ul_id) {
         const ulRes = await db.execute({
             sql: `SELECT id FROM "UniteLocale" WHERE id = ?`,
@@ -376,7 +376,9 @@ export async function insertMissionReport(
         }
     } else if (data.selected_dt_code) {
         const dtRes = await db.execute({
-            sql: `SELECT 1 FROM "UniteLocale" WHERE dtCode = ?`,
+            sql: `SELECT 1 FROM "DirectionTerritoriale" d
+                  JOIN "UniteLocale" ul ON ul.dtId = d.id
+                  WHERE d.name = ?`,
             args: [data.selected_dt_code],
         });
         if (dtRes.rows.length === 0) {

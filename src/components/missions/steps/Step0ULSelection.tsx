@@ -48,8 +48,9 @@ export default function Step0ULSelection({ data, onChange }: Step0Props) {
         return () => { cancelled = true; };
     }, [reloadKey]);
 
-    // Les DT ne sont pas stockées : elles se déduisent des `dtCode` distincts
-    // renseignés sur les UL (cf. la datalist de l'écran d'administration des UL).
+    // Les DT sont des entités (`DirectionTerritoriale`), mais ce sélecteur les déduit des
+    // `dtCode` distincts renvoyés par `GET /api/ul` (= nom de la DT de chaque UL) : une DT
+    // sans UL n'est donc pas proposée, ce qui correspond à la règle d'éligibilité du POST.
     const dtCodes = useMemo(
         () => Array.from(new Set(uls.map(u => u.dtCode?.trim()).filter((c): c is string => Boolean(c)))).sort(),
         [uls],

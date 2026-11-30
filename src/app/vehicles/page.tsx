@@ -37,12 +37,17 @@ function VehiclesPageContent() {
   const [showAddModal, setShowAddModal] = useState(false);
   const { data: session, status } = useSession();
   const router = useRouter();
-  const { activeUL } = useUL();
+  const { activeUL, activeDT } = useUL();
 
   const userRoles = session?.user?.roles || [];
   const isAdmin = canManageVehicles(userRoles);
-  const canAccessDtView = hasDTRole(userRoles) && Boolean(activeUL?.dtCode);
-  const dt = useDtFilters(canAccessDtView);
+  // DT choisie dans le sélecteur : périmètre DT imposé, pas de retour à la Vue UL ici.
+  // `activeDT` d'abord : l'UL d'appui d'un SUPER_ADMIN peut être hors de ses `availableULs`,
+  // et `activeUL` retombe alors sur une autre UL (autre DT, ou aucune).
+  const canAccessDtView = hasDTRole(userRoles) && Boolean(activeDT ?? activeUL?.dtId ?? activeUL?.dtCode);
+  const dtActive = Boolean(activeDT) && canAccessDtView;
+  const dtName = activeDT?.name ?? activeUL?.dtCode;
+  const dt = useDtFilters(canAccessDtView, dtActive);
   const { isDtView } = dt;
   // Suivi technique : gestionnaires véhicules seulement, jamais en Vue DT (lecture seule multi-UL).
   const tracking = useFleetTrackingView(isAdmin && !isDtView);
@@ -51,7 +56,7 @@ function VehiclesPageContent() {
     enabled: status === 'authenticated',
     isDtView,
     dtWindow: dt.fetchWindow,
-    ulKey: activeUL?.id,
+    ulKey: activeDT ? `dt:${activeDT.id}` : activeUL?.id,
   });
   const { vehicles, loading } = fleet;
 
@@ -90,7 +95,7 @@ function VehiclesPageContent() {
         <div>
           <h1 className="page-title">Véhicules</h1>
           <p className="page-description">
-            {tracking.isTracking ? `Le point sur la flotte — Croix-Rouge${activeUL ? ` ${activeUL.name}` : ''}` : isDtView ? `Vision DT de la flotte — ${activeUL?.dtCode}` : `Vue d'ensemble de la flotte — Croix-Rouge${activeUL ? ` ${activeUL.name}` : ''}`}
+            {tracking.isTracking ? `Le point sur la flotte — Croix-Rouge${activeUL ? ` ${activeUL.name}` : ''}` : isDtView ? `Vision DT de la flotte — ${dtName}` : `Vue d'ensemble de la flotte — Croix-Rouge${activeUL ? ` ${activeUL.name}` : ''}`}
           </p>
         </div>
 
@@ -99,7 +104,7 @@ function VehiclesPageContent() {
             <FleetViewToggle isTracking={tracking.isTracking} onChange={tracking.setTracking} />
           )}
 
-          {canAccessDtView && !tracking.isTracking && (
+          {canAccessDtView && !dtActive && !tracking.isTracking && (
             <div style={{ display: 'flex', gap: 8, background: 'var(--bg-secondary)', padding: 4, borderRadius: 'var(--radius-md)', border: '1px solid var(--border-primary)' }}>
               <button
                 className={`btn ${!isDtView ? 'btn-primary' : 'btn-secondary'}`}
@@ -113,7 +118,7 @@ function VehiclesPageContent() {
                 style={{ fontSize: 13, padding: '6px 14px' }}
                 onClick={() => dt.setDtView(true)}
               >
-                🌐 Vue DT ({activeUL?.dtCode})
+                🌐 Vue DT ({dtName})
               </button>
             </div>
           )}
@@ -148,9 +153,9 @@ function VehiclesPageContent() {
             }}>
               <span style={{ fontSize: 22 }}>🌐</span>
               <div>
-                <strong style={{ display: 'block', fontSize: 14 }}>Vision DT — {activeUL?.dtCode} (Lecture seule)</strong>
+                <strong style={{ display: 'block', fontSize: 14 }}>Vision DT — {dtName} (Lecture seule)</strong>
                 <span style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
-                  Vous consultez l&apos;ensemble de la flotte de toutes les Unités Locales associées à la {activeUL?.dtCode}. La liste et le calendrier sont en lecture seule.
+                  Vous consultez l&apos;ensemble de la flotte de toutes les Unités Locales associées à la {dtName}. La liste et le calendrier sont en lecture seule.
                 </span>
               </div>
             </div>

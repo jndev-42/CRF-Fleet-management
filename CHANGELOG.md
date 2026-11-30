@@ -1,5 +1,17 @@
 # Changelog
 
+## [5.61.0] — 30 novembre 2026
+
+### ✨ Ajouté
+
+- Les Directions Territoriales (DT) deviennent de vraies structures : un Super Administrateur les crée, les renomme et les supprime dans Administration › DT. Une DT ne peut pas être supprimée tant qu'une unité locale y est rattachée.
+- Chaque unité locale se rattache à sa DT par une liste déroulante (Administration › Unités Locales), réservée au Super Administrateur. Les anciens codes DT saisis à la main sont repris automatiquement : une DT par code, et chaque unité locale qui en portait un y est rattachée.
+- Les porteurs du rôle DT retrouvent leur DT dans le sélecteur d'unité locale, sous « Directions territoriales ». En la choisissant, le menu se limite à Véhicules et la liste affiche les véhicules de toutes les unités locales de la DT, en lecture seule.
+
+### 🔧 Modifié
+
+- Le rôle DT ne peut plus être attribué ni retiré que par un Super Administrateur ou un administrateur qui porte lui-même le rôle DT. Pour les autres administrateurs, l'option n'est plus proposée et la modification est refusée.
+
 ## [5.60.0] — 30 novembre 2026
 
 ### ✨ Ajouté

@@ -17,7 +17,8 @@ const createULSchema = z.object({
     })).default([]),
     defaultParkingSpots: z.array(z.string()).default([]),
     stampImage: z.string().optional().nullable(),
-    dtCode: z.string().optional().nullable(),
+    /** DT de rattachement (`DirectionTerritoriale.id`). */
+    dtId: z.string().min(1).optional().nullable(),
 });
 
 /** GET /api/ul — Retourne toutes les UL (Utilisateurs connectés) */
@@ -28,7 +29,10 @@ export async function GET() {
             return unauthorizedResponse();
         }
 
-        const res = await db.execute(`SELECT id, name, slug, phoneNumbers, defaultParkingSpots, stampImage, dtCode, minFuelReturnPercent, checkoutPhotosRequired FROM "UniteLocale" ORDER BY name ASC`);
+        const res = await db.execute(`SELECT ul.id, ul.name, ul.slug, ul.phoneNumbers, ul.defaultParkingSpots, ul.stampImage, ul.dtId, dt.name AS dtName, ul.minFuelReturnPercent, ul.checkoutPhotosRequired
+            FROM "UniteLocale" ul
+            LEFT JOIN "DirectionTerritoriale" dt ON dt.id = ul.dtId
+            ORDER BY ul.name ASC`);
         const uls = res.rows.map(r => ({
             id: r.id,
             name: r.name,
@@ -36,7 +40,9 @@ export async function GET() {
             phoneNumbers: r.phoneNumbers ? JSON.parse(r.phoneNumbers as string) : [],
             defaultParkingSpots: r.defaultParkingSpots ? JSON.parse(r.defaultParkingSpots as string) : [],
             stampImage: (r.stampImage as string) || null,
-            dtCode: (r.dtCode as string) || null,
+            dtId: (r.dtId as string) || null,
+            // `dtCode` reste exposé en lecture : c'est le nom de la DT (missions, cartes, bandeaux).
+            dtCode: (r.dtName as string) || null,
             minFuelReturnPercent: (r.minFuelReturnPercent as number | null) ?? null,
             checkoutPhotosRequired: Number(r.checkoutPhotosRequired ?? 0) === 1,
         }));
@@ -67,6 +73,15 @@ async function postHandler(request: Request) {
             return NextResponse.json({ error: 'Une UL avec ce nom ou ce slug existe déjà.' }, { status: 409 });
         }
 
+        let dtName: string | null = null;
+        if (data.dtId) {
+            const dtRes = await db.execute({ sql: `SELECT name FROM "DirectionTerritoriale" WHERE id = ?`, args: [data.dtId] });
+            if (dtRes.rows.length === 0) {
+                return NextResponse.json({ error: 'DT introuvable' }, { status: 400 });
+            }
+            dtName = dtRes.rows[0].name as string;
+        }
+
         const compressedStamp = await compressStampImage(data.stampImage);
 
         const id = `ul-${data.slug}`;
@@ -78,8 +93,8 @@ async function postHandler(request: Request) {
         const tx = await db.transaction('write');
         try {
             await tx.execute({
-                sql: `INSERT INTO "UniteLocale" (id, name, slug, phoneNumbers, defaultParkingSpots, stampImage, dtCode) VALUES (?, ?, ?, ?, ?, ?, ?)`,
-                args: [id, data.name, data.slug, JSON.stringify(data.phoneNumbers), JSON.stringify(data.defaultParkingSpots), compressedStamp || null, data.dtCode || null],
+                sql: `INSERT INTO "UniteLocale" (id, name, slug, phoneNumbers, defaultParkingSpots, stampImage, dtId) VALUES (?, ?, ?, ?, ?, ?, ?)`,
+                args: [id, data.name, data.slug, JSON.stringify(data.phoneNumbers), JSON.stringify(data.defaultParkingSpots), compressedStamp || null, data.dtId || null],
             });
             await seedDefaultBudgets(tx, id, now);
             await tx.commit();
@@ -88,7 +103,7 @@ async function postHandler(request: Request) {
             throw e;
         }
 
-        return NextResponse.json({ success: true, id, name: data.name, slug: data.slug, phoneNumbers: data.phoneNumbers, defaultParkingSpots: data.defaultParkingSpots, stampImage: compressedStamp || null, dtCode: data.dtCode || null }, { status: 201 });
+        return NextResponse.json({ success: true, id, name: data.name, slug: data.slug, phoneNumbers: data.phoneNumbers, defaultParkingSpots: data.defaultParkingSpots, stampImage: compressedStamp || null, dtId: data.dtId || null, dtCode: dtName }, { status: 201 });
     } catch (error) {
         if (error instanceof z.ZodError) {
             return NextResponse.json({ error: 'Données invalides', details: error.issues }, { status: 400 });

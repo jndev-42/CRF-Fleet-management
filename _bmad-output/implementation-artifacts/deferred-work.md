@@ -257,3 +257,22 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-notifications-interrogation-econome.md`
   summary: Réduire les appels déclenchés à chaque retour sur l'onglet (session NextAuth, thèmes saisonniers, papiers, calendrier).
   evidence: Mesuré sur /vehicles (build de production) : 7 appels par retour, même après 10 s, dont 2 /api/auth/session (`refetchOnWindowFocus` de SessionProvider), 2 /api/themes/active (`focus` + `visibilitychange` dans SeasonalThemeContext) et 2 /api/me/license-check (LicenseBanner + useBorrowEligibility).
+
+- source_spec: none
+  summary: Tableau de bord DT — véhicules propres à la DT, gestion complète des véhicules des UL de la DT, suivi technique (SPEC-dt-structure CAP-3, CAP-4, CAP-5).
+  evidence: Découpé de la spec DT (_bmad-output/specs/spec-dt-structure/SPEC.md) au build du socle DT ; livrable fusionnable séparément, dépend du socle.
+- source_spec: none
+  summary: Vue globale (ex-Vue DT) ouverte aux chauffeurs CHVL/CHVPSP avec bascule vue structure / vue globale côté UL et DT (SPEC-dt-structure CAP-6).
+  evidence: Découpé de la spec DT au build du socle DT ; livrable fusionnable séparément.
+- source_spec: none
+  summary: Stats véhicules au niveau DT, agrégées avec filtre et ventilation par UL (SPEC-dt-structure CAP-7).
+  evidence: Découpé de la spec DT au build du socle DT ; dépend du socle et des véhicules propres DT.
+- source_spec: none
+  summary: Emprunt/réservation des véhicules DT par tout chauffeur avec validation par les porteurs du rôle DT, et notifications véhicule DT adressées à la DT (SPEC-dt-structure CAP-8, CAP-9).
+  evidence: Découpé de la spec DT au build du socle DT ; dépend des véhicules propres DT.
+- source_spec: `_bmad-output/implementation-artifacts/spec-dt-socle.md`
+  summary: Documenter dans CLAUDE.md (Roles & access) la règle du rôle DT (SUPER_ADMIN ou ADMIN+DT) et la session DT active (`session.user.dtId`, UL d'appui, menu restreint).
+  evidence: Revue du socle DT : CLAUDE.md est le fichier de contexte des agents, non modifié par le build.
+- source_spec: `_bmad-output/implementation-artifacts/spec-dt-socle.md`
+  summary: Test de page `/vehicles` avec une DT active (fetch `view=dt`, bascule masquée, titre = nom de la DT, rechargement au changement de DT).
+  evidence: Aucun harnais de test pour la page /vehicles ; seul `useDtFilters(forceDtView)` est testé.

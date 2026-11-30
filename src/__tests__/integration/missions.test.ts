@@ -24,7 +24,7 @@ vi.mock('@/auth', () => ({
 import { GET as getList, POST as postCreate } from '@/app/api/missions/route';
 import { GET as getDetail, DELETE as deleteReport } from '@/app/api/missions/[id]/route';
 import { auth } from '@/auth';
-import { db, seedUser, seedVehicle, seedRoles, seedUniteLocale } from './setup';
+import { db, seedUser, seedVehicle, seedRoles, seedUniteLocale, attachUlToDt } from './setup';
 
 const mockedAuth = vi.mocked(auth);
 
@@ -181,10 +181,7 @@ describe('POST /api/missions', () => {
         // par une UL : les fixtures doivent donc exister en base.
         await seedUniteLocale({ id: 'ul-paris-18', name: 'Paris 18', slug: 'paris-18' });
         await seedUniteLocale({ id: 'ul-lyon', name: 'Lyon', slug: 'lyon' });
-        await db.execute({
-            sql: `UPDATE "UniteLocale" SET dtCode = ? WHERE id = ?`,
-            args: ['DT 75', 'ul-paris-18'],
-        });
+        await attachUlToDt('ul-paris-18', 'DT 75');
     });
 
     it('returns 401 when not authenticated', async () => {

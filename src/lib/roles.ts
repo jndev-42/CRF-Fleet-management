@@ -320,12 +320,23 @@ export function isQrBlocked(roles: string[]): boolean {
 }
 
 /**
+ * Le rôle DT (attribution ET retrait) n'est géré que par un SUPER_ADMIN ou par un
+ * ADMIN qui porte lui-même le rôle DT. Un ADMIN sans DT n'y touche pas.
+ */
+export function canManageDtRole(actorRoles: string[]): boolean {
+    return isSuperAdmin(actorRoles) || (isAdmin(actorRoles) && actorRoles.includes(ROLES.DT));
+}
+
+/**
  * Empêche un non-SUPER_ADMIN d'attribuer le rôle SUPER_ADMIN.
  * Retourne true si l'attribution est autorisée.
  */
 export function canAssignRole(actorRoles: string[], targetRole: string): boolean {
     if (targetRole === ROLES.SUPER_ADMIN) {
         return isSuperAdmin(actorRoles);
+    }
+    if (targetRole === ROLES.DT) {
+        return canManageDtRole(actorRoles);
     }
     return isAdminOrAbove(actorRoles);
 }

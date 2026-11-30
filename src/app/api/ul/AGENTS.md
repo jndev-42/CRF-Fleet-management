@@ -19,7 +19,7 @@ Unité Locale (UL) management. GET fetches all ULs (organizational units, e.g., 
 ### Working In This Directory
 **GET** requires auth only; all authenticated users can list ULs. Returns array of UL objects with phoneNumbers and defaultParkingSpots parsed from JSON columns.
 
-**POST** SuperAdmin only (403 otherwise). Creates new UL with auto-generated ID (`ul-{slug}`). Zod schema enforces: name/slug required, slug must be lowercase alphanumeric+hyphens, phoneNumbers array of `{ label, number }`, optional stampImage and dtCode. Validates uniqueness of name and slug (409 if duplicate). Compresses stamp image via `compressStampImage()` before storing.
+**POST** SuperAdmin only (403 otherwise). Creates new UL with auto-generated ID (`ul-{slug}`). Zod schema enforces: name/slug required, slug must be lowercase alphanumeric+hyphens, phoneNumbers array of `{ label, number }`, optional stampImage and `dtId` (id d'une `DirectionTerritoriale`, 400 si inconnue). `GET` expose `dtId` et `dtCode` (= nom de la DT, jointure ; la colonne texte `UniteLocale.dtCode` n'est plus écrite). Validates uniqueness of name and slug (409 if duplicate). Compresses stamp image via `compressStampImage()` before storing.
 
 ## Dependencies
 

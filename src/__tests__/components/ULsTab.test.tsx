@@ -2,7 +2,7 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import ULsTab from '@/components/admin/ULsTab';
 
-const ulParis: { id: string; name: string; slug: string; dtCode?: string | null; minFuelReturnPercent?: number | null } = { id: 'ul-paris-18', name: 'Paris 18', slug: 'paris-18', dtCode: 'DT 75' };
+const ulParis: { id: string; name: string; slug: string; dtId?: string | null; dtCode?: string | null; minFuelReturnPercent?: number | null } = { id: 'ul-paris-18', name: 'Paris 18', slug: 'paris-18', dtId: 'dt-dt-75', dtCode: 'DT 75' };
 const ulLyon: { id: string; name: string; slug: string } = { id: 'ul-lyon-3', name: 'Lyon 3', slug: 'lyon-3' };
 
 function getUrl(input: string | URL | Request): string {
@@ -24,6 +24,9 @@ async function defaultFetchHandler(input: string | URL | Request, init?: Request
     }
     if (url.includes('/api/ul/') && init?.method === 'DELETE') {
         return new Response(JSON.stringify({ success: true }), { status: 200 });
+    }
+    if (url === '/api/dt') {
+        return new Response(JSON.stringify({ dts: [{ id: 'dt-dt-75', name: 'DT 75' }, { id: 'dt-dt-69', name: 'DT 69' }] }), { status: 200 });
     }
     return new Response(JSON.stringify({}), { status: 200 });
 }
@@ -207,6 +210,45 @@ describe('ULsTab', () => {
         await waitFor(() => {
             const call = fetchMock.mock.calls.find(c => (c[1] as RequestInit)?.method === 'PATCH');
             expect(JSON.parse((call![1] as RequestInit).body as string).checkoutPhotosRequired).toBe(true);
+        });
+    });
+
+    it('SUPER_ADMIN : la DT se choisit dans une liste et part en dtId au PATCH', async () => {
+        const fetchMock = mockFetch();
+        render(<ULsTab isSuperAdmin userUlId="ul-paris-18" />);
+        await screen.findByText('Unité Locale Paris 18');
+
+        fireEvent.click(screen.getAllByRole('button', { name: 'Modifier' })[0]);
+        const select = await screen.findByLabelText('Direction Territoriale de rattachement') as HTMLSelectElement;
+        await waitFor(() => expect(select.options.length).toBe(3));
+        expect(select.value).toBe('dt-dt-75');
+
+        fireEvent.change(select, { target: { value: 'dt-dt-69' } });
+        fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
+
+        await waitFor(() => {
+            const call = fetchMock.mock.calls.find(c => getUrl(c[0]).includes('/api/ul/') && (c[1] as RequestInit)?.method === 'PATCH');
+            expect(call).toBeTruthy();
+            const body = JSON.parse((call![1] as RequestInit).body as string);
+            expect(body.dtId).toBe('dt-dt-69');
+            expect(body).not.toHaveProperty('dtCode');
+        });
+    });
+
+    it('ADMIN local : la DT est affichée en lecture seule et n\'est pas envoyée', async () => {
+        const fetchMock = mockFetch();
+        render(<ULsTab isSuperAdmin={false} userUlId="ul-paris-18" />);
+        await screen.findByText('Unité Locale Paris 18');
+
+        fireEvent.click(screen.getAllByRole('button', { name: 'Modifier' })[0]);
+        expect(screen.queryByLabelText('Direction Territoriale de rattachement')).toBeNull();
+        expect(fetchMock.mock.calls.some(c => getUrl(c[0]) === '/api/dt')).toBe(false);
+
+        fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
+        await waitFor(() => {
+            const call = fetchMock.mock.calls.find(c => getUrl(c[0]).includes('/api/ul/') && (c[1] as RequestInit)?.method === 'PATCH');
+            expect(call).toBeTruthy();
+            expect(JSON.parse((call![1] as RequestInit).body as string)).not.toHaveProperty('dtId');
         });
     });
 });

@@ -21,7 +21,9 @@ Fleet overview (`/vehicles`) — the app's main landing surface for drivers. Sho
 ### Working In This Directory
 **Minimum role: any authenticated user** — unauthenticated users are pushed to `/login` and the page returns `null`. Two capability gates:
 - `isAdmin` (`isAdminOrAbove`) → "Ajouter un véhicule" button, hidden while in DT view.
-- `canAccessDtView` = `hasDTRole(userRoles) && Boolean(activeUL?.dtCode)` → the UL/DT toggle. **Both conditions matter:** a DT-role user whose active UL has no `dtCode` gets no toggle.
+- `canAccessDtView` = `hasDTRole(userRoles) && Boolean(activeUL?.dtId ?? activeUL?.dtCode)` → the UL/DT toggle. **Both conditions matter:** a DT-role user whose active UL has no DT gets no toggle.
+
+**DT active (sélecteur d'UL).** Quand `session.user.dtId` est posé (porteur DT qui a choisi sa DT), `dtActive` force `isDtView` (`useDtFilters(canAccessDtView, true)`) et masque le bouton Vue UL / Vue DT ; le menu se limite à Véhicules (`Navbar`). `session.user.ulId` reste une UL réelle de la DT (jamais un id de DT).
 
 **DT view is read-only by contract.** `isDtView` changes the fetch to `/api/vehicles?view=dt`, shows a purple advisory banner, adds a `UL {ulName}` badge to each card, appends `?dtView=true` to the detail links, and suppresses the add button. If you add a mutating control here, gate it on `!isDtView`.
 
@@ -37,7 +39,7 @@ Note the duplication: `statusLabels`, `statusClass`, and `getFuelClass` are re-d
 
 **Vignette photo (`VehicleCard.tsx`).** Si `photoUpdatedAt` est renseigné, la carte affiche `VehiclePhoto`, en vue UL comme en Vue DT : un clic l'agrandit, le reste de la carte ouvre la page du véhicule. La vignette est la **sœur** de `a.vehicle-card` (pas de `<button>` dans un `<a>`), posée dessus en absolu dans `.vehicle-card-slot` ; le décalage du contenu dépend de `:has(.vehicle-card-photo button)`, donc disparaît si l'image échoue. L'enfant direct de `.vehicle-grid` est désormais `.vehicle-card-slot` : c'est lui qui porte le survol et les `:nth-child` des thèmes saisonniers (`src/styles/seasons/`).
 
-**Accès DT à la photo.** `GET /api/vehicles/[id]/photo` sert aussi le rôle DT pour une UL de sa DT (même `dtCode` non vide), en lecture seule. Cet élargissement ne vaut ni pour `POST`/`DELETE` de la photo, ni pour `GET /api/vehicles/[id]`.
+**Accès DT à la photo.** `GET /api/vehicles/[id]/photo` sert aussi le rôle DT pour une UL de sa DT (même `dtId` non nul), en lecture seule. Cet élargissement ne vaut ni pour `POST`/`DELETE` de la photo, ni pour `GET /api/vehicles/[id]`.
 
 `data-tour` attributes (`stats`, `filters`, `vehicle-card`, `fuel-bar`) drive the onboarding tour — the `fuel-bar` marker is attached only to the first filtered card. Don't drop them when refactoring the markup.
 
@@ -46,7 +48,7 @@ Note the duplication: `statusLabels`, `statusClass`, and `getFuelClass` are re-d
 ### Internal
 - `@/components/vehicle/modals/AddVehicleModal`, `@/components/vehicle/VehicleCalendar`
 - `@/components/ui/Skeleton` — `DashboardSkeletons`
-- `@/lib/contexts/ULContext` — `useUL` (`activeUL.name`, `activeUL.dtCode`)
+- `@/lib/contexts/ULContext` — `useUL` (`activeUL.name`, `activeUL.dtCode` = nom de la DT, `activeDT`)
 - `@/lib/roles` — `isAdminOrAbove`, `hasDTRole`
 - `@/lib/renault` — `RenaultVehicleData` type
 - `GET /api/vehicles` (+ `?view=dt`), `GET /api/renault/{vin}`

@@ -24,17 +24,17 @@ export async function GET(request: Request) {
 
     const userRoles = session.user.roles || [];
 
-    let dtCode: string | null = null;
+    let dtId: string | null = null;
     if (isDtView) {
       if (!hasDTRole(userRoles)) {
         return forbiddenResponse('Accès réservé au rôle DT');
       }
       const ulRes = await db.execute({
-        sql: `SELECT dtCode FROM "UniteLocale" WHERE id = ?`,
+        sql: `SELECT dtId FROM "UniteLocale" WHERE id = ?`,
         args: [ulId],
       });
-      dtCode = (ulRes.rows[0]?.dtCode as string) || null;
-      if (!dtCode) {
+      dtId = (ulRes.rows[0]?.dtId as string) || null;
+      if (!dtId) {
         return NextResponse.json({ error: 'Aucune DT de rattachement configurée pour cette UL' }, { status: 400 });
       }
     }
@@ -64,10 +64,10 @@ export async function GET(request: Request) {
     const windowStartISO = windowStart.toISOString();
     const windowEndISO = windowEnd.toISOString();
 
-    const ulWhereClause = isDtView && dtCode
-      ? `v.ulId IN (SELECT id FROM "UniteLocale" WHERE dtCode = ?)`
+    const ulWhereClause = isDtView && dtId
+      ? `v.ulId IN (SELECT id FROM "UniteLocale" WHERE dtId = ?)`
       : `v.ulId = ?`;
-    const ulWhereArg = isDtView && dtCode ? dtCode : ulId;
+    const ulWhereArg = isDtView && dtId ? dtId : ulId;
 
     // 1. Fetch vehicles
     let vehiclesSql = `SELECT v.id, v.name, v.plate, v.type, v.status, ul.name as ulName FROM Vehicle v LEFT JOIN "UniteLocale" ul ON ul.id = v.ulId WHERE ${ulWhereClause}`;

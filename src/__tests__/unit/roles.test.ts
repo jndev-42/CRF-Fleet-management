@@ -20,6 +20,7 @@ import {
     canManageReservations,
     canViewStatsPage,
     canAssignRole,
+    canManageDtRole,
     MANAGEABLE_ROLES,
     isInactive,
     isQrBlocked,
@@ -514,6 +515,7 @@ describe('Roles helper functions', () => {
         it('couvre bien tous les prédicats d\'autorisation du module', () => {
             expect(predicatsAutorisation.map(([n]) => n).sort()).toEqual([
                 'canAccessAdminPanel',
+                'canManageDtRole',
                 'canManageExpenseBudgets',
                 'canManageInventory',
                 'canManageMissionReports',
@@ -557,5 +559,30 @@ describe('Roles helper functions', () => {
                 }
             }
         });
+    });
+});
+
+describe('rôle DT : canAssignRole / canManageDtRole', () => {
+    it('SUPER_ADMIN et ADMIN+DT gèrent le rôle DT', () => {
+        expect(canManageDtRole(['SUPER_ADMIN'])).toBe(true);
+        expect(canManageDtRole(['ADMIN', 'DT'])).toBe(true);
+        expect(canAssignRole(['SUPER_ADMIN'], 'DT')).toBe(true);
+        expect(canAssignRole(['ADMIN', 'DT'], 'DT')).toBe(true);
+    });
+
+    it('un ADMIN sans DT, et tout autre rôle, ne le gèrent pas', () => {
+        expect(canManageDtRole(['ADMIN'])).toBe(false);
+        expect(canAssignRole(['ADMIN'], 'DT')).toBe(false);
+        expect(canManageDtRole(['DT'])).toBe(false);
+        expect(canManageDtRole(['PRESIDENT', 'DT'])).toBe(false);
+    });
+
+    it('INACTIF bloque tout, DT compris', () => {
+        expect(canManageDtRole(['INACTIF', 'ADMIN', 'DT'])).toBe(false);
+        expect(canManageDtRole(['INACTIF', 'SUPER_ADMIN'])).toBe(false);
+    });
+
+    it('les autres rôles restent attribuables par un ADMIN sans DT', () => {
+        expect(canAssignRole(['ADMIN'], 'CHVL')).toBe(true);
     });
 });

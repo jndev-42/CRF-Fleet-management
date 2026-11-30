@@ -13,7 +13,8 @@ const updateUlSchema = z.object({
     phoneNumbers: z.array(z.object({ label: z.string(), number: z.string() })).optional(),
     defaultParkingSpots: z.array(z.string()).optional(),
     stampImage: z.string().nullable().optional(),
-    dtCode: z.string().nullable().optional(),
+    /** DT de rattachement (`DirectionTerritoriale.id`) ; null = aucune. SUPER_ADMIN uniquement. */
+    dtId: z.string().min(1).nullable().optional(),
     /** Seuil de carburant au retour (%) ; null = valeur par défaut (25). */
     minFuelReturnPercent: z.number().int().min(0).max(100).nullable().optional(),
     /** Photos de départ obligatoires (dérogation possible à la prise). */
@@ -72,10 +73,23 @@ async function patchHandler(request: Request, { params }: { params: Promise<{ id
             }
             throw zodErr;
         }
-        const { name, slug, phoneNumbers, defaultParkingSpots, stampImage, dtCode, minFuelReturnPercent, checkoutPhotosRequired } = parsed;
+        const { name, slug, phoneNumbers, defaultParkingSpots, stampImage, dtId, minFuelReturnPercent, checkoutPhotosRequired } = parsed;
 
-        if (!name && !slug && !phoneNumbers && !defaultParkingSpots && stampImage === undefined && dtCode === undefined && minFuelReturnPercent === undefined && checkoutPhotosRequired === undefined) {
+        if (!name && !slug && !phoneNumbers && !defaultParkingSpots && stampImage === undefined && dtId === undefined && minFuelReturnPercent === undefined && checkoutPhotosRequired === undefined) {
             return NextResponse.json({ error: 'Aucune donnée à modifier' }, { status: 400 });
+        }
+
+        if (dtId !== undefined) {
+            // Rattacher une UL à une DT est une décision de structure : SUPER_ADMIN seulement.
+            if (!isSuper) {
+                return forbiddenResponse();
+            }
+            if (dtId !== null) {
+                const dtRes = await db.execute({ sql: `SELECT id FROM "DirectionTerritoriale" WHERE id = ?`, args: [dtId] });
+                if (dtRes.rows.length === 0) {
+                    return NextResponse.json({ error: 'DT introuvable' }, { status: 400 });
+                }
+            }
         }
 
         if (name) await db.execute({ sql: `UPDATE "UniteLocale" SET name = ? WHERE id = ?`, args: [name, id] });
@@ -86,8 +100,8 @@ async function patchHandler(request: Request, { params }: { params: Promise<{ id
             const compressed = await compressStampImage(stampImage);
             await db.execute({ sql: `UPDATE "UniteLocale" SET stampImage = ? WHERE id = ?`, args: [compressed, id] });
         }
-        if (dtCode !== undefined) {
-            await db.execute({ sql: `UPDATE "UniteLocale" SET dtCode = ? WHERE id = ?`, args: [dtCode ? dtCode.trim() : null, id] });
+        if (dtId !== undefined) {
+            await db.execute({ sql: `UPDATE "UniteLocale" SET dtId = ? WHERE id = ?`, args: [dtId, id] });
         }
         if (minFuelReturnPercent !== undefined) {
             await db.execute({ sql: `UPDATE "UniteLocale" SET minFuelReturnPercent = ? WHERE id = ?`, args: [minFuelReturnPercent, id] });

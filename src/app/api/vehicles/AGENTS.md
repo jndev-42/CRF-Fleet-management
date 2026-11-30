@@ -27,7 +27,7 @@ Manages the fleet: list all vehicles for a user's UL (or DT if DT-role user), an
 ## For AI Agents
 
 ### Working In This Directory
-**GET /api/vehicles** — Any authenticated user. Returns vehicles for their UL (or DT's ULs if `?view=dt`). DT role requires `dtCode` configured on UL. Optional `?vehicleType=VPSP|VL` filters by type. Response includes active trip data and active maintenance status. Users without UL get empty list.
+**GET /api/vehicles** — Any authenticated user. Returns vehicles for their UL (or DT's ULs if `?view=dt`). DT role requires the active UL to be attached to a DT (`UniteLocale.dtId`; 400 otherwise). Optional `?vehicleType=VPSP|VL` filters by type. Response includes active trip data and active maintenance status. Users without UL get empty list.
 
 **POST /api/vehicles** — ADMIN only. Creates vehicle with name, type, plate, and optional fields (fuel type, capacity, DSA flag, VIN, registration date, revision intervals). Validates unique name/plate (case-insensitive). Automatically assigns to user's UL if present. If `hasDSA=true`, creates DSA checkout checklist item. Returns `{ success: true, id, ... }` 201.
 
@@ -35,7 +35,7 @@ Manages the fleet: list all vehicles for a user's UL (or DT if DT-role user), an
 - Vehicle status synced with active maintenance: if maintenance active and status ≠ IN_USE, sets to MAINTENANCE
 - Trips grouped by vehicle; returns current (unchecked-in) trip if exists
 - Non-SUPER_ADMIN admins (ADMIN) can only act on vehicles of their own UL
-- UL scope: users see only their UL's vehicles; DT users see all ULs under their DT code
+- UL scope: users see only their UL's vehicles; DT users see all ULs sharing their UL's `dtId`
 - DSA tracking initializes checklist for checkout flow
 - Desinfection tracking activates lot-number recording in trips
 

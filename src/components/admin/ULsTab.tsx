@@ -14,6 +14,7 @@ interface UL {
     phoneNumbers?: PhoneNum[];
     defaultParkingSpots?: string[];
     stampImage?: string | null;
+    dtId?: string | null;
     dtCode?: string | null;
     minFuelReturnPercent?: number | null;
     checkoutPhotosRequired?: boolean;
@@ -36,7 +37,8 @@ export default function ULsTab({
     const [editingUl, setEditingUl] = useState<UL | null>(null);
     const [formName, setFormName] = useState('');
     const [formSlug, setFormSlug] = useState('');
-    const [formDtCode, setFormDtCode] = useState('');
+    const [formDtId, setFormDtId] = useState('');
+    const [dts, setDts] = useState<{ id: string; name: string }[]>([]);
     const [formMinFuel, setFormMinFuel] = useState('');
     const [formPhotosRequired, setFormPhotosRequired] = useState(false);
     const [phoneNumbers, setPhoneNumbers] = useState<PhoneNum[]>([]);
@@ -68,12 +70,21 @@ export default function ULsTab({
         fetchULs();
     }, []);
 
+    // Liste des DT pour le rattachement (SUPER_ADMIN : seul à pouvoir rattacher une UL).
+    useEffect(() => {
+        if (!isSuperAdmin) return;
+        fetch('/api/dt')
+            .then(res => (res.ok ? res.json() : { dts: [] }))
+            .then((data: { dts?: { id: string; name: string }[] }) => setDts(data.dts ?? []))
+            .catch(() => setDts([]));
+    }, [isSuperAdmin]);
+
     function handleOpenModal(ul: UL | null = null) {
         if (ul) {
             setEditingUl(ul);
             setFormName(ul.name);
             setFormSlug(ul.slug);
-            setFormDtCode(ul.dtCode || '');
+            setFormDtId(ul.dtId || '');
             setFormMinFuel(ul.minFuelReturnPercent != null ? String(ul.minFuelReturnPercent) : '');
             setFormPhotosRequired(ul.checkoutPhotosRequired === true);
             setPhoneNumbers(ul.phoneNumbers || []);
@@ -83,7 +94,7 @@ export default function ULsTab({
             setEditingUl(null);
             setFormName('');
             setFormSlug('');
-            setFormDtCode('');
+            setFormDtId('');
             setFormMinFuel('');
             setFormPhotosRequired(false);
             setPhoneNumbers([]);
@@ -192,7 +203,7 @@ export default function ULsTab({
                     body: JSON.stringify({
                         name: formName.trim(),
                         slug: formSlug.trim(),
-                        dtCode: formDtCode.trim() || null,
+                        ...(isSuperAdmin ? { dtId: formDtId || null } : {}),
                         minFuelReturnPercent: formMinFuel.trim() === '' ? null : Number(formMinFuel),
                         checkoutPhotosRequired: formPhotosRequired,
                         phoneNumbers: validPhoneNumbers,
@@ -212,7 +223,7 @@ export default function ULsTab({
                     body: JSON.stringify({
                         name: formName.trim(),
                         slug: formSlug.trim(),
-                        dtCode: formDtCode.trim() || null,
+                        dtId: formDtId || null,
                         phoneNumbers: validPhoneNumbers,
                         defaultParkingSpots: validParkingSpots,
                         stampImage: stampImage || null,
@@ -426,27 +437,23 @@ export default function ULsTab({
                                     <label style={{ fontSize: 12, color: 'var(--text-secondary)', display: 'block', marginBottom: 4 }}>
                                         🏢 Direction Territoriale de rattachement (DT)
                                     </label>
-                                    <input
-                                        type="text"
-                                        list="existing-dt-list"
-                                        className="form-input"
-                                        placeholder="Sélectionner ou saisir une DT (ex: DT 75)"
-                                        value={formDtCode}
-                                        onChange={e => setFormDtCode(e.target.value)}
-                                    />
-                                    <datalist id="existing-dt-list">
-                                        {Array.from(
-                                            new Set(
-                                                uls
-                                                    .map(u => u.dtCode?.trim())
-                                                    .filter((code): code is string => Boolean(code))
-                                            )
-                                        ).sort().map(dt => (
-                                            <option key={dt} value={dt} />
-                                        ))}
-                                    </datalist>
+                                    {isSuperAdmin ? (
+                                        <select
+                                            className="form-input"
+                                            value={formDtId}
+                                            onChange={e => setFormDtId(e.target.value)}
+                                            aria-label="Direction Territoriale de rattachement"
+                                        >
+                                            <option value="">Aucune DT</option>
+                                            {dts.map(dt => (
+                                                <option key={dt.id} value={dt.id}>{dt.name}</option>
+                                            ))}
+                                        </select>
+                                    ) : (
+                                        <p style={{ fontSize: 13, margin: 0 }}>{editingUl?.dtCode || 'Aucune DT'}</p>
+                                    )}
                                     <p style={{ fontSize: 11, color: 'var(--text-tertiary)', marginTop: 4 }}>
-                                        Sélectionnez une DT existante dans la liste ou saisissez un nouveau nom pour en créer une nouvelle.
+                                        Les DT se créent dans l&apos;onglet « DT » ; seul un Super Administrateur rattache une UL.
                                     </p>
                                 </div>
 

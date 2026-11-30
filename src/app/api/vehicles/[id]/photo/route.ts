@@ -37,15 +37,14 @@ async function findVehicleByName(name: string) {
 }
 
 /**
- * Les deux UL partagent-elles une DT ? L'égalité SQL écarte déjà un `dtCode` NULL ;
- * une chaîne vide vaut aussi « pas de DT », comme dans la Vue DT de `GET /api/vehicles`.
+ * Les deux UL partagent-elles une DT ? L'égalité SQL écarte déjà un `dtId` NULL (UL sans DT).
  */
 async function shareDt(sessionUlId: unknown, vehicleUlId: unknown): Promise<boolean> {
     if (typeof sessionUlId !== 'string' || typeof vehicleUlId !== 'string') return false;
     const res = await db.execute({
         sql: `SELECT 1 FROM "UniteLocale" a
-              JOIN "UniteLocale" b ON b.dtCode = a.dtCode
-              WHERE a.id = ? AND b.id = ? AND a.dtCode <> ''`,
+              JOIN "UniteLocale" b ON b.dtId = a.dtId
+              WHERE a.id = ? AND b.id = ?`,
         args: [sessionUlId, vehicleUlId],
     });
     return res.rows.length > 0;

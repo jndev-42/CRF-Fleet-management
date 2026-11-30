@@ -9,7 +9,7 @@ The eleven step panels of the mission-report wizard. Each is a presentational pa
 ## Key Files
 | File | Description |
 |------|-------------|
-| `Step0ULSelection.tsx` | **First step.** Single `<select>` combining every UL (`optgroup` "Unités Locales") and one synthetic entry per distinct `UniteLocale.dtCode` ("Directions Territoriales"). Sets `selected_ul_id` **xor** `selected_dt_code` — picking one always clears the other. |
+| `Step0ULSelection.tsx` | **First step.** Single `<select>` combining every UL (`optgroup` "Unités Locales") and one synthetic entry per distinct `dtCode` renvoyé par `GET /api/ul` (= nom de la DT) ("Directions Territoriales"). Sets `selected_ul_id` **xor** `selected_dt_code` — picking one always clears the other. |
 | `Step1General.tsx` | Mission type radios (`RESEAU` shown as "Réseaux", `DPS`, `PAPS`), mission name, date, location, **"Nombre d'intervention"** (clamped to ≥ 0 — the field id and the `victim_count` key are deliberately unchanged, only the label was renamed). |
 | `StepInterventionBreakdown.tsx` | **Conditional, right after `Step1General`** — shown only when `victim_count >= 1`. Two independent 5-field grids (type de prise en charge, nature de l'intervention), each with a live `courant / cible` badge. Does not validate: the wizard's `validateStep` blocks `Suivant`. Takes its own prop shape (`victimCount`, the two maps, two `onChange`), not `data`/`onChange`. |
 | `Step2Vehicle.tsx` | Vehicle select (DB vehicles + `EXTERNAL_VEHICLES`), driver select, Pegass toggle, volunteers textarea. The only step that fetches. |

@@ -23,14 +23,15 @@ const PERIOD_DEBOUNCE_MS = 400;
  * `dispo`, `type`) : un lien copié restaure exactement la même vue. `router.replace`
  * évite d'empiler une entrée d'historique à chaque clic sur une puce.
  */
-export function useDtFilters(canAccessDtView: boolean) {
+export function useDtFilters(canAccessDtView: boolean, forceDtView = false) {
     const searchParams = useSearchParams();
     const router = useRouter();
     const pathname = usePathname();
 
     const parsed = useMemo(() => parseDtFilterParams(new URLSearchParams(searchParams.toString())), [searchParams]);
     // `vue=dt` sans rôle DT ni dtCode : Vue UL, paramètres DT ignorés.
-    const isDtView = parsed.isDt && canAccessDtView;
+    // `forceDtView` : DT active dans le sélecteur, le périmètre DT est le seul disponible.
+    const isDtView = (parsed.isDt || forceDtView) && canAccessDtView;
     const state = parsed.state;
     // POTENTIAL n'a pas de sens en mode Maintenant : la puce n'est pas proposée, la valeur est ignorée.
     const dispo = useMemo(

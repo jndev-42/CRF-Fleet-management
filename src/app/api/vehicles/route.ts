@@ -47,13 +47,13 @@ async function attachDtAvailability(
     // eslint-disable-next-line @typescript-eslint/no-explicit-any -- même Map non typée que le GET (forme Prisma historique)
     vehiclesMap: Map<string, any>,
     rows: Array<Record<string, unknown>>,
-    dtCode: string,
+    dtId: string,
     window: DtWindow,
     now: Date,
 ) {
     const startISO = window.start.toISOString();
     const endISO = window.end.toISOString();
-    const dtVehicles = `v.ulId IN (SELECT id FROM "UniteLocale" WHERE dtCode = ?)`;
+    const dtVehicles = `v.ulId IN (SELECT id FROM "UniteLocale" WHERE dtId = ?)`;
 
     // Préfiltre large (bornes incluses) ; le chevauchement exact est tranché par
     // `computeVehicleAvailability`.
@@ -65,7 +65,7 @@ async function attachDtAvailability(
                   WHERE ${dtVehicles}
                     AND r.status IN ('PENDING', 'VALIDATED')
                     AND r.startTime <= ? AND r.endTime >= ?`,
-            args: [dtCode, endISO, startISO],
+            args: [dtId, endISO, startISO],
         }),
         // Même comparaison « jour vs ISO » que la jointure de maintenance du GET.
         db.execute({
@@ -82,7 +82,7 @@ async function attachDtAvailability(
                       (m.endDate LIKE '%T%' AND m.endDate >= ?) OR
                       (m.endDate NOT LIKE '%T%' AND m.endDate >= ?)
                     )`,
-            args: [dtCode, endISO, endISO.split('T')[0], startISO, startISO.split('T')[0]],
+            args: [dtId, endISO, endISO.split('T')[0], startISO, startISO.split('T')[0]],
         }),
     ]);
 
@@ -151,18 +151,18 @@ export async function GET(request: Request) {
 
         const userRoles = session.user.roles || [];
 
-        let dtCode: string | null = null;
+        let dtId: string | null = null;
         if (isDtView) {
             if (!hasDTRole(userRoles)) {
                 return forbiddenResponse('Accès réservé au rôle DT');
             }
-            // Fetch dtCode for active UL
+            // DT de l'UL active
             const ulRes = await db.execute({
-                sql: `SELECT dtCode FROM "UniteLocale" WHERE id = ?`,
+                sql: `SELECT dtId FROM "UniteLocale" WHERE id = ?`,
                 args: [ulId],
             });
-            dtCode = (ulRes.rows[0]?.dtCode as string) || null;
-            if (!dtCode) {
+            dtId = (ulRes.rows[0]?.dtId as string) || null;
+            if (!dtId) {
                 return NextResponse.json({ error: 'Aucune DT de rattachement configurée pour cette UL' }, { status: 400 });
             }
         }
@@ -182,10 +182,10 @@ export async function GET(request: Request) {
         const nowISO = now.toISOString();
         const todayDate = nowISO.split('T')[0];
 
-        const whereClause = isDtView && dtCode
-            ? `WHERE v.ulId IN (SELECT id FROM "UniteLocale" WHERE dtCode = ?)`
+        const whereClause = isDtView && dtId
+            ? `WHERE v.ulId IN (SELECT id FROM "UniteLocale" WHERE dtId = ?)`
             : `WHERE v.ulId = ?`;
-        const ulArg = isDtView && dtCode ? dtCode : ulId;
+        const ulArg = isDtView && dtId ? dtId : ulId;
 
         const sql = `SELECT
                 v.*,
@@ -275,8 +275,8 @@ export async function GET(request: Request) {
             }
         }
 
-        if (dtWindow && dtCode) {
-            await attachDtAvailability(vehiclesMap, result.rows, dtCode, dtWindow, now);
+        if (dtWindow && dtId) {
+            await attachDtAvailability(vehiclesMap, result.rows, dtId, dtWindow, now);
         }
 
         return NextResponse.json(Array.from(vehiclesMap.values()));

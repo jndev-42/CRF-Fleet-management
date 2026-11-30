@@ -58,3 +58,6 @@ New lib module → unit tests for all exported functions.
 - `@libsql/client`, `@remscodes/renault-api`, `web-push` (server-side send)
 
 <!-- MANUAL: Any manually added notes below this line are preserved on regeneration -->
+
+## dt/ (Directions Territoriales)
+`schema.ts` (DDL partagé migration / setup-dev / fixtures : table `DirectionTerritoriale`, colonne `UniteLocale.dtId`), `slug.ts` (nom → slug → id `dt-<slug>`), `validation.ts` (Zod du nom). L'UL pointe sa DT par `dtId` ; `UniteLocale.dtCode` est conservée mais plus écrite, l'API expose `dtCode` = nom de la DT (jointure). `fetchUserDTs` (`user-uls.ts`) alimente `session.user.availableDTs` ; la DT active (`session.user.dtId`) s'appuie sur une UL réelle de la DT (`ulId`).

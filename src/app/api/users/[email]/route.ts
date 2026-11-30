@@ -2,7 +2,8 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { db } from '@/lib/db';
 import { auth } from '@/auth';
-import { isAdminOrAbove, canAssignRole, resolveRoles, isSuperAdmin, ROLES } from '@/lib/roles';
+import { isAdminOrAbove, canAssignRole, canManageDtRole, resolveRoles, isSuperAdmin, ROLES } from '@/lib/roles';
+import { listsDtRole } from '@/lib/dt/roleList';
 import { forbiddenResponse } from '@/lib/apiAuth';
 import { withAudit } from '@/lib/audit/log';
 import { holdsDriverRole, applyDriverRoleTransition } from '@/lib/licenseLifecycle';
@@ -69,6 +70,14 @@ async function patchHandler(
             // Rôle chauffeur avant toute écriture (pour la transition des papiers).
             const wasDriver = await holdsDriverRole(tx, userId as string);
 
+            // Rôles globaux actuels : le rôle DT n'est modifiable (ajout comme retrait)
+            // que par SUPER_ADMIN ou ADMIN+DT ; le conserver tel quel reste permis.
+            const prevRolesRes = await tx.execute({
+                sql: `SELECT r.name FROM "UserRole" ur JOIN "Role" r ON r.id = ur.roleId WHERE ur.userId = ?`,
+                args: [userId],
+            });
+            const hadDt = listsDtRole(prevRolesRes.rows.map(r => r.name as string));
+
             // Delete current roles
             await tx.execute({
                 sql: 'DELETE FROM "UserRole" WHERE userId = ?',
@@ -78,10 +87,17 @@ async function patchHandler(
             // Insert new roles (vérifier les droits d'attribution)
             const resolvedRoles = resolveRoles(roles);
             for (const roleName of resolvedRoles) {
+                if (roleName === ROLES.DT && hadDt) continue;
                 if (!canAssignRole(actorRoles, roleName)) {
                     await tx.rollback();
-                    return forbiddenResponse(`Seul un Super Administrateur peut attribuer le rôle "${roleName}"`);
+                    return forbiddenResponse(roleName === ROLES.DT
+                        ? 'Seul un Super Administrateur ou un administrateur portant le rôle DT peut attribuer le rôle "DT"'
+                        : `Seul un Super Administrateur peut attribuer le rôle "${roleName}"`);
                 }
+            }
+            if (hadDt && !listsDtRole(resolvedRoles) && !canManageDtRole(actorRoles)) {
+                await tx.rollback();
+                return forbiddenResponse('Seul un Super Administrateur ou un administrateur portant le rôle DT peut retirer le rôle "DT"');
             }
             if (resolvedRoles.length > 0) {
                 const placeholders = resolvedRoles.map(() => '?').join(', ');

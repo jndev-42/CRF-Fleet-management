@@ -62,7 +62,7 @@ import { GET as getQrVehicle } from '@/app/api/qr/[token]/vehicle/route';
 import { PATCH as patchMetrics } from '@/app/api/vehicles/[id]/metrics/route';
 import { POST as postTrip } from '@/app/api/trips/route';
 import { PATCH as patchCheckin } from '@/app/api/trips/[id]/checkin/route';
-import { db, seedVehicle, seedTrip, seedUser } from './setup';
+import { db, seedVehicle, seedTrip, seedUser, attachUlToDt } from './setup';
 
 const mockedAuth = vi.mocked(auth);
 
@@ -81,11 +81,13 @@ const VOLUNTEER_OTHER_UL = { user: { id: 'u-chvl-17', email: 'chvl17@test.com', 
 const INACTIVE = { user: { id: 'u-inactif', email: 'inactif@test.com', roles: ['INACTIF'], ulId: 'ul-paris-18' } };
 const DT_OTHER_UL = { user: { id: 'u-dt-17', email: 'dt17@test.com', roles: ['DT'], ulId: 'ul-paris-17' } };
 
-const seedUl = (id: string, dtCode: string | null) => db.execute({
-    sql: `INSERT INTO "UniteLocale" (id, name, slug, dtCode) VALUES (?, ?, ?, ?)
-          ON CONFLICT(id) DO UPDATE SET dtCode = excluded.dtCode`,
-    args: [id, id, id, dtCode],
-});
+const seedUl = async (id: string, dtName: string | null) => {
+    await db.execute({
+        sql: `INSERT INTO "UniteLocale" (id, name, slug) VALUES (?, ?, ?) ON CONFLICT(id) DO UPDATE SET dtId = NULL`,
+        args: [id, id, id],
+    });
+    if (dtName) await attachUlToDt(id, dtName);
+};
 
 const solid = (width: number, height: number) =>
     sharp({ create: { width, height, channels: 3, background: { r: 200, g: 30, b: 30 } } });
