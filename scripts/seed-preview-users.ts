@@ -61,7 +61,7 @@ async function seed() {
     // Les rôles RESPO, RESP_VEHICULE, RESP_UNIFORME, RESP_INVENTAIRE et RESP_MISSION sont récents : la base preview peut ne pas
     // encore les porter, et sans ligne `Role` le repli global `UserRole` ci-dessous
     // les ignorerait.
-    for (const [roleId, roleName] of [['role-respo', 'RESPO'], ['role-resp_vehicule', 'RESP_VEHICULE'], ['role-resp_uniforme', 'RESP_UNIFORME'], ['role-resp_inventaire', 'RESP_INVENTAIRE'], ['role-resp_mission', 'RESP_MISSION']]) {
+    for (const [roleId, roleName] of [['role-respo', 'RESPO'], ['role-resp_vehicule', 'RESP_VEHICULE'], ['role-resp_uniforme', 'RESP_UNIFORME'], ['role-resp_inventaire', 'RESP_INVENTAIRE'], ['role-resp_mission', 'RESP_MISSION'], ['role-resp_communication', 'RESP_COMMUNICATION']]) {
         await db.execute({
             sql: `INSERT OR IGNORE INTO "Role" (id, name) VALUES (?, ?)`,
             args: [roleId, roleName],

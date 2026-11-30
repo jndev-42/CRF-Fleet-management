@@ -18,6 +18,7 @@ export const ROLES = {
     RESP_UNIFORME: 'RESP_UNIFORME',
     RESP_INVENTAIRE: 'RESP_INVENTAIRE',
     RESP_MISSION: 'RESP_MISSION',
+    RESP_COMMUNICATION: 'RESP_COMMUNICATION',
     DT:          'DT',
     CHVPSP:      'CHVPSP',
     CHVL:        'CHVL',
@@ -39,6 +40,7 @@ export const MANAGEABLE_ROLES: Role[] = [
     ROLES.RESP_UNIFORME,
     ROLES.RESP_INVENTAIRE,
     ROLES.RESP_MISSION,
+    ROLES.RESP_COMMUNICATION,
     ROLES.DT,
     ROLES.CHVPSP,
     ROLES.CHVL,
@@ -57,6 +59,7 @@ export const ROLE_LABELS: Record<Role, string> = {
     [ROLES.RESP_UNIFORME]: 'Responsable uniforme',
     [ROLES.RESP_INVENTAIRE]: 'Responsable inventaire',
     [ROLES.RESP_MISSION]: 'Responsable mission',
+    [ROLES.RESP_COMMUNICATION]: 'Responsable communication',
     [ROLES.DT]:          'Direction Territoriale (DT)',
     [ROLES.CHVPSP]:      'Chauffeur VPSP',
     [ROLES.CHVL]:        'Chauffeur VL',
@@ -204,6 +207,21 @@ export const canManageInventory = denyWhenInactive(roles =>
  */
 export const canManageMissionReports = denyWhenInactive(roles =>
     isAdminOrAbove(roles) || roles.includes(ROLES.RESP_MISSION));
+
+/**
+ * Écran Missions › Photos : liste des postes de secours de l'UL active et
+ * téléchargement de leurs photos de communication. Admin (ou plus), Président,
+ * Cadre, Responsable mission ou Responsable communication.
+ *
+ * RESP_COMMUNICATION n'a AUCUN autre droit : ni lecture des comptes rendus
+ * (`canReadMissionReport` ne le connaît pas), ni rapport signé. Le cloisonnement
+ * par UL reste à la charge de l'appelant.
+ */
+export const canViewMissionPhotos = denyWhenInactive(roles =>
+    canManageMissionReports(roles)
+    || roles.includes(ROLES.PRESIDENT)
+    || roles.includes(ROLES.CADRE)
+    || roles.includes(ROLES.RESP_COMMUNICATION));
 
 /**
  * Supervision de la flotte : métriques (km, carburant) et QR véhicule.

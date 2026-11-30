@@ -17,6 +17,7 @@ const DEV_ROLES = [
     { key: 'respuniforme', label: 'Resp. uniforme', badge: 'RESP_UNI', color: '#d946ef' },
     { key: 'respinventaire', label: 'Resp. inventaire', badge: 'RESP_INV', color: '#84cc16' },
     { key: 'respmission', label: 'Resp. mission', badge: 'RESP_MIS', color: '#e11d48' },
+    { key: 'respcom', label: 'Resp. communication', badge: 'RESP_COM', color: '#6366f1' },
     { key: 'chvl',       label: 'Chauffeur',     badge: 'CHVL',      color: '#3b82f6' },
     { key: 'ci',         label: 'CI/RPAPS',      badge: 'CI/RPAPS',  color: '#8b5cf6' },
     { key: 'guest',      label: 'Inactif',       badge: 'INACTIF',   color: '#6b7280' },

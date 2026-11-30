@@ -52,6 +52,7 @@ const DEV_USERS: Record<string, { email: string; name: string; roles: string[] }
     respuniforme: { email: 'respuniforme@dev.local', name: 'Resp. Uniforme Dev', roles: ['RESP_UNIFORME'] },
     respinventaire: { email: 'respinventaire@dev.local', name: 'Resp. Inventaire Dev', roles: ['RESP_INVENTAIRE'] },
     respmission: { email: 'respmission@dev.local', name: 'Resp. Mission Dev', roles: ['RESP_MISSION'] },
+    respcom:    { email: 'respcom@dev.local',     name: 'Resp. Communication Dev', roles: ['RESP_COMMUNICATION'] },
     chvl:       { email: 'chvl@dev.local',        name: 'Chauffeur Dev',   roles: ['CHVL'] },
     guest:      { email: 'guest@dev.local',       name: 'Inactif Dev',     roles: ['INACTIF'] },
     ci:         { email: 'ci@dev.local',          name: 'CI/RPAPS Dev',    roles: ['CI/RPAPS'] },

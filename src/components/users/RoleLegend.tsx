@@ -64,6 +64,12 @@ const ROLE_DESCRIPTIONS = [
         permissions: ['Lecture de tous les comptes rendus de l\'UL', 'Modification d\'un compte rendu après envoi (historique conservé)', 'Notifications : accident bénévole, incident critique, besoin de suivi'],
     },
     {
+        key: 'RESP_COMMUNICATION', label: 'Responsable communication', color: '#6366f1',
+        bgColor: 'rgba(99, 102, 241, 0.08)', borderColor: 'rgba(99, 102, 241, 0.25)',
+        description: 'Récupération des photos de communication des postes de secours de son UL, sans autre droit.',
+        permissions: ['Menu Missions › Photos : postes de secours (DPS, PAPS) et leurs photos', 'Téléchargement d\'une photo ou de toutes les photos d\'un poste', 'Aucun accès aux comptes rendus ni aux rapports signés'],
+    },
+    {
         key: 'CI/RPAPS', label: 'CI / RPAPS', color: '#0ea5e9',
         bgColor: 'rgba(14, 165, 233, 0.08)', borderColor: 'rgba(14, 165, 233, 0.25)',
         description: 'Chargé d\'intervention / Responsable poste de secours.',
