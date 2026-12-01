@@ -52,6 +52,7 @@ import {
     type SheetRow,
     type SyncOptions,
     type SyncPlan,
+    stripSheetExtras,
 } from '../src/lib/fleetSync/dt75';
 import { backingUlId } from '../src/lib/dt/backing';
 import { parisDay } from '../src/lib/maintenanceUtils';
@@ -130,10 +131,7 @@ async function readVehiclesSheet(file: string): Promise<SheetRow[]> {
     }
     // Seules les valeurs des cellules comptent : liens, dessins, commentaires et tableaux de
     // l'onglet sont retirés (leurs relations ne sont pas recopiées).
-    reduced.file(sheetPath, sheetXml
-        .replace(/<hyperlinks>[\s\S]*?<\/hyperlinks>/, '')
-        .replace(/<(drawing|legacyDrawing|legacyDrawingHF|picture)\b[^>]*\/>/g, '')
-        .replace(/<tableParts\b[\s\S]*?(<\/tableParts>|\/>)/, ''));
+    reduced.file(sheetPath, stripSheetExtras(sheetXml));
 
     const workbook = new ExcelJS.Workbook();
     // Les typages d'exceljs attendent l'ancien `Buffer` non générique de @types/node.

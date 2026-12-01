@@ -23,6 +23,19 @@ export const SYNC_ORIGIN = 'migration:dt75-inventory';
 /** Seul onglet lu dans le classeur. */
 export const VEHICLES_SHEET_NAME = 'Véhicules';
 
+/**
+ * Retire de la feuille XML de l'onglet ce qui renvoie à d'autres parties du classeur (liens,
+ * dessins, commentaires, tableaux) : seules les valeurs des cellules sont lues. Les éléments
+ * à enfants (`<tableParts>…</tableParts>`, `<hyperlinks>…</hyperlinks>`) sont retirés en
+ * entier, forme vide (`<tableParts/>`) comprise.
+ */
+export function stripSheetExtras(sheetXml: string): string {
+    return sheetXml
+        .replace(/<hyperlinks\b[^>]*\/>|<hyperlinks\b[\s\S]*?<\/hyperlinks>/, '')
+        .replace(/<(drawing|legacyDrawing|legacyDrawingHF|picture)\b[^>]*\/>/g, '')
+        .replace(/<tableParts\b[^>]*\/>|<tableParts\b[\s\S]*?<\/tableParts>/, '');
+}
+
 /** Colonnes `Vehicle` des stories 1–4 (mêmes définitions que `scripts/setup-dev.ts`). */
 export const VEHICLE_SYNC_COLUMNS: ReadonlyArray<readonly [string, string]> = [
     ['brand', 'TEXT'],
@@ -62,6 +75,26 @@ export function normalizePlate(plate: string | null | undefined): string {
     return String(plate ?? '').replace(/[\s-]/g, '').toUpperCase();
 }
 
+/**
+ * Valeur de repli d'une formule d'export Google Sheets
+ * (`IFERROR(__xludf.DUMMYFUNCTION("…"),"VL")` ou `…,45678)`) : le classeur DT75 en est fait, et
+ * exceljs perd parfois la valeur en cache (`result: null`) — la valeur littérale de la formule
+ * est alors la seule source. `null` pour toute autre formule.
+ */
+export function formulaFallback(formula: unknown): string | number | null {
+    if (typeof formula !== 'string') return null;
+    const m = /^IFERROR\(__xludf\.DUMMYFUNCTION\([\s\S]*\),\s*(?:"((?:[^"]|"")*)"|(-?\d+(?:\.\d+)?))\)\s*$/.exec(formula);
+    if (!m) return null;
+    if (m[1] !== undefined) return m[1].replace(/""/g, '"');
+    return Number(m[2]);
+}
+
+/** Jour d'un numéro de série Excel (système 1900), `null` si hors bornes. */
+export function excelSerialDay(serial: number): string | null {
+    if (!Number.isFinite(serial) || serial < 1 || serial > 2958465) return null;
+    return new Date(Date.UTC(1899, 11, 30) + Math.floor(serial) * 86_400_000).toISOString().slice(0, 10);
+}
+
 /** Texte d'une cellule exceljs (texte riche, lien, formule), `null` si vide. */
 export function cellText(value: unknown): string | null {
     if (value === null || value === undefined) return null;
@@ -76,7 +109,12 @@ export function cellText(value: unknown): string | null {
         if (Array.isArray(o.richText)) {
             return cellText((o.richText as Array<{ text?: unknown }>).map(r => String(r.text ?? '')).join(''));
         }
-        if ('result' in o) return cellText(o.result);
+        if ('result' in o || 'formula' in o) {
+            const fromResult = cellText(o.result);
+            if (fromResult !== null) return fromResult;
+            const fallback = formulaFallback(o.formula);
+            return fallback === null ? null : cellText(fallback);
+        }
         if ('text' in o) return cellText(o.text);
     }
     return null;
@@ -94,8 +132,13 @@ function validDay(y: number, m: number, d: number): string | null {
 /** Date d'une cellule (`Date` exceljs, `AAAA-MM-JJ` ou `JJ/MM/AAAA`), `null` sinon. */
 export function cellDay(value: unknown): string | null {
     if (value instanceof Date) return Number.isNaN(value.getTime()) ? null : value.toISOString().slice(0, 10);
-    if (value && typeof value === 'object' && 'result' in (value as Record<string, unknown>)) {
-        return cellDay((value as Record<string, unknown>).result);
+    if (value && typeof value === 'object' && ('result' in value || 'formula' in value)) {
+        const o = value as Record<string, unknown>;
+        const fromResult = cellDay(o.result);
+        if (fromResult !== null) return fromResult;
+        const fallback = formulaFallback(o.formula);
+        if (typeof fallback === 'number') return excelSerialDay(fallback);
+        return fallback === null ? null : cellDay(fallback);
     }
     const text = cellText(value);
     if (!text) return null;

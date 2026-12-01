@@ -1,5 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import {
+    stripSheetExtras,
+    formulaFallback,
+    excelSerialDay,
     applyPlanToState,
     buildSyncPlan,
     cellDay,
@@ -477,5 +480,40 @@ describe('planPollutionSeed', () => {
         const out = planPollutionSeed(cs({ type: 'Utilitaire', pollutionTracking: true, records }), '2026-11-24', { records, pollOverride: null });
         expect(out.seeds).toEqual([]);
         expect(out.preserved).toEqual([expect.objectContaining({ control: 'POLLUTION', martineDate: '2028-11-24', excelDate: '2026-11-24' })]);
+    });
+});
+
+describe('stripSheetExtras', () => {
+    const head = '<worksheet><sheetData><row r="1"/></sheetData>';
+    it('retire un tableau avec ses enfants sans laisser de balise orpheline', () => {
+        const xml = `${head}<hyperlinks><hyperlink r:id="rId1" ref="A1"/></hyperlinks><drawing r:id="rId2"/><legacyDrawing r:id="rId3"/><tableParts count="1"><tablePart r:id="rId4"/></tableParts></worksheet>`;
+        expect(stripSheetExtras(xml)).toBe(`${head}</worksheet>`);
+    });
+    it('retire les formes vides', () => {
+        expect(stripSheetExtras(`${head}<hyperlinks/><tableParts count="0"/></worksheet>`)).toBe(`${head}</worksheet>`);
+    });
+    it('laisse intacte une feuille sans extras', () => {
+        expect(stripSheetExtras(`${head}</worksheet>`)).toBe(`${head}</worksheet>`);
+    });
+});
+
+describe('formules d\'export Google Sheets', () => {
+    const f = (fallback: string) => `IFERROR(__xludf.DUMMYFUNCTION("""COMPUTED_VALUE"""),${fallback})`;
+    it('formulaFallback extrait un texte, un nombre, des guillemets doublés', () => {
+        expect(formulaFallback(f('"VL"'))).toBe('VL');
+        expect(formulaFallback(f('45678'))).toBe(45678);
+        expect(formulaFallback(f('"A ""B"""'))).toBe('A "B"');
+        expect(formulaFallback('SUM(A1:A2)')).toBeNull();
+        expect(formulaFallback(undefined)).toBeNull();
+    });
+    it('excelSerialDay convertit un numéro de série', () => {
+        expect(excelSerialDay(45658)).toBe('2025-01-01');
+        expect(excelSerialDay(0)).toBeNull();
+    });
+    it('cellText et cellDay reprennent la valeur de la formule quand exceljs perd le résultat', () => {
+        expect(cellText({ formula: f('"VL"'), result: null })).toBe('VL');
+        expect(cellText({ formula: f('"DACIA"'), result: 'DACIA' })).toBe('DACIA');
+        expect(cellDay({ formula: f('45658'), result: null })).toBe('2025-01-01');
+        expect(cellDay({ formula: f('"2027-10-06"'), result: null })).toBe('2027-10-06');
     });
 });
