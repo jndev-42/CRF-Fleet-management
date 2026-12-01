@@ -68,7 +68,7 @@ function dayToDate(day: string): Date {
 }
 
 /** Dernier jour de passage parmi les types donnés, ou `null`. */
-function lastRecordDay(records: MaintenanceRecord[], types: readonly MaintenanceRecord['type'][]): string | null {
+export function lastRecordDay(records: MaintenanceRecord[], types: readonly MaintenanceRecord['type'][]): string | null {
     let last: string | null = null;
     for (const r of records) {
         if (!types.includes(r.type)) continue;
@@ -91,6 +91,18 @@ function ctCategory(type: string): CtCategory {
     return 'OTHER';
 }
 
+/**
+ * Périodicités CT d'un type (domain-model § 3.1), en années : `first` = premier CT depuis la
+ * MEC, `next` = après un CT. `null` pour une `Remorque` (aucun CT).
+ */
+export function ctCycleYears(type: string | null | undefined): { first: number; next: number } | null {
+    const category = ctCategory(type ?? '');
+    if (category === 'NONE') return null;
+    if (category === 'VPSP') return { first: 1, next: 1 };
+    if (category === 'TWO_WHEELER') return { first: 5, next: 3 };
+    return { first: 4, next: 2 };
+}
+
 function isTrailer(type: string): boolean {
     return canonicalVehicleType(type) === 'Remorque';
 }
@@ -104,23 +116,19 @@ function isTrailer(type: string): boolean {
  * - sans historique : MEC + 1 an (VPSP), + 5 ans (Moto/Quad), + 4 ans (autres) ; `null` sans MEC.
  */
 export function getCtSchedule(vehicle: VehicleForCt, records: MaintenanceRecord[]): DueSchedule {
-    const category = ctCategory(vehicle.type);
-    if (category === 'NONE') return NO_DUE;
+    const cycles = ctCycleYears(vehicle.type);
+    if (!cycles) return NO_DUE;
 
     if (isIsoDay(vehicle.nextCtDateOverride)) {
         return { date: dayToDate(vehicle.nextCtDateOverride), isManualOverride: true };
     }
 
     const lastCt = lastRecordDay(records, CT_TYPES);
-    if (lastCt) {
-        const interval = category === 'VPSP' ? 1 : category === 'TWO_WHEELER' ? 3 : 2;
-        return { date: dayToDate(addYears(lastCt, interval)), isManualOverride: false };
-    }
+    if (lastCt) return { date: dayToDate(addYears(lastCt, cycles.next)), isManualOverride: false };
 
     const mec = recordDay(vehicle.firstRegistrationDate);
     if (!mec) return NO_DUE;
-    const initial = category === 'VPSP' ? 1 : category === 'TWO_WHEELER' ? 5 : 4;
-    return { date: dayToDate(addYears(mec, initial)), isManualOverride: false };
+    return { date: dayToDate(addYears(mec, cycles.first)), isManualOverride: false };
 }
 
 /** Date du prochain contrôle technique (voir `getCtSchedule`), ou `null`. */

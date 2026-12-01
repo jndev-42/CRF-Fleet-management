@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { getNextCtDate, getNextRevision, formatDuration, getRevisionDisplay, fuelThresholdLabel, getCtSchedule, getPollutionSchedule, getNextPollutionDate, defaultPollutionTracking } from '@/lib/maintenanceUtils';
+import { getNextCtDate, getNextRevision, formatDuration, getRevisionDisplay, fuelThresholdLabel, getCtSchedule, getPollutionSchedule, getNextPollutionDate, defaultPollutionTracking, ctCycleYears, lastRecordDay } from '@/lib/maintenanceUtils';
 import type { MaintenanceRecord } from '@/app/vehicles/[id]/types';
 
 // ─────────────────────────────────────────────
@@ -316,5 +316,26 @@ describe('getPollutionSchedule', () => {
         const s = getPollutionSchedule({ ...base, type: 'VL', nextPollutionDateOverride: '2027-02-02' }, [makeRecord({ date: '2025-01-10' })]);
         expect(day(s.date)).toBe('2027-02-02');
         expect(s.isManualOverride).toBe(true);
+    });
+});
+
+describe('ctCycleYears', () => {
+    it('périodicités CT par type', () => {
+        expect(ctCycleYears('Remorque')).toBeNull();
+        expect(ctCycleYears('VPSP')).toEqual({ first: 1, next: 1 });
+        expect(ctCycleYears('Moto')).toEqual({ first: 5, next: 3 });
+        expect(ctCycleYears('quad')).toEqual({ first: 5, next: 3 });
+        expect(ctCycleYears('VL')).toEqual({ first: 4, next: 2 });
+        expect(ctCycleYears('PCM')).toEqual({ first: 4, next: 2 });
+        expect(ctCycleYears(null)).toEqual({ first: 4, next: 2 });
+    });
+});
+
+describe('lastRecordDay', () => {
+    const rec = (date: string, type: MaintenanceRecord['type']): MaintenanceRecord => ({ id: date, vehicleId: 'v', date, type, mileage: null, createdAt: date });
+    it('dernier jour parmi les types demandés, horodatage ramené au jour', () => {
+        const records = [rec('2025-01-10', 'CT'), rec('2026-02-01', 'REVISION'), rec('2025-06-01T08:00:00Z', 'CT_REVISION')];
+        expect(lastRecordDay(records, ['CT', 'CT_REVISION'])).toBe('2025-06-01');
+        expect(lastRecordDay(records, ['POLLUTION'])).toBeNull();
     });
 });
