@@ -1,0 +1,25 @@
+- id: "1"
+  title: Schéma véhicule, nouveaux types et métadonnées enrichies
+  description: >-
+    Couvre CAP-1 et CAP-2 de SPEC.md : ajoute les nouvelles colonnes Vehicle en base de dev, étend les 8 types (Minibus, Remorque, PCM, Quad) partout en conservant CHVPSP uniquement pour VPSP, et renomme le libellé Nom du véhicule en Indicatif avec synchronisation InvLocation.
+    Affiche Marque, Modèle, Date de MEC, Nombre de places, Assurance et N° Série BAUS (VPSP uniquement) sur /vehicles/[id] et les modales Ajouter/Éditer sans modifier la page QR ni les cartes de /vehicles.
+- id: "2"
+  title: Calcul CT et Contrôle Pollution, surcharges manuelles et Suivi technique
+  description: >-
+    Couvre CAP-3 et CAP-5 de SPEC.md : étend getNextCtDate (Remorque sans CT, Quad/Moto 5+3 ans), introduit defaultPollutionTracking, getNextPollutionDate et les surcharges manuelles CT/pollution modifiables par canManageVehicles.
+    Intègre le type POLLUTION dans VehicleMaintenanceRecord, la carte Entretien et Suivi technique › Contrôles (compteurs, rendez-vous et tâche liée).
+- id: "3"
+  title: Emprunt et retour Révision / Contrôle technique
+  description: >-
+    Couvre CAP-4 de SPEC.md : ajoute le motif Révision / Contrôle technique à l'emprunt sur la fiche véhicule et sur /qr/[token], avec cases facultatives au rendu (Contrôle technique, Révision, Contrôle pollution si actif).
+    Crée les VehicleMaintenanceRecord correspondants à la date du jour et au kilométrage retour, efface les surcharges manuelles associées et autorise un rendu sans rien cocher.
+- id: "4"
+  title: Attribution d'un véhicule DT vers une UL
+  description: >-
+    Couvre CAP-6 de SPEC.md : ajoute PATCH /api/vehicles/[id]/assignment réservé au rôle DT sur les véhicules propres de la DT (UniteLocale.isDtStructure = 1, même dtId, audité et catalogué MCP) ainsi que le contrôle d'attribution sur la fiche, la modale d'édition et le dashboard/Vue DT.
+    Étend le cloisonnement UL via isOutsideVehicleAccess (compatible avec dtUlIds) pour donner à l'UL attributaire la gestion opérationnelle complète (hors suppression et attribution en 403), affiche les badges Attribué par la DT et Attribué à l'UL <UL> sur les dashboards respectifs et garantit l'absence de doublon en Vue globale.
+- id: "5"
+  title: Script de migration production et synchronisation Excel DT75
+  description: >-
+    Couvre CAP-7 de SPEC.md et dt75-inventory-migration.md : livre le script prod idempotent (dry-run par défaut, --apply, --env, --file, --import-ul opt-in) documenté dans CLAUDE.md, appliquant le schéma et mettant à jour les véhicules existants depuis l'onglet Véhicules uniquement.
+    Importe les 24 véhicules actifs DT75 avec pré-attributions VPSP 753 (Paris 15) et VPSP 754 (Paris 7), protège et signale dans le rapport toute échéance CT/pollution Martine plus récente que l'Excel, et exclut NAT, Sorti du parc auto ainsi que les 29 onglets annuaire.
