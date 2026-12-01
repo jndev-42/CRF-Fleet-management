@@ -63,7 +63,7 @@ async function postHandler(request: Request) {
         // chauffeur éligible, de n'importe quelle UL. Les rôles de gestion de son UL n'y valent
         // rien (`roles` ne garde alors que ceux de chauffeur) : la dispense de réservation d'un
         // tiers reste aux seuls porteurs DT de la DT, en session DT active.
-        const scope = await resolveDriverScope(sessionRoles, session.user.ulId, vehicle.ulId, session.user.dtUlIds);
+        const scope = await resolveDriverScope(sessionRoles, session.user.ulId, vehicle.ulId, session.user.dtUlIds, vehicle.assignedUlId);
         if (scope.outside) {
             return NextResponse.json(
                 { error: 'Véhicule non trouvé' },

@@ -6,6 +6,7 @@
  * elle tient compte des réservations et de la fenêtre demandée.
  */
 import { z } from 'zod';
+import { VEHICLE_TYPES } from '@/lib/vehicleTypes';
 
 export type DtAvailabilityStatus = 'AVAILABLE' | 'POTENTIAL' | 'RESERVED' | 'IN_USE' | 'MAINTENANCE';
 
@@ -166,7 +167,7 @@ export function parseDtWindow(from: string | null, to: string | null, now: Date)
     return { ok: true, window: { start: effectiveStart, end, isNow: false, truncated } };
 }
 
-const KNOWN_TYPES = ['VPSP', 'VL', 'Utilitaire', 'Moto'];
+const KNOWN_TYPES: readonly string[] = VEHICLE_TYPES;
 export const NO_VEHICLE_TYPE = 'Sans type';
 
 /**

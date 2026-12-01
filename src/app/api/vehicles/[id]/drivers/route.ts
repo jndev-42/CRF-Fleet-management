@@ -34,11 +34,11 @@ export async function GET(
 
     try {
         const vehicleRes = await db.execute({
-            sql: `SELECT type, ulId FROM Vehicle WHERE id = ?`,
+            sql: `SELECT type, ulId, assignedUlId FROM Vehicle WHERE id = ?`,
             args: [id],
         });
         const vehicle = vehicleRes.rows[0];
-        if (!vehicle || (await resolveDriverScope(roles, session.user.ulId, vehicle.ulId, session.user.dtUlIds)).outside) {
+        if (!vehicle || (await resolveDriverScope(roles, session.user.ulId, vehicle.ulId, session.user.dtUlIds, vehicle.assignedUlId)).outside) {
             return NextResponse.json({ error: 'Véhicule non trouvé' }, { status: 404 });
         }
 

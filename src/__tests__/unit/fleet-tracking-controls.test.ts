@@ -32,6 +32,9 @@ function vehicle(overrides: Partial<ControlVehicle> = {}): ControlVehicle {
         revisionYearInterval: null,
         desinfTracking: false,
         nextDesinfMaxDate: null,
+        pollutionTracking: false,
+        nextCtDateOverride: null,
+        nextPollutionDateOverride: null,
         ...overrides,
     };
 }
@@ -261,5 +264,73 @@ describe('aides', () => {
         expect(appointmentSchema.safeParse({ vehicleId: 'v1', controlType: 'CT', appointmentDate: '2026-02-30' }).success).toBe(false);
         expect(appointmentSchema.safeParse({ vehicleId: 'v1', controlType: 'CT', appointmentDate: '2026-11-28', notes: 'x'.repeat(501) }).success).toBe(false);
         expect(appointmentSchema.safeParse({ vehicleId: 'v1', controlType: 'CT', appointmentDate: '2026-11-28', ulId: 'x' }).success).toBe(false);
+    });
+});
+
+describe('computeControls — contrôle pollution et surcharges (story 2)', () => {
+    it('VPSP thermique suivi : ligne POLLUTION à dater, sous 30 j, après le CT dans le tri', () => {
+        // Dernier CT 2025-12-05 → CT 2026-12-05 ; pollution alignée : 2026-12-05.
+        const rows = computeControls(
+            [vehicle({ type: 'VPSP', pollutionTracking: true })],
+            [record({ date: '2025-12-05', type: 'CT' })], [], TODAY,
+        );
+        expect(rows.map(r => r.key)).toEqual(['v1:CT', 'v1:POLLUTION']);
+        expect(rows[1]).toMatchObject({ controlType: 'POLLUTION', dueDate: '2026-12-05', state: 'TO_SCHEDULE', soon: true });
+        const counts = countControls(rows);
+        expect(counts.to_schedule).toBe(2);
+        expect(counts.soon).toBe(2);
+    });
+
+    it('pollution dépassée : « Dépassée » et comptée', () => {
+        const rows = computeControls(
+            [vehicle({ type: 'Utilitaire', pollutionTracking: true, firstRegistrationDate: '2021-02-01' })], [], [], TODAY,
+        );
+        const pollution = rows.find(r => r.controlType === 'POLLUTION');
+        expect(pollution).toMatchObject({ dueDate: '2026-02-01', state: 'OVERDUE' });
+        expect(countControls(rows).overdue).toBeGreaterThanOrEqual(1);
+    });
+
+    it('rendez-vous POLLUTION futur : « RDV fixé »', () => {
+        const rows = computeControls(
+            [vehicle({ type: 'VPSP', pollutionTracking: true })],
+            [record({ date: '2025-12-05', type: 'POLLUTION' })],
+            [appointment({ controlType: 'POLLUTION', appointmentDate: '2026-11-30' })], TODAY,
+        );
+        const pollution = rows.find(r => r.key === 'v1:POLLUTION');
+        expect(pollution).toMatchObject({ state: 'SCHEDULED' });
+        expect(countControls(rows).scheduled).toBe(1);
+    });
+
+    it('suivi pollution inactif : aucune ligne POLLUTION', () => {
+        const rows = computeControls([vehicle({ type: 'VPSP', firstRegistrationDate: '2025-12-05' })], [], [], TODAY);
+        expect(rows.some(r => r.controlType === 'POLLUTION')).toBe(false);
+    });
+
+    it('surcharges CT et pollution prioritaires', () => {
+        const rows = computeControls(
+            [vehicle({ type: 'VPSP', pollutionTracking: true, nextCtDateOverride: '2027-03-01', nextPollutionDateOverride: '2027-04-01' })],
+            [record({ date: '2025-12-05', type: 'CT' })], [], TODAY,
+        );
+        expect(rows.map(r => [r.controlType, r.dueDate])).toEqual([['CT', '2027-03-01'], ['POLLUTION', '2027-04-01']]);
+    });
+
+    it('remorque : ni CT ni pollution', () => {
+        const rows = computeControls(
+            [vehicle({ type: 'Remorque', pollutionTracking: true, firstRegistrationDate: '2020-05-01' })], [], [], TODAY,
+        );
+        expect(rows).toEqual([]);
+    });
+
+    it('même échéance : ordre CT, révision, désinfection, pollution', () => {
+        const rows = computeControls(
+            [vehicle({ type: 'VPSP', pollutionTracking: true, desinfTracking: true, nextDesinfMaxDate: '2026-12-05', revisionYearInterval: 1 })],
+            [record({ date: '2025-12-05', type: 'CT_REVISION' })], [], TODAY,
+        );
+        expect(rows.map(r => r.controlType)).toEqual(['CT', 'REVISION', 'DESINFECTION', 'POLLUTION']);
+    });
+
+    it('appointmentTaskTitle POLLUTION et schéma accepté', () => {
+        expect(appointmentTaskTitle('POLLUTION', '75-184')).toBe('Rendez-vous contrôle pollution — 75-184');
+        expect(appointmentSchema.safeParse({ vehicleId: 'v1', controlType: 'POLLUTION', appointmentDate: '2026-11-28' }).success).toBe(true);
     });
 });

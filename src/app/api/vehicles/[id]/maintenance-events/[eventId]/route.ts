@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { db } from '@/lib/db';
 import { auth } from '@/auth';
 import { canManageVehicles } from '@/lib/roles';
-import { unauthorizedResponse, forbiddenResponse, isOutsideUl } from '@/lib/apiAuth';
+import { unauthorizedResponse, forbiddenResponse, isOutsideVehicleAccess } from '@/lib/apiAuth';
 import { isMaintenanceClosed } from '@/lib/maintenanceStatus';
 import { recalcVehicleStatus } from '@/lib/vehicleStatusRecalc';
 import { withAudit } from '@/lib/audit/log';
@@ -51,7 +51,7 @@ async function resolveMaintenanceEvent(id: string, eventId: string): Promise<Res
   // Résolution tolérante : le calendrier fournit un `vehicleName` potentiellement encodé.
   const decodedId = decodeURIComponent(id);
   const vehicleResult = await db.execute({
-    sql: `SELECT id, ulId FROM "Vehicle" WHERE name = ? OR id = ? OR name = ?`,
+    sql: `SELECT id, ulId, assignedUlId FROM "Vehicle" WHERE name = ? OR id = ? OR name = ?`,
     args: [id, id, decodedId],
   });
 
@@ -61,7 +61,7 @@ async function resolveMaintenanceEvent(id: string, eventId: string): Promise<Res
 
   const vehicleRow = vehicleResult.rows[0];
 
-  if (isOutsideUl(roles, session.user.ulId, vehicleRow.ulId, session.user.dtUlIds)) {
+  if (isOutsideVehicleAccess(roles, session.user.ulId, vehicleRow.ulId, vehicleRow.assignedUlId, session.user.dtUlIds)) {
     return { error: forbiddenResponse() };
   }
 

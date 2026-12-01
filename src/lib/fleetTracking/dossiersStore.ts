@@ -40,7 +40,7 @@ export interface DossierRow {
  */
 const DOSSIER_VEHICLE_ROWS = `
     SELECT d.id AS dossierId, d.ulId AS dossierUlId, COALESCE(dv.vehicleId, d.vehicleId) AS vehicleId,
-           v.name AS vehicleName, v.plate AS vehiclePlate, v.ulId AS vehicleUlId
+           v.name AS vehicleName, v.plate AS vehiclePlate, v.ulId AS vehicleUlId, v.assignedUlId AS vehicleAssignedUlId
     FROM "FleetDossier" d
     LEFT JOIN "FleetDossierVehicle" dv ON dv.dossierId = d.id
     LEFT JOIN "Vehicle" v ON v.id = COALESCE(dv.vehicleId, d.vehicleId)`;
@@ -60,9 +60,9 @@ export async function getDossierRow(id: string): Promise<DossierRow | null> {
     };
 }
 
-/** Véhicule de l'UL (par identifiant), ou `null`. */
+/** Véhicule de l'UL (par identifiant ; propre ou attribué à l'UL par sa DT), ou `null`. */
 export async function getUlVehicle(ulId: string, vehicleId: string): Promise<{ id: string; name: string } | null> {
-    const res = await db.execute({ sql: `SELECT id, name FROM "Vehicle" WHERE id = ? AND ulId = ?`, args: [vehicleId, ulId] });
+    const res = await db.execute({ sql: `SELECT id, name FROM "Vehicle" WHERE id = ? AND (ulId = ? OR assignedUlId = ?)`, args: [vehicleId, ulId, ulId] });
     const r = res.rows[0];
     return r ? { id: String(r.id), name: String(r.name) } : null;
 }
@@ -71,8 +71,8 @@ export async function getUlVehicle(ulId: string, vehicleId: string): Promise<{ i
 export async function getUlVehicleIds(ulId: string, vehicleIds: string[]): Promise<Set<string>> {
     if (vehicleIds.length === 0) return new Set();
     const res = await db.execute({
-        sql: `SELECT id FROM "Vehicle" WHERE ulId = ? AND id IN (${vehicleIds.map(() => '?').join(', ')})`,
-        args: [ulId, ...vehicleIds],
+        sql: `SELECT id FROM "Vehicle" WHERE (ulId = ? OR assignedUlId = ?) AND id IN (${vehicleIds.map(() => '?').join(', ')})`,
+        args: [ulId, ulId, ...vehicleIds],
     });
     return new Set(res.rows.map(r => String(r.id)));
 }
@@ -90,9 +90,13 @@ const DOSSIER_SELECT = `
     FROM "FleetDossier" d
     LEFT JOIN "User" u ON u.id = d.createdBy`;
 
-/** Un véhicule sorti de l'UL du dossier (changé d'UL, supprimé) n'est plus nommé. */
+/**
+ * Un véhicule sorti de l'UL du dossier (changé d'UL, attribution retirée, supprimé) n'est plus
+ * nommé ; un véhicule de DT attribué à l'UL du dossier reste visible.
+ */
 function toDossierVehicle(r: Row): DossierVehicle {
-    const visible = r.vehicleName != null && String(r.vehicleUlId) === String(r.dossierUlId);
+    const visible = r.vehicleName != null
+        && (String(r.vehicleUlId) === String(r.dossierUlId) || String(r.vehicleAssignedUlId) === String(r.dossierUlId));
     return visible
         ? { id: String(r.vehicleId), name: String(r.vehicleName), plate: (r.vehiclePlate as string | null) ?? null, missing: false }
         : { id: String(r.vehicleId), name: 'Véhicule indisponible', plate: null, missing: true };

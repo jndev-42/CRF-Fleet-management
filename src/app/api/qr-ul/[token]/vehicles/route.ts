@@ -40,8 +40,9 @@ export async function GET(
         }
 
         const vehiclesRes = await db.execute({
-            sql: `SELECT id, name, type FROM Vehicle WHERE ulId = ? ORDER BY name COLLATE NOCASE ASC`,
-            args: [ulRes.rows[0].id as string],
+            // Véhicules de l'UL, y compris ceux de la DT attribués à l'UL.
+            sql: `SELECT id, name, type FROM Vehicle WHERE (ulId = ? OR assignedUlId = ?) ORDER BY name COLLATE NOCASE ASC`,
+            args: [ulRes.rows[0].id as string, ulRes.rows[0].id as string],
         });
         const vehicles = vehiclesRes.rows.map(row => ({
             id: row.id as string,

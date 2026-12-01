@@ -315,3 +315,71 @@ describe('DELETE /api/vehicles/[id]/maintenance/[recordId]', () => {
         expect(res.status).toBe(404);
     });
 });
+
+// ─────────────────────────────────────────────
+// Story 2 — passage POLLUTION et effacement des surcharges
+// ─────────────────────────────────────────────
+
+describe('POST /api/vehicles/[id]/maintenance — surcharges d\'échéance', () => {
+    beforeEach(() => {
+        vi.clearAllMocks();
+    });
+
+    async function seedWithOverrides(type: string) {
+        await seedVehicle({ id: 'V-OVR', name: 'VPSP 900', type });
+        await db.execute({
+            sql: `UPDATE "Vehicle" SET pollutionTracking = 1, nextCtDateOverride = '2026-12-20', nextPollutionDateOverride = '2027-01-10' WHERE id = 'V-OVR'`,
+            args: [],
+        });
+    }
+
+    async function overrides() {
+        const r = await db.execute({ sql: `SELECT nextCtDateOverride, nextPollutionDateOverride FROM "Vehicle" WHERE id = 'V-OVR'`, args: [] });
+        return { ct: r.rows[0].nextCtDateOverride, pollution: r.rows[0].nextPollutionDateOverride };
+    }
+
+    function post(body: Record<string, unknown>) {
+        return POST(makePostRequest('VPSP 900', body), { params: Promise.resolve({ id: 'VPSP 900' }) });
+    }
+
+    it('CT sur un VPSP : efface les deux surcharges', async () => {
+        // @ts-expect-error — partial session for test
+        mockedAuth.mockResolvedValue(adminSession);
+        await seedWithOverrides('VPSP');
+
+        const res = await post({ date: '2026-11-20', type: 'CT' });
+        expect(res.status).toBe(201);
+        expect(await overrides()).toEqual({ ct: null, pollution: null });
+    });
+
+    it('CT_REVISION sur un VL : efface seulement la surcharge CT', async () => {
+        // @ts-expect-error — partial session for test
+        mockedAuth.mockResolvedValue(adminSession);
+        await seedWithOverrides('VL');
+
+        expect((await post({ date: '2026-11-20', type: 'CT_REVISION' })).status).toBe(201);
+        expect(await overrides()).toEqual({ ct: null, pollution: '2027-01-10' });
+    });
+
+    it('POLLUTION : 201, enregistré, efface seulement la surcharge pollution', async () => {
+        // @ts-expect-error — partial session for test
+        mockedAuth.mockResolvedValue(adminSession);
+        await seedWithOverrides('VL');
+
+        const res = await post({ date: '2026-11-20', type: 'POLLUTION' });
+        expect(res.status).toBe(201);
+        expect((await res.json()).record.type).toBe('POLLUTION');
+        const rows = await db.execute({ sql: `SELECT type FROM "VehicleMaintenanceRecord" WHERE vehicleId = 'V-OVR'`, args: [] });
+        expect(rows.rows.map(r => r.type)).toEqual(['POLLUTION']);
+        expect(await overrides()).toEqual({ ct: '2026-12-20', pollution: null });
+    });
+
+    it('REVISION : aucune surcharge touchée', async () => {
+        // @ts-expect-error — partial session for test
+        mockedAuth.mockResolvedValue(adminSession);
+        await seedWithOverrides('VPSP');
+
+        expect((await post({ date: '2026-11-20', type: 'REVISION' })).status).toBe(201);
+        expect(await overrides()).toEqual({ ct: '2026-12-20', pollution: '2027-01-10' });
+    });
+});

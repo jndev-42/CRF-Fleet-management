@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { getNextCtDate, getNextRevision } from '@/lib/maintenanceUtils';
+import { getCtSchedule, getPollutionSchedule, getNextRevision, parisDay, addYears } from '@/lib/maintenanceUtils';
 import type { MaintenanceRecord } from '@/app/vehicles/[id]/types';
 import { isValidIsoDate } from './tasks';
 
@@ -8,20 +8,23 @@ import { isValidIsoDate } from './tasks';
  * (client-safe), réutilisé par la vue d'ensemble (livrable 5).
  *
  * Les échéances sont LUES depuis les données véhicule, jamais ressaisies :
- *   - CT : `getNextCtDate` ;
+ *   - CT : `getCtSchedule` (surcharge `nextCtDateOverride` comprise, aucun pour une `Remorque`) ;
+ *   - contrôle pollution : `getPollutionSchedule` des véhicules dont `pollutionTracking` est actif
+ *     (surcharge `nextPollutionDateOverride` comprise) ;
  *   - révision : `getNextRevision` (date ; kilométrage restant si un intervalle km est configuré) ;
  *   - désinfection : `Vehicle.nextDesinfMaxDate` des véhicules dont `desinfTracking` est actif.
  * Seul le rendez-vous est saisi ici (`FleetControlAppointment`). Jours comparés en
  * calendrier Europe/Paris (`YYYY-MM-DD`).
  */
 
-export const CONTROL_TYPES = ['CT', 'REVISION', 'DESINFECTION'] as const;
+export const CONTROL_TYPES = ['CT', 'REVISION', 'DESINFECTION', 'POLLUTION'] as const;
 export type ControlType = typeof CONTROL_TYPES[number];
 
 export const CONTROL_TYPE_LABELS: Record<ControlType, string> = {
     CT: 'Contrôle technique',
     REVISION: 'Révision',
     DESINFECTION: 'Désinfection VPSP',
+    POLLUTION: 'Contrôle pollution',
 };
 
 /** Libellé court, pour un titre de tâche (« Rendez-vous contrôle technique — 75-184 »). */
@@ -29,6 +32,7 @@ export const CONTROL_TYPE_TASK_LABELS: Record<ControlType, string> = {
     CT: 'contrôle technique',
     REVISION: 'révision',
     DESINFECTION: 'désinfection',
+    POLLUTION: 'contrôle pollution',
 };
 
 export const CONTROL_STATES = ['SCHEDULED', 'OVERDUE', 'TO_SCHEDULE'] as const;
@@ -70,6 +74,10 @@ export interface ControlVehicle {
     revisionYearInterval: number | null;
     desinfTracking: boolean;
     nextDesinfMaxDate: string | null;
+    pollutionTracking: boolean;
+    /** Surcharges manuelles (`YYYY-MM-DD`) des échéances CT et pollution. */
+    nextCtDateOverride: string | null;
+    nextPollutionDateOverride: string | null;
 }
 
 export interface ControlAppointment {
@@ -115,12 +123,8 @@ export type ControlCounts = Record<ControlFilter, number>;
 
 // ── Dates ────────────────────────────────────────────────────────
 
-const PARIS_DAY = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit' });
-
-/** Jour calendaire Europe/Paris (`YYYY-MM-DD`) d'un instant. */
-export function parisDay(date: Date = new Date()): string {
-    return PARIS_DAY.format(date);
-}
+/** Jour calendaire Europe/Paris et ajout d'années : définis dans `maintenanceUtils`, ré-exportés ici. */
+export { parisDay, addYears };
 
 /**
  * Jour d'une valeur de base : `YYYY-MM-DD` gardé tel quel ; un horodatage complet est
@@ -146,13 +150,6 @@ export function addDays(day: string, n: number): string {
     return d.toISOString().slice(0, 10);
 }
 
-/** `YYYY-MM-DD` + n ans (un 29 février tombe au 1er mars). */
-export function addYears(day: string, n: number): string {
-    const d = new Date(`${day}T00:00:00Z`);
-    d.setUTCFullYear(d.getUTCFullYear() + n);
-    return d.toISOString().slice(0, 10);
-}
-
 /** Date de rendez-vous hors de [aujourd'hui, aujourd'hui + 5 ans] : message d'erreur, sinon `null`. */
 export function appointmentDateError(date: string, today: string): string | null {
     if (date < today) return 'La date du rendez-vous ne peut pas être passée.';
@@ -168,13 +165,13 @@ export function formatControlDay(day: string): string {
 
 // ── Calcul ───────────────────────────────────────────────────────
 
-const TYPE_ORDER: Record<ControlType, number> = { CT: 0, REVISION: 1, DESINFECTION: 2 };
+const TYPE_ORDER: Record<ControlType, number> = { CT: 0, REVISION: 1, DESINFECTION: 2, POLLUTION: 3 };
 
 /** Échéances brutes d'un véhicule : seules celles dont la donnée suffit. */
 function vehicleDues(v: ControlVehicle, records: MaintenanceRecord[]): { type: ControlType; dueDate: string; remainingKm: number | null }[] {
     const out: { type: ControlType; dueDate: string; remainingKm: number | null }[] = [];
 
-    const ct = getNextCtDate(v, records);
+    const ct = getCtSchedule(v, records).date;
     if (ct && !Number.isNaN(ct.getTime())) out.push({ type: 'CT', dueDate: parisDay(ct), remainingKm: null });
 
     // `getNextRevision` renvoie « aujourd'hui » quand aucune date n'est calculable
@@ -192,6 +189,9 @@ function vehicleDues(v: ControlVehicle, records: MaintenanceRecord[]): { type: C
 
     const desinf = v.desinfTracking ? dayOf(v.nextDesinfMaxDate) : null;
     if (desinf) out.push({ type: 'DESINFECTION', dueDate: desinf, remainingKm: null });
+
+    const pollution = getPollutionSchedule(v, records).date;
+    if (pollution && !Number.isNaN(pollution.getTime())) out.push({ type: 'POLLUTION', dueDate: parisDay(pollution), remainingKm: null });
 
     return out;
 }

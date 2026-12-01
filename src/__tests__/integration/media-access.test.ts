@@ -41,7 +41,7 @@ describe('resolveFolderOwner', () => {
         await db.execute({ sql: `UPDATE Trip SET driveFolderId = ? WHERE id = ?`, args: [TRIP_REF, 'trip-1'] });
 
         const owner = await resolveFolderOwner(TRIP_REF);
-        expect(owner).toEqual({ kind: 'trip', ulId: 'ul-paris-18' });
+        expect(owner).toEqual({ kind: 'trip', ulId: 'ul-paris-18', assignedUlId: null });
     });
 
     it('résout un dossier de IncidentReport via le véhicule', async () => {
@@ -51,7 +51,7 @@ describe('resolveFolderOwner', () => {
         await db.execute({ sql: `UPDATE "IncidentReport" SET driveFolderId = ? WHERE id = ?`, args: [INCIDENT_REF, 'incident-1'] });
 
         const owner = await resolveFolderOwner(INCIDENT_REF);
-        expect(owner).toEqual({ kind: 'incident', ulId: 'ul-paris-18' });
+        expect(owner).toEqual({ kind: 'incident', ulId: 'ul-paris-18', assignedUlId: null });
     });
 
     it('une note de frais n\'est jamais propriétaire d\'un dossier média', async () => {
@@ -188,7 +188,7 @@ describe('Références R2 (préfixe et clé)', () => {
 
     it('resolveFolderOwner : résolution d\'un préfixe R2', async () => {
         await seedTripWithRef();
-        expect(await resolveFolderOwner(tripRef)).toEqual({ kind: 'trip', ulId: 'ul-paris-18' });
+        expect(await resolveFolderOwner(tripRef)).toEqual({ kind: 'trip', ulId: 'ul-paris-18', assignedUlId: null });
         expect(await canAccessFolder(makeSession({ ulId: 'ul-paris-18' }), tripRef)).toBe(true);
         expect(await canAccessFolder(makeSession({ ulId: 'ul-lyon-3' }), tripRef)).toBe(false);
     });

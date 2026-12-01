@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Vehicle } from '@/app/vehicles/[id]/types';
 import { useEscapeKey } from '@/lib/hooks/useEscapeKey';
+import { canonicalVehicleType } from '@/lib/vehicleTypes';
 
 interface EditRevisionIntervalsModalProps {
     vehicle: Vehicle;
@@ -13,7 +14,12 @@ export default function EditRevisionIntervalsModal({ vehicle, onClose, onSuccess
     const [firstRegistrationDate, setFirstRegistrationDate] = useState<string>(vehicle.firstRegistrationDate ?? '');
     const [revisionKmInterval, setRevisionKmInterval] = useState<number | ''>(vehicle.revisionKmInterval ?? '');
     const [revisionYearInterval, setRevisionYearInterval] = useState<number | ''>(vehicle.revisionYearInterval ?? '');
+    const [pollutionTracking, setPollutionTracking] = useState<boolean>(!!vehicle.pollutionTracking);
+    const [nextCtDateOverride, setNextCtDateOverride] = useState<string>(vehicle.nextCtDateOverride ?? '');
+    const [nextPollutionDateOverride, setNextPollutionDateOverride] = useState<string>(vehicle.nextPollutionDateOverride ?? '');
     const [loading, setLoading] = useState(false);
+    // Une remorque n'a ni contrôle technique ni contrôle pollution.
+    const isTrailer = canonicalVehicleType(vehicle.type) === 'Remorque';
     const [error, setError] = useState<string | null>(null);
 
     const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
@@ -25,10 +31,19 @@ export default function EditRevisionIntervalsModal({ vehicle, onClose, onSuccess
             firstRegistrationDate?: string;
             revisionKmInterval?: number;
             revisionYearInterval?: number;
+            pollutionTracking?: boolean;
+            nextCtDateOverride?: string | null;
+            nextPollutionDateOverride?: string | null;
         } = {};
         if (firstRegistrationDate) payload.firstRegistrationDate = firstRegistrationDate;
         if (revisionKmInterval !== '') payload.revisionKmInterval = revisionKmInterval;
         if (revisionYearInterval !== '') payload.revisionYearInterval = revisionYearInterval;
+        if (!isTrailer) {
+            // Date vide = retour au calcul automatique (`null`).
+            payload.pollutionTracking = pollutionTracking;
+            payload.nextCtDateOverride = nextCtDateOverride || null;
+            payload.nextPollutionDateOverride = pollutionTracking ? nextPollutionDateOverride || null : null;
+        }
 
         try {
             const res = await fetch(`/api/vehicles/${encodeURIComponent(vehicle.name)}`, {
@@ -54,7 +69,7 @@ export default function EditRevisionIntervalsModal({ vehicle, onClose, onSuccess
         <div className="modal-overlay" onClick={onClose}>
             <div className="modal" onClick={(e) => e.stopPropagation()} style={{ maxWidth: 400 }}>
                 <div className="modal-header">
-                    <h2 className="modal-title">✏️ Intervalles de révision</h2>
+                    <h2 className="modal-title">✏️ Entretien et échéances</h2>
                     <button className="modal-close" onClick={onClose}>&times;</button>
                 </div>
                 <form className="modal-body" onSubmit={handleSubmit}>
@@ -64,7 +79,7 @@ export default function EditRevisionIntervalsModal({ vehicle, onClose, onSuccess
                         </div>
                     )}
                     <div className="form-group">
-                        <label className="form-label" htmlFor="firstRegistrationDate">Date de première immatriculation</label>
+                        <label className="form-label" htmlFor="firstRegistrationDate">Date de MEC (1ère immatriculation)</label>
                         <input
                             id="firstRegistrationDate"
                             type="date"
@@ -98,6 +113,34 @@ export default function EditRevisionIntervalsModal({ vehicle, onClose, onSuccess
                             placeholder="ex : 1"
                         />
                     </div>
+                    {!isTrailer && (
+                        <>
+                            <OverrideDateField
+                                id="nextCtDateOverride"
+                                label="Prochain contrôle technique (date ajustée)"
+                                value={nextCtDateOverride}
+                                onChange={setNextCtDateOverride}
+                            />
+                            <div className="form-group" style={{ marginTop: 16 }}>
+                                <label style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer' }}>
+                                    <input
+                                        type="checkbox"
+                                        checked={pollutionTracking}
+                                        onChange={(e) => setPollutionTracking(e.target.checked)}
+                                    />
+                                    <span className="form-label" style={{ margin: 0 }}>Suivi du contrôle pollution</span>
+                                </label>
+                            </div>
+                            {pollutionTracking && (
+                                <OverrideDateField
+                                    id="nextPollutionDateOverride"
+                                    label="Prochain contrôle pollution (date ajustée)"
+                                    value={nextPollutionDateOverride}
+                                    onChange={setNextPollutionDateOverride}
+                                />
+                            )}
+                        </>
+                    )}
                     <div className="modal-footer" style={{ marginTop: 24, padding: 0, justifyContent: 'flex-end', display: 'flex', gap: 12 }}>
                         <button type="button" className="btn btn-secondary" onClick={onClose} disabled={loading}>Annuler</button>
                         <button type="submit" className="btn btn-primary" disabled={loading}>
@@ -106,6 +149,39 @@ export default function EditRevisionIntervalsModal({ vehicle, onClose, onSuccess
                     </div>
                 </form>
             </div>
+        </div>
+    );
+}
+
+/**
+ * Date de surcharge d'une échéance : vide = calcul automatique. Le bouton « Revenir au
+ * calcul automatique » vide le champ (enregistré `null`).
+ */
+function OverrideDateField({ id, label, value, onChange }: { id: string; label: string; value: string; onChange: (v: string) => void }) {
+    return (
+        <div className="form-group" style={{ marginTop: 16 }}>
+            <label className="form-label" htmlFor={id}>{label}</label>
+            <input
+                id={id}
+                type="date"
+                className="form-input"
+                value={value}
+                onChange={(e) => onChange(e.target.value)}
+            />
+            {value ? (
+                <button
+                    type="button"
+                    className="btn btn-secondary"
+                    style={{ marginTop: 8, fontSize: 13, padding: '4px 10px' }}
+                    onClick={() => onChange('')}
+                >
+                    Revenir au calcul automatique
+                </button>
+            ) : (
+                <div className="form-hint" style={{ marginTop: 4, fontSize: 12, color: 'var(--text-secondary)' }}>
+                    Laisser vide pour utiliser le calcul automatique.
+                </div>
+            )}
         </div>
     );
 }

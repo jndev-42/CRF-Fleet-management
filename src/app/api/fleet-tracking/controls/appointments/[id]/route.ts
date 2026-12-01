@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { getErrorMessage } from '@/lib/utils/error';
 import { withAudit } from '@/lib/audit/log';
 import { forbiddenResponse } from '@/lib/apiAuth';
-import { ownsResource, requireFleetManager } from '@/lib/fleetTracking/access';
+import { ownsVehicle, requireFleetManager } from '@/lib/fleetTracking/access';
 import { deleteAppointment, getAppointmentRow } from '@/lib/fleetTracking/controlsStore';
 
 type Context = { params: Promise<{ id: string }> };
@@ -22,7 +22,7 @@ async function deleteHandler(_request: Request, { params }: Context) {
 
         const row = await getAppointmentRow(id);
         if (!row) return NOT_FOUND();
-        if (!ownsResource(access, row.vehicleUlId)) return forbiddenResponse();
+        if (!ownsVehicle(access, row.vehicleUlId, row.vehicleAssignedUlId)) return forbiddenResponse();
 
         if (!(await deleteAppointment(id, access.ulId))) return NOT_FOUND();
         return NextResponse.json({ success: true });

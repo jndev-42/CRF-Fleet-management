@@ -1,5 +1,5 @@
 import { db } from '@/lib/db';
-import { isOutsideUl } from '@/lib/apiAuth';
+import { isOutsideUl, isAssignedUlSession } from '@/lib/apiAuth';
 import { canViewGlobalFleet, isDriverRole } from '@/lib/roles';
 import { getBackingDtId } from '@/lib/dt/backing';
 
@@ -24,15 +24,19 @@ export async function shareDt(sessionUlId: unknown, resourceUlId: unknown): Prom
  * Même règle que `isOutsideUl`, plus l'exception de la vue globale : un chauffeur CHVL /
  * CHVPSP ou un porteur DT (`canViewGlobalFleet`) lit les véhicules des UL (et de la DT) de
  * SA DT, jamais ceux d'une autre DT. Réservé aux routes GET dont la fiche en lecture seule a
- * besoin : les routes d'écriture gardent `isOutsideUl`.
+ * besoin : les routes d'écriture gardent `isOutsideUl` / `isOutsideVehicleAccess`.
+ *
+ * `assignedUlId` (facultatif) : UL attributaire d'un véhicule propre de DT, qui le lit comme le sien.
  */
 export async function isOutsideUlForRead(
     roles: string[],
     sessionUlId: unknown,
     resourceUlId: unknown,
     dtUlIds?: readonly string[] | null,
+    assignedUlId?: unknown,
 ): Promise<boolean> {
     if (!isOutsideUl(roles, sessionUlId, resourceUlId, dtUlIds)) return false;
+    if (isAssignedUlSession(sessionUlId, assignedUlId)) return false;
     // Session sans UL exploitable : dehors, sans interroger la base.
     if (typeof sessionUlId !== 'string' || !sessionUlId || sessionUlId === 'default') return true;
     // Véhicule propre d'une DT : lisible par tout chauffeur éligible (CAP-8), de n'importe quelle UL.

@@ -61,10 +61,21 @@ async function createTables() {
     guideUpdatedAt TEXT,
     photoR2Key TEXT,
     photoUpdatedAt TEXT,
+    brand TEXT,
+    model TEXT,
+    seats INTEGER,
+    insurance TEXT,
+    bausSerialNumber TEXT,
+    pollutionTracking INTEGER NOT NULL DEFAULT 0,
+    nextCtDateOverride TEXT,
+    nextPollutionDateOverride TEXT,
+    assignedUlId TEXT,
     ulId TEXT,
     createdAt DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updatedAt DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
   )`);
+
+  await db.execute(`CREATE INDEX IF NOT EXISTS "idx_Vehicle_assignedUlId" ON "Vehicle" ("assignedUlId")`);
 
   await db.execute(`CREATE TABLE IF NOT EXISTS "VehicleChecklistItem" (
     id TEXT PRIMARY KEY,

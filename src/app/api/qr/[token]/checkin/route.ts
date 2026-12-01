@@ -13,6 +13,9 @@ import {
     negativeMileageMessage,
 } from '@/lib/utils/mileageAnomaly';
 import { withAudit } from '@/lib/audit/log';
+import { MAINTENANCE_MISSION_TYPE } from '@/lib/mission-types';
+import { completedMaintenanceSchema, insertCompletedMaintenance } from '@/lib/maintenanceRecords';
+import { parisDay } from '@/lib/maintenanceUtils';
 
 /**
  * POST /api/qr/[token]/checkin
@@ -36,6 +39,8 @@ const checkInSchema = z.object({
     desinfType: z.string().optional(),
     /** Confirmation explicite d'un kilométrage inhabituel (cf. src/lib/utils/mileageAnomaly.ts). */
     confirmMileageAnomaly: z.boolean().optional(),
+    /** Trajet « Révision / Contrôle technique » : opérations effectuées (ignoré sinon). */
+    completedMaintenance: completedMaintenanceSchema.optional(),
 });
 
 async function postHandler(
@@ -211,6 +216,18 @@ async function postHandler(
                 await tx.execute({
                     sql: `UPDATE Vehicle SET lastDesinfDate = date('now'), nextDesinfMaxDate = date('now', '+' || COALESCE(desinfIntervalMonths, 3) || ' months') WHERE id = ?`,
                     args: [vehicle.id],
+                });
+            }
+
+            // Passage au garage : passages d'entretien déclarés au retour (domain-model § 5)
+            if (trip.missionType === MAINTENANCE_MISSION_TYPE) {
+                await insertCompletedMaintenance(tx, {
+                    vehicleId: String(vehicle.id),
+                    vehicleType: vehicle.type as string | null,
+                    pollutionTracking: !!Number(vehicle.pollutionTracking),
+                    completed: data.completedMaintenance,
+                    date: parisDay(),
+                    mileage: finalMileageIn,
                 });
             }
 

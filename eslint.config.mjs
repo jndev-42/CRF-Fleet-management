@@ -19,6 +19,7 @@ const eslintConfig = defineConfig([
     // Scripts d'outillage des skills BMad/OMC (CommonJS, hors app Next.js) :
     // pas du code applicatif, ne doit pas bloquer le lint zéro-tolérance.
     ".claude/**",
+    ".agents/**",
   ]),
 
   // ── Intégrité des PDF scellés ───────────────────────────────────────────────

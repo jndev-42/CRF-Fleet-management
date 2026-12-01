@@ -21,7 +21,7 @@ export async function GET(_request: Request, { params }: Context) {
 
         // Le nom n'est pas unique entre UL : d'abord le véhicule de l'UL de session ; le
         // nom seul ne sert qu'à distinguer 403 (autre UL) de 404 (inconnu).
-        const own = await db.execute({ sql: `SELECT id, name, ulId FROM "Vehicle" WHERE name = ? AND ulId = ?`, args: [name, access.ulId] });
+        const own = await db.execute({ sql: `SELECT id, name, ulId FROM "Vehicle" WHERE name = ? AND (ulId = ? OR assignedUlId = ?)`, args: [name, access.ulId, access.ulId] });
         const vehicle = own.rows[0];
         if (!vehicle) {
             const any = await db.execute({ sql: `SELECT 1 FROM "Vehicle" WHERE name = ? LIMIT 1`, args: [name] });
