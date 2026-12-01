@@ -288,3 +288,9 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-dt-tableau-de-bord.md`
   summary: Test — `selected_dt_code` d'une DT sans UL réelle (seulement son UL d'appui) refusé.
   evidence: Aucun fixture d'UL d'appui dans les tests missions.
+- source_spec: `_bmad-output/implementation-artifacts/spec-dt-vue-globale.md`
+  summary: `GET /api/vehicles/[id]/maintenance` n'a aucun contrôle d'UL : tout compte authentifié lit l'historique de maintenance de n'importe quel véhicule.
+  evidence: Revue du livrable 3 : la route cherche le véhicule par nom et renvoie ses lignes sans `isOutsideUl` ; antérieur au chantier DT.
+- source_spec: `_bmad-output/implementation-artifacts/spec-dt-vue-globale.md`
+  summary: Mettre à jour les AGENTS.md (vehicles, reservations, desinfections, photo, documents, renault) avec `isOutsideUlForRead` et la vue globale des chauffeurs.
+  evidence: Fichiers de contexte agent non modifiés par le build.

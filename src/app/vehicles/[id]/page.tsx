@@ -186,9 +186,9 @@ function VehicleDetailPageContent() {
                 }}>
                     <span style={{ fontSize: 22 }}>ℹ️</span>
                     <div>
-                        <strong style={{ display: 'block', fontSize: 14 }}>Mode Vue DT (Lecture seule)</strong>
+                        <strong style={{ display: 'block', fontSize: 14 }}>Mode Vue globale (Lecture seule)</strong>
                         <span style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
-                            Vous consultez ce véhicule en mode lecture seule dans le cadre de la vision DT. Les actions d&apos;emprunt, restitution et modifications sont désactivées.
+                            Vous consultez ce véhicule en mode lecture seule dans le cadre de la vue globale. Les actions d&apos;emprunt, restitution et modifications sont désactivées.
                         </span>
                     </div>
                 </div>

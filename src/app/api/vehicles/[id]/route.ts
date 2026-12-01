@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { db } from '@/lib/db';
 import { auth } from '@/auth';
 import { canManageVehicles } from '@/lib/roles';
+import { isOutsideUlForRead } from '@/lib/dt/readScope';
 import { recalcVehicleStatus } from '@/lib/vehicleStatusRecalc';
 import { withAudit } from '@/lib/audit/log';
 import { DEFAULT_MIN_FUEL_RETURN_PERCENT } from '@/lib/maintenanceUtils';
@@ -60,12 +61,19 @@ export async function GET(
 
         // Pas de fuite d'existence inter-UL : un véhicule d'une autre UL renvoie
         // un 404 identique à "non trouvé" (l'accès via QR code reste séparé, cf. /api/qr/[token]/vehicle)
-        if (isOutsideUl(session.user.roles || [], session.user.ulId, row.ulId, session.user.dtUlIds)) {
+        if (await isOutsideUlForRead(session.user.roles || [], session.user.ulId, row.ulId, session.user.dtUlIds)) {
             return NextResponse.json(
                 { error: 'Véhicule non trouvé' },
                 { status: 404 }
             );
         }
+
+        // Lecture d'une autre UL de la DT (vue globale) : pas d'e-mail ni de détail d'erreur
+        // des membres d'une autre UL (l'e-mail du lecteur lui-même reste visible).
+        const crossUl = isOutsideUl(session.user.roles || [], session.user.ulId, row.ulId, session.user.dtUlIds);
+        const ownEmail = (session.user.email ?? '').toLowerCase();
+        const visibleEmail = (email: unknown): string | null =>
+            !email ? null : (!crossUl || String(email).toLowerCase() === ownEmail ? String(email) : null);
 
         // Seuil de carburant au retour de l'UL du véhicule (texte d'aide seulement).
         const ulRes = row.ulId
@@ -142,7 +150,7 @@ export async function GET(
             connection: connectionRow ? {
                 brand: connectionRow.brand as string,
                 status: connectionRow.status as string,
-                lastError: connectionRow.lastError as string | null,
+                lastError: crossUl ? null : connectionRow.lastError as string | null,
                 connectedAt: connectionRow.connectedAt as string,
             } : null,
             fuelType: row.fuelType,
@@ -174,9 +182,9 @@ export async function GET(
                 driverId: tRow.driverId,
                 secondDriverId: tRow.secondDriverId || null,
                 driverName: tRow.driverName || null,
-                driverEmail: tRow.driverEmail || null,
+                driverEmail: visibleEmail(tRow.driverEmail),
                 secondDriverName: tRow.secondDriverName || null,
-                secondDriverEmail: tRow.secondDriverEmail || null,
+                secondDriverEmail: visibleEmail(tRow.secondDriverEmail),
                 missionType: tRow.missionType,
                 missionName: tRow.missionName,
                 missionLeadName: (tRow.missionLeadName as string | null) || null,

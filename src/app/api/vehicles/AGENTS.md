@@ -43,7 +43,7 @@ Manages the fleet: list all vehicles for a user's UL (or DT if DT-role user), an
 
 ### Internal
 - `@/lib/db` — parameterized SQL via `@libsql/client`
-- `@/lib/roles` — `canManageVehicles`, `hasDTRole`
+- `@/lib/roles` — `canManageVehicles`, `canViewGlobalFleet` (lecture `view=dt`), `@/lib/dt/readScope` (`isOutsideUlForRead` : lecture de la fiche d'un véhicule d'une autre UL de la même DT)
 - `@/auth` — NextAuth v5 session
 
 <!-- MANUAL: Any manually added notes below this line are preserved on regeneration -->

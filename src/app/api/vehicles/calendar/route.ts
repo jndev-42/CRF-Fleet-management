@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { db } from '@/lib/db';
 import { auth } from '@/auth';
-import { hasDTRole } from '@/lib/roles';
+import { canViewGlobalFleet } from '@/lib/roles';
 import { unauthorizedResponse, forbiddenResponse } from '@/lib/apiAuth';
 
 export async function GET(request: Request) {
@@ -26,8 +26,8 @@ export async function GET(request: Request) {
 
     let dtId: string | null = null;
     if (isDtView) {
-      if (!hasDTRole(userRoles)) {
-        return forbiddenResponse('Accès réservé au rôle DT');
+      if (!canViewGlobalFleet(userRoles)) {
+        return forbiddenResponse('Accès réservé aux chauffeurs et au rôle DT');
       }
       const ulRes = await db.execute({
         sql: `SELECT dtId FROM "UniteLocale" WHERE id = ?`,

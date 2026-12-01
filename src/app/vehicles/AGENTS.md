@@ -4,7 +4,7 @@
 # vehicles
 
 ## Purpose
-Fleet overview (`/vehicles`) — the app's main landing surface for drivers. Shows four KPI stat cards (total / disponibles / en mission / maintenance), the reservation calendar, a status filter bar, and a grid of vehicle cards with plate, type, status badge, current driver when in use, DSA and fuel-type flags, mileage, parking spot, and a fuel/battery gauge that prefers **live Renault Connect telemetry** over the stored manual value. Admins can add a vehicle; DT-role users can switch to a read-only cross-UL "Vision DT".
+Fleet overview (`/vehicles`) — the app's main landing surface for drivers. Shows four KPI stat cards (total / disponibles / en mission / maintenance), the reservation calendar, a status filter bar, and a grid of vehicle cards with plate, type, status badge, current driver when in use, DSA and fuel-type flags, mileage, parking spot, and a fuel/battery gauge that prefers **live Renault Connect telemetry** over the stored manual value. Admins can add a vehicle; drivers (CHVL/CHVPSP) and DT-role users can switch to a read-only cross-UL "Vue globale" (`canViewGlobalFleet`).
 
 ## Key Files
 | File | Description |
@@ -21,7 +21,7 @@ Fleet overview (`/vehicles`) — the app's main landing surface for drivers. Sho
 ### Working In This Directory
 **Minimum role: any authenticated user** — unauthenticated users are pushed to `/login` and the page returns `null`. Two capability gates:
 - `isAdmin` (`isAdminOrAbove`) → "Ajouter un véhicule" button, hidden while in DT view.
-- `canAccessDtView` = `hasDTRole(userRoles) && Boolean(activeUL?.dtId ?? activeUL?.dtCode)` → the UL/DT toggle. **Both conditions matter:** a DT-role user whose active UL has no DT gets no toggle.
+- `canAccessDtView` = `canViewGlobalFleet(userRoles) && Boolean(activeUL?.dtId ?? activeUL?.dtCode)` → the UL/DT toggle. **Both conditions matter:** a DT-role user whose active UL has no DT gets no toggle.
 
 **DT active (sélecteur d'UL).** Quand `session.user.dtId` est posé, `session.user.ulId` est l'UL d'appui de la DT (jamais un id de DT) et `activeUL` (ULContext) la représente. La page propose « Véhicules de la DT » (vue normale : ajout, suivi technique) et « Vue globale » (`isDtView`, toutes les UL + la DT) ; en DT active les fiches s'ouvrent en gestion (`manageable` → pas de `?dtView=true`, `isDtManager` sur la fiche). Le menu se limite à Véhicules (`Navbar`) et `src/proxy.ts` refuse les autres routes (403 / redirection).
 
@@ -49,7 +49,7 @@ Note the duplication: `statusLabels`, `statusClass`, and `getFuelClass` are re-d
 - `@/components/vehicle/modals/AddVehicleModal`, `@/components/vehicle/VehicleCalendar`
 - `@/components/ui/Skeleton` — `DashboardSkeletons`
 - `@/lib/contexts/ULContext` — `useUL` (`activeUL.name`, `activeUL.dtCode` = nom de la DT, `activeDT`)
-- `@/lib/roles` — `isAdminOrAbove`, `hasDTRole`
+- `@/lib/roles` — `isAdminOrAbove`, `canViewGlobalFleet`
 - `@/lib/renault` — `RenaultVehicleData` type
 - `GET /api/vehicles` (+ `?view=dt`), `GET /api/renault/{vin}`
 

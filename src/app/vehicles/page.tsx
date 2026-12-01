@@ -7,7 +7,7 @@ import { DashboardSkeletons } from '@/components/ui/Skeleton';
 import AddVehicleModal from '@/components/vehicle/modals/AddVehicleModal';
 import VehicleCalendar from '@/components/vehicle/VehicleCalendar';
 import { useUL } from '@/lib/contexts/ULContext';
-import { canManageVehicles, hasDTRole } from '@/lib/roles';
+import { canManageVehicles, canViewGlobalFleet } from '@/lib/roles';
 import FleetStatsRow from './FleetStatsRow';
 import { computeFleetStats, countsAsMaintenance } from '@/lib/fleetStats';
 import QuickBorrowSection from './QuickBorrowSection';
@@ -44,11 +44,12 @@ function VehiclesPageContent() {
   // DT choisie dans le sélecteur : périmètre DT imposé, pas de retour à la Vue UL ici.
   // `activeDT` d'abord : l'UL d'appui d'un SUPER_ADMIN peut être hors de ses `availableULs`,
   // et `activeUL` retombe alors sur une autre UL (autre DT, ou aucune).
-  const canAccessDtView = hasDTRole(userRoles) && Boolean(activeDT ?? activeUL?.dtId ?? activeUL?.dtCode);
+  const canAccessDtView = canViewGlobalFleet(userRoles) && Boolean(activeDT ?? activeUL?.dtId ?? activeUL?.dtCode);
   const dtActive = Boolean(activeDT) && canAccessDtView;
   const dtName = activeDT?.name ?? activeUL?.dtCode;
   // DT active : deux vues, « Véhicules de la DT » (UL d'appui, vue normale) et « Vue globale »
-  // (toutes les UL + la DT), gérables par le porteur DT. Sinon : Vue UL / Vue DT lecture seule.
+  // (toutes les UL + la DT), gérables par le porteur DT. Sinon : Vue UL / Vue globale en lecture seule
+  // (chauffeurs CHVL / CHVPSP et porteurs DT).
   const dt = useDtFilters(canAccessDtView);
   const { isDtView } = dt;
   // Suivi technique : gestionnaires véhicules seulement, jamais en Vue DT (lecture seule multi-UL).
@@ -97,7 +98,7 @@ function VehiclesPageContent() {
         <div>
           <h1 className="page-title">Véhicules</h1>
           <p className="page-description">
-            {tracking.isTracking ? `Le point sur la flotte — Croix-Rouge${activeUL ? ` ${activeUL.name}` : ''}` : dtActive ? (isDtView ? `Vue globale — ${dtName} et ses unités locales` : `Véhicules de la DT — ${dtName}`) : isDtView ? `Vision DT de la flotte — ${dtName}` : `Vue d'ensemble de la flotte — Croix-Rouge${activeUL ? ` ${activeUL.name}` : ''}`}
+            {tracking.isTracking ? `Le point sur la flotte — Croix-Rouge${activeUL ? ` ${activeUL.name}` : ''}` : dtActive ? (isDtView ? `Vue globale — ${dtName} et ses unités locales` : `Véhicules de la DT — ${dtName}`) : isDtView ? `Vue globale de la flotte — ${dtName}` : `Vue d'ensemble de la flotte — Croix-Rouge${activeUL ? ` ${activeUL.name}` : ''}`}
           </p>
         </div>
 
@@ -120,7 +121,7 @@ function VehiclesPageContent() {
                 style={{ fontSize: 13, padding: '6px 14px' }}
                 onClick={() => dt.setDtView(true)}
               >
-                {dtActive ? '🌐 Vue globale' : `🌐 Vue DT (${dtName})`}
+                {dtActive ? '🌐 Vue globale' : `🌐 Vue globale (${dtName})`}
               </button>
             </div>
           )}
@@ -156,7 +157,7 @@ function VehiclesPageContent() {
               <span style={{ fontSize: 22 }}>🌐</span>
               <div>
                 <strong style={{ display: 'block', fontSize: 14 }}>
-                  {dtActive ? `Vue globale — ${dtName}` : `Vision DT — ${dtName} (Lecture seule)`}
+                  {dtActive ? `Vue globale — ${dtName}` : `Vue globale — ${dtName} (Lecture seule)`}
                 </strong>
                 <span style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
                   {dtActive

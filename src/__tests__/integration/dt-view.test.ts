@@ -15,7 +15,7 @@ import { PATCH as PATCH_UL } from '@/app/api/ul/[id]/route';
 import { GET as GET_VEHICLES } from '@/app/api/vehicles/route';
 import { GET as GET_CALENDAR } from '@/app/api/vehicles/calendar/route';
 import { auth } from '@/auth';
-import { db, seedVehicle, seedTrip, seedDirectionTerritoriale } from './setup';
+import { db, seedVehicle, seedTrip, seedDirectionTerritoriale, seedDtBackingUl } from './setup';
 
 const mockedAuth = vi.mocked(auth);
 
@@ -140,23 +140,46 @@ describe('Vision DT — GET /api/vehicles?view=dt', () => {
     expect(res.status).toBe(401);
   });
 
-  it('retourne 403 pour un utilisateur sans rôle DT', async () => {
-    mockedAuth.mockResolvedValue({ user: { email: 'chvl@dev.local', roles: ['CHVL'], ulId: 'ul-paris-18' } } as never);
+  it('retourne 403 pour un ADMIN sans rôle chauffeur ni DT', async () => {
+    mockedAuth.mockResolvedValue({ user: { email: 'admin@dev.local', roles: ['ADMIN'], ulId: 'ul-paris-18' } } as never);
     const req = new Request('http://localhost/api/vehicles?view=dt');
     const res = await GET_VEHICLES(req);
     expect(res.status).toBe(403);
     const data = await res.json() as { error: string };
-    expect(data.error).toBe('Accès réservé au rôle DT');
+    expect(data.error).toBe('Accès réservé aux chauffeurs et au rôle DT');
   });
 
-  it('retourne 400 si l’UL de l’utilisateur n’a pas de DT', async () => {
+  it.each([['CHVL'], ['CHVPSP']])('un %s voit les véhicules des UL de sa DT, pas ceux d’une autre DT', async (role) => {
+    mockedAuth.mockResolvedValue({ user: { email: 'chauf@dev.local', roles: [role], ulId: 'ul-paris-18' } } as never);
+    const res = await GET_VEHICLES(new Request('http://localhost/api/vehicles?view=dt'));
+    expect(res.status).toBe(200);
+    const names = (await res.json() as Array<{ name: string }>).map(v => v.name);
+    expect(names.sort()).toEqual(['VSAV 17', 'VSAV 18']);
+  });
+
+  it('un chauffeur voit aussi les véhicules propres de la DT (UL d’appui)', async () => {
+    await seedDtBackingUl('dt-dt-75');
+    await seedVehicle({ id: 'v-dt-1', name: 'VL DT', type: 'VL', plate: 'DD-444-DD', ulId: 'ul-dt-dt-75' });
+    mockedAuth.mockResolvedValue({ user: { email: 'chauf@dev.local', roles: ['CHVL'], ulId: 'ul-paris-18' } } as never);
+    const res = await GET_VEHICLES(new Request('http://localhost/api/vehicles?view=dt'));
+    const names = (await res.json() as Array<{ name: string }>).map(v => v.name);
+    expect(names).toContain('VL DT');
+    expect(names).not.toContain('VSAV 69');
+  });
+
+  it('retourne 403 pour un chauffeur INACTIF', async () => {
+    mockedAuth.mockResolvedValue({ user: { email: 'chauf@dev.local', roles: ['CHVL', 'INACTIF'], ulId: 'ul-paris-18' } } as never);
+    const res = await GET_VEHICLES(new Request('http://localhost/api/vehicles?view=dt'));
+    expect(res.status).toBe(403);
+  });
+
+  it.each([['DT'], ['CHVL']])('retourne 400 si l’UL d’un %s n’a pas de DT', async (role) => {
     await db.execute({
       sql: `INSERT INTO "UniteLocale" (id, name, slug, dtId) VALUES ('ul-no-dt', 'No DT', 'no-dt', NULL)`,
       args: [],
     });
-    mockedAuth.mockResolvedValue({ user: { email: 'dt@dev.local', roles: ['DT'], ulId: 'ul-no-dt' } } as never);
-    const req = new Request('http://localhost/api/vehicles?view=dt');
-    const res = await GET_VEHICLES(req);
+    mockedAuth.mockResolvedValue({ user: { email: 'u@dev.local', roles: [role], ulId: 'ul-no-dt' } } as never);
+    const res = await GET_VEHICLES(new Request('http://localhost/api/vehicles?view=dt'));
     expect(res.status).toBe(400);
   });
 
@@ -197,11 +220,19 @@ describe('Vision DT — GET /api/vehicles/calendar?view=dt', () => {
     await seedVehicle({ id: 'v-p17-1', name: 'VSAV 17', type: 'VPSP', plate: 'BB-222-BB', ulId: 'ul-paris-17' });
   });
 
-  it('retourne 403 pour un utilisateur sans rôle DT', async () => {
-    mockedAuth.mockResolvedValue({ user: { email: 'chvl@dev.local', roles: ['CHVL'], ulId: 'ul-paris-18' } } as never);
+  it('retourne 403 pour un ADMIN sans rôle chauffeur ni DT', async () => {
+    mockedAuth.mockResolvedValue({ user: { email: 'admin@dev.local', roles: ['ADMIN'], ulId: 'ul-paris-18' } } as never);
     const req = new Request('http://localhost/api/vehicles/calendar?view=dt');
     const res = await GET_CALENDAR(req);
     expect(res.status).toBe(403);
+  });
+
+  it('un chauffeur CHVL obtient le calendrier de sa DT (200)', async () => {
+    mockedAuth.mockResolvedValue({ user: { email: 'chvl@dev.local', roles: ['CHVL'], ulId: 'ul-paris-18' } } as never);
+    const res = await GET_CALENDAR(new Request('http://localhost/api/vehicles/calendar?view=dt'));
+    expect(res.status).toBe(200);
+    const data = await res.json() as { vehicles: Array<{ name: string }> };
+    expect(data.vehicles.map(v => v.name).sort()).toEqual(['VSAV 17', 'VSAV 18']);
   });
 
   it('happy path : retourne les véhicules et évènements de toutes les ULs de la DT', async () => {
@@ -288,8 +319,8 @@ describe('Vision DT — disponibilité GET /api/vehicles?view=dt&from=&to=', () 
     expect(res.status).toBe(401);
   });
 
-  it('retourne 403 pour un utilisateur sans rôle DT', async () => {
-    mockedAuth.mockResolvedValue({ user: { email: 'chvl@dev.local', roles: ['CHVL'], ulId: 'ul-paris-18' } } as never);
+  it('retourne 403 pour un ADMIN sans rôle chauffeur ni DT', async () => {
+    mockedAuth.mockResolvedValue({ user: { email: 'admin@dev.local', roles: ['ADMIN'], ulId: 'ul-paris-18' } } as never);
     const res = await GET_VEHICLES(dtRequest(`view=dt&from=${FROM}&to=${TO}`));
     expect(res.status).toBe(403);
   });

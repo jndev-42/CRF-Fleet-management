@@ -71,7 +71,7 @@ describe('VehicleDetailPage — DT active, gestion (isDtManager)', () => {
         state.search = 'dtView=true';
         render(<VehicleDetailPage />);
         expect(isDtViewProp()).toBe('false');
-        expect(screen.queryByText('Mode Vue DT (Lecture seule)')).toBeNull();
+        expect(screen.queryByText('Mode Vue globale (Lecture seule)')).toBeNull();
     });
 
     it('véhicule propre de la DT (UL d\'appui) : pas de lecture seule', () => {
@@ -84,7 +84,7 @@ describe('VehicleDetailPage — DT active, gestion (isDtManager)', () => {
         state.vehicle = vehicle('ul-lyon');
         render(<VehicleDetailPage />);
         expect(isDtViewProp()).toBe('true');
-        expect(screen.getByText('Mode Vue DT (Lecture seule)')).toBeTruthy();
+        expect(screen.getByText('Mode Vue globale (Lecture seule)')).toBeTruthy();
     });
 
     it('SUPER_ADMIN avec une DT active : géré comme un porteur DT', () => {

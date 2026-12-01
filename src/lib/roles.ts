@@ -141,7 +141,7 @@ export const canManageExpenseBudgets = denyWhenInactive(roles =>
     || roles.includes(ROLES.PRESIDENT)
     || roles.includes(ROLES.CADRE));
 
-/** Rôle DT : accès à la vision DT des véhicules */
+/** Rôle DT : gestion des véhicules de la DT et vue globale */
 export const hasDTRole = denyWhenInactive(roles => roles.includes(ROLES.DT) || isSuperAdmin(roles));
 
 /**
@@ -291,6 +291,14 @@ export const isChvpspDriver = denyWhenInactive(roles => roles.includes(ROLES.CHV
 /** Vérifie si l'utilisateur est un rôle chauffeur */
 export const isDriverRole = denyWhenInactive(roles =>
     roles.includes(ROLES.CHVL) || roles.includes(ROLES.CHVPSP));
+
+/**
+ * Vue globale des véhicules de la DT (`/vehicles?vue=dt`, ex-« Vue DT »), en lecture
+ * seule : chauffeurs CHVL / CHVPSP et porteurs DT (SUPER_ADMIN compris). Ne donne aucun
+ * droit d'écriture. Un ADMIN ou RESP_VEHICULE sans rôle chauffeur ni DT n'y a pas accès.
+ * Le périmètre (DT de l'UL active) est contrôlé par les routes, pas par ce prédicat.
+ */
+export const canViewGlobalFleet = denyWhenInactive(roles => isDriverRole(roles) || hasDTRole(roles));
 
 /**
  * Vérifie si l'utilisateur est inactif.

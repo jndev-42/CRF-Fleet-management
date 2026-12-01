@@ -28,7 +28,7 @@ const createVehicleSchema = z.object({
     revisionYearInterval: z.number().int().positive().optional().nullable(),
 });
 
-import { hasDTRole } from '@/lib/roles';
+import { canViewGlobalFleet } from '@/lib/roles';
 import { unauthorizedResponse, forbiddenResponse } from '@/lib/apiAuth';
 import {
     computeVehicleAvailability,
@@ -153,8 +153,8 @@ export async function GET(request: Request) {
 
         let dtId: string | null = null;
         if (isDtView) {
-            if (!hasDTRole(userRoles)) {
-                return forbiddenResponse('Accès réservé au rôle DT');
+            if (!canViewGlobalFleet(userRoles)) {
+                return forbiddenResponse('Accès réservé aux chauffeurs et au rôle DT');
             }
             // DT de l'UL active
             const ulRes = await db.execute({

@@ -1,5 +1,15 @@
 # Changelog
 
+## [5.63.0] — 1 décembre 2026
+
+### ✨ Ajouté
+
+- La « Vue globale » (ex-« Vue DT ») est ouverte aux chauffeurs CHVL et CHVPSP dont l'unité locale est rattachée à une DT. Sur `/vehicles`, un bouton « Vue globale » affiche les véhicules des autres unités locales de leur DT et ceux de la DT, avec leurs disponibilités sur une période, et leur calendrier. Cette vue est en lecture seule : aucun bouton de gestion, et la fiche d'un véhicule voisin s'ouvre en consultation.
+
+### 🔧 Modifié
+
+- « Vue DT » et « Vision DT » deviennent « Vue globale » dans toute l'interface : les chauffeurs VL et VPSP ainsi que les porteurs du rôle DT y accèdent. Dans cette vue, les adresses e-mail des membres des autres unités locales ne sont pas affichées, et les véhicules d'une autre DT restent inaccessibles.
+
 ## [5.62.0] — 1 décembre 2026
 
 ### ✨ Ajouté

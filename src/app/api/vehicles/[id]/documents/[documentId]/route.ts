@@ -12,6 +12,7 @@ import { auth } from '@/auth';
 import { db } from '@/lib/db';
 import { canManageVehicles, isQrBlocked } from '@/lib/roles';
 import { unauthorizedResponse, forbiddenResponse, isOutsideUl } from '@/lib/apiAuth';
+import { isOutsideUlForRead } from '@/lib/dt/readScope';
 import { getErrorMessage } from '@/lib/utils/error';
 import { vehicleDocumentResponse } from '@/lib/vehicleDocuments/server';
 import { withAudit } from '@/lib/audit/log';
@@ -46,7 +47,7 @@ export async function GET(request: Request, { params }: RouteContext) {
 
         // Même cloisonnement que GET /api/vehicles/[id] : un véhicule d'une autre
         // UL est indiscernable d'un véhicule inexistant.
-        if (!vehicle || isOutsideUl(session.user.roles || [], session.user.ulId, vehicle.ulId, session.user.dtUlIds)) {
+        if (!vehicle || await isOutsideUlForRead(session.user.roles || [], session.user.ulId, vehicle.ulId, session.user.dtUlIds)) {
             return NextResponse.json({ error: 'Véhicule non trouvé' }, { status: 404 });
         }
 

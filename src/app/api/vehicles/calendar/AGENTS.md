@@ -43,7 +43,7 @@ Returns `{ month, vehicles: [...], reservations: [...], trips: [...], maintenanc
 
 ### Internal
 - `@/lib/db` — parameterized SQL across Vehicle, Reservation, Trip, VehicleMaintenance, User, UniteLocale tables
-- `@/lib/roles` — `hasDTRole`
+- `@/lib/roles` — `canViewGlobalFleet`
 - `@/auth` — NextAuth v5 session
 
 <!-- MANUAL: Any manually added notes below this line are preserved on regeneration -->

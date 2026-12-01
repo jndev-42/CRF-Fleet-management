@@ -2,7 +2,7 @@
 
 Fichier de reprise : mis à jour à chaque étape. La ligne `heartbeat` dit quand une session a travaillé pour la dernière fois.
 
-heartbeat: 2026-12-01T02:21:52Z
+heartbeat: 2026-12-01T02:32:53Z
 
 Consigne de JN : travailler en boucle jusqu'à l'implémentation complète des 5 livrables, sans s'arrêter aux points de validation (approbation implicite), en tranchant soi-même les choix mineurs et en les consignant dans le spec du livrable.
 
@@ -13,8 +13,8 @@ Workflow : skill `bmad-build`, un spec d'implémentation par livrable dans `_bma
 |---|----------|-----|-----------------------|------|
 | 1 | Socle DT : entité DT, migration des dtCode, gestion SUPER_ADMIN, DT dans le sélecteur, règle d'attribution du rôle DT | 1, 2 | `_bmad-output/implementation-artifacts/spec-dt-socle.md` | fait |
 | 2 | Tableau de bord DT : véhicules propres, gestion complète des véhicules des UL, suivi technique | 3, 4, 5 | `_bmad-output/implementation-artifacts/spec-dt-tableau-de-bord.md` | fait |
-| 3 | Vue globale ouverte aux chauffeurs + bascule | 6 | — | à faire |
-| 4 | Stats véhicules DT, filtre et ventilation par UL | 7 | — | à faire |
+| 3 | Vue globale ouverte aux chauffeurs + bascule | 6 | `_bmad-output/implementation-artifacts/spec-dt-vue-globale.md` | fait |
+| 4 | Stats véhicules DT, filtre et ventilation par UL | 7 | `_bmad-output/implementation-artifacts/spec-dt-stats.md` | implémentation |
 | 5 | Réservation/emprunt des véhicules DT validée par la DT + notifications DT | 8, 9 | — | à faire |
 
 ## Journal
@@ -24,3 +24,4 @@ Workflow : skill `bmad-build`, un spec d'implémentation par livrable dans `_bma
 - 2026-11-30 : livrable 1 (socle DT, v5.61.0) implémenté, revu, vérifié et commité localement. Migration prod à lancer avant déploiement : npx tsx scripts/add-dt-structure.ts --apply.
 - 2026-12-01 : reprise après limite d'usage (03h), sous-agent du livrable 2 relancé.
 - 2026-12-01 : livrable 2 (tableau de bord DT, v5.62.0) implémenté, revu, vérifié et commité. Migration prod supplémentaire avant déploiement : npx tsx scripts/add-dt-backing-ul.ts --apply (après add-dt-structure.ts).
+- 2026-12-01 : livrable 3 (vue globale chauffeurs, v5.63.0) implémenté, revu, vérifié et commité.
