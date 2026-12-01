@@ -26,7 +26,9 @@ export interface CalendarReservation {
  *
  * Deux I/O, aucune règle métier : la règle vit dans `@/lib/vehicleBorrowEligibility`.
  *  - `GET /api/me/license-check` → papiers bloqués ;
- *  - `GET /api/vehicles/calendar` (sans `month`) → réservations de la fenêtre courante.
+ *  - `GET /api/vehicles/calendar` (sans `month`) → réservations de la fenêtre courante ; en vue
+ *    globale (`globalView`), `?view=dt` : le calendrier couvre alors toute la DT, UL d'appui comprise,
+ *    sans quoi un véhicule propre de la DT réservé par un tiers paraîtrait disponible.
  *
  * Fail-open assumé : un échec de l'un ou l'autre fetch laisse `licenseBlocked = false`
  * et l'ensemble des réservations vide. `POST /api/trips` rejoue les deux gardes côté
@@ -39,6 +41,8 @@ export function useBorrowEligibility(args: {
     userRoles: string[];
     currentUserEmail: string | null | undefined;
     isDtView: boolean;
+    /** Vue globale : le calendrier des réservations est celui de toute la DT (`view=dt`). */
+    globalView?: boolean;
     vehiclesLoading: boolean;
 }): {
     eligibleVehicles: DashboardVehicle[];
@@ -46,7 +50,7 @@ export function useBorrowEligibility(args: {
     ctaState: { state: BorrowCtaState; reason: BorrowDenialReason | null; message: string };
     loading: boolean;
 } {
-    const { vehicles, userRoles, currentUserEmail, isDtView, vehiclesLoading } = args;
+    const { vehicles, userRoles, currentUserEmail, isDtView, vehiclesLoading, globalView = false } = args;
 
     const [licenseBlocked, setLicenseBlocked] = useState(false);
     const [reservedByOtherIds, setReservedByOtherIds] = useState<Set<string>>(new Set());
@@ -64,7 +68,7 @@ export function useBorrowEligibility(args: {
     // `resolvedKey` à cette clé re-gate donc l'UI dès qu'une dépendance change — y
     // compris à l'hydratation de session (`currentUserEmail : undefined → …`) et au
     // retour de l'onglet — sans avoir à remettre l'état à `null` en tête d'effet.
-    const snapshotKey = `${refreshTick}|${currentUserEmail ?? ''}|${vehicleIdsKey}`;
+    const snapshotKey = `${refreshTick}|${currentUserEmail ?? ''}|${globalView ? 'dt' : 'ul'}|${vehicleIdsKey}`;
 
     // Le cliché d'autorisation (papiers + réservations actives) est daté de l'instant du
     // fetch : `now` n'y est capturé qu'une fois, et l'ensemble des ids ne bouge pas quand
@@ -72,7 +76,7 @@ export function useBorrowEligibility(args: {
     // d'atterrissage : l'onglet peut rester ouvert toute une matinée, et le cliché
     // vieillirait sans jamais être invalidé — `POST /api/trips` ne contrôlant ni les
     // papiers ni les réservations, il n'existe aucun rattrapage serveur.
-    // Aucun listener en vue DT : la section n'y est pas rendue et n'émet aucun fetch.
+    // Aucun listener quand la section n'est pas rendue (vue globale sans véhicule propre de la DT).
     useEffect(() => {
         if (isDtView) return;
         const onVisible = () => {
@@ -101,7 +105,7 @@ export function useBorrowEligibility(args: {
 
         async function fetchReservedByOtherIds(): Promise<Set<string>> {
             try {
-                const res = await fetch('/api/vehicles/calendar');
+                const res = await fetch(globalView ? '/api/vehicles/calendar?view=dt' : '/api/vehicles/calendar');
                 if (!res.ok) return new Set();
                 // La route renvoie un OBJET { vehicles, reservations, trips, maintenances },
                 // jamais un tableau nu.
@@ -136,7 +140,7 @@ export function useBorrowEligibility(args: {
         });
 
         return () => { cancelled = true; };
-    }, [isDtView, vehicleIdsKey, currentUserEmail, snapshotKey]);
+    }, [isDtView, globalView, vehicleIdsKey, currentUserEmail, snapshotKey]);
 
     // `licenseBlocked` et `reservedByOtherIds` valent leurs défauts (`false` / `Set()`)
     // tant que les fetch n'ont pas abouti — indiscernables de « chargé et négatif ».

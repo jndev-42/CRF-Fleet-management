@@ -27,7 +27,7 @@ Manages the fleet: list all vehicles for a user's UL (or DT if DT-role user), an
 ## For AI Agents
 
 ### Working In This Directory
-**GET /api/vehicles** — Any authenticated user. Returns vehicles for their UL (or DT's ULs if `?view=dt`). DT role requires `dtCode` configured on UL. Optional `?vehicleType=VPSP|VL` filters by type. Response includes active trip data and active maintenance status. Users without UL get empty list.
+**GET /api/vehicles** — Any authenticated user. Returns vehicles for their UL (or DT's ULs if `?view=dt`). DT role requires the active UL to be attached to a DT (`UniteLocale.dtId`; 400 otherwise). Optional `?vehicleType=VPSP|VL` filters by type. Response includes active trip data and active maintenance status. Users without UL get empty list.
 
 **POST /api/vehicles** — ADMIN only. Creates vehicle with name, type, plate, and optional fields (fuel type, capacity, DSA flag, VIN, registration date, revision intervals). Validates unique name/plate (case-insensitive). Automatically assigns to user's UL if present. If `hasDSA=true`, creates DSA checkout checklist item. Returns `{ success: true, id, ... }` 201.
 
@@ -35,7 +35,7 @@ Manages the fleet: list all vehicles for a user's UL (or DT if DT-role user), an
 - Vehicle status synced with active maintenance: if maintenance active and status ≠ IN_USE, sets to MAINTENANCE
 - Trips grouped by vehicle; returns current (unchecked-in) trip if exists
 - Non-SUPER_ADMIN admins (ADMIN) can only act on vehicles of their own UL
-- UL scope: users see only their UL's vehicles; DT users see all ULs under their DT code
+- UL scope: users see only their UL's vehicles; DT users see all ULs sharing their UL's `dtId`. DT active: `ulId` is the DT's backing UL (`isDtStructure`), so the default list = the DT's own vehicles, `?view=dt` = every UL of the DT + the DT; POST creates on the backing UL. Per-vehicle routes scope with `isOutsideUl(..., session.user.dtUlIds)`.
 - DSA tracking initializes checklist for checkout flow
 - Desinfection tracking activates lot-number recording in trips
 
@@ -43,7 +43,7 @@ Manages the fleet: list all vehicles for a user's UL (or DT if DT-role user), an
 
 ### Internal
 - `@/lib/db` — parameterized SQL via `@libsql/client`
-- `@/lib/roles` — `canManageVehicles`, `hasDTRole`
+- `@/lib/roles` — `canManageVehicles`, `canViewGlobalFleet` (lecture `view=dt`), `@/lib/dt/readScope` (`isOutsideUlForRead` : lecture de la fiche d'un véhicule d'une autre UL de la même DT)
 - `@/auth` — NextAuth v5 session
 
 <!-- MANUAL: Any manually added notes below this line are preserved on regeneration -->

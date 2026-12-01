@@ -16,6 +16,8 @@ export const MCP_API_CATALOG: readonly CatalogRoute[] = [
     { path: "/api/changelog", methods: ['GET'] },
     { path: "/api/checklist/[itemId]", methods: ['PATCH', 'DELETE'] },
     { path: "/api/demo/status", methods: ['GET'] },
+    { path: "/api/dt", methods: ['GET', 'POST'] },
+    { path: "/api/dt/[id]", methods: ['PATCH', 'DELETE'] },
     { path: "/api/expense-budgets", methods: ['GET', 'POST'] },
     { path: "/api/expense-budgets/[id]", methods: ['PATCH', 'DELETE'] },
     { path: "/api/expenses", methods: ['GET', 'POST'] },

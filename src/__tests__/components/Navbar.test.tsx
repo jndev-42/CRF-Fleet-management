@@ -5,6 +5,8 @@ let mockPathname = '/vehicles';
 const mockSignOut = vi.fn();
 const mockDetachDevice = vi.fn();
 const mockSwitchUL = vi.fn();
+const mockSwitchDT = vi.fn();
+let mockDTs: { availableDTs: { id: string; name: string; slug: string; ulId: string }[]; activeDT: { id: string; name: string; slug: string; ulId: string } | null } = { availableDTs: [], activeDT: null };
 type Visibility = 'available' | 'admin_only' | 'super_admin_only' | 'disabled';
 let mockGetVisibility = vi.fn<(key: string) => Visibility>(() => 'available');
 let mockUL: {
@@ -50,7 +52,7 @@ vi.mock('@/lib/contexts/SeasonalThemeContext', () => ({
 }));
 
 vi.mock('@/lib/contexts/ULContext', () => ({
-    useUL: () => mockUL,
+    useUL: () => ({ ...mockDTs, switchDT: mockSwitchDT, ...mockUL }),
 }));
 
 vi.mock('@/components/NotificationBell', () => ({
@@ -70,6 +72,7 @@ beforeEach(() => {
         isMultiUL: false,
         switchUL: mockSwitchUL,
     };
+    mockDTs = { availableDTs: [], activeDT: null };
 });
 
 describe('Navbar', () => {
@@ -272,7 +275,47 @@ describe('Navbar', () => {
             switchUL: mockSwitchUL,
         };
         render(<Navbar user={{ email: 'user@test.com', roles: ['CHVL'] }} />);
-        fireEvent.change(screen.getByLabelText('Changer d\'Unité Locale'), { target: { value: 'ul-2' } });
+        fireEvent.change(screen.getByLabelText('Changer d\'Unité Locale'), { target: { value: 'ul:ul-2' } });
         expect(mockSwitchUL).toHaveBeenCalledWith('ul-2');
+    });
+
+    describe('Directions territoriales', () => {
+        const dt = { id: 'dt-dt-75', name: 'DT 75', slug: 'dt-75', ulId: 'ul-1' };
+
+        it('propose la DT dans le sélecteur même avec une seule UL, et bascule dessus', () => {
+            mockDTs = { availableDTs: [dt], activeDT: null };
+            render(<Navbar user={{ email: 'dt@test.com', roles: ['DT'] }} />);
+            const select = screen.getByLabelText('Changer d\'Unité Locale ou de Direction Territoriale');
+            expect(screen.getByRole('option', { name: 'DT 75' })).toBeTruthy();
+            fireEvent.change(select, { target: { value: 'dt:dt-dt-75' } });
+            expect(mockSwitchDT).toHaveBeenCalledWith('dt-dt-75');
+            expect(mockSwitchUL).not.toHaveBeenCalled();
+        });
+
+        it('DT active : le menu se limite à Véhicules et Statistiques', () => {
+            mockDTs = { availableDTs: [dt], activeDT: dt };
+            render(<Navbar user={{ email: 'dt@test.com', roles: ['DT', 'ADMIN', 'CHVL'] }} />);
+            expect(screen.getByText('Véhicules')).toBeTruthy();
+            expect(screen.getByText('Statistiques')).toBeTruthy();
+            for (const label of ['Frais', 'Inventaire', 'Missions', 'Uniformes', 'Administration']) {
+                expect(screen.queryByText(label)).toBeNull();
+            }
+        });
+
+        it('DT active : Statistiques masqué quand le menu est désactivé par l\'administration', () => {
+            mockDTs = { availableDTs: [dt], activeDT: dt };
+            mockGetVisibility = vi.fn((key: string) => (key === 'stats' ? 'disabled' : 'available'));
+            render(<Navbar user={{ email: 'dt@test.com', roles: ['DT'] }} />);
+            expect(screen.queryByText('Statistiques')).toBeNull();
+        });
+
+        it('DT active : Statistiques masqué sans rôle DT ou pour un compte INACTIF', () => {
+            mockDTs = { availableDTs: [dt], activeDT: dt };
+            const { unmount } = render(<Navbar user={{ email: 'x@test.com', roles: ['CHVL'] }} />);
+            expect(screen.queryByText('Statistiques')).toBeNull();
+            unmount();
+            render(<Navbar user={{ email: 'x@test.com', roles: ['DT', 'INACTIF'] }} />);
+            expect(screen.queryByText('Statistiques')).toBeNull();
+        });
     });
 });

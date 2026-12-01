@@ -66,3 +66,38 @@ describe('isOutsideUl', () => {
         expect(isOutsideUl(['SUPER_ADMIN', 'INACTIF'], 'ul-lyon', 'ul-paris')).toBe(true);
     });
 });
+
+describe('isOutsideUl — périmètre DT active (matrice)', () => {
+    const DT_UL_IDS = ['ul-dt-dt-75', 'ul-paris-18', 'ul-paris-17'];
+    const dt = ['DT'];
+
+    it('UL de la DT (UL d\'appui comprise) : dans le périmètre', () => {
+        expect(isOutsideUl(dt, 'ul-dt-dt-75', 'ul-paris-18', DT_UL_IDS)).toBe(false);
+        expect(isOutsideUl(dt, 'ul-dt-dt-75', 'ul-dt-dt-75', DT_UL_IDS)).toBe(false);
+        expect(isOutsideUl(dt, 'ul-dt-dt-75', 'ul-paris-17', DT_UL_IDS)).toBe(false);
+    });
+
+    it('UL d\'une autre DT, UL absente ou non texte : hors périmètre', () => {
+        expect(isOutsideUl(dt, 'ul-dt-dt-75', 'ul-lyon', DT_UL_IDS)).toBe(true);
+        expect(isOutsideUl(dt, 'ul-dt-dt-75', null, DT_UL_IDS)).toBe(true);
+        expect(isOutsideUl(dt, 'ul-dt-dt-75', undefined, DT_UL_IDS)).toBe(true);
+    });
+
+    it('hors DT (liste absente ou vide) : comparaison stricte inchangée', () => {
+        expect(isOutsideUl(dt, 'ul-paris-18', 'ul-paris-17')).toBe(true);
+        expect(isOutsideUl(dt, 'ul-paris-18', 'ul-paris-17', [])).toBe(true);
+        expect(isOutsideUl(dt, 'ul-paris-18', 'ul-paris-17', null)).toBe(true);
+        expect(isOutsideUl(dt, 'ul-paris-18', 'ul-paris-18', [])).toBe(false);
+    });
+
+    it('session sans UL ou « default » : toujours dehors, même avec un périmètre', () => {
+        expect(isOutsideUl(dt, 'default', 'ul-paris-18', DT_UL_IDS)).toBe(true);
+        expect(isOutsideUl(dt, '', 'ul-paris-18', DT_UL_IDS)).toBe(true);
+        expect(isOutsideUl(dt, undefined, 'ul-paris-18', DT_UL_IDS)).toBe(true);
+    });
+
+    it('SUPER_ADMIN exempté ; INACTIF fait tomber la dérogation', () => {
+        expect(isOutsideUl(['SUPER_ADMIN'], 'ul-dt-dt-75', 'ul-lyon', DT_UL_IDS)).toBe(false);
+        expect(isOutsideUl(['SUPER_ADMIN', 'INACTIF'], 'ul-dt-dt-75', 'ul-lyon', DT_UL_IDS)).toBe(true);
+    });
+});

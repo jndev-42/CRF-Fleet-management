@@ -34,6 +34,8 @@ export interface DashboardVehicle {
     transmission: string | null;
     ulId?: string | null;
     ulName?: string | null;
+    /** Véhicule propre d'une DT : réservable et empruntable par tout chauffeur éligible, même depuis la vue globale. */
+    isDtOwned?: boolean;
     /** Date de dépôt de la photo, `null` sans photo : versionne l'URL de la vignette (`vehiclePhotoUrl`). */
     photoUpdatedAt: string | null;
     /** Vue DT uniquement : disponibilité calculée par le serveur sur la fenêtre demandée. */

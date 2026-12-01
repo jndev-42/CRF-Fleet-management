@@ -36,6 +36,9 @@ describe('CommunicationBanner component', () => {
             availableULs: [],
             switchUL: vi.fn(),
             isMultiUL: false,
+            availableDTs: [],
+            activeDT: null,
+            switchDT: vi.fn(),
         });
 
         // Default mock fetch

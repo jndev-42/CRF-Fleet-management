@@ -67,7 +67,7 @@ export default function VehicleCalendar({ dtView = false, refreshKey = 0 }: Vehi
 
   // La vue DT est en lecture seule par contrat et affiche des véhicules d'autres ULs :
   // le serveur répondrait 403. On y masque donc les actions de maintenance.
-  const canEditMaintenance = canManageVehicles(session?.user?.roles || []) && !dtView;
+  const canEditMaintenance = canManageVehicles(session?.user?.roles || []) && (!dtView || Boolean(session?.user?.dtId));
 
   // Reset vehicle filter when active UL changes
   useEffect(() => {

@@ -13,7 +13,7 @@ import { User } from 'next-auth';
 import { useMenuSettings } from '@/lib/contexts/MenuSettingsContext';
 import { canSeeInventoryMenu, canSeeMenu, canSeeMissionsMenu, canSeeUniformsMenu } from '@/lib/menuVisibility';
 import { useUL } from '@/lib/contexts/ULContext';
-import { isAdminOrAbove, canAccessAdminPanel, canManageInventory, canManageMissionReports, canViewMissionPhotos, isInactive } from '@/lib/roles';
+import { isAdminOrAbove, canAccessAdminPanel, canManageInventory, canManageMissionReports, canViewMissionPhotos, canViewDtStats, isInactive } from '@/lib/roles';
 import MissionsNavMenu from '@/components/missions/MissionsNavMenu';
 
 const isPreview = process.env.NEXT_PUBLIC_APP_ENV === 'preview';
@@ -27,9 +27,19 @@ export default function Navbar({ user }: NavbarProps) {
     const pathname = usePathname();
     const { detachDevice } = usePush();
     const { getVisibility } = useMenuSettings();
-    const { activeUL, availableULs, switchUL, isMultiUL } = useUL();
+    const { activeUL, availableULs, switchUL, isMultiUL, availableDTs, activeDT, switchDT } = useUL();
 
     const userRoles = user?.roles ?? [];
+
+    // DT active : le menu se limite aux véhicules (CAP-3).
+    const inDt = activeDT !== null;
+    const hasDtChoice = availableDTs.length > 0;
+
+    const handleScopeChange = (value: string) => {
+        const [kind, id] = [value.slice(0, value.indexOf(':')), value.slice(value.indexOf(':') + 1)];
+        if (kind === 'dt') void switchDT(id);
+        else void switchUL(id);
+    };
 
     const ulLabel = activeUL ? `Unité Locale ${activeUL.name}` : 'Unité Locale';
 
@@ -68,19 +78,34 @@ export default function Navbar({ user }: NavbarProps) {
                         Preview
                     </span>
                 )}
-                {isMultiUL ? (
+                {isMultiUL || hasDtChoice ? (
                     <div style={{ display: 'flex', alignItems: 'center', alignSelf: 'center', marginTop: '2px' }}>
                         <select
                             className="ul-switcher"
-                            value={activeUL?.id ?? ''}
-                            onChange={e => switchUL(e.target.value)}
-                            aria-label="Changer d'Unité Locale"
+                            value={activeDT ? `dt:${activeDT.id}` : `ul:${activeUL?.id ?? ''}`}
+                            onChange={e => handleScopeChange(e.target.value)}
+                            aria-label={hasDtChoice ? "Changer d'Unité Locale ou de Direction Territoriale" : "Changer d'Unité Locale"}
                         >
-                            {availableULs.map(ul => (
-                                <option key={ul.id} value={ul.id}>
-                                    UL {ul.name}
-                                </option>
-                            ))}
+                            {hasDtChoice ? (
+                                <>
+                                    <optgroup label="Unités Locales">
+                                        {availableULs.map(ul => (
+                                            <option key={ul.id} value={`ul:${ul.id}`}>UL {ul.name}</option>
+                                        ))}
+                                    </optgroup>
+                                    <optgroup label="Directions territoriales">
+                                        {availableDTs.map(dt => (
+                                            <option key={dt.id} value={`dt:${dt.id}`}>{dt.name}</option>
+                                        ))}
+                                    </optgroup>
+                                </>
+                            ) : (
+                                availableULs.map(ul => (
+                                    <option key={ul.id} value={`ul:${ul.id}`}>
+                                        UL {ul.name}
+                                    </option>
+                                ))
+                            )}
                         </select>
                     </div>
                 ) : (
@@ -129,16 +154,16 @@ export default function Navbar({ user }: NavbarProps) {
                             </button>
                         </div>
                         <Link href="/vehicles" className={`nav-link${pathname.startsWith('/vehicles') || pathname === '/' ? ' active' : ''}`} data-tour="nav-vehicles" onClick={() => setIsOpen(false)} aria-current={pathname.startsWith('/vehicles') || pathname === '/' ? 'page' : undefined}>Véhicules</Link>
-                        {canSeeMenu(getVisibility('expenses'), userRoles) && (
+                        {!inDt && canSeeMenu(getVisibility('expenses'), userRoles) && (
                             <Link href="/expenses" className={`nav-link${pathname === '/expenses' ? ' active' : ''}`} data-tour="nav-expenses" onClick={() => setIsOpen(false)} aria-current={pathname === '/expenses' ? 'page' : undefined}>Frais</Link>
                         )}
-                        {!isInactive(userRoles) && canSeeMenu(getVisibility('stats'), userRoles) && (
+                        {(inDt ? canViewDtStats(userRoles) : !isInactive(userRoles)) && canSeeMenu(getVisibility('stats'), userRoles) && (
                             <Link href="/stats" className={`nav-link${pathname === '/stats' ? ' active' : ''}`} data-tour="nav-stats" onClick={() => setIsOpen(false)} aria-current={pathname === '/stats' ? 'page' : undefined}>Statistiques</Link>
                         )}
-                        {(canAccessAdminPanel(userRoles) || canManageInventory(userRoles)) && canSeeInventoryMenu(getVisibility('inventory'), userRoles) && (
+                        {!inDt && (canAccessAdminPanel(userRoles) || canManageInventory(userRoles)) && canSeeInventoryMenu(getVisibility('inventory'), userRoles) && (
                             <Link href="/inventory" className={`nav-link${pathname === '/inventory' ? ' active' : ''}`} data-tour="nav-inventory" onClick={() => setIsOpen(false)} aria-current={pathname === '/inventory' ? 'page' : undefined}>Inventaire</Link>
                         )}
-                        {canSeeMissionsMenu(getVisibility('missions'), userRoles) && (
+                        {!inDt && canSeeMissionsMenu(getVisibility('missions'), userRoles) && (
                             <MissionsNavMenu
                                 pathname={pathname}
                                 showReports={isAdminOrAbove(userRoles) || canAccessAdminPanel(userRoles) || canManageMissionReports(userRoles) || userRoles.includes('CI/RPAPS')}
@@ -146,13 +171,13 @@ export default function Navbar({ user }: NavbarProps) {
                                 onNavigate={() => setIsOpen(false)}
                             />
                         )}
-                        {!isInactive(userRoles) && canSeeUniformsMenu(getVisibility('uniforms'), userRoles) && (
+                        {!inDt && !isInactive(userRoles) && canSeeUniformsMenu(getVisibility('uniforms'), userRoles) && (
                             <Link href="/uniforms" className={`nav-link${pathname.startsWith('/uniforms') ? ' active' : ''}`} data-tour="nav-uniforms" onClick={() => setIsOpen(false)} aria-current={pathname.startsWith('/uniforms') ? 'page' : undefined}>Uniformes</Link>
                         )}
-                        {canAccessAdminPanel(userRoles) && (
+                        {!inDt && canAccessAdminPanel(userRoles) && (
                             <Link href="/users" className={`nav-link${pathname === '/users' ? ' active' : ''}`} data-tour="nav-admin" onClick={() => setIsOpen(false)} aria-current={pathname === '/users' ? 'page' : undefined}>Administration</Link>
                         )}
-                        <Link href="/aide" className={`nav-link${pathname === '/aide' ? ' active' : ''}`} data-tour="aide" onClick={() => setIsOpen(false)} aria-current={pathname === '/aide' ? 'page' : undefined}>Aide</Link>
+                        {!inDt && <Link href="/aide" className={`nav-link${pathname === '/aide' ? ' active' : ''}`} data-tour="aide" onClick={() => setIsOpen(false)} aria-current={pathname === '/aide' ? 'page' : undefined}>Aide</Link>}
 
                         <div className="nav-actions">
                             {!isInactive(userRoles) && (

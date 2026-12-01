@@ -2,7 +2,8 @@ import { NextResponse } from 'next/server';
 import { db } from '@/lib/db';
 import { auth } from '@/auth';
 import type { DesinfectionRecord } from '@/app/vehicles/[id]/types';
-import { unauthorizedResponse, isOutsideUl } from '@/lib/apiAuth';
+import { unauthorizedResponse } from '@/lib/apiAuth';
+import { isOutsideUlForRead } from '@/lib/dt/readScope';
 
 /**
  * GET /api/vehicles/[id]/desinfections
@@ -34,7 +35,7 @@ export async function GET(
             return NextResponse.json({ error: 'Véhicule non trouvé' }, { status: 404 });
         }
 
-        if (isOutsideUl(session.user.roles || [], session.user.ulId, vehicleResult.rows[0].ulId)) {
+        if (await isOutsideUlForRead(session.user.roles || [], session.user.ulId, vehicleResult.rows[0].ulId, session.user.dtUlIds)) {
             return NextResponse.json({ error: 'Véhicule non trouvé' }, { status: 404 });
         }
 

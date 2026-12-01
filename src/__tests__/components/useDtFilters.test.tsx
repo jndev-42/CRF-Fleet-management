@@ -131,4 +131,16 @@ describe('useDtFilters', () => {
         rerender();
         expect(result.current.dispo).toEqual(['POTENTIAL', 'AVAILABLE']);
     });
+
+    it('DT active : la vue DT est imposée sans `vue=dt` dans l\'URL, mais pas sans accès DT', () => {
+        nav.params = new URLSearchParams();
+        const forced = renderHook(() => useDtFilters(true, true));
+        expect(forced.result.current.isDtView).toBe(true);
+
+        const noAccess = renderHook(() => useDtFilters(false, true));
+        expect(noAccess.result.current.isDtView).toBe(false);
+
+        const plain = renderHook(() => useDtFilters(true));
+        expect(plain.result.current.isDtView).toBe(false);
+    });
 });

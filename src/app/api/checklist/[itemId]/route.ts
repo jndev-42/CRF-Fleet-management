@@ -35,7 +35,7 @@ async function patchHandler(
         if (ownerRes.rows.length === 0) {
             return NextResponse.json({ error: 'Élément non trouvé' }, { status: 404 });
         }
-        if (isOutsideUl(session?.user?.roles || [], session?.user?.ulId, ownerRes.rows[0].ulId)) {
+        if (isOutsideUl(session?.user?.roles || [], session?.user?.ulId, ownerRes.rows[0].ulId, session?.user?.dtUlIds)) {
             return NextResponse.json({ error: 'Élément non trouvé' }, { status: 404 });
         }
 
@@ -114,7 +114,7 @@ async function deleteHandler(
         if (ownerRes.rows.length === 0) {
             return NextResponse.json({ error: 'Élément non trouvé' }, { status: 404 });
         }
-        if (isOutsideUl(session?.user?.roles || [], session?.user?.ulId, ownerRes.rows[0].ulId)) {
+        if (isOutsideUl(session?.user?.roles || [], session?.user?.ulId, ownerRes.rows[0].ulId, session?.user?.dtUlIds)) {
             return NextResponse.json({ error: 'Élément non trouvé' }, { status: 404 });
         }
 

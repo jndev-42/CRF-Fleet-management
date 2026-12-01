@@ -106,6 +106,8 @@ export interface Vehicle {
     /** Date ISO du dernier dépôt de la photo — `null` si le véhicule n'en a pas */
     photoUpdatedAt?: string | null;
     ulId?: string | null;
+    /** Véhicule propre d'une DT : réservable et empruntable par tout chauffeur éligible. */
+    isDtOwned?: boolean;
     activeMaintenance?: {
         id: string;
         startDate: string;

@@ -74,7 +74,7 @@ async function putHandler(request: Request, { params }: RouteContext) {
 
         if (incomingUlIds.length > 0) {
             const known = await db.execute({
-                sql: `SELECT id FROM "UniteLocale" WHERE id IN (${incomingUlIds.map(() => '?').join(', ')})`,
+                sql: `SELECT id FROM "UniteLocale" WHERE isDtStructure = 0 AND id IN (${incomingUlIds.map(() => '?').join(', ')})`,
                 args: incomingUlIds,
             });
             if (known.rows.length !== incomingUlIds.length) {

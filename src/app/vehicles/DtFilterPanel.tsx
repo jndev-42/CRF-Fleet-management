@@ -95,7 +95,7 @@ export default function DtFilterPanel(props: DtFilterPanelProps) {
     const errorId = 'dt-period-error';
 
     return (
-        <section className={`card ${styles.panel}`} aria-label="Filtres de la Vue DT">
+        <section className={`card ${styles.panel}`} aria-label="Filtres de la vue globale">
             <button
                 type="button"
                 className={styles.disclosure}

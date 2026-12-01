@@ -4,6 +4,8 @@ import { db } from '@/lib/db';
 import { auth } from '@/auth';
 import { canManageReservations, ROLES } from '@/lib/roles';
 import { unauthorizedResponse, forbiddenResponse, isOutsideUl } from '@/lib/apiAuth';
+import { isOutsideUlForRead } from '@/lib/dt/readScope';
+import { resolveDriverScope } from '@/lib/dt/driverScope';
 import { canReserveForSelf } from '@/lib/vehicleReservationEligibility';
 import { UNASSIGNED_DRIVER_NAME } from '@/lib/reservationDriver';
 import { withAudit } from '@/lib/audit/log';
@@ -36,26 +38,39 @@ const recurrenceSchema = z.object({
 });
 
 /**
- * Cloisonnement UL : `true` si le véhicule est inconnu ou rattaché à une autre UL que
- * celle de la session (SUPER_ADMIN excepté). Les deux cas répondent le même 404.
+ * Lecture (GET) : même cloisonnement que les autres routes (404 si inconnu ou hors UL), plus la
+ * vue globale des véhicules de la même DT. `cross` = véhicule d'une autre UL de la DT.
  */
-async function isVehicleHidden(
+async function getReadScope(
     roles: string[],
     sessionUlId: string | undefined,
+    dtUlIds: readonly string[] | undefined,
     vehicleId: string,
-): Promise<boolean> {
-    return (await getVisibleVehicleType(roles, sessionUlId, vehicleId)) === null;
+): Promise<'hidden' | 'cross' | 'own'> {
+    const res = await db.execute({ sql: `SELECT ulId FROM "Vehicle" WHERE id = ?`, args: [vehicleId] });
+    if (res.rows.length === 0) return 'hidden';
+    const ulId = res.rows[0].ulId;
+    if (!isOutsideUl(roles, sessionUlId, ulId, dtUlIds)) return 'own';
+    return (await isOutsideUlForRead(roles, sessionUlId, ulId, dtUlIds)) ? 'hidden' : 'cross';
 }
 
-/** Type du véhicule, ou `null` s'il est inconnu / hors UL (même 404). Type absent → `''`. */
-async function getVisibleVehicleType(
+/**
+ * Type du véhicule et rôles à retenir pour décider, ou `null` s'il est inconnu / hors UL (même
+ * 404). Type absent → `''`. Un véhicule propre d'une DT est réservable par tout chauffeur
+ * éligible : `roles` ne garde alors que ses rôles de chauffeur (valider, réserver pour autrui
+ * reviennent aux porteurs DT en session DT active).
+ */
+async function getVisibleVehicle(
     roles: string[],
     sessionUlId: string | undefined,
+    dtUlIds: readonly string[] | undefined,
     vehicleId: string,
-): Promise<string | null> {
+): Promise<{ type: string; roles: string[] } | null> {
     const res = await db.execute({ sql: `SELECT ulId, type FROM "Vehicle" WHERE id = ?`, args: [vehicleId] });
-    if (res.rows.length === 0 || isOutsideUl(roles, sessionUlId, res.rows[0].ulId)) return null;
-    return (res.rows[0].type as string | null) ?? '';
+    if (res.rows.length === 0) return null;
+    const scope = await resolveDriverScope(roles, sessionUlId, res.rows[0].ulId, dtUlIds);
+    if (scope.outside) return null;
+    return { type: (res.rows[0].type as string | null) ?? '', roles: scope.roles };
 }
 
 const SELF_RESERVATION_FORBIDDEN =
@@ -112,7 +127,8 @@ export async function GET(request: Request, props: { params: Promise<{ id: strin
         const params = await props.params;
         const vehicleId = params.id;
 
-        if (await isVehicleHidden(session.user.roles || [], session.user.ulId, vehicleId)) {
+        const scope = await getReadScope(session.user.roles || [], session.user.ulId, session.user.dtUlIds, vehicleId);
+        if (scope === 'hidden') {
             return NextResponse.json({ error: 'Véhicule non trouvé' }, { status: 404 });
         }
 
@@ -129,7 +145,10 @@ export async function GET(request: Request, props: { params: Promise<{ id: strin
         const reservations = result.rows.map(row => ({
             id: row.id as string,
             vehicleId: row.vehicleId as string,
-            userEmail: row.userEmail as string,
+            // Vue globale : l'e-mail d'un membre d'une autre UL n'est pas communiqué (le sien reste visible).
+            userEmail: scope === 'cross' && String(row.userEmail).toLowerCase() !== (session.user.email ?? '').toLowerCase()
+                ? ''
+                : row.userEmail as string,
             userName: row.userName as string,
             startTime: row.startTime as string,
             endTime: row.endTime as string,
@@ -156,15 +175,16 @@ async function postHandler(request: Request, props: { params: Promise<{ id: stri
         const params = await props.params;
         const vehicleId = params.id;
 
-        const vehicleType = await getVisibleVehicleType(session.user.roles || [], session.user.ulId, vehicleId);
-        if (vehicleType === null) {
+        const visible = await getVisibleVehicle(session.user.roles || [], session.user.ulId, session.user.dtUlIds, vehicleId);
+        if (visible === null) {
             return NextResponse.json({ error: 'Véhicule non trouvé' }, { status: 404 });
         }
+        const vehicleType = visible.type;
 
         const body = await request.json();
 
         // ADMIN, RESP_VEHICULE, CADRE, PRESIDENT voient leurs réservations auto-validées
-        const userRoles: string[] = session.user.roles || [];
+        const userRoles: string[] = visible.roles;
         const isValidator = canManageReservations(userRoles);
         const status = isValidator ? 'VALIDATED' : 'PENDING';
         const canManageDriver = isValidator;

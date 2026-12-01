@@ -3,7 +3,9 @@
 import { Suspense, useRef, useState } from 'react';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
-import { canManageVehicles } from '@/lib/roles';
+import { useSession } from 'next-auth/react';
+import { canManageVehicles, hasDTRole, isDriverRole, isSuperAdmin } from '@/lib/roles';
+import { driverOnlyRoles } from '@/lib/dt/driverRoles';
 
 import { Trip } from './types';
 import { useVehicleDetail } from './useVehicleDetail';
@@ -58,6 +60,7 @@ function VehicleDetailPageContent() {
     const id = params.id as string;
     const router = useRouter();
     const searchParams = useSearchParams();
+    const { data: session } = useSession();
 
     const {
         vehicle,
@@ -66,7 +69,7 @@ function VehicleDetailPageContent() {
         setRenaultData,
         loading,
         loadingRenault,
-        userRoles,
+        userRoles: sessionRoles,
         currentUserEmail,
         currentUserUlId,
         licenseBlocked,
@@ -146,7 +149,19 @@ function VehicleDetailPageContent() {
 
     const isDtViewParam = searchParams.get('dtView') === 'true';
     const isCrossUl = Boolean(vehicle?.ulId) && Boolean(currentUserUlId) && vehicle?.ulId !== currentUserUlId;
-    const isDtView = isDtViewParam || isCrossUl;
+    // Porteur DT sur sa DT active : les véhicules des UL de la DT (et ceux de la DT) se gèrent
+    // comme ceux d'une UL, sans le mode lecture seule.
+    const dtUlIds = session?.user?.dtUlIds ?? [];
+    const isDtManager = Boolean(session?.user?.dtId) && hasDTRole(sessionRoles)
+        && Boolean(vehicle?.ulId) && dtUlIds.includes(vehicle.ulId as string);
+    // Véhicule propre d'une DT : tout chauffeur éligible l'emprunte et le réserve, de n'importe quelle
+    // UL (CAP-8). Ses droits de gestion d'UL n'y valent rien : seuls ses rôles de chauffeur comptent.
+    const isDtDriver = !isDtManager && !isSuperAdmin(sessionRoles) && Boolean(vehicle?.isDtOwned) && isDriverRole(sessionRoles);
+    const userRoles = isDtDriver ? driverOnlyRoles(sessionRoles) : sessionRoles;
+    const isDtView = !isDtManager && !isDtDriver && (isDtViewParam || isCrossUl);
+    // Le suivi technique d'une DT active porte sur ses seuls véhicules propres (UL d'appui) :
+    // la section répondrait 403 pour le véhicule d'une UL ouvert depuis la vue globale.
+    const showFleetHistory = !isDtDriver && (!session?.user?.dtId || vehicle?.ulId === session.user.ulId);
 
     // Determine whether there's an active (un-checked-in) trip to render Check-In UI
     const activeTrip = vehicle?.trips.find((t) => !t.checkInAt);
@@ -176,9 +191,9 @@ function VehicleDetailPageContent() {
                 }}>
                     <span style={{ fontSize: 22 }}>ℹ️</span>
                     <div>
-                        <strong style={{ display: 'block', fontSize: 14 }}>Mode Vue DT (Lecture seule)</strong>
+                        <strong style={{ display: 'block', fontSize: 14 }}>Mode Vue globale (Lecture seule)</strong>
                         <span style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
-                            Vous consultez ce véhicule en mode lecture seule dans le cadre de la vision DT. Les actions d&apos;emprunt, restitution et modifications sont désactivées.
+                            Vous consultez ce véhicule en mode lecture seule dans le cadre de la vue globale. Les actions d&apos;emprunt, restitution et modifications sont désactivées.
                         </span>
                     </div>
                 </div>
@@ -277,7 +292,9 @@ function VehicleDetailPageContent() {
                     />
                 )}
 
-                <VehicleFleetHistory vehicleName={vehicle.name} userRoles={userRoles} isDtView={isDtView} />
+                {showFleetHistory && (
+                    <VehicleFleetHistory vehicleName={vehicle.name} userRoles={userRoles} isDtView={isDtView} />
+                )}
 
                 <VehicleConnectionBlock
                     vehicle={vehicle}

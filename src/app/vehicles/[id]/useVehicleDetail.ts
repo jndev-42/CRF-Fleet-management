@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useSession } from 'next-auth/react';
 import { useRouter } from 'next/navigation';
 import type { RenaultVehicleData } from '@/lib/renault';
+import { isDriverRole, isSuperAdmin } from '@/lib/roles';
 import { MaintenanceRecord, Vehicle } from './types';
 
 /**
@@ -70,13 +71,22 @@ export function useVehicleDetail(id: string) {
     // Candidats « 2ème conducteur » de l'encadré du trajet en cours (seul consommateur).
     // Route dédiée : `GET /api/users` est réservé aux gestionnaires, un chauffeur y
     // recevait un 403 et voyait une liste vide.
+    // Véhicule d'une autre UL consulté en lecture seule (vue globale) : la route répond 404 et
+    // les actions (2ème conducteur, rafraîchissement Renault d'un trajet) sont désactivées.
+    const dtUlIds = session?.user?.dtUlIds;
+    const isNeighbour = Boolean(vehicle?.ulId) && Boolean(currentUserUlId)
+        && vehicle?.ulId !== currentUserUlId && !dtUlIds?.includes(vehicle?.ulId as string)
+        // Véhicule propre d'une DT : la liste des conducteurs est ouverte à tout chauffeur éligible
+        // (et au SUPER_ADMIN), pas à un porteur DT sans rôle de chauffeur hors DT active.
+        && !(vehicle?.isDtOwned && (isDriverRole(userRoles) || isSuperAdmin(userRoles)));
+
     useEffect(() => {
-        if (!vehicle?.id) return;
+        if (!vehicle?.id || isNeighbour) return;
         fetch(`/api/vehicles/${encodeURIComponent(vehicle.id)}/drivers`)
             .then(res => { if (!res.ok) throw new Error(`Erreur HTTP ${res.status}`); return res.json(); })
             .then(data => { if (data.users) setUsers(data.users); })
             .catch(console.error);
-    }, [vehicle?.id]);
+    }, [vehicle?.id, isNeighbour]);
 
     // Fetch all maintenance records for the vehicle (used for CT/revision calculations)
     const fetchAllMaintenanceRecords = useCallback(async () => {
@@ -119,7 +129,7 @@ export function useVehicleDetail(id: string) {
 
     // Trigger refresh of unvalidated Renault data for completed trips
     useEffect(() => {
-        if (!vehicle) return;
+        if (!vehicle || isNeighbour) return;
         const unvalidatedTrip = vehicle.trips.find(t => t.checkInAt && t.renaultDataValidated === 0);
         if (!unvalidatedTrip) return;
 
@@ -131,7 +141,7 @@ export function useVehicleDetail(id: string) {
                 }
             })
             .catch(console.error);
-    }, [vehicle, fetchVehicle]);
+    }, [vehicle, fetchVehicle, isNeighbour]);
 
     return {
         vehicle,

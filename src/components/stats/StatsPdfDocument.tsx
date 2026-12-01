@@ -29,7 +29,11 @@ export interface StatsPdfProps {
     driverName: string;
     vehicleName: string;
     incident: string;
+    /** Unité locale du trajet (DT active uniquement). */
+    ulName?: string;
   }>;
+  /** Périmètre couvert (DT active) : « DT », ou « DT — UL ». */
+  scopeLabel?: string;
   dateFrom: string;
   dateTo: string;
   generatedAt: string;
@@ -322,7 +326,9 @@ export default function StatsPdfDocument({
   dateTo,
   generatedAt,
   logoSrc,
+  scopeLabel,
 }: StatsPdfProps) {
+  const showUl = incidentRows.some((r) => r.ulName !== undefined);
   const totalMissions = data.byMissionType.reduce((acc, m) => acc + m.count, 0);
 
   return (
@@ -340,6 +346,7 @@ export default function StatsPdfDocument({
           </View>
           <View style={styles.headerRight}>
             <Text style={styles.headerReportTitle}>Rapport Statistiques</Text>
+            {scopeLabel && <Text style={styles.headerPeriod}>Périmètre : {scopeLabel}</Text>}
             <Text style={styles.headerPeriod}>
               Période : {fmtDate(dateFrom)} - {fmtDate(dateTo)}
             </Text>
@@ -605,6 +612,33 @@ export default function StatsPdfDocument({
           );
         })}
 
+        {/* Détail par UL (DT active uniquement) */}
+        {data.byUl && data.byUl.length > 0 && (
+          <>
+            <SectionTitle>Détail par unité locale</SectionTitle>
+            <TableHeaderRow
+              cols={[
+                { label: 'Unité locale', flex: 2 },
+                { label: 'Emprunts', flex: 1 },
+                { label: '% du total', flex: 1 },
+                { label: 'Km totaux', flex: 1 },
+              ]}
+            />
+            {data.byUl.map((ul, idx) => (
+              <View
+                key={ul.ulId}
+                style={[styles.tableRow, { backgroundColor: idx % 2 === 0 ? BG : WHITE }]}
+                wrap={false}
+              >
+                <Text style={[styles.tableCellBold, { flex: 2 }]}>{ul.ulName}</Text>
+                <Text style={[styles.tableCell, { flex: 1 }]}>{String(ul.tripCount)}</Text>
+                <Text style={[styles.tableCell, { flex: 1, fontFamily: 'Helvetica-Bold' }]}>{ul.percentOfTotal}%</Text>
+                <Text style={[styles.tableCell, { flex: 1 }]}>{ul.totalKm.toLocaleString('fr-FR')} km</Text>
+              </View>
+            ))}
+          </>
+        )}
+
         {/* Section 5: Incidents (only if any) */}
         {incidentRows.length > 0 && (
           <View break>
@@ -614,6 +648,7 @@ export default function StatsPdfDocument({
                 { label: 'Date', width: 70 },
                 { label: 'Chauffeur', flex: 1 },
                 { label: 'Véhicule', flex: 1 },
+                ...(showUl ? [{ label: 'Unité locale', flex: 1 }] : []),
                 { label: 'Description', flex: 2 },
               ]}
             />
@@ -629,6 +664,7 @@ export default function StatsPdfDocument({
                 <Text style={[styles.tableCell, { width: 70 }]}>{fmtDateShort(row.checkOutAt)}</Text>
                 <Text style={[styles.tableCellBold, { flex: 1 }]}>{row.driverName}</Text>
                 <Text style={[styles.tableCell, { flex: 1 }]}>{row.vehicleName}</Text>
+                {showUl && <Text style={[styles.tableCell, { flex: 1 }]}>{row.ulName ?? ''}</Text>}
                 <Text style={[styles.tableCell, { flex: 2, color: '#DC2626' }]}>
                   {row.incident}
                 </Text>

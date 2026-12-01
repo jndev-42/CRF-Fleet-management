@@ -58,6 +58,7 @@ export async function GET(
         const viewer: IncidentViewer = {
             userId: session.user.id,
             ulId: session.user.ulId,
+            dtUlIds: session.user.dtUlIds,
             roles: session.user.roles || [],
         };
         const subject = {
@@ -135,7 +136,7 @@ async function patchHandler(
         // inter-UL compris) ; pour tout autre compte, un rapport hors UL est inconnu.
         const isAuthor = check.rows.length > 0 && check.rows[0].userId === session.user.id;
         if (check.rows.length === 0 || (!isAuthor && !isWithinUlScope(
-            { userId: session.user.id, ulId: session.user.ulId, roles: session.user.roles || [] },
+            { userId: session.user.id, ulId: session.user.ulId, dtUlIds: session.user.dtUlIds, roles: session.user.roles || [] },
             (check.rows[0].vehicleUlId as string | null) ?? null,
         ))) {
             return NextResponse.json({ error: 'Rapport introuvable' }, { status: 404 });
@@ -246,7 +247,7 @@ async function deleteHandler(
         // inter-UL compris) ; pour tout autre compte, un rapport hors UL est inconnu.
         const isAuthor = check.rows.length > 0 && check.rows[0].userId === session.user.id;
         if (check.rows.length === 0 || (!isAuthor && !isWithinUlScope(
-            { userId: session.user.id, ulId: session.user.ulId, roles: session.user.roles || [] },
+            { userId: session.user.id, ulId: session.user.ulId, dtUlIds: session.user.dtUlIds, roles: session.user.roles || [] },
             (check.rows[0].vehicleUlId as string | null) ?? null,
         ))) {
             return NextResponse.json({ error: 'Rapport introuvable' }, { status: 404 });

@@ -32,6 +32,11 @@ export function forbiddenResponse(message = 'Interdit'): NextResponse {
  *
  * SUPER_ADMIN est exempté : son périmètre est multi-UL par définition.
  *
+ * **DT active.** Une session de DT porte `dtUlIds` (ids des UL de la DT, UL d'appui comprise,
+ * `session.user.dtUlIds`, vide hors DT) : une ressource dont l'UL y figure est dans le
+ * périmètre. Hors DT (liste absente ou vide) le comportement est strictement inchangé.
+ * Le périmètre ne dépasse jamais la DT de la session : une UL d'une autre DT reste dehors.
+ *
  * Le code de refus reste au choix de l'appelant : 403 quand l'existence de la ressource
  * est déjà connue de l'appelant (routes de maintenance, gardées par `isAdminOrAbove`),
  * 404 quand le refus doit être indiscernable d'un identifiant inconnu (`POST /api/trips`,
@@ -41,8 +46,12 @@ export function isOutsideUl(
     roles: string[],
     sessionUlId: unknown,
     resourceUlId: unknown,
+    dtUlIds?: readonly string[] | null,
 ): boolean {
     if (isSuperAdmin(roles)) return false;
     if (!sessionUlId || sessionUlId === 'default') return true;
+    if (dtUlIds && dtUlIds.length > 0) {
+        return typeof resourceUlId !== 'string' || !dtUlIds.includes(resourceUlId);
+    }
     return sessionUlId !== resourceUlId;
 }

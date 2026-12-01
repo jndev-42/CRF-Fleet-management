@@ -8,6 +8,7 @@ import {
     canManageExpenseBudgets,
     isDriverRole,
     hasDTRole,
+    canViewGlobalFleet,
     isTresorier,
     isPresident,
     isExpenseManager,
@@ -19,7 +20,9 @@ import {
     canSuperviseVehicles,
     canManageReservations,
     canViewStatsPage,
+    canViewDtStats,
     canAssignRole,
+    canManageDtRole,
     MANAGEABLE_ROLES,
     isInactive,
     isQrBlocked,
@@ -236,22 +239,22 @@ describe('Roles helper functions', () => {
             expect(rolesModule.ROLE_LABELS[ROLES.RESP_VEHICULE]).toBe('Responsable véhicule');
         });
 
-        it('canManageVehicles : SUPER_ADMIN, ADMIN et RESP_VEHICULE, personne d\'autre', () => {
-            const autorises: string[] = [ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.RESP_VEHICULE];
+        it('canManageVehicles : SUPER_ADMIN, ADMIN, RESP_VEHICULE et DT, personne d\'autre', () => {
+            const autorises: string[] = [ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.RESP_VEHICULE, ROLES.DT];
             for (const role of MANAGEABLE_ROLES) {
                 expect(canManageVehicles([role]), role).toBe(autorises.includes(role));
             }
         });
 
         it('canSuperviseVehicles : canManageVehicles + PRESIDENT, sans CADRE', () => {
-            const autorises: string[] = [ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.RESP_VEHICULE, ROLES.PRESIDENT];
+            const autorises: string[] = [ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.RESP_VEHICULE, ROLES.DT, ROLES.PRESIDENT];
             for (const role of MANAGEABLE_ROLES) {
                 expect(canSuperviseVehicles([role]), role).toBe(autorises.includes(role));
             }
         });
 
         it('canManageReservations : canSuperviseVehicles + CADRE', () => {
-            const autorises: string[] = [ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.RESP_VEHICULE, ROLES.PRESIDENT, ROLES.CADRE];
+            const autorises: string[] = [ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.RESP_VEHICULE, ROLES.DT, ROLES.PRESIDENT, ROLES.CADRE];
             for (const role of MANAGEABLE_ROLES) {
                 expect(canManageReservations([role]), role).toBe(autorises.includes(role));
             }
@@ -271,6 +274,15 @@ describe('Roles helper functions', () => {
             expect(canManageExpenseBudgets(r)).toBe(false);
             expect(isExpenseManager(r)).toBe(false);
             expect(canAssignRole(r, 'CHVL')).toBe(false);
+        });
+
+        it('rôle DT : droits d\'un responsable véhicule, INACTIF dominant, aucun droit d\'administration', () => {
+            expect(canManageVehicles(['DT'])).toBe(true);
+            expect(canManageVehicles(['DT', 'CHVL'])).toBe(true);
+            expect(canManageVehicles(['DT', 'INACTIF'])).toBe(false);
+            expect(canManageVehicles(['DT', 'GUEST'])).toBe(false);
+            expect(isAdminOrAbove(['DT'])).toBe(false);
+            expect(canAccessAdminPanel(['DT'])).toBe(false);
         });
 
         it('est refusé une fois INACTIF', () => {
@@ -301,6 +313,18 @@ describe('Roles helper functions', () => {
             expect(canViewStatsPage(['INACTIF'])).toBe(false);
             expect(canViewStatsPage(['CADRE', 'INACTIF'])).toBe(false);
             expect(canViewStatsPage(['RESP_VEHICULE', 'INACTIF'])).toBe(false);
+        });
+    });
+
+    describe('canViewDtStats — stats de la DT active', () => {
+        it('ouvre le rôle DT et SUPER_ADMIN, rien d\'autre', () => {
+            for (const role of MANAGEABLE_ROLES) {
+                expect(canViewDtStats([role]), role).toBe(role === ROLES.DT || role === ROLES.SUPER_ADMIN);
+            }
+        });
+
+        it('INACTIF domine', () => {
+            expect(canViewDtStats(['DT', 'INACTIF'])).toBe(false);
         });
     });
 
@@ -514,6 +538,7 @@ describe('Roles helper functions', () => {
         it('couvre bien tous les prédicats d\'autorisation du module', () => {
             expect(predicatsAutorisation.map(([n]) => n).sort()).toEqual([
                 'canAccessAdminPanel',
+                'canManageDtRole',
                 'canManageExpenseBudgets',
                 'canManageInventory',
                 'canManageMissionReports',
@@ -523,6 +548,8 @@ describe('Roles helper functions', () => {
                 'canPayExpense',
                 'canSuperviseVehicles',
                 'canValidateExpenseAsRespo',
+                'canViewDtStats',
+                'canViewGlobalFleet',
                 'canViewMissionPhotos',
                 'canViewStatsPage',
                 'hasDTRole',
@@ -557,5 +584,48 @@ describe('Roles helper functions', () => {
                 }
             }
         });
+    });
+});
+
+describe('rôle DT : canAssignRole / canManageDtRole', () => {
+    it('SUPER_ADMIN et ADMIN+DT gèrent le rôle DT', () => {
+        expect(canManageDtRole(['SUPER_ADMIN'])).toBe(true);
+        expect(canManageDtRole(['ADMIN', 'DT'])).toBe(true);
+        expect(canAssignRole(['SUPER_ADMIN'], 'DT')).toBe(true);
+        expect(canAssignRole(['ADMIN', 'DT'], 'DT')).toBe(true);
+    });
+
+    it('un ADMIN sans DT, et tout autre rôle, ne le gèrent pas', () => {
+        expect(canManageDtRole(['ADMIN'])).toBe(false);
+        expect(canAssignRole(['ADMIN'], 'DT')).toBe(false);
+        expect(canManageDtRole(['DT'])).toBe(false);
+        expect(canManageDtRole(['PRESIDENT', 'DT'])).toBe(false);
+    });
+
+    it('INACTIF bloque tout, DT compris', () => {
+        expect(canManageDtRole(['INACTIF', 'ADMIN', 'DT'])).toBe(false);
+        expect(canManageDtRole(['INACTIF', 'SUPER_ADMIN'])).toBe(false);
+    });
+
+    it('les autres rôles restent attribuables par un ADMIN sans DT', () => {
+        expect(canAssignRole(['ADMIN'], 'CHVL')).toBe(true);
+    });
+});
+
+describe('canViewGlobalFleet', () => {
+    it('ouvert aux chauffeurs et aux porteurs DT', () => {
+        expect(canViewGlobalFleet(['CHVL'])).toBe(true);
+        expect(canViewGlobalFleet(['CHVPSP'])).toBe(true);
+        expect(canViewGlobalFleet(['DT'])).toBe(true);
+        expect(canViewGlobalFleet(['SUPER_ADMIN'])).toBe(true);
+    });
+    it('fermé aux autres rôles', () => {
+        expect(canViewGlobalFleet(['ADMIN'])).toBe(false);
+        expect(canViewGlobalFleet(['RESP_VEHICULE'])).toBe(false);
+        expect(canViewGlobalFleet([])).toBe(false);
+    });
+    it('INACTIF domine', () => {
+        expect(canViewGlobalFleet(['CHVL', 'INACTIF'])).toBe(false);
+        expect(canViewGlobalFleet(['DT', 'INACTIF'])).toBe(false);
     });
 });

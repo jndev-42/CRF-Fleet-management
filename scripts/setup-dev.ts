@@ -17,6 +17,8 @@ import { SCHEDULED_ALERT_DDL } from '../src/lib/alerts/schema';
 import { FLEET_DOSSIER_SOURCE_INDEX, FLEET_DOSSIER_V58_COLUMNS, FLEET_DOSSIER_VEHICLE_BACKFILL, FLEET_TRACKING_DDL } from '../src/lib/fleetTracking/schema';
 import { VEHICLE_DOCUMENT_DDL, VEHICLE_DOCUMENT_INDEX_DDL } from '../src/lib/vehicleDocuments/schema';
 import { MISSION_REPORT_ACCIDENT_COLUMNS, MISSION_REPORT_EDITS_DDL, MISSION_REPORT_EDITS_INDEX_DDL, MISSION_REPORT_SIGNED_MODE_COLUMNS } from '../src/lib/missions/edits-schema';
+import { DT_TABLE_DDL, UL_DT_ID_COLUMN, UL_DT_ID_DDL, UL_DT_ID_INDEX, UL_IS_DT_STRUCTURE_COLUMN, UL_IS_DT_STRUCTURE_DDL } from '../src/lib/dt/schema';
+import { backingUlId, backingUlName, backingUlSlug } from '../src/lib/dt/backing';
 import { menuSettingNeedsRebuild, menuSettingTableDdl, rebuildMenuSettingTable } from '../src/lib/menu-settings-schema';
 
 // DEV_DB_URL allows dev-db-init.ts to target the container sqld (http://localhost:8080).
@@ -96,9 +98,14 @@ async function main() {
             "qrToken" TEXT,
             "uniformQrToken" TEXT,
             "minFuelReturnPercent" INTEGER,
-            "checkoutPhotosRequired" INTEGER
+            "checkoutPhotosRequired" INTEGER,
+            "dtId" TEXT,
+            "isDtStructure" INTEGER NOT NULL DEFAULT 0
         )
     `);
+
+    // Directions Territoriales : structure rattachant des UL (UniteLocale.dtId).
+    await db.execute(DT_TABLE_DDL);
 
     const ulCols = await db.execute('PRAGMA table_info("UniteLocale")');
     if (!ulCols.rows.some(r => r.name === 'defaultParkingSpots')) {
@@ -109,6 +116,13 @@ async function main() {
     }
     if (!ulCols.rows.some(r => r.name === 'dtCode')) {
         await db.execute(`ALTER TABLE "UniteLocale" ADD COLUMN "dtCode" TEXT`);
+    }
+    if (!ulCols.rows.some(r => r.name === UL_DT_ID_COLUMN)) {
+        await db.execute(UL_DT_ID_DDL);
+    }
+    await db.execute(UL_DT_ID_INDEX);
+    if (!ulCols.rows.some(r => r.name === UL_IS_DT_STRUCTURE_COLUMN)) {
+        await db.execute(UL_IS_DT_STRUCTURE_DDL);
     }
     if (!ulCols.rows.some(r => r.name === 'qrToken')) {
         await db.execute(`ALTER TABLE "UniteLocale" ADD COLUMN "qrToken" TEXT`);
@@ -163,8 +177,23 @@ async function main() {
         args: [p18ParkingSpots]
     });
 
+    // DT de démo rattachée à Paris 18
+    await db.execute({
+        sql: `INSERT OR IGNORE INTO "DirectionTerritoriale" (id, name, slug, createdAt) VALUES (?, ?, ?, ?)`,
+        args: ['dt-dt-75', 'DT 75', 'dt-75', new Date().toISOString()],
+    });
+    await db.execute({
+        sql: `UPDATE "UniteLocale" SET dtId = 'dt-dt-75' WHERE id = 'ul-paris-18' AND dtId IS NULL`,
+        args: [],
+    });
+    // UL d'appui de la DT de démo (porte les véhicules propres de la DT)
+    await db.execute({
+        sql: `INSERT OR IGNORE INTO "UniteLocale" (id, name, slug, dtId, isDtStructure) VALUES (?, ?, ?, ?, 1)`,
+        args: [backingUlId('dt-dt-75'), backingUlName('DT 75'), backingUlSlug('dt-75'), 'dt-dt-75'],
+    });
+
     // Seed des rôles
-    const roles = ['SUPER_ADMIN', 'ADMIN', 'PRESIDENT', 'TRESORIER', 'RESPO', 'CADRE', 'RESP_VEHICULE', 'RESP_UNIFORME', 'RESP_INVENTAIRE', 'RESP_MISSION', 'RESP_COMMUNICATION', 'CHVPSP', 'CHVL', 'CI/RPAPS', 'INACTIF'];
+    const roles = ['SUPER_ADMIN', 'ADMIN', 'PRESIDENT', 'TRESORIER', 'RESPO', 'CADRE', 'RESP_VEHICULE', 'RESP_UNIFORME', 'RESP_INVENTAIRE', 'RESP_MISSION', 'RESP_COMMUNICATION', 'DT', 'CHVPSP', 'CHVL', 'CI/RPAPS', 'INACTIF'];
     for (const role of roles) {
         await db.execute({
             sql: `INSERT OR IGNORE INTO "Role" (id, name) VALUES (?, ?)`,
@@ -1001,7 +1030,7 @@ async function main() {
     // Seed des budgets par défaut — idempotence à l'unité UL (comme la migration
     // de production) : une UL possédant déjà des budgets, même renommés ou
     // archivés, n'est pas retouchée.
-    const ulsToSeed = await db.execute('SELECT id FROM "UniteLocale"');
+    const ulsToSeed = await db.execute('SELECT id FROM "UniteLocale" WHERE isDtStructure = 0');
     const budgetSeedNow = new Date().toISOString();
     for (const ulRow of ulsToSeed.rows) {
         const ulId = ulRow.id as string;

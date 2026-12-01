@@ -1,10 +1,13 @@
 import { db } from '@/lib/db';
+import { DT_BACKING_UL_LABEL } from '@/lib/dt/statsScope';
 
 export interface StatsFilters {
   vehicleId?: string;
   driverIds?: string[];
   missionType?: string;
   ulId?: string;
+  /** Périmètre multi-UL (DT active) : `v.ulId IN (…)`. Déclenche aussi la ventilation `byUl`. */
+  ulIds?: string[];
 }
 
 /**
@@ -23,6 +26,15 @@ export function buildTripWhere(
   if (filters?.ulId) {
     whereSql += ' AND v.ulId = ?';
     args.push(filters.ulId);
+  }
+  if (filters?.ulIds) {
+    // Liste vide : aucun périmètre, aucun trajet (jamais « toutes les UL »).
+    if (filters.ulIds.length === 0) {
+      whereSql += ' AND 1 = 0';
+    } else {
+      whereSql += ` AND v.ulId IN (${filters.ulIds.map(() => '?').join(', ')})`;
+      args.push(...filters.ulIds);
+    }
   }
   if (filters?.vehicleId) {
     whereSql += ' AND t.vehicleId = ?';
@@ -88,6 +100,14 @@ export interface StatsDataResult {
   }>;
   byMissionType: Array<{ missionType: string; count: number }>;
   kmOverTime: Array<{ week: string; km: number; trips: number }>;
+  /** Ventilation par UL, présente seulement quand le périmètre est une liste d'UL (DT active). */
+  byUl?: Array<{
+    ulId: string;
+    ulName: string;
+    tripCount: number;
+    totalKm: number;
+    percentOfTotal: number;
+  }>;
 }
 
 export async function fetchStatsData(
@@ -376,6 +396,49 @@ export async function fetchStatsData(
     trips: Number(r.trips ?? 0),
   }));
 
+  let byUl: StatsDataResult['byUl'];
+  if (filters?.ulIds) {
+    // Une ligne par UL du périmètre, y compris sans trajet sur la période (0 emprunt, 0 km).
+    const ulIds = filters.ulIds;
+    const tripAgg = new Map<string, { tripCount: number; totalKm: number }>();
+    const names = new Map<string, string>();
+    if (ulIds.length > 0) {
+      const placeholders = ulIds.map(() => '?').join(', ');
+      const ulRows = await db.execute({
+        sql: `SELECT id, name, isDtStructure FROM "UniteLocale" WHERE id IN (${placeholders})`,
+        args: ulIds,
+      });
+      for (const r of ulRows.rows) {
+        names.set(String(r.id), Number(r.isDtStructure ?? 0) === 1 ? DT_BACKING_UL_LABEL : String(r.name));
+      }
+      const aggRows = await db.execute({
+        sql: `SELECT v.ulId AS ulId,
+          COUNT(*) as tripCount,
+          COALESCE(SUM(CASE WHEN t.mileageIn IS NOT NULL THEN t.mileageIn - t.mileageOut ELSE 0 END), 0) as totalKm
+        FROM Trip t
+        JOIN Vehicle v ON v.id = t.vehicleId
+        WHERE ${whereSql}
+        GROUP BY v.ulId`,
+        args,
+      });
+      for (const r of aggRows.rows) {
+        tripAgg.set(String(r.ulId), { tripCount: Number(r.tripCount), totalKm: Number(r.totalKm ?? 0) });
+      }
+    }
+    byUl = ulIds
+      .map((id) => {
+        const agg = tripAgg.get(id) ?? { tripCount: 0, totalKm: 0 };
+        return {
+          ulId: id,
+          ulName: names.get(id) ?? id,
+          tripCount: agg.tripCount,
+          totalKm: agg.totalKm,
+          percentOfTotal: totalTrips > 0 ? Math.round((agg.tripCount / totalTrips) * 100) : 0,
+        };
+      })
+      .sort((x, y) => y.tripCount - x.tripCount || x.ulName.localeCompare(y.ulName, 'fr'));
+  }
+
   return {
     period: { from: dateFrom, to: dateTo },
     global: {
@@ -397,5 +460,6 @@ export async function fetchStatsData(
     byVehicle,
     byMissionType,
     kmOverTime,
+    ...(byUl ? { byUl } : {}),
   };
 }

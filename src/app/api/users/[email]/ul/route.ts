@@ -2,7 +2,8 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { db } from '@/lib/db';
 import { auth } from '@/auth';
-import { isAdminOrAbove, canAccessAdminPanel, isSuperAdmin, resolveRoles, ROLES } from '@/lib/roles';
+import { isAdminOrAbove, canAccessAdminPanel, canManageDtRole, isSuperAdmin, resolveRoles, ROLES } from '@/lib/roles';
+import { listsDtRole } from '@/lib/dt/roleList';
 import { forbiddenResponse } from '@/lib/apiAuth';
 import { withAudit } from '@/lib/audit/log';
 import { holdsDriverRole, applyDriverRoleTransition } from '@/lib/licenseLifecycle';
@@ -96,6 +97,28 @@ async function patchHandler(request: Request, { params }: { params: Promise<{ em
             }
         }
 
+        // Rôle DT : ajouter ou retirer une UL emporte ses rôles EFFECTIFS (CSV de la ligne si
+        // non vide, sinon rôles globaux hérités — y compris pour une ligne nouvelle). Un acteur
+        // qui ne gère pas le rôle DT ne touche donc pas une UL où le compte l'exerce.
+        if (data.ulId && !canManageDtRole(actorRoles)) {
+            const rolesRes = await db.execute({
+                sql: `SELECT roles FROM "UserUL" WHERE userId = ? AND ulId = ?`,
+                args: [userId, data.ulId],
+            });
+            const csv = rolesRes.rows[0]?.roles;
+            let effective = typeof csv === 'string' ? csv.split(',').map(r => r.trim()).filter(Boolean) : [];
+            if (effective.length === 0) {
+                const globalRes = await db.execute({
+                    sql: `SELECT r.name FROM "UserRole" ur JOIN "Role" r ON r.id = ur.roleId WHERE ur.userId = ?`,
+                    args: [userId],
+                });
+                effective = globalRes.rows.map(r => r.name as string);
+            }
+            if (listsDtRole(effective)) {
+                return forbiddenResponse('Seul un Super Administrateur ou un administrateur portant le rôle DT peut attribuer ou retirer le rôle "DT"');
+            }
+        }
+
         if (data.action === 'remove' && data.ulId) {
             await db.execute({
                 sql: `DELETE FROM "UserUL" WHERE userId = ? AND ulId = ?`,
@@ -103,7 +126,7 @@ async function patchHandler(request: Request, { params }: { params: Promise<{ em
             });
         } else if (data.action === 'add' && data.ulId) {
             // Vérifier que l'UL existe
-            const ulCheck = await db.execute({ sql: `SELECT id FROM "UniteLocale" WHERE id = ?`, args: [data.ulId] });
+            const ulCheck = await db.execute({ sql: `SELECT id FROM "UniteLocale" WHERE id = ? AND isDtStructure = 0`, args: [data.ulId] });
             if (ulCheck.rows.length === 0) return NextResponse.json({ error: 'UL introuvable' }, { status: 404 });
 
             // Si c'est une UL d'appartenance, retirer l'ancienne
@@ -144,6 +167,16 @@ async function putHandler(request: Request, { params }: { params: Promise<{ emai
         const decodedEmail = decodeURIComponent(email);
         const body = await request.json();
         const data = bulkULSchema.parse(body);
+
+        // Une UL d'appui de DT n'a jamais de rattachement utilisateur.
+        if (data.uls.length > 0) {
+            const ids = data.uls.map(u => u.ulId);
+            const backing = await db.execute({
+                sql: `SELECT id FROM "UniteLocale" WHERE isDtStructure = 1 AND id IN (${ids.map(() => '?').join(', ')})`,
+                args: ids,
+            });
+            if (backing.rows.length > 0) return NextResponse.json({ error: 'UL introuvable' }, { status: 400 });
+        }
 
         const userRes = await db.execute({ sql: `SELECT id FROM "User" WHERE email = ?`, args: [decodedEmail] });
         if (userRes.rows.length === 0) return NextResponse.json({ error: 'Utilisateur introuvable' }, { status: 404 });
@@ -235,6 +268,30 @@ async function putHandler(request: Request, { params }: { params: Promise<{ emai
                     { error: "Le rôle INACTIF ne peut être attribué que sur l'unité locale de rattachement de l'utilisateur." },
                     { status: 400 },
                 );
+            }
+        }
+
+        // Rôle DT : attribution ET retrait réservés à SUPER_ADMIN / ADMIN+DT. Seul un
+        // CHANGEMENT est refusé : reconduire un DT existant reste permis.
+        if (!canManageDtRole(actorRoles)) {
+            const hasDt = listsDtRole;
+            let dtChanged = false;
+            for (const item of mergedUls) {
+                if (hasDt(existingMap.get(item.ulId)?.roles ?? []) !== hasDt(item.roles)) dtChanged = true;
+            }
+            for (const [uId, entry] of existingMap.entries()) {
+                if (hasDt(entry.roles) && !mergedUls.some(m => m.ulId === uId)) dtChanged = true;
+            }
+            const syncedHome = mergedUls.find(i => i.isHome && (isSuper || i.ulId === actorUlId));
+            if (syncedHome) {
+                const globalDt = await db.execute({
+                    sql: `SELECT 1 FROM "UserRole" ur JOIN "Role" r ON r.id = ur.roleId WHERE ur.userId = ? AND r.name = ?`,
+                    args: [userId, ROLES.DT],
+                });
+                if ((globalDt.rows.length > 0) !== hasDt(syncedHome.roles)) dtChanged = true;
+            }
+            if (dtChanged) {
+                return forbiddenResponse('Seul un Super Administrateur ou un administrateur portant le rôle DT peut attribuer ou retirer le rôle "DT"');
             }
         }
 

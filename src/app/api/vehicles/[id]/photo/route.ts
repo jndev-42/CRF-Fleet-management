@@ -2,7 +2,7 @@
  * Photo d'un véhicule.
  *
  *   POST   — dépôt ou remplacement (multipart, champ `file`) — gestionnaire de l'UL
- *   GET    — lecture — même UL, ou rôle DT sur une UL de sa DT (vignettes de la Vue DT)
+ *   GET    — lecture — même UL, ou chauffeur ou rôle DT sur une UL de sa DT (vignettes de la Vue globale)
  *   DELETE — retrait — gestionnaire de l'UL
  *
  * ⚠️ `[id]` est le NOM du véhicule, comme pour `/api/vehicles/[id]`.
@@ -15,8 +15,9 @@
 import { NextResponse } from 'next/server';
 import { auth } from '@/auth';
 import { db } from '@/lib/db';
-import { canManageVehicles, hasDTRole, isQrBlocked } from '@/lib/roles';
+import { canManageVehicles, isQrBlocked } from '@/lib/roles';
 import { unauthorizedResponse, forbiddenResponse, isOutsideUl } from '@/lib/apiAuth';
+import { isOutsideUlForRead } from '@/lib/dt/readScope';
 import { getErrorMessage } from '@/lib/utils/error';
 import { MAX_PHOTO_SIZE, PHOTO_INVALID_ERROR, PHOTO_TOO_LARGE_ERROR } from '@/lib/vehiclePhoto';
 import { normalizeVehiclePhoto, vehiclePhotoResponse } from '@/lib/vehiclePhotoServer';
@@ -34,21 +35,6 @@ async function findVehicleByName(name: string) {
         args: [name],
     });
     return res.rows[0] ?? null;
-}
-
-/**
- * Les deux UL partagent-elles une DT ? L'égalité SQL écarte déjà un `dtCode` NULL ;
- * une chaîne vide vaut aussi « pas de DT », comme dans la Vue DT de `GET /api/vehicles`.
- */
-async function shareDt(sessionUlId: unknown, vehicleUlId: unknown): Promise<boolean> {
-    if (typeof sessionUlId !== 'string' || typeof vehicleUlId !== 'string') return false;
-    const res = await db.execute({
-        sql: `SELECT 1 FROM "UniteLocale" a
-              JOIN "UniteLocale" b ON b.dtCode = a.dtCode
-              WHERE a.id = ? AND b.id = ? AND a.dtCode <> ''`,
-        args: [sessionUlId, vehicleUlId],
-    });
-    return res.rows.length > 0;
 }
 
 export async function GET(
@@ -72,12 +58,9 @@ export async function GET(
 
         // Même cloisonnement que GET /api/vehicles/[id] : un véhicule d'une autre
         // UL est indiscernable d'un véhicule inexistant. Seule exception, propre à
-        // cette lecture : le rôle DT voit les photos de sa DT (Vue DT, lecture seule).
+        // cette lecture : chauffeurs et rôle DT voient les photos de leur DT (Vue globale, lecture seule).
         const roles = session.user.roles || [];
-        if (
-            isOutsideUl(roles, session.user.ulId, vehicle.ulId)
-            && !(hasDTRole(roles) && await shareDt(session.user.ulId, vehicle.ulId))
-        ) {
+        if (await isOutsideUlForRead(roles, session.user.ulId, vehicle.ulId, session.user.dtUlIds)) {
             return NextResponse.json(NOT_FOUND, { status: 404 });
         }
 
@@ -106,7 +89,7 @@ async function postHandler(
         if (!vehicle) {
             return NextResponse.json(NOT_FOUND, { status: 404 });
         }
-        if (isOutsideUl(session.user.roles || [], session.user.ulId, vehicle.ulId)) {
+        if (isOutsideUl(session.user.roles || [], session.user.ulId, vehicle.ulId, session.user.dtUlIds)) {
             return forbiddenResponse();
         }
 
@@ -191,7 +174,7 @@ async function deleteHandler(
         if (!vehicle) {
             return NextResponse.json(NOT_FOUND, { status: 404 });
         }
-        if (isOutsideUl(session.user.roles || [], session.user.ulId, vehicle.ulId)) {
+        if (isOutsideUl(session.user.roles || [], session.user.ulId, vehicle.ulId, session.user.dtUlIds)) {
             return forbiddenResponse();
         }
 

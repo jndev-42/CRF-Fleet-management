@@ -45,7 +45,7 @@ async function patchHandler(
         });
 
         // Cloisonnement UL : un véhicule d'une autre UL est indiscernable d'un véhicule inconnu.
-        if (vehicleRes.rows.length === 0 || isOutsideUl(roles, session.user.ulId, vehicleRes.rows[0].ulId)) {
+        if (vehicleRes.rows.length === 0 || isOutsideUl(roles, session.user.ulId, vehicleRes.rows[0].ulId, session.user.dtUlIds)) {
             return NextResponse.json({ error: 'Véhicule non trouvé' }, { status: 404 });
         }
 

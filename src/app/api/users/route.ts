@@ -2,8 +2,9 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { db } from '@/lib/db';
 import { auth } from '@/auth';
-import { isAdminOrAbove, canAccessAdminPanel, canManageVehicles, canManageReservations, resolveRoles, isSuperAdmin, MANAGEABLE_ROLES } from '@/lib/roles';
+import { isAdminOrAbove, canAccessAdminPanel, canManageVehicles, canManageReservations, canManageDtRole, resolveRoles, isSuperAdmin, MANAGEABLE_ROLES, ROLES } from '@/lib/roles';
 import { unauthorizedResponse, forbiddenResponse } from '@/lib/apiAuth';
+import { listsDtRole } from '@/lib/dt/roleList';
 import { withAudit } from '@/lib/audit/log';
 import { isVpspVehicle } from '@/lib/vehicleBorrowEligibility';
 import { parseUlIds, USER_UL_IDS_SQL } from '@/lib/eligibleDrivers';
@@ -121,7 +122,9 @@ export async function GET(request: Request) {
         const dbRoles = new Set(rolesRes.rows.map(r => r.name as string));
         const availableRoles = MANAGEABLE_ROLES
             .filter(roleName => dbRoles.has(roleName))
-            .filter(roleName => isSuper || roleName !== 'SUPER_ADMIN');
+            .filter(roleName => isSuper || roleName !== 'SUPER_ADMIN')
+            // Le rôle DT n'est proposé qu'à qui peut l'attribuer (SUPER_ADMIN, ADMIN+DT).
+            .filter(roleName => roleName !== ROLES.DT || canManageDtRole(roles));
 
         const users = usersRes.rows.map(row => {
             const globalRolesList = row.roles ? (row.roles as string).split(',').map(x => x.trim()).filter(Boolean) : [];
@@ -232,6 +235,9 @@ async function postHandler(request: Request) {
         let ulName: string | null = null;
 
         const resolvedRoles = resolveRoles(data.roles);
+        if (listsDtRole(resolvedRoles) && !canManageDtRole(roles)) {
+            return forbiddenResponse('Seul un Super Administrateur ou un administrateur portant le rôle DT peut attribuer le rôle "DT"');
+        }
         // Seuls CHVL / CHVPSP sont soumis à la validation des papiers : le délai de grâce ne
         // démarre qu'avec un rôle chauffeur, sinon l'état « effacé » (cf. `@/lib/licenseLifecycle`).
         // Donnée de rôles (présence brute), pas décision d'accès.

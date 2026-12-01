@@ -141,6 +141,18 @@ describe('QuickReservationSection — fenêtre de chargement', () => {
     });
 });
 
+describe('QuickReservationSection — vue globale et véhicule propre d\'une DT', () => {
+    it('isDtView avec un véhicule propre de la DT : la CTA est active', async () => {
+        routeFetch();
+        renderSection({
+            isDtView: true,
+            vehicles: [makeVehicle({ id: 'u1', name: 'UL B VL' }), makeVehicle({ id: 'u2', name: 'DT VL', isDtOwned: true })],
+        });
+        await waitForCta('📅 Réserver (1 véhicule)');
+        expect(ctaButton().disabled).toBe(false);
+    });
+});
+
 describe('QuickReservationSection — filtrage du picker', () => {
     const FLEET = [
         makeVehicle({ id: 'uuid-1', name: 'VL 1' }),

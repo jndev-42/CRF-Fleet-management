@@ -28,7 +28,7 @@ const createVehicleSchema = z.object({
     revisionYearInterval: z.number().int().positive().optional().nullable(),
 });
 
-import { hasDTRole } from '@/lib/roles';
+import { canViewGlobalFleet } from '@/lib/roles';
 import { unauthorizedResponse, forbiddenResponse } from '@/lib/apiAuth';
 import {
     computeVehicleAvailability,
@@ -47,13 +47,13 @@ async function attachDtAvailability(
     // eslint-disable-next-line @typescript-eslint/no-explicit-any -- même Map non typée que le GET (forme Prisma historique)
     vehiclesMap: Map<string, any>,
     rows: Array<Record<string, unknown>>,
-    dtCode: string,
+    dtId: string,
     window: DtWindow,
     now: Date,
 ) {
     const startISO = window.start.toISOString();
     const endISO = window.end.toISOString();
-    const dtVehicles = `v.ulId IN (SELECT id FROM "UniteLocale" WHERE dtCode = ?)`;
+    const dtVehicles = `v.ulId IN (SELECT id FROM "UniteLocale" WHERE dtId = ?)`;
 
     // Préfiltre large (bornes incluses) ; le chevauchement exact est tranché par
     // `computeVehicleAvailability`.
@@ -65,7 +65,7 @@ async function attachDtAvailability(
                   WHERE ${dtVehicles}
                     AND r.status IN ('PENDING', 'VALIDATED')
                     AND r.startTime <= ? AND r.endTime >= ?`,
-            args: [dtCode, endISO, startISO],
+            args: [dtId, endISO, startISO],
         }),
         // Même comparaison « jour vs ISO » que la jointure de maintenance du GET.
         db.execute({
@@ -82,7 +82,7 @@ async function attachDtAvailability(
                       (m.endDate LIKE '%T%' AND m.endDate >= ?) OR
                       (m.endDate NOT LIKE '%T%' AND m.endDate >= ?)
                     )`,
-            args: [dtCode, endISO, endISO.split('T')[0], startISO, startISO.split('T')[0]],
+            args: [dtId, endISO, endISO.split('T')[0], startISO, startISO.split('T')[0]],
         }),
     ]);
 
@@ -151,18 +151,18 @@ export async function GET(request: Request) {
 
         const userRoles = session.user.roles || [];
 
-        let dtCode: string | null = null;
+        let dtId: string | null = null;
         if (isDtView) {
-            if (!hasDTRole(userRoles)) {
-                return forbiddenResponse('Accès réservé au rôle DT');
+            if (!canViewGlobalFleet(userRoles)) {
+                return forbiddenResponse('Accès réservé aux chauffeurs et au rôle DT');
             }
-            // Fetch dtCode for active UL
+            // DT de l'UL active
             const ulRes = await db.execute({
-                sql: `SELECT dtCode FROM "UniteLocale" WHERE id = ?`,
+                sql: `SELECT dtId FROM "UniteLocale" WHERE id = ?`,
                 args: [ulId],
             });
-            dtCode = (ulRes.rows[0]?.dtCode as string) || null;
-            if (!dtCode) {
+            dtId = (ulRes.rows[0]?.dtId as string) || null;
+            if (!dtId) {
                 return NextResponse.json({ error: 'Aucune DT de rattachement configurée pour cette UL' }, { status: 400 });
             }
         }
@@ -182,14 +182,15 @@ export async function GET(request: Request) {
         const nowISO = now.toISOString();
         const todayDate = nowISO.split('T')[0];
 
-        const whereClause = isDtView && dtCode
-            ? `WHERE v.ulId IN (SELECT id FROM "UniteLocale" WHERE dtCode = ?)`
+        const whereClause = isDtView && dtId
+            ? `WHERE v.ulId IN (SELECT id FROM "UniteLocale" WHERE dtId = ?)`
             : `WHERE v.ulId = ?`;
-        const ulArg = isDtView && dtCode ? dtCode : ulId;
+        const ulArg = isDtView && dtId ? dtId : ulId;
 
         const sql = `SELECT
                 v.*,
                 ul.name as ulName,
+                ul.isDtStructure as ulIsDtStructure,
                 t.id as trip_id, u.name as trip_driverName, u2.name as trip_secondDriverName, t.missionType as trip_missionType,
                 u.email as trip_driverEmail, u2.email as trip_secondDriverEmail,
                 t.checkOutAt as trip_checkOutAt,
@@ -247,6 +248,8 @@ export async function GET(request: Request) {
                     maxBatteryCapacityKwh: row.maxBatteryCapacityKwh as number | null,
                     ulId: row.ulId as string | null,
                     ulName: row.ulName as string | null,
+                    // Véhicule propre d'une DT (UL d'appui) : réservable et empruntable par tout chauffeur éligible.
+                    isDtOwned: Number(row.ulIsDtStructure ?? 0) === 1,
                     // Version de la photo (vignette de la carte) ; `photoR2Key` ne sort jamais de l'API.
                     photoUpdatedAt: (row.photoUpdatedAt as string | null) ?? null,
                     // Vue DT : renvoyée pour des véhicules d'autres ULs. Ce n'est pas une fuite de
@@ -275,8 +278,8 @@ export async function GET(request: Request) {
             }
         }
 
-        if (dtWindow && dtCode) {
-            await attachDtAvailability(vehiclesMap, result.rows, dtCode, dtWindow, now);
+        if (dtWindow && dtId) {
+            await attachDtAvailability(vehiclesMap, result.rows, dtId, dtWindow, now);
         }
 
         return NextResponse.json(Array.from(vehiclesMap.values()));

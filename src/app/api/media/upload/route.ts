@@ -38,6 +38,7 @@ import { unauthorizedResponse, forbiddenResponse, isOutsideUl } from '@/lib/apiA
 import { resolveFolderOwner } from '@/lib/media/access';
 import { resolveSessionUserId } from '@/lib/missions/access';
 import { getErrorMessage } from '@/lib/utils/error';
+import { resolveDriverScope } from '@/lib/dt/driverScope';
 import { withAudit } from '@/lib/audit/log';
 import {
     MEDIA_TYPES,
@@ -186,7 +187,7 @@ async function postHandler(request: Request) {
                     return badRequest('Le véhicule ne correspond pas au trajet.');
                 }
                 const isDriver = !!session.user.id && (session.user.id === trip.driverId || session.user.id === trip.secondDriverId);
-                const isUlManager = canManageVehicles(roles) && !isOutsideUl(roles, session.user.ulId, trip.vUlId);
+                const isUlManager = canManageVehicles(roles) && !isOutsideUl(roles, session.user.ulId, trip.vUlId, session.user.dtUlIds);
                 if (!isDriver && !isUlManager) {
                     return forbiddenResponse();
                 }
@@ -202,8 +203,12 @@ async function postHandler(request: Request) {
                     return NextResponse.json({ error: 'Véhicule non trouvé' }, { status: 404 });
                 }
                 // Emprunt : qui peut emprunter ce véhicule. Incident : tout compte actif.
-                if (data.type === 'trip-photos' && (isOutsideUl(roles, session.user.ulId, vehicle.ulId) || !canBorrow(roles, vehicle.type))) {
-                    return forbiddenResponse();
+                if (data.type === 'trip-photos') {
+                    // Véhicule propre d'une DT : tout chauffeur éligible l'emprunte (CAP-8).
+                    const scope = await resolveDriverScope(roles, session.user.ulId, vehicle.ulId, session.user.dtUlIds);
+                    if (scope.outside || !canBorrow(scope.roles, vehicle.type)) {
+                        return forbiddenResponse();
+                    }
                 }
             }
             ulId = (vehicle.ulId as string | null) ?? null;
@@ -211,7 +216,7 @@ async function postHandler(request: Request) {
         } else {
             const userId = await resolveSessionUserId(session);
             if (data.ulId) {
-                const ulRes = await db.execute({ sql: `SELECT id FROM "UniteLocale" WHERE id = ?`, args: [data.ulId] });
+                const ulRes = await db.execute({ sql: `SELECT id FROM "UniteLocale" WHERE id = ? AND isDtStructure = 0`, args: [data.ulId] });
                 if (ulRes.rows[0] && (isSuperAdmin(roles) || await isUlMember(userId, data.ulId))) ulId = data.ulId;
             }
             if (!ulId) ulId = await homeUlOf(userId);

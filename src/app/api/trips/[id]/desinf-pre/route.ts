@@ -40,7 +40,7 @@ async function patchHandler(
         });
 
         // Cloisonnement UL : un trajet d'une autre UL est indiscernable d'un trajet inconnu.
-        if (tripRes.rows.length === 0 || isOutsideUl(roles, session.user.ulId, tripRes.rows[0].vehicleUlId)) {
+        if (tripRes.rows.length === 0 || isOutsideUl(roles, session.user.ulId, tripRes.rows[0].vehicleUlId, session.user.dtUlIds)) {
             return NextResponse.json({ error: 'Trajet non trouvé' }, { status: 404 });
         }
 

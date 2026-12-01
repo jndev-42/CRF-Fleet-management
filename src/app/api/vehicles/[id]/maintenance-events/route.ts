@@ -47,7 +47,7 @@ async function postHandler(
 
     // Cloisonnement UL : `isAdminOrAbove` seul laissait un ADMIN d'une autre UL
     // immobiliser un véhicule étranger via la résolution tolérante par nom.
-    if (isOutsideUl(roles, session.user.ulId, vehicleRow.ulId)) {
+    if (isOutsideUl(roles, session.user.ulId, vehicleRow.ulId, session.user.dtUlIds)) {
       return forbiddenResponse();
     }
 
@@ -137,7 +137,7 @@ async function patchHandler(
 
     // Cloisonnement UL : sans cette garde, un ADMIN d'une autre UL clôturait toutes les
     // maintenances actives d'un véhicule étranger et le repassait 'AVAILABLE'.
-    if (isOutsideUl(roles, session.user.ulId, vehicleRow.ulId)) {
+    if (isOutsideUl(roles, session.user.ulId, vehicleRow.ulId, session.user.dtUlIds)) {
       return forbiddenResponse();
     }
 

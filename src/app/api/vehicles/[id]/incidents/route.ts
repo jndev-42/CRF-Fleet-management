@@ -26,6 +26,7 @@ export async function GET(
         const viewer: IncidentViewer = {
             userId: session.user.id,
             ulId: session.user.ulId,
+            dtUlIds: session.user.dtUlIds,
             roles,
         };
 

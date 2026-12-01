@@ -174,6 +174,39 @@ describe('QuickBorrowSection — fenêtre de chargement', () => {
     });
 });
 
+describe('QuickBorrowSection — vue globale et véhicule propre d\'une DT', () => {
+    it('isDtView avec un véhicule propre de la DT : la CTA est active, le véhicule d\'une UL est écarté', async () => {
+        routeFetch();
+        renderSection({
+            isDtView: true,
+            vehicles: [makeVehicle({ id: 'u1', name: 'UL B VL' }), makeVehicle({ id: 'u2', name: 'DT VL', isDtOwned: true })],
+        });
+        await waitForCta('🚗 Emprunter (1 dispo)');
+    });
+
+    it('vue globale : le calendrier est lu en `view=dt` et un véhicule de la DT réservé par un tiers est écarté', async () => {
+        const now = Date.now();
+        mockFetch.mockImplementation((url: string) => {
+            const href = String(url);
+            if (href.startsWith('/api/me/license-check')) return Promise.resolve(new Response(JSON.stringify({ blocked: false }), { status: 200 }));
+            if (href.startsWith('/api/vehicles/calendar')) {
+                const reservations = href.includes('view=dt')
+                    ? [{ vehicleId: 'u2', userEmail: 'autre@dev.local', userName: 'Autre', status: 'VALIDATED',
+                        startTime: new Date(now - 3600_000).toISOString(), endTime: new Date(now + 3600_000).toISOString() }]
+                    : [];
+                return Promise.resolve(new Response(JSON.stringify({ reservations }), { status: 200 }));
+            }
+            return Promise.resolve(new Response(JSON.stringify({}), { status: 200 }));
+        });
+        renderSection({
+            isDtView: true,
+            vehicles: [makeVehicle({ id: 'u2', name: 'DT VL', isDtOwned: true })],
+        });
+        await waitFor(() => expect(ctaButton().disabled).toBe(true));
+        expect(mockFetch.mock.calls.some(c => String(c[0]) === '/api/vehicles/calendar?view=dt')).toBe(true);
+    });
+});
+
 describe('QuickBorrowSection — filtrage du picker', () => {
     const FLEET = [
         makeVehicle({ id: 'uuid-1', name: 'VL 1' }),

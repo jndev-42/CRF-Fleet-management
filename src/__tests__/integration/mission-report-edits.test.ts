@@ -26,7 +26,7 @@ import { GET as getDetail, PATCH as patchReport, DELETE as deleteReport } from '
 import { POST as postQr } from '@/app/api/qr-ul/[token]/mission-report/route';
 import { auth } from '@/auth';
 import { sendPushNotification } from '@/lib/push';
-import { db, seedUser, seedRoles, seedUniteLocale, seedUserUL } from './setup';
+import { db, seedUser, seedRoles, seedUniteLocale, seedUserUL, attachUlToDt } from './setup';
 
 const mockedAuth = vi.mocked(auth);
 const mockedPush = vi.mocked(sendPushNotification);
@@ -121,7 +121,8 @@ beforeEach(async () => {
     await seedRoles();
     await seedUniteLocale({ id: 'ul-18', name: 'Paris 18', slug: 'paris-18' });
     await seedUniteLocale({ id: 'ul-4', name: 'Paris 4', slug: 'paris-4' });
-    await db.execute({ sql: `UPDATE "UniteLocale" SET dtCode = 'DT 75', qrToken = 'tok-18' WHERE id = 'ul-18'`, args: [] });
+    await db.execute({ sql: `UPDATE "UniteLocale" SET qrToken = 'tok-18' WHERE id = 'ul-18'`, args: [] });
+    await attachUlToDt('ul-18', 'DT 75');
     for (const s of [AUTHOR, OTHER_CI, RESP_18, RESP_4, ADMIN_18, ADMIN_4, CADRE_18]) {
         await seedUser({ id: s.user.id, email: s.user.email, name: `Nom ${s.user.id}` });
     }

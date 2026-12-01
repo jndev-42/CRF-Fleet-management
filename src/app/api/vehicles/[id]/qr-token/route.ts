@@ -18,9 +18,9 @@ import { withAudit } from '@/lib/audit/log';
  */
 
 /** Cloisonnement UL : véhicule inconnu ou d'une autre UL → même 404. */
-async function isVehicleHidden(roles: string[], sessionUlId: string | undefined, vehicleId: string): Promise<boolean> {
+async function isVehicleHidden(roles: string[], sessionUlId: string | undefined, dtUlIds: readonly string[] | undefined, vehicleId: string): Promise<boolean> {
     const res = await db.execute({ sql: `SELECT ulId FROM Vehicle WHERE id = ?`, args: [vehicleId] });
-    return res.rows.length === 0 || isOutsideUl(roles, sessionUlId, res.rows[0].ulId);
+    return res.rows.length === 0 || isOutsideUl(roles, sessionUlId, res.rows[0].ulId, dtUlIds);
 }
 
 async function getOrCreateToken(vehicleId: string): Promise<string> {
@@ -57,7 +57,7 @@ export async function GET(
     const { id } = await params;
 
     try {
-        if (await isVehicleHidden(session.user.roles || [], session.user.ulId, id)) {
+        if (await isVehicleHidden(session.user.roles || [], session.user.ulId, session.user.dtUlIds, id)) {
             return NextResponse.json({ error: 'Véhicule non trouvé' }, { status: 404 });
         }
         const token = await getOrCreateToken(id);
@@ -93,7 +93,7 @@ async function deleteHandler(
 
     const { id } = await params;
 
-    if (await isVehicleHidden(session.user.roles || [], session.user.ulId, id)) {
+    if (await isVehicleHidden(session.user.roles || [], session.user.ulId, session.user.dtUlIds, id)) {
         return NextResponse.json({ error: 'Véhicule non trouvé' }, { status: 404 });
     }
 

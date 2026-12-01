@@ -1,5 +1,59 @@
 # Changelog
 
+## [5.67.0] — 1 décembre 2026
+
+### ✨ Ajouté
+
+- Les véhicules propres d'une DT peuvent être empruntés et réservés par tout chauffeur éligible (CHVL ou CHVPSP, papiers à jour), quelle que soit son unité locale, avec les mêmes règles qu'un véhicule de son unité locale. Depuis la « Vue globale », les boutons « Emprunter » et « Réserver » sont actifs pour ces véhicules ; ceux des autres unités locales restent en consultation.
+- Les demandes de réservation d'un véhicule de la DT sont validées par les porteurs du rôle DT de cette DT, avec la DT active, depuis la fiche du véhicule ou son calendrier. Un responsable d'unité locale n'a aucun droit sur ces véhicules, et le chauffeur retrouve la validation ou le refus dans les notifications de son unité locale.
+- Les notifications d'un véhicule de la DT (réservation, prise, retour, incident, kilométrage, désinfection, échéances quotidiennes) sont envoyées aux porteurs du rôle DT de cette DT, en notification dans l'application et en notification push.
+
+## [5.66.0] — 1 décembre 2026
+
+### ✨ Ajouté
+
+- Les statistiques des véhicules sont ouvertes aux porteurs du rôle DT avec la DT active. L'onglet « Véhicules » de Statistiques cumule les emprunts de toutes les unités locales de la DT et de ses véhicules propres, avec un filtre par unité locale et un tableau « Par unité locale » (emprunts, part du total, kilomètres). Filtrer une unité locale donne les mêmes chiffres que ses propres statistiques sur la même période.
+- Les exports CSV et PDF suivent le même périmètre (toute la DT, ou l'unité locale choisie) ; le PDF ajoute un tableau par unité locale.
+
+### 🔧 Modifié
+
+- Avec une DT active, le menu propose désormais « Véhicules » et « Statistiques » ; les statistiques de frais restent inaccessibles.
+
+## [5.65.0] — 1 décembre 2026
+
+### ✨ Ajouté
+
+- La « Vue globale » (ex-« Vue DT ») est ouverte aux chauffeurs CHVL et CHVPSP dont l'unité locale est rattachée à une DT. Sur `/vehicles`, un bouton « Vue globale » affiche les véhicules des autres unités locales de leur DT et ceux de la DT, avec leurs disponibilités sur une période, et leur calendrier. Cette vue est en lecture seule : aucun bouton de gestion, et la fiche d'un véhicule voisin s'ouvre en consultation.
+
+### 🔧 Modifié
+
+- « Vue DT » et « Vision DT » deviennent « Vue globale » dans toute l'interface : les chauffeurs VL et VPSP ainsi que les porteurs du rôle DT y accèdent. Dans cette vue, les adresses e-mail des membres des autres unités locales ne sont pas affichées, et les véhicules d'une autre DT restent inaccessibles.
+
+## [5.64.0] — 1 décembre 2026
+
+### ✨ Ajouté
+
+- Chaque Direction Territoriale possède désormais ses propres véhicules. Dans le sélecteur d'unité locale, en choisissant sa DT, un porteur du rôle DT arrive sur « Véhicules de la DT » : il y ajoute des véhicules (photo, documents, QR, réservations, trajets) et dispose du suivi technique de ces véhicules, comme une unité locale. Ces véhicules n'apparaissent dans aucune unité locale.
+- Un bouton « Vue globale » affiche les véhicules de toutes les unités locales de la DT et ceux de la DT. Le porteur du rôle DT peut gérer ces véhicules depuis leur fiche (kilométrage, maintenance, documents, connexion…), sans la mention « lecture seule ». Les véhicules d'une autre DT restent inaccessibles.
+- Avec une DT active, seuls les véhicules, leur suivi technique et le strict nécessaire de l'interface sont accessibles : les autres écrans (frais, inventaire, uniformes, missions…) renvoient vers la liste des véhicules, et leurs fonctions sont refusées côté serveur.
+
+### 🔧 Modifié
+
+- Le rôle DT donne les droits d'un responsable véhicule (hors DT active, sur sa propre unité locale). Il reste sans effet pour un compte inactif.
+- Créer, renommer ou supprimer une DT (Administration › DT) tient compte de ses véhicules : une DT qui possède encore des véhicules ne peut pas être supprimée.
+
+## [5.63.0] — 30 novembre 2026
+
+### ✨ Ajouté
+
+- Les Directions Territoriales (DT) deviennent de vraies structures : un Super Administrateur les crée, les renomme et les supprime dans Administration › DT. Une DT ne peut pas être supprimée tant qu'une unité locale y est rattachée.
+- Chaque unité locale se rattache à sa DT par une liste déroulante (Administration › Unités Locales), réservée au Super Administrateur. Les anciens codes DT saisis à la main sont repris automatiquement : une DT par code, et chaque unité locale qui en portait un y est rattachée.
+- Les porteurs du rôle DT retrouvent leur DT dans le sélecteur d'unité locale, sous « Directions territoriales ». En la choisissant, le menu se limite à Véhicules et la liste affiche les véhicules de toutes les unités locales de la DT, en lecture seule.
+
+### 🔧 Modifié
+
+- Le rôle DT ne peut plus être attribué ni retiré que par un Super Administrateur ou un administrateur qui porte lui-même le rôle DT. Pour les autres administrateurs, l'option n'est plus proposée et la modification est refusée.
+
 ## [5.62.1] — 30 novembre 2026
 
 ### 🐛 Corrigé

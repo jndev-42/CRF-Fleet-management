@@ -34,7 +34,7 @@ async function deleteHandler(
         const trip = tripRes.rows[0];
 
         // Cloisonnement UL : rien n'est supprimé sur un trajet d'une autre UL.
-        if (isOutsideUl(roles, session?.user?.ulId, trip.vehicleUlId)) {
+        if (isOutsideUl(roles, session?.user?.ulId, trip.vehicleUlId, session?.user?.dtUlIds)) {
             return NextResponse.json({ error: 'Trajet non trouvé' }, { status: 404 });
         }
 
