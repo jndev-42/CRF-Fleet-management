@@ -1,6 +1,6 @@
 # Changelog
 
-## [5.65.0] — 1 décembre 2026
+## [5.67.0] — 1 décembre 2026
 
 ### ✨ Ajouté
 
@@ -8,7 +8,7 @@
 - Les demandes de réservation d'un véhicule de la DT sont validées par les porteurs du rôle DT de cette DT, avec la DT active, depuis la fiche du véhicule ou son calendrier. Un responsable d'unité locale n'a aucun droit sur ces véhicules, et le chauffeur retrouve la validation ou le refus dans les notifications de son unité locale.
 - Les notifications d'un véhicule de la DT (réservation, prise, retour, incident, kilométrage, désinfection, échéances quotidiennes) sont envoyées aux porteurs du rôle DT de cette DT, en notification dans l'application et en notification push.
 
-## [5.64.0] — 1 décembre 2026
+## [5.66.0] — 1 décembre 2026
 
 ### ✨ Ajouté
 
@@ -19,7 +19,7 @@
 
 - Avec une DT active, le menu propose désormais « Véhicules » et « Statistiques » ; les statistiques de frais restent inaccessibles.
 
-## [5.63.0] — 1 décembre 2026
+## [5.65.0] — 1 décembre 2026
 
 ### ✨ Ajouté
 
@@ -29,7 +29,7 @@
 
 - « Vue DT » et « Vision DT » deviennent « Vue globale » dans toute l'interface : les chauffeurs VL et VPSP ainsi que les porteurs du rôle DT y accèdent. Dans cette vue, les adresses e-mail des membres des autres unités locales ne sont pas affichées, et les véhicules d'une autre DT restent inaccessibles.
 
-## [5.62.0] — 1 décembre 2026
+## [5.64.0] — 1 décembre 2026
 
 ### ✨ Ajouté
 
@@ -42,7 +42,7 @@
 - Le rôle DT donne les droits d'un responsable véhicule (hors DT active, sur sa propre unité locale). Il reste sans effet pour un compte inactif.
 - Créer, renommer ou supprimer une DT (Administration › DT) tient compte de ses véhicules : une DT qui possède encore des véhicules ne peut pas être supprimée.
 
-## [5.61.0] — 30 novembre 2026
+## [5.63.0] — 30 novembre 2026
 
 ### ✨ Ajouté
 
@@ -53,6 +53,28 @@
 ### 🔧 Modifié
 
 - Le rôle DT ne peut plus être attribué ni retiré que par un Super Administrateur ou un administrateur qui porte lui-même le rôle DT. Pour les autres administrateurs, l'option n'est plus proposée et la modification est refusée.
+
+## [5.62.0] — 30 novembre 2026
+
+### 🐛 Corrigé
+
+- Accès IA (MCP) : l'IA peut désormais réserver un véhicule pour un autre chauffeur ou pour un « chauffeur non décidé », comme dans l'appli. Ces options étaient déjà permises aux gestionnaires des réservations, mais l'IA ne les connaissait pas.
+
+### ✨ Ajouté
+
+- Accès IA (MCP) : l'IA peut consulter les champs qu'accepte chaque action de l'application, options facultatives comprises, avant de l'utiliser. Elle se trompe moins et découvre toutes les possibilités (réservations, suivi technique, inventaire, missions, notes de frais…).
+
+## [5.61.0] — 30 novembre 2026
+
+### ✨ Ajouté
+
+- Accès IA (MCP) : les assistants IA généralistes, comme OpenClaw, peuvent désormais se connecter à l'application avec un jeton d'accès, en plus de Claude Code, Claude Desktop et Cursor. L'onglet « Accès IA (MCP) » d'Administration donne un exemple de configuration.
+
+### 🔄 Modifié
+
+- Accès IA (MCP) : les outils proposés à l'IA sont décrits de façon à être acceptés par davantage de modèles (Gemini, GPT…). Une erreur de saisie de l'IA est désormais expliquée clairement au lieu d'échouer sans détail.
+- Accès IA (MCP) : avec un jeton en lecture seule, l'IA ne se voit plus proposer que les consultations, et plus les actions qu'elle n'a pas le droit de faire.
+- Accès IA (MCP) : l'IA connaît désormais tous les domaines de l'application, dont le suivi technique, les déclarations d'incident, les photos des postes de secours, les budgets et le référentiel secourisme.
 
 ## [5.60.0] — 30 novembre 2026
 

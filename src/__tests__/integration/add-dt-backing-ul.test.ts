@@ -1,5 +1,5 @@
 /**
- * Test d'intégration — scripts/add-dt-backing-ul.ts sur une base migrée en v5.61.0
+ * Test d'intégration — scripts/add-dt-backing-ul.ts sur une base migrée en v5.63.0
  * (DT et UL rattachées, sans UL d'appui). Exécute le vrai script (`npx tsx`).
  */
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';

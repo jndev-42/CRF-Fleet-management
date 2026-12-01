@@ -2,7 +2,7 @@
 
 Fichier de reprise : mis à jour à chaque étape. La ligne `heartbeat` dit quand une session a travaillé pour la dernière fois.
 
-heartbeat: 2026-12-01T07:23:21Z
+heartbeat: 2026-12-01T07:31:00Z
 
 Consigne de JN : travailler en boucle jusqu'à l'implémentation complète des 5 livrables, sans s'arrêter aux points de validation (approbation implicite), en tranchant soi-même les choix mineurs et en les consignant dans le spec du livrable.
 

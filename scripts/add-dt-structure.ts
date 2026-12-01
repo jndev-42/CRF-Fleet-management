@@ -1,5 +1,5 @@
 /**
- * Migration production — la Direction Territoriale devient une structure (v5.61.0) :
+ * Migration production — la Direction Territoriale devient une structure (v5.63.0) :
  *   - table `DirectionTerritoriale` (id `dt-<slug>`, nom et slug uniques) ;
  *   - colonne `UniteLocale.dtId` + index ;
  *   - reprise des `UniteLocale.dtCode` distincts (après trim) : une DT par code, chaque UL
@@ -13,7 +13,7 @@
  * ignorés et les codes fusionnés sous un même slug sont signalés. Écriture en un seul lot
  * (tout ou rien).
  *
- * À exécuter AVANT le déploiement de la v5.61.0 : sans la table et la colonne,
+ * À exécuter AVANT le déploiement de la v5.63.0 : sans la table et la colonne,
  * GET /api/ul, GET /api/vehicles et la session répondent 500.
  *
  * Usage :

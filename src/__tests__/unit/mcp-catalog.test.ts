@@ -5,8 +5,9 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'fs';
 import { join } from 'path';
-import { CATALOG_FILE, buildCatalog, exportedMethods, renderCatalogSource } from '@/lib/mcp/catalog-build';
+import { CATALOG_FILE, SCHEMAS_FILE, buildCatalog, buildSchemas, exportedMethods, renderCatalogSource, renderSchemasSource } from '@/lib/mcp/catalog-build';
 import { MCP_API_CATALOG } from '@/lib/mcp/catalog.generated';
+import { MCP_ROUTE_SCHEMAS } from '@/lib/mcp/schemas.generated';
 import { findCatalogRoute, isExcludedApiPath, normalizeApiPath, type CatalogRoute } from '@/lib/mcp/routes';
 
 describe('catalogue généré', () => {
@@ -20,6 +21,24 @@ describe('catalogue généré', () => {
         expect(paths.length).toBeGreaterThan(100);
         expect(MCP_API_CATALOG.find(r => r.path === '/api/vehicles/[id]')?.methods).toEqual(['GET', 'PATCH', 'DELETE']);
         expect(paths.filter(p => /^\/api\/(auth|cron|mcp|mcp-tokens)(\/|$)/.test(p))).toEqual([]);
+    });
+});
+
+describe('schémas générés', () => {
+    it('sont synchronisés avec le code des routes (sinon : npm run mcp:catalog)', () => {
+        const onDisk = readFileSync(join(process.cwd(), SCHEMAS_FILE), 'utf8');
+        expect(onDisk).toBe(renderSchemasSource(buildSchemas()));
+    }, 30_000);
+
+    it('exposent les options de la réservation et ne couvrent que des routes du catalogue', () => {
+        const reservation = MCP_ROUTE_SCHEMAS['/api/vehicles/[id]/reservations'];
+        expect(reservation).toContain('onBehalfOfUserId');
+        expect(reservation).toContain('isUnassignedDriver');
+        // Schéma importé d'un module : précédé de son fichier, avec ses constantes.
+        expect(MCP_ROUTE_SCHEMAS['/api/fleet-tracking/tasks']).toMatch(/^\/\/ src\/lib\/fleetTracking\/tasks\.ts$/m);
+        expect(MCP_ROUTE_SCHEMAS['/api/fleet-tracking/tasks']).toContain('TASK_STATUSES = [');
+        const paths = new Set(MCP_API_CATALOG.map(r => r.path));
+        expect(Object.keys(MCP_ROUTE_SCHEMAS).filter(p => !paths.has(p))).toEqual([]);
     });
 });
 

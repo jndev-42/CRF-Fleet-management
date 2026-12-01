@@ -150,8 +150,21 @@ describe('McpTokensTab', () => {
         expect(await screen.findByText(url)).toBeTruthy();
         expect(screen.getByText('export CRF_MCP_TOKEN=crf_mcp_…')).toBeTruthy();
         expect(screen.getByText(`claude mcp add --transport http crf-fleet ${url} --header "Authorization: Bearer $CRF_MCP_TOKEN"`)).toBeTruthy();
-        expect(screen.getByText(/"Authorization": "Bearer \$\{CRF_MCP_TOKEN\}"/)).toBeTruthy();
+        // Fichier JSON (Claude Code, Cursor) et bloc OpenClaw.
+        expect(screen.getAllByText(/"Authorization": "Bearer \$\{CRF_MCP_TOKEN\}"/)).toHaveLength(2);
         expect(screen.getByText(/Ne versionnez jamais le jeton/)).toBeTruthy();
+    });
+
+    it('donne une configuration pour les agents généralistes (OpenClaw), en transport streamable-http', async () => {
+        mockApi();
+        render(<McpTokensTab isSuperAdmin={false} showToast={showToast} />);
+        const url = `${window.location.origin}/api/mcp`;
+        const block = await screen.findByText(/"transport": "streamable-http"/);
+        const config = JSON.parse(block.textContent ?? '');
+        expect(config).toEqual({
+            mcp: { servers: { 'crf-fleet': { url, transport: 'streamable-http', headers: { Authorization: 'Bearer ${CRF_MCP_TOKEN}' } } } },
+        });
+        expect(screen.getByText(/Agent généraliste \(OpenClaw et autres\)/)).toBeTruthy();
     });
 
     it('donne une configuration Claude Desktop via le pont mcp-remote, sans espace dans args', async () => {

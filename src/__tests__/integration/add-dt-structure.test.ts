@@ -1,5 +1,5 @@
 /**
- * Test d'intégration — scripts/add-dt-structure.ts sur une base antérieure à la v5.61.0
+ * Test d'intégration — scripts/add-dt-structure.ts sur une base antérieure à la v5.63.0
  * (UniteLocale.dtCode en texte libre, sans table de DT). Exécute le vrai script (`npx tsx`).
  */
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';

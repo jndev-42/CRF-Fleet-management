@@ -1,5 +1,5 @@
 /**
- * Migration production — UL d'appui des Directions Territoriales (v5.62.0) :
+ * Migration production — UL d'appui des Directions Territoriales (v5.64.0) :
  *   - colonne `UniteLocale.isDtStructure` (INTEGER NOT NULL DEFAULT 0) ;
  *   - une UL d'appui cachée par DT (id `ul-<dtId>`, `dtId` = la DT, `isDtStructure = 1`)
  *     qui porte les véhicules propres de la DT. Jamais de ligne `UserUL` dessus.
@@ -9,7 +9,7 @@
  * (« dt-<slug DT> ») uniques parmi les UL : suffixe numérique au besoin. Écriture en un seul
  * lot (tout ou rien).
  *
- * À exécuter AVANT le déploiement de la v5.62.0 : sans la colonne, GET /api/ul, /api/vcard
+ * À exécuter AVANT le déploiement de la v5.64.0 : sans la colonne, GET /api/ul, /api/vcard
  * et les sélecteurs d'UL répondent 500.
  *
  * Usage :

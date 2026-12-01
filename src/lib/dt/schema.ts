@@ -21,7 +21,7 @@ export const UL_DT_ID_INDEX_NAME = 'idx_UniteLocale_dtId';
 export const UL_DT_ID_INDEX = `CREATE INDEX IF NOT EXISTS "${UL_DT_ID_INDEX_NAME}" ON "UniteLocale"("dtId")`;
 
 /**
- * UL d'appui d'une DT (v5.62.0) : UL cachée (`isDtStructure = 1`, `dtId` = la DT) qui porte
+ * UL d'appui d'une DT (v5.64.0) : UL cachée (`isDtStructure = 1`, `dtId` = la DT) qui porte
  * les véhicules propres de la DT. Jamais de ligne `UserUL` dessus.
  */
 export const UL_IS_DT_STRUCTURE_COLUMN = 'isDtStructure';

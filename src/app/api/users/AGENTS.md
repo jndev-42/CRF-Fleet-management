@@ -40,4 +40,4 @@ Manages user accounts, roles, and local unit (UL) assignments. Provides endpoint
 <!-- MANUAL: Any manually added notes below this line are preserved on regeneration -->
 
 
-**Rôle DT (v5.61.0).** Attribution et retrait réservés à `canManageDtRole` (SUPER_ADMIN, ou ADMIN portant lui-même DT) : `PATCH /api/users/[email]`, `PUT` et `PATCH /api/users/[email]/ul` (retrait d'UL) et `POST /api/users` répondent 403 sinon ; reconduire un DT existant reste permis. `GET /api/users` ne propose `DT` dans `availableRoles` qu'à ces acteurs.
+**Rôle DT (v5.63.0).** Attribution et retrait réservés à `canManageDtRole` (SUPER_ADMIN, ou ADMIN portant lui-même DT) : `PATCH /api/users/[email]`, `PUT` et `PATCH /api/users/[email]/ul` (retrait d'UL) et `POST /api/users` répondent 403 sinon ; reconduire un DT existant reste permis. `GET /api/users` ne propose `DT` dans `availableRoles` qu'à ces acteurs.
