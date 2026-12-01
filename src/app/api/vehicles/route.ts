@@ -5,12 +5,14 @@ import { auth } from '@/auth';
 import { canManageVehicles } from '@/lib/roles';
 import { computeEffectiveStatus } from '@/lib/vehicleStatusRecalc';
 import { withAudit } from '@/lib/audit/log';
+import { isVpspVehicleType } from '@/lib/mission-types';
+import { vehicleTypeSchema, vehicleMetadataFields, optionalIsoDateSchema } from '@/lib/vehicleMetadata';
 
 export const dynamic = 'force-dynamic';
 
 const createVehicleSchema = z.object({
     name: z.string().min(1, "Nom requis"),
-    type: z.string().min(1, "Type requis"),
+    type: vehicleTypeSchema,
     plate: z.string().min(1, "Plaque requise"),
     parkingSpot: z.string().optional().nullable(),
     fuelLevel: z.number().min(0).max(100),
@@ -23,9 +25,10 @@ const createVehicleSchema = z.object({
     transmission: z.enum(['Manuelle', 'Automatique']).optional().nullable(),
     maxFuelCapacity: z.number().int().min(1).optional().nullable(),
     maxBatteryCapacityKwh: z.number().int().min(1).optional().nullable(),
-    firstRegistrationDate: z.string().optional().nullable(),
+    firstRegistrationDate: optionalIsoDateSchema,
     revisionKmInterval: z.number().int().positive().optional().nullable(),
     revisionYearInterval: z.number().int().positive().optional().nullable(),
+    ...vehicleMetadataFields,
 });
 
 import { canViewGlobalFleet } from '@/lib/roles';
@@ -330,14 +333,17 @@ async function postHandler(request: Request) {
             );
         }
 
+        // N° Série BAUS : propre aux VPSP, jamais enregistré pour un autre type.
+        const bausSerialNumber = isVpspVehicleType(data.type) ? (data.bausSerialNumber ?? null) : null;
+
         const id = crypto.randomUUID();
         const timestamp = new Date().toISOString();
         const userUlId = session?.user?.ulId;
         const ulId = userUlId && userUlId !== 'default' ? userUlId : null;
 
         await db.execute({
-            sql: `INSERT INTO Vehicle (id, name, type, plate, status, parkingSpot, fuelLevel, mileage, hasDSA, desinfTracking, desinfIntervalMonths, notes, vin, fuelType, transmission, maxFuelCapacity, maxBatteryCapacityKwh, firstRegistrationDate, revisionKmInterval, revisionYearInterval, ulId, createdAt, updatedAt)
-                  VALUES (?, ?, ?, ?, 'AVAILABLE', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            sql: `INSERT INTO Vehicle (id, name, type, plate, status, parkingSpot, fuelLevel, mileage, hasDSA, desinfTracking, desinfIntervalMonths, notes, vin, fuelType, transmission, maxFuelCapacity, maxBatteryCapacityKwh, firstRegistrationDate, revisionKmInterval, revisionYearInterval, brand, model, seats, insurance, bausSerialNumber, ulId, createdAt, updatedAt)
+                  VALUES (?, ?, ?, ?, 'AVAILABLE', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
             args: [
                 id,
                 data.name,
@@ -358,6 +364,11 @@ async function postHandler(request: Request) {
                 data.firstRegistrationDate ?? null,
                 data.revisionKmInterval ?? null,
                 data.revisionYearInterval ?? null,
+                data.brand ?? null,
+                data.model ?? null,
+                data.seats ?? null,
+                data.insurance ?? null,
+                bausSerialNumber,
                 ulId,
                 timestamp,
                 timestamp
@@ -382,6 +393,12 @@ async function postHandler(request: Request) {
             transmission: data.transmission ?? null,
             maxFuelCapacity: data.maxFuelCapacity ?? null,
             maxBatteryCapacityKwh: data.maxBatteryCapacityKwh ?? null,
+            firstRegistrationDate: data.firstRegistrationDate ?? null,
+            brand: data.brand ?? null,
+            model: data.model ?? null,
+            seats: data.seats ?? null,
+            insurance: data.insurance ?? null,
+            bausSerialNumber,
             ulId,
             createdAt: timestamp,
             updatedAt: timestamp

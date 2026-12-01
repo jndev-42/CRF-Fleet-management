@@ -22,7 +22,7 @@ afterEach(() => {
 describe('EditRevisionIntervalsModal', () => {
     it('pré-remplit les intervalles existants', () => {
         render(<EditRevisionIntervalsModal vehicle={mockVehicle} onClose={vi.fn()} onSuccess={vi.fn()} />);
-        expect((screen.getByLabelText('Date de première immatriculation') as HTMLInputElement).value).toBe('2022-01-15');
+        expect((screen.getByLabelText('Date de MEC (1ère immatriculation)') as HTMLInputElement).value).toBe('2022-01-15');
         expect((screen.getByLabelText('Intervalle de révision (km)') as HTMLInputElement).value).toBe('20000');
         expect((screen.getByLabelText('Intervalle de révision (années)') as HTMLInputElement).value).toBe('2');
     });

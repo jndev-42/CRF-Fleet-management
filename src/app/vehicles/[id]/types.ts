@@ -101,6 +101,24 @@ export interface Vehicle {
     revisionKmInterval: number | null;
     /** Intervalle en années entre deux révisions */
     revisionYearInterval: number | null;
+    /** Marque (ex. Renault) */
+    brand?: string | null;
+    /** Modèle (ex. Master) */
+    model?: string | null;
+    /** Nombre de places (0 pour une remorque) */
+    seats?: number | null;
+    /** Assurance : 'Tous risques' | 'Tiers' */
+    insurance?: string | null;
+    /** N° Série BAUS — VPSP uniquement, `null` pour les autres types */
+    bausSerialNumber?: string | null;
+    /** Suivi du contrôle pollution activé */
+    pollutionTracking?: boolean;
+    /** Date (YYYY-MM-DD) du prochain CT saisie manuellement, prioritaire sur le calcul */
+    nextCtDateOverride?: string | null;
+    /** Date (YYYY-MM-DD) du prochain contrôle pollution saisie manuellement */
+    nextPollutionDateOverride?: string | null;
+    /** UL attributaire d'un véhicule propre de la DT */
+    assignedUlId?: string | null;
     /** Documents PDF liés au véhicule (métadonnées seulement) — vide s'il n'y en a pas */
     documents?: VehicleDocumentMeta[];
     /** Date ISO du dernier dépôt de la photo — `null` si le véhicule n'en a pas */

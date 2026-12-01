@@ -64,7 +64,7 @@ export default function EditRevisionIntervalsModal({ vehicle, onClose, onSuccess
                         </div>
                     )}
                     <div className="form-group">
-                        <label className="form-label" htmlFor="firstRegistrationDate">Date de première immatriculation</label>
+                        <label className="form-label" htmlFor="firstRegistrationDate">Date de MEC (1ère immatriculation)</label>
                         <input
                             id="firstRegistrationDate"
                             type="date"

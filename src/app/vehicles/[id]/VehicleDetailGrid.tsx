@@ -3,6 +3,7 @@ import { canManageVehicles } from '@/lib/roles';
 import FuelBar from '@/components/vehicle/FuelBar';
 import DetailCard from '@/components/vehicle/DetailCard';
 import MaintenanceCard from '@/components/vehicle/MaintenanceCard';
+import VehicleIdentityCard from '@/components/vehicle/VehicleIdentityCard';
 import type { MaintenanceRecord, Vehicle } from './types';
 
 interface VehicleDetailGridProps {
@@ -84,6 +85,7 @@ export default function VehicleDetailGrid({
                 title="Nombre de sorties"
                 value={vehicle.trips.length}
             />
+            <VehicleIdentityCard vehicle={vehicle} />
             {vehicle.firstRegistrationDate && (
                 <MaintenanceCard
                     vehicle={vehicle}

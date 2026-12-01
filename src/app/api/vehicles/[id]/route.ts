@@ -9,12 +9,14 @@ import { recalcVehicleStatus } from '@/lib/vehicleStatusRecalc';
 import { withAudit } from '@/lib/audit/log';
 import { DEFAULT_MIN_FUEL_RETURN_PERCENT } from '@/lib/maintenanceUtils';
 import { listVehicleDocuments, deleteVehicleDocuments } from '@/lib/vehicleDocuments/server';
+import { vehicleTypeSchema, vehicleMetadataFields, optionalIsoDateSchema } from '@/lib/vehicleMetadata';
+import { isVpspVehicleType } from '@/lib/mission-types';
 
 export const dynamic = 'force-dynamic';
 
 const updateVehicleSchema = z.object({
     name: z.string().min(1).optional(),
-    type: z.string().min(1).optional(),
+    type: vehicleTypeSchema.optional(),
     plate: z.string().min(1).optional(),
     status: z.enum(['AVAILABLE', 'IN_USE', 'MAINTENANCE']).optional(),
     parkingSpot: z.string().optional().nullable(),
@@ -28,9 +30,10 @@ const updateVehicleSchema = z.object({
     transmission: z.enum(['Manuelle', 'Automatique']).optional().nullable(),
     maxFuelCapacity: z.number().int().min(1).optional().nullable(),
     maxBatteryCapacityKwh: z.number().int().min(1).optional().nullable(),
-    firstRegistrationDate: z.string().optional().nullable(),
+    firstRegistrationDate: optionalIsoDateSchema,
     revisionKmInterval: z.number().int().positive().optional().nullable(),
     revisionYearInterval: z.number().int().positive().optional().nullable(),
+    ...vehicleMetadataFields,
 });
 
 export async function GET(
@@ -166,6 +169,18 @@ export async function GET(
             firstRegistrationDate: row.firstRegistrationDate as string | null,
             revisionKmInterval: row.revisionKmInterval as number | null,
             revisionYearInterval: row.revisionYearInterval as number | null,
+            brand: (row.brand as string | null) ?? null,
+            model: (row.model as string | null) ?? null,
+            seats: (row.seats as number | null) ?? null,
+            insurance: (row.insurance as string | null) ?? null,
+            // N° Série BAUS : propre aux VPSP.
+            bausSerialNumber: isVpspVehicleType(row.type as string | null)
+                ? (row.bausSerialNumber as string | null) ?? null
+                : null,
+            pollutionTracking: Number(row.pollutionTracking ?? 0) === 1,
+            nextCtDateOverride: (row.nextCtDateOverride as string | null) ?? null,
+            nextPollutionDateOverride: (row.nextPollutionDateOverride as string | null) ?? null,
+            assignedUlId: (row.assignedUlId as string | null) ?? null,
             // Documents liés — métadonnées seulement, jamais la clé R2 (servie par /documents/[documentId]).
             documents: await listVehicleDocuments(row.id as string),
             // Version de la photo — jamais la clé R2, servie par /photo.
@@ -251,7 +266,7 @@ async function patchHandler(
 
         // Fetch the current vehicle state (UUID, name, plate, hasDSA)
         const currentVehicleRes = await db.execute({
-            sql: `SELECT id, name, plate, hasDSA, ulId FROM Vehicle WHERE name = ?`,
+            sql: `SELECT id, name, type, plate, hasDSA, ulId FROM Vehicle WHERE name = ?`,
             args: [id]
         });
         if (currentVehicleRes.rows.length === 0) {
@@ -297,6 +312,13 @@ async function patchHandler(
             }
         }
 
+        // N° Série BAUS : propre aux VPSP. Jugé sur le type final (après ce PATCH) : pour tout
+        // autre type, une valeur fournie est ignorée et un changement de type l'efface.
+        const finalType = data.type ?? (currentVehicle.type as string | null);
+        if (!isVpspVehicleType(finalType) && (data.type !== undefined || data.bausSerialNumber !== undefined)) {
+            data.bausSerialNumber = null;
+        }
+
         const setClauses = [];
         const args = [];
         for (const [key, value] of Object.entries(data)) {
@@ -319,10 +341,28 @@ async function patchHandler(
             args.push(timestamp);
             args.push(vehicleUuid);
 
-            await db.execute({
+            const statements = [{
                 sql: `UPDATE Vehicle SET ${setClauses.join(', ')} WHERE id = ?`,
                 args
-            });
+            }];
+
+            // Renommage : l'emplacement d'inventaire du véhicule qui portait l'ancien nom
+            // le suit dans la même transaction (seulement si le module inventaire existe).
+            const previousName = String(currentVehicle.name);
+            if (data.name !== undefined && data.name !== previousName) {
+                const invTable = await db.execute({
+                    sql: `SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?`,
+                    args: ['InvLocation']
+                });
+                if (invTable.rows.length > 0) {
+                    statements.push({
+                        sql: `UPDATE "InvLocation" SET name = ? WHERE type = 'VEHICLE' AND vehicleId = ? AND name = ?`,
+                        args: [data.name, vehicleUuid, previousName]
+                    });
+                }
+            }
+
+            await db.batch(statements, 'write');
 
             vehicle = { id, ...data, updatedAt: timestamp };
         }

@@ -39,9 +39,9 @@ function fieldSelect(labelText: string): HTMLSelectElement {
 }
 
 function fillRequiredFields() {
-    fireEvent.change(fieldInput('Nom du véhicule * (ex: VL186)'), { target: { value: 'VL999' } });
+    fireEvent.change(fieldInput('Indicatif * (ex: VPSP 753)'), { target: { value: 'VL999' } });
     fireEvent.change(fieldInput('Immatriculation *'), { target: { value: 'AB-123-CD' } });
-    fireEvent.change(fieldInput('Date de 1ère immatriculation *'), { target: { value: '2022-01-15' } });
+    fireEvent.change(fieldInput('Date de MEC (1ère immatriculation) *'), { target: { value: '2022-01-15' } });
     fireEvent.change(fieldInput('Intervalle révision (km) *'), { target: { value: '15000' } });
     fireEvent.change(fieldInput('Intervalle révision (années) *'), { target: { value: '1' } });
 }
@@ -265,6 +265,48 @@ describe('AddVehicleModal', () => {
             fireEvent.click(screen.getByRole('button', { name: 'Créer le véhicule' }));
             await waitFor(() => expect(onSuccess).toHaveBeenCalled());
             expect(fetchMock.mock.calls.some(c => getUrl(c[0]).endsWith('/photo'))).toBe(false);
+        });
+    });
+
+    it('propose les 8 types de véhicules', async () => {
+        mockFetch();
+        render(<AddVehicleModal isOpen onClose={vi.fn()} onSuccess={vi.fn()} />);
+        await waitFor(() => expect(fieldSelect('Lieu de stationnement habituel *').value).toBe('Place A-1'));
+        const values = Array.from(fieldSelect('Type *').options).map(o => o.value);
+        expect(values).toEqual(['VPSP', 'VL', 'Utilitaire', 'Moto', 'Minibus', 'Remorque', 'PCM', 'Quad']);
+    });
+
+    it('affiche le N° Série BAUS uniquement pour un VPSP', async () => {
+        mockFetch();
+        render(<AddVehicleModal isOpen onClose={vi.fn()} onSuccess={vi.fn()} />);
+        await waitFor(() => expect(fieldSelect('Lieu de stationnement habituel *').value).toBe('Place A-1'));
+        expect(screen.queryByLabelText('N° Série BAUS')).toBeNull();
+        fireEvent.change(fieldSelect('Type *'), { target: { value: 'VPSP' } });
+        expect(screen.getByLabelText('N° Série BAUS')).toBeTruthy();
+        fireEvent.change(fieldSelect('Type *'), { target: { value: 'Minibus' } });
+        expect(screen.queryByLabelText('N° Série BAUS')).toBeNull();
+    });
+
+    it('envoie les métadonnées (marque, modèle, places, assurance, BAUS) à la création d\'un VPSP', async () => {
+        const fetchMock = mockFetch();
+        const onSuccess = vi.fn();
+        render(<AddVehicleModal isOpen onClose={vi.fn()} onSuccess={onSuccess} />);
+        await waitFor(() => expect(fieldSelect('Lieu de stationnement habituel *').value).toBe('Place A-1'));
+        fireEvent.change(fieldSelect('Type *'), { target: { value: 'VPSP' } });
+        fillRequiredFields();
+        fireEvent.change(screen.getByLabelText('Marque'), { target: { value: 'Renault' } });
+        fireEvent.change(screen.getByLabelText('Modèle'), { target: { value: 'Master' } });
+        fireEvent.change(screen.getByLabelText('Nombre de places'), { target: { value: '9' } });
+        fireEvent.change(screen.getByLabelText('Assurance'), { target: { value: 'Tous risques' } });
+        fireEvent.change(screen.getByLabelText('N° Série BAUS'), { target: { value: 'P04371-06' } });
+        fireEvent.click(screen.getByRole('button', { name: 'Créer le véhicule' }));
+
+        await waitFor(() => expect(onSuccess).toHaveBeenCalled());
+        const postCall = fetchMock.mock.calls.find(c => (c[1] as RequestInit)?.method === 'POST');
+        const body = JSON.parse((postCall![1] as RequestInit).body as string);
+        expect(body).toMatchObject({
+            type: 'VPSP', brand: 'Renault', model: 'Master', seats: 9,
+            insurance: 'Tous risques', bausSerialNumber: 'P04371-06', firstRegistrationDate: '2022-01-15',
         });
     });
 

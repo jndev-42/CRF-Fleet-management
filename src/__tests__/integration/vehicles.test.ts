@@ -456,7 +456,7 @@ describe('desinfIntervalMonths — périodicité de désinfection VPSP', () => {
 
   it('POST : vaut 3 par défaut', async () => {
     asAdmin();
-    const res = await POST(makePostRequest({ ...validVehicleBody, name: 'VPSP 1', type: 'VPSP (Ambulance)' }));
+    const res = await POST(makePostRequest({ ...validVehicleBody, name: 'VPSP 1', type: 'VPSP' }));
     expect(res.status).toBe(201);
     const body = await res.json() as { desinfIntervalMonths: number };
     expect(body.desinfIntervalMonths).toBe(3);
@@ -466,7 +466,7 @@ describe('desinfIntervalMonths — périodicité de désinfection VPSP', () => {
 
   it('POST : enregistre la valeur fournie (2)', async () => {
     asAdmin();
-    const res = await POST(makePostRequest({ ...validVehicleBody, name: 'VPSP 2', type: 'VPSP (Ambulance)', desinfIntervalMonths: 2 }));
+    const res = await POST(makePostRequest({ ...validVehicleBody, name: 'VPSP 2', type: 'VPSP', desinfIntervalMonths: 2 }));
     expect(res.status).toBe(201);
     const row = await db.execute({ sql: `SELECT desinfIntervalMonths FROM "Vehicle" WHERE name = ?`, args: ['VPSP 2'] });
     expect(row.rows[0].desinfIntervalMonths).toBe(2);
@@ -512,5 +512,196 @@ describe('desinfIntervalMonths — périodicité de désinfection VPSP', () => {
     const row = await db.execute({ sql: `SELECT desinfIntervalMonths, nextDesinfMaxDate FROM "Vehicle" WHERE name = ?`, args: ['VL186'] });
     expect(row.rows[0].desinfIntervalMonths).toBe(2);
     expect(row.rows[0].nextDesinfMaxDate).toBeNull();
+  });
+});
+
+// ─── Métadonnées enrichies, 8 types, BAUS et synchronisation InvLocation ──────
+
+describe('Métadonnées véhicule — POST / PATCH / GET', () => {
+  const asManager = () =>
+    mockedAuth.mockResolvedValue({ user: { email: 'admin@dev.local', roles: ['ADMIN'], ulId: 'ul-paris-18' } } as never);
+
+  const vpspBody = {
+    ...validVehicleBody,
+    name: 'VPSP 753',
+    type: 'VPSP',
+    plate: 'GH-753-PA',
+    brand: 'Renault',
+    model: 'Master',
+    seats: 9,
+    insurance: 'Tous risques',
+    bausSerialNumber: 'P04371-06',
+    firstRegistrationDate: '2021-06-01',
+  };
+
+  const patchVehicle = (name: string, body: Record<string, unknown>) =>
+    PATCH(
+      new Request(`http://localhost/api/vehicles/${encodeURIComponent(name)}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      }),
+      { params: Promise.resolve({ id: name }) },
+    );
+
+  it('crée un VPSP complet (201), persiste les métadonnées et GET les renvoie', async () => {
+    asManager();
+    const res = await POST(makePostRequest(vpspBody));
+    expect(res.status).toBe(201);
+
+    const row = await db.execute({
+      sql: `SELECT brand, model, seats, insurance, bausSerialNumber, firstRegistrationDate, pollutionTracking, assignedUlId FROM "Vehicle" WHERE name = ?`,
+      args: ['VPSP 753'],
+    });
+    expect(row.rows[0]).toMatchObject({
+      brand: 'Renault', model: 'Master', seats: 9, insurance: 'Tous risques',
+      bausSerialNumber: 'P04371-06', firstRegistrationDate: '2021-06-01', pollutionTracking: 0, assignedUlId: null,
+    });
+
+    const getRes = await GET(new Request('http://localhost/api/vehicles/VPSP%20753'), { params: Promise.resolve({ id: 'VPSP 753' }) });
+    expect(getRes.status).toBe(200);
+    const vehicle = await getRes.json();
+    expect(vehicle).toMatchObject({
+      brand: 'Renault', model: 'Master', seats: 9, insurance: 'Tous risques', bausSerialNumber: 'P04371-06',
+      firstRegistrationDate: '2021-06-01', pollutionTracking: false,
+      nextCtDateOverride: null, nextPollutionDateOverride: null, assignedUlId: null,
+    });
+  });
+
+  it('enregistre un BAUS nul pour un VL (POST)', async () => {
+    asManager();
+    const res = await POST(makePostRequest({ ...validVehicleBody, bausSerialNumber: 'P04371-06' }));
+    expect(res.status).toBe(201);
+    expect((await res.json()).bausSerialNumber).toBeNull();
+    const row = await db.execute({ sql: `SELECT bausSerialNumber FROM "Vehicle" WHERE name = ?`, args: ['VL 486'] });
+    expect(row.rows[0].bausSerialNumber).toBeNull();
+  });
+
+  it('ignore un BAUS envoyé en PATCH sur un VL', async () => {
+    asManager();
+    await seedVehicle({ id: 'v-vl', name: 'VL 1', type: 'VL' });
+    const res = await patchVehicle('VL 1', { bausSerialNumber: 'P04371-06' });
+    expect(res.status).toBe(200);
+    const row = await db.execute({ sql: `SELECT bausSerialNumber FROM "Vehicle" WHERE id = ?`, args: ['v-vl'] });
+    expect(row.rows[0].bausSerialNumber).toBeNull();
+  });
+
+  it('efface le BAUS quand un VPSP devient VL', async () => {
+    asManager();
+    await seedVehicle({ id: 'v-vpsp', name: 'VPSP 1', type: 'VPSP' });
+    await db.execute({ sql: `UPDATE "Vehicle" SET bausSerialNumber = 'B-1' WHERE id = ?`, args: ['v-vpsp'] });
+    const res = await patchVehicle('VPSP 1', { type: 'VL' });
+    expect(res.status).toBe(200);
+    const row = await db.execute({ sql: `SELECT type, bausSerialNumber FROM "Vehicle" WHERE id = ?`, args: ['v-vpsp'] });
+    expect(row.rows[0]).toMatchObject({ type: 'VL', bausSerialNumber: null });
+  });
+
+  it('conserve le BAUS d\'un VPSP modifié sans toucher au type', async () => {
+    asManager();
+    await seedVehicle({ id: 'v-vpsp2', name: 'VPSP 2', type: 'VPSP' });
+    await db.execute({ sql: `UPDATE "Vehicle" SET bausSerialNumber = 'B-2' WHERE id = ?`, args: ['v-vpsp2'] });
+    const res = await patchVehicle('VPSP 2', { brand: 'Peugeot', seats: 5, insurance: 'Tiers' });
+    expect(res.status).toBe(200);
+    const row = await db.execute({ sql: `SELECT brand, seats, insurance, bausSerialNumber FROM "Vehicle" WHERE id = ?`, args: ['v-vpsp2'] });
+    expect(row.rows[0]).toMatchObject({ brand: 'Peugeot', seats: 5, insurance: 'Tiers', bausSerialNumber: 'B-2' });
+  });
+
+  it('enregistre le BAUS d\'un VPSP au type historique « VPSP (Ambulance) » (PATCH sans type) et GET l\'expose', async () => {
+    asManager();
+    await seedVehicle({ id: 'v-amb', name: 'VPSP 9', type: 'VPSP (Ambulance)' });
+    await db.execute({ sql: `UPDATE "Vehicle" SET bausSerialNumber = 'OLD' WHERE id = ?`, args: ['v-amb'] });
+    const res = await patchVehicle('VPSP 9', { bausSerialNumber: 'P04371-06' });
+    expect(res.status).toBe(200);
+    const row = await db.execute({ sql: `SELECT type, bausSerialNumber FROM "Vehicle" WHERE id = ?`, args: ['v-amb'] });
+    expect(row.rows[0]).toMatchObject({ type: 'VPSP (Ambulance)', bausSerialNumber: 'P04371-06' });
+
+    const getRes = await GET(new Request('http://localhost/api/vehicles/VPSP%209'), { params: Promise.resolve({ id: 'VPSP 9' }) });
+    expect((await getRes.json()).bausSerialNumber).toBe('P04371-06');
+  });
+
+  it('refuse un type inconnu (400, message français)', async () => {
+    asManager();
+    const res = await POST(makePostRequest({ ...validVehicleBody, type: 'Tracteur' }));
+    expect(res.status).toBe(400);
+    const body = await res.json();
+    expect(JSON.stringify(body.details)).toContain('Type de véhicule inconnu');
+  });
+
+  it('refuse un type inconnu en PATCH (400)', async () => {
+    asManager();
+    await seedVehicle({ id: 'v-t', name: 'VL 2' });
+    const res = await patchVehicle('VL 2', { type: 'Tracteur' });
+    expect(res.status).toBe(400);
+  });
+
+  it('refuse une assurance invalide (400)', async () => {
+    asManager();
+    const res = await POST(makePostRequest({ ...validVehicleBody, insurance: 'Collision' }));
+    expect(res.status).toBe(400);
+  });
+
+  it.each([120, -1])('refuse %i places (400)', async (seats) => {
+    asManager();
+    const res = await POST(makePostRequest({ ...validVehicleBody, seats }));
+    expect(res.status).toBe(400);
+  });
+
+  it('refuse une date de MEC hors format AAAA-MM-JJ (400)', async () => {
+    asManager();
+    const res = await POST(makePostRequest({ ...validVehicleBody, firstRegistrationDate: '01/06/2021' }));
+    expect(res.status).toBe(400);
+  });
+
+  it('crée une Remorque à 0 place (201)', async () => {
+    asManager();
+    const res = await POST(makePostRequest({ ...validVehicleBody, name: 'REM 1', plate: 'RE-001-RE', type: 'Remorque', seats: 0, fuelType: 'Non applicable' }));
+    expect(res.status).toBe(201);
+    const row = await db.execute({ sql: `SELECT type, seats FROM "Vehicle" WHERE name = ?`, args: ['REM 1'] });
+    expect(row.rows[0]).toMatchObject({ type: 'Remorque', seats: 0 });
+  });
+
+  it.each(['Minibus', 'Remorque', 'PCM', 'Quad'])('crée et édite un véhicule de type %s', async (type) => {
+    asManager();
+    const res = await POST(makePostRequest({ ...validVehicleBody, name: `${type} 1`, plate: `${type}-1`, type: type.toLowerCase() }));
+    expect(res.status).toBe(201);
+    // Graphie canonique en base, quelle que soit la casse envoyée.
+    const row = await db.execute({ sql: `SELECT type FROM "Vehicle" WHERE name = ?`, args: [`${type} 1`] });
+    expect(row.rows[0].type).toBe(type);
+    const patchRes = await patchVehicle(`${type} 1`, { type, brand: 'Marque' });
+    expect(patchRes.status).toBe(200);
+  });
+
+  it('renomme l\'emplacement d\'inventaire VEHICLE lié en même temps que le véhicule', async () => {
+    asManager();
+    await seedVehicle({ id: 'v-inv', name: 'UL 08', type: 'VPSP' });
+    await db.execute({
+      sql: `INSERT INTO "InvLocation" (id, type, name, vehicleId) VALUES (?, 'VEHICLE', ?, ?)`,
+      args: ['loc-v-inv', 'UL 08', 'v-inv'],
+    });
+    // Emplacement d'un autre nom : jamais touché.
+    await db.execute({
+      sql: `INSERT INTO "InvLocation" (id, type, name, vehicleId) VALUES (?, 'VEHICLE', ?, ?)`,
+      args: ['loc-v-inv-2', 'Coffre arrière', 'v-inv'],
+    });
+
+    const res = await patchVehicle('UL 08', { name: 'VPSP 753' });
+    expect(res.status).toBe(200);
+
+    const locs = await db.execute({ sql: `SELECT id, name FROM "InvLocation" WHERE vehicleId = ? ORDER BY id`, args: ['v-inv'] });
+    expect(locs.rows.map(r => [r.id, r.name])).toEqual([['loc-v-inv', 'VPSP 753'], ['loc-v-inv-2', 'Coffre arrière']]);
+  });
+
+  it('renomme sans erreur quand la table InvLocation n\'existe pas', async () => {
+    asManager();
+    await seedVehicle({ id: 'v-noinv', name: 'VL 3' });
+    await db.execute(`ALTER TABLE "InvLocation" RENAME TO "InvLocation_hidden"`);
+    try {
+      const res = await patchVehicle('VL 3', { name: 'VL 753' });
+      expect(res.status).toBe(200);
+      const row = await db.execute({ sql: `SELECT name FROM "Vehicle" WHERE id = ?`, args: ['v-noinv'] });
+      expect(row.rows[0].name).toBe('VL 753');
+    } finally {
+      await db.execute(`ALTER TABLE "InvLocation_hidden" RENAME TO "InvLocation"`);
+    }
   });
 });

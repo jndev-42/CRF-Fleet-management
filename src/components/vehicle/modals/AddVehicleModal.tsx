@@ -3,6 +3,9 @@ import { useUL } from '@/lib/contexts/ULContext';
 import { useEscapeKey } from '@/lib/hooks/useEscapeKey';
 import VehicleDocumentsField, { applyDocumentChanges, DocumentChanges, NO_DOCUMENT_CHANGES } from '@/components/vehicle/VehicleDocumentsField';
 import VehiclePhotoField, { applyPhotoChange, PhotoChange } from '@/components/vehicle/VehiclePhotoField';
+import VehicleMetadataFields, { EMPTY_VEHICLE_METADATA, metadataPayload, VehicleMetadataValues } from '@/components/vehicle/modals/VehicleMetadataFields';
+import { isVpspVehicleType } from '@/lib/mission-types';
+import { VEHICLE_TYPES, VEHICLE_TYPE_LABELS } from '@/lib/vehicleTypes';
 
 interface AddVehicleModalProps {
     isOpen: boolean;
@@ -33,6 +36,7 @@ export default function AddVehicleModal({ isOpen, onClose, onSuccess }: AddVehic
         revisionKmInterval: '',
         revisionYearInterval: '',
     });
+    const [metadata, setMetadata] = useState<VehicleMetadataValues>(EMPTY_VEHICLE_METADATA);
     const [documents, setDocuments] = useState<DocumentChanges>(NO_DOCUMENT_CHANGES);
     const [photo, setPhoto] = useState<PhotoChange>({ kind: 'keep' });
     const [submitting, setSubmitting] = useState(false);
@@ -99,6 +103,7 @@ export default function AddVehicleModal({ isOpen, onClose, onSuccess }: AddVehic
                     firstRegistrationDate: form.firstRegistrationDate || undefined,
                     revisionKmInterval: form.revisionKmInterval ? parseInt(form.revisionKmInterval) || undefined : undefined,
                     revisionYearInterval: form.revisionYearInterval ? parseInt(form.revisionYearInterval) || undefined : undefined,
+                    ...metadataPayload(metadata, isVpspVehicleType(form.type)),
                 }),
             });
             if (res.ok) {
@@ -139,7 +144,7 @@ export default function AddVehicleModal({ isOpen, onClose, onSuccess }: AddVehic
                     <div className="modal-body">
                         <div className="form-row">
                             <div className="form-group">
-                                <label className="form-label">Nom du véhicule * (ex: VL186)</label>
+                                <label className="form-label">Indicatif * (ex: VPSP 753)</label>
                                 <input
                                     className="form-input"
                                     value={form.name}
@@ -154,13 +159,17 @@ export default function AddVehicleModal({ isOpen, onClose, onSuccess }: AddVehic
                                     value={form.type}
                                     onChange={(e) => setForm({ ...form, type: e.target.value })}
                                 >
-                                    <option value="VL">VL (Véhicule Léger)</option>
-                                    <option value="VPSP">VPSP (Ambulance)</option>
-                                    <option value="Utilitaire">Utilitaire</option>
-                                    <option value="Moto">Moto</option>
+                                    {VEHICLE_TYPES.map((t) => (
+                                        <option key={t} value={t}>{VEHICLE_TYPE_LABELS[t]}</option>
+                                    ))}
                                 </select>
                             </div>
                         </div>
+                        <VehicleMetadataFields
+                            values={metadata}
+                            onChange={(patch) => setMetadata((m) => ({ ...m, ...patch }))}
+                            isVpsp={isVpspVehicleType(form.type)}
+                        />
                         <div className="form-row">
                             <div className="form-group">
                                 <label className="form-label">Immatriculation *</label>
@@ -323,7 +332,7 @@ export default function AddVehicleModal({ isOpen, onClose, onSuccess }: AddVehic
                         )}
                         <div className="form-row">
                             <div className="form-group">
-                                <label className="form-label">Date de 1ère immatriculation *</label>
+                                <label className="form-label">Date de MEC (1ère immatriculation) *</label>
                                 <input
                                     type="date"
                                     className="form-input"

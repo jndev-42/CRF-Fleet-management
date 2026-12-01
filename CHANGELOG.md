@@ -1,5 +1,17 @@
 # Changelog
 
+## [5.68.0] — 1 décembre 2026
+
+### ✨ Ajouté
+
+- La fiche d'un véhicule affiche une carte « Identification » : marque, modèle, date de MEC (1ère immatriculation), nombre de places, assurance (« Tous risques » ou « Tiers ») et, pour un VPSP uniquement, le N° Série BAUS. Ces informations se renseignent à l'ajout et à la modification du véhicule.
+- Quatre nouveaux types de véhicule : Minibus, Remorque, PCM (Poste de Commandement Mobile) et Quad. Ils se créent, se modifient et se filtrent sur la page Véhicules et dans la Vue globale comme les autres. La conduite reste inchangée : seul un VPSP exige le rôle CHVPSP, les autres types sont ouverts aux chauffeurs CHVL.
+
+### 🔧 Modifié
+
+- « Nom du véhicule » devient « Indicatif » dans les fenêtres d'ajout et de modification. Renommer un véhicule renomme aussi son emplacement dans l'inventaire.
+- Un véhicule dont le type n'est pas reconnu demande de choisir un type à la prochaine modification.
+
 ## [5.67.0] — 1 décembre 2026
 
 ### ✨ Ajouté

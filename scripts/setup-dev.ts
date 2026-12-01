@@ -330,6 +330,24 @@ async function main() {
             console.log(`  ↳ Migration : colonne Vehicle.${col} ajoutée`);
         }
     }
+    // Métadonnées enrichies, suivi pollution, surcharges CT/pollution et attribution DT → UL
+    for (const [col, type] of [
+        ['brand', 'TEXT'],
+        ['model', 'TEXT'],
+        ['seats', 'INTEGER'],
+        ['insurance', 'TEXT'],
+        ['bausSerialNumber', 'TEXT'],
+        ['pollutionTracking', 'INTEGER NOT NULL DEFAULT 0'],
+        ['nextCtDateOverride', 'TEXT'],
+        ['nextPollutionDateOverride', 'TEXT'],
+        ['assignedUlId', 'TEXT REFERENCES "UniteLocale"("id") ON DELETE SET NULL'],
+    ] as const) {
+        if (!vehicleCols.rows.some(r => r.name === col)) {
+            await db.execute(`ALTER TABLE "Vehicle" ADD COLUMN "${col}" ${type}`);
+            console.log(`  ↳ Migration : colonne Vehicle.${col} ajoutée`);
+        }
+    }
+    await db.execute(`CREATE INDEX IF NOT EXISTS "idx_Vehicle_assignedUlId" ON "Vehicle" ("assignedUlId")`);
 
     // Migrations idempotentes pour DBs existantes
     const tripCols = await db.execute(`PRAGMA table_info("Trip")`);
