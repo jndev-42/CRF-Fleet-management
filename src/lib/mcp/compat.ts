@@ -24,8 +24,14 @@ export interface NormalizedMcpRequest {
     wantsJson: boolean;
 }
 
-/** Complète l'en-tête `Accept` d'un POST MCP pour qu'il satisfasse le transport. */
-export function normalizeMcpRequest(req: Request): NormalizedMcpRequest {
+/**
+ * Complète l'en-tête `Accept` d'un POST MCP pour qu'il satisfasse le transport.
+ *
+ * La requête est reconstruite à partir de ses éléments (URL, méthode, en-têtes, corps lu) :
+ * `new Request(req, init)` échoue sur le `NextRequest` de Next.js en production
+ * (« Cannot read private member #state »).
+ */
+export async function normalizeMcpRequest(req: Request): Promise<NormalizedMcpRequest> {
     if (req.method !== 'POST') return { request: req, wantsJson: false };
     const accept = req.headers.get('accept') ?? '';
     // Seul un client qui nomme `text/event-stream` sait lire un flux SSE ; `*/*` ou un
@@ -34,7 +40,8 @@ export function normalizeMcpRequest(req: Request): NormalizedMcpRequest {
     if (explicitSse && accepts(accept, 'application/json')) return { request: req, wantsJson: false };
     const headers = new Headers(req.headers);
     headers.set('accept', FULL_ACCEPT);
-    return { request: new Request(req, { headers }), wantsJson: !explicitSse };
+    const body = await req.arrayBuffer();
+    return { request: new Request(req.url, { method: req.method, headers, body }), wantsJson: !explicitSse };
 }
 
 /** Messages JSON-RPC portés par un flux SSE (champs `data:` de chaque évènement). */
