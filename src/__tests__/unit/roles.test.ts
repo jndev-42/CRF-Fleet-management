@@ -20,6 +20,7 @@ import {
     canSuperviseVehicles,
     canManageReservations,
     canViewStatsPage,
+    canViewDtStats,
     canAssignRole,
     canManageDtRole,
     MANAGEABLE_ROLES,
@@ -315,6 +316,18 @@ describe('Roles helper functions', () => {
         });
     });
 
+    describe('canViewDtStats — stats de la DT active', () => {
+        it('ouvre le rôle DT et SUPER_ADMIN, rien d\'autre', () => {
+            for (const role of MANAGEABLE_ROLES) {
+                expect(canViewDtStats([role]), role).toBe(role === ROLES.DT || role === ROLES.SUPER_ADMIN);
+            }
+        });
+
+        it('INACTIF domine', () => {
+            expect(canViewDtStats(['DT', 'INACTIF'])).toBe(false);
+        });
+    });
+
     describe('Multi-role authorization check for user scenario', () => {
         const userRoles = ['SUPER_ADMIN', 'ADMIN', 'CADRE', 'CHVL', 'CI/RPAPS'];
 
@@ -535,6 +548,7 @@ describe('Roles helper functions', () => {
                 'canPayExpense',
                 'canSuperviseVehicles',
                 'canValidateExpenseAsRespo',
+                'canViewDtStats',
                 'canViewGlobalFleet',
                 'canViewMissionPhotos',
                 'canViewStatsPage',

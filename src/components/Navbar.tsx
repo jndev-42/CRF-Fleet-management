@@ -13,7 +13,7 @@ import { User } from 'next-auth';
 import { useMenuSettings } from '@/lib/contexts/MenuSettingsContext';
 import { canSeeInventoryMenu, canSeeMenu, canSeeMissionsMenu, canSeeUniformsMenu } from '@/lib/menuVisibility';
 import { useUL } from '@/lib/contexts/ULContext';
-import { isAdminOrAbove, canAccessAdminPanel, canManageInventory, canManageMissionReports, canViewMissionPhotos, isInactive } from '@/lib/roles';
+import { isAdminOrAbove, canAccessAdminPanel, canManageInventory, canManageMissionReports, canViewMissionPhotos, canViewDtStats, isInactive } from '@/lib/roles';
 import MissionsNavMenu from '@/components/missions/MissionsNavMenu';
 
 const isPreview = process.env.NEXT_PUBLIC_APP_ENV === 'preview';
@@ -157,7 +157,7 @@ export default function Navbar({ user }: NavbarProps) {
                         {!inDt && canSeeMenu(getVisibility('expenses'), userRoles) && (
                             <Link href="/expenses" className={`nav-link${pathname === '/expenses' ? ' active' : ''}`} data-tour="nav-expenses" onClick={() => setIsOpen(false)} aria-current={pathname === '/expenses' ? 'page' : undefined}>Frais</Link>
                         )}
-                        {!inDt && !isInactive(userRoles) && canSeeMenu(getVisibility('stats'), userRoles) && (
+                        {(inDt ? canViewDtStats(userRoles) : !isInactive(userRoles)) && canSeeMenu(getVisibility('stats'), userRoles) && (
                             <Link href="/stats" className={`nav-link${pathname === '/stats' ? ' active' : ''}`} data-tour="nav-stats" onClick={() => setIsOpen(false)} aria-current={pathname === '/stats' ? 'page' : undefined}>Statistiques</Link>
                         )}
                         {!inDt && (canAccessAdminPanel(userRoles) || canManageInventory(userRoles)) && canSeeInventoryMenu(getVisibility('inventory'), userRoles) && (

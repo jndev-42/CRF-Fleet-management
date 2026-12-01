@@ -1,5 +1,16 @@
 # Changelog
 
+## [5.64.0] — 1 décembre 2026
+
+### ✨ Ajouté
+
+- Les statistiques des véhicules sont ouvertes aux porteurs du rôle DT avec la DT active. L'onglet « Véhicules » de Statistiques cumule les emprunts de toutes les unités locales de la DT et de ses véhicules propres, avec un filtre par unité locale et un tableau « Par unité locale » (emprunts, part du total, kilomètres). Filtrer une unité locale donne les mêmes chiffres que ses propres statistiques sur la même période.
+- Les exports CSV et PDF suivent le même périmètre (toute la DT, ou l'unité locale choisie) ; le PDF ajoute un tableau par unité locale.
+
+### 🔧 Modifié
+
+- Avec une DT active, le menu propose désormais « Véhicules » et « Statistiques » ; les statistiques de frais restent inaccessibles.
+
 ## [5.63.0] — 1 décembre 2026
 
 ### ✨ Ajouté

@@ -252,6 +252,12 @@ export const canViewStatsPage = denyWhenInactive(roles =>
     || isDriverRole(roles)
     || roles.includes(ROLES.TRESORIER));
 
+/**
+ * Statistiques véhicules de la DT active : porteurs du rôle DT (INACTIF dominant).
+ * Hors DT active, `canViewStatsPage` reste le prédicat d'accès.
+ */
+export const canViewDtStats = denyWhenInactive(roles => hasDTRole(roles));
+
 /** Président ou Super Admin : gestionnaire des notes de frais (voit et arbitre celles d'autrui). */
 export const isExpenseManager = denyWhenInactive(roles =>
     roles.includes(ROLES.SUPER_ADMIN) || roles.includes(ROLES.PRESIDENT));

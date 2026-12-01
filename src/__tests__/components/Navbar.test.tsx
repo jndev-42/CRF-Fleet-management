@@ -292,13 +292,30 @@ describe('Navbar', () => {
             expect(mockSwitchUL).not.toHaveBeenCalled();
         });
 
-        it('DT active : le menu se limite à Véhicules', () => {
+        it('DT active : le menu se limite à Véhicules et Statistiques', () => {
             mockDTs = { availableDTs: [dt], activeDT: dt };
             render(<Navbar user={{ email: 'dt@test.com', roles: ['DT', 'ADMIN', 'CHVL'] }} />);
             expect(screen.getByText('Véhicules')).toBeTruthy();
-            for (const label of ['Frais', 'Statistiques', 'Inventaire', 'Missions', 'Uniformes', 'Administration']) {
+            expect(screen.getByText('Statistiques')).toBeTruthy();
+            for (const label of ['Frais', 'Inventaire', 'Missions', 'Uniformes', 'Administration']) {
                 expect(screen.queryByText(label)).toBeNull();
             }
+        });
+
+        it('DT active : Statistiques masqué quand le menu est désactivé par l\'administration', () => {
+            mockDTs = { availableDTs: [dt], activeDT: dt };
+            mockGetVisibility = vi.fn((key: string) => (key === 'stats' ? 'disabled' : 'available'));
+            render(<Navbar user={{ email: 'dt@test.com', roles: ['DT'] }} />);
+            expect(screen.queryByText('Statistiques')).toBeNull();
+        });
+
+        it('DT active : Statistiques masqué sans rôle DT ou pour un compte INACTIF', () => {
+            mockDTs = { availableDTs: [dt], activeDT: dt };
+            const { unmount } = render(<Navbar user={{ email: 'x@test.com', roles: ['CHVL'] }} />);
+            expect(screen.queryByText('Statistiques')).toBeNull();
+            unmount();
+            render(<Navbar user={{ email: 'x@test.com', roles: ['DT', 'INACTIF'] }} />);
+            expect(screen.queryByText('Statistiques')).toBeNull();
         });
     });
 });

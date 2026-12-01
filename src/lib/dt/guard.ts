@@ -34,6 +34,11 @@ const DT_API_PREFIXES = [
     '/api/bugs/report',
 ] as const;
 
+/**
+ * Statistiques véhicules (CAP-7) : routes exactes, jamais `/api/stats/expenses/**` (frais).
+ */
+const DT_API_EXACT = ['/api/stats', '/api/stats/trips', '/api/stats/csv', '/api/stats/pdf'] as const;
+
 /** Lectures seules ouvertes à une session DT (habillage de l'interface, sans donnée de module). */
 const DT_API_READ_PREFIXES = [
     '/api/ul',
@@ -45,7 +50,7 @@ const DT_API_READ_PREFIXES = [
 ] as const;
 
 /** Pages ouvertes en plus de `/vehicles/**` (écrans d'accès et pages publiques). */
-const DT_PAGE_PREFIXES = ['/vehicles', '/login', '/inactif', '/mentions-legales', '/aide', '/qr', '/qr-ul', '/qr-uniforms', '/qr-stock'] as const;
+const DT_PAGE_PREFIXES = ['/vehicles', '/stats', '/login', '/inactif', '/mentions-legales', '/aide', '/qr', '/qr-ul', '/qr-uniforms', '/qr-stock'] as const;
 
 function startsWithSegment(pathname: string, prefix: string): boolean {
     return pathname === prefix || pathname.startsWith(`${prefix}/`);
@@ -54,6 +59,7 @@ function startsWithSegment(pathname: string, prefix: string): boolean {
 /** Vrai si la route API reste accessible quand la DT est active. */
 export function isDtAllowedApi(pathname: string, method: string | undefined | null, search = ''): boolean {
     if (DT_API_PREFIXES.some(p => startsWithSegment(pathname, p))) return true;
+    if ((DT_API_EXACT as readonly string[]).includes(pathname)) return true;
     const m = (method || 'GET').toUpperCase();
     if (m !== 'GET' && m !== 'HEAD') return false;
     // Listes de chauffeurs des modales de réservation / prise / retour (`?vehicleType=` ou `?drivers=`).

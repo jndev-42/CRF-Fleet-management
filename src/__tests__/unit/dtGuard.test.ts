@@ -8,14 +8,14 @@ describe('isDtAllowedApi — liste blanche véhicules', () => {
         ['/api/checklist/i1', 'PATCH'], ['/api/fleet-tracking/tasks', 'POST'], ['/api/incidents/i1', 'GET'],
         ['/api/renault/VIN', 'GET'], ['/api/brand-credentials', 'GET'], ['/api/media/upload', 'POST'],
         ['/api/notifications', 'GET'], ['/api/push/subscriptions', 'POST'], ['/api/me/license-check', 'GET'],
-        ['/api/auth/session', 'POST'], ['/api/dt', 'GET'], ['/api/qr/token/checkout', 'POST'], ['/api/qr-ul/t/mission-report', 'POST'], ['/api/qr-uniforms/t', 'GET'], ['/api/qr-stock/t', 'GET'],
+        ['/api/auth/session', 'POST'], ['/api/dt', 'GET'], ['/api/stats', 'GET'], ['/api/stats/trips', 'GET'], ['/api/stats/csv', 'POST'], ['/api/stats/pdf', 'POST'], ['/api/qr/token/checkout', 'POST'], ['/api/qr-ul/t/mission-report', 'POST'], ['/api/qr-uniforms/t', 'GET'], ['/api/qr-stock/t', 'GET'],
     ])('autorise %s %s', (path, method) => {
         expect(isDtAllowedApi(path, method)).toBe(true);
     });
 
     it.each([
         '/api/expenses', '/api/expenses/e1', '/api/inventory/items', '/api/uniforms/items', '/api/missions',
-        '/api/referentiel/search', '/api/users', '/api/stats', '/api/audit-logs', '/api/mcp',
+        '/api/referentiel/search', '/api/users', '/api/stats/expenses', '/api/stats/expenses/csv', '/api/stats/expenses/pdf', '/api/stats/other', '/api/audit-logs', '/api/mcp',
         '/api/vehiclesx', '/api/dtx',
     ])('refuse %s', (path) => {
         expect(isDtAllowedApi(path, 'GET')).toBe(false);
@@ -48,9 +48,9 @@ describe('isDtAllowedApi — GET /api/users', () => {
 });
 
 describe('isDtAllowedPage', () => {
-    it.each(['/vehicles', '/vehicles/VL186', '/login', '/inactif', '/mentions-legales', '/aide', '/qr/abc', '/qr-ul/t', '/qr-uniforms/t', '/qr-stock/t', '/icons/a.png', '/manifest.json', '/sw.js'])(
+    it.each(['/vehicles', '/vehicles/VL186', '/login', '/inactif', '/mentions-legales', '/aide', '/qr/abc', '/qr-ul/t', '/qr-uniforms/t', '/qr-stock/t', '/stats', '/icons/a.png', '/manifest.json', '/sw.js'])(
         'autorise %s', (path) => expect(isDtAllowedPage(path)).toBe(true));
 
-    it.each(['/', '/expenses', '/stats', '/inventory', '/uniforms', '/missions', '/users', '/vehiclesx'])(
+    it.each(['/', '/expenses', '/statsx', '/inventory', '/uniforms', '/missions', '/users', '/vehiclesx'])(
         'refuse %s', (path) => expect(isDtAllowedPage(path)).toBe(false));
 });

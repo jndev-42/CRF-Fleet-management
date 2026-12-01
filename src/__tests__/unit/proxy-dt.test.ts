@@ -45,6 +45,19 @@ describe('proxy — DT active', () => {
         expect(((await run(req('/api/users'))) as Response).status).toBe(403);
     });
 
+    it('stats véhicules : /stats et les 4 API passent, les stats de frais restent 403', async () => {
+        for (const path of ['/api/stats', '/api/stats/trips']) {
+            expect(((await run(req(path))) as Response).status).toBe(200);
+        }
+        for (const path of ['/api/stats/csv', '/api/stats/pdf']) {
+            expect(((await run(req(path, 'POST'))) as Response).status).toBe(200);
+        }
+        expect(await run(req('/stats'))).toBe('auth-called');
+        for (const path of ['/api/stats/expenses', '/api/stats/expenses/csv']) {
+            expect(((await run(req(path))) as Response).status).toBe(403);
+        }
+    });
+
     it('API véhicules : passe sans lire le JWT', async () => {
         const res = await run(req('/api/vehicles/VL1', 'PATCH')) as Response;
         expect(res.status).toBe(200);
