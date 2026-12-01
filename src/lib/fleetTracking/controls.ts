@@ -196,6 +196,32 @@ function vehicleDues(v: ControlVehicle, records: MaintenanceRecord[]): { type: C
     return out;
 }
 
+/** Prochaines échéances d'un véhicule (`YYYY-MM-DD`, `null` si non calculable ou non suivie). */
+export interface VehicleDueDates {
+    nextCtDate: string | null;
+    nextPollutionDate: string | null;
+    nextRevisionDate: string | null;
+    /** Kilomètres restants avant révision, `null` sans intervalle km. */
+    nextRevisionRemainingKm: number | null;
+    nextDesinfDate: string | null;
+}
+
+/**
+ * Échéances d'un véhicule, mêmes règles que l'onglet « Contrôles » (vue tableau de la flotte).
+ * `records` : passages d'entretien de CE véhicule.
+ */
+export function computeVehicleDueDates(v: ControlVehicle, records: MaintenanceRecord[]): VehicleDueDates {
+    const byType = new Map(vehicleDues(v, records).map(d => [d.type, d]));
+    const revision = byType.get('REVISION');
+    return {
+        nextCtDate: byType.get('CT')?.dueDate ?? null,
+        nextPollutionDate: byType.get('POLLUTION')?.dueDate ?? null,
+        nextRevisionDate: revision?.dueDate ?? null,
+        nextRevisionRemainingKm: revision?.remainingKm ?? null,
+        nextDesinfDate: byType.get('DESINFECTION')?.dueDate ?? null,
+    };
+}
+
 /**
  * Lignes « Contrôles » d'une flotte, triées par échéance croissante.
  * État, dans cet ordre : « RDV fixé » si un rendez-vous a une date ≥ aujourd'hui ;

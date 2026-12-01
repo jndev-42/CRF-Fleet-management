@@ -1,0 +1,32 @@
+- id: "1"
+  title: Préférence d'affichage de la flotte sur le compte utilisateur
+  description: >-
+    Couvre le stockage de CAP-5 et les contraintes de persistance de SPEC.md : colonne sur User (mode cartes/tableau et colonnes visibles), route GET/PATCH réservée à l'utilisateur lui-même, repli sur « Cartes » et colonnes par défaut si absente ou invalide.
+    Livre le script de migration prod idempotent (dry-run, --apply, --env) documenté dans CLAUDE.md, à exécuter avant déploiement.
+  invoke_dev_with: >-
+    Nouvelle route API : tests 401, 400 (Zod), happy path, et refus d'écrire la préférence d'un autre compte ; régénérer le catalogue MCP (npm run mcp:catalog).
+- id: "2"
+  title: Champs du tableau dans la liste des véhicules
+  description: >-
+    Couvre les données de CAP-2 : GET /api/vehicles renvoie, aux seuls rôles canManageVehicles et hasDTRole, marque, modèle, MEC, places, assurance, N° BAUS (VPSP), échéances CT, pollution, révision et désinfection issues des calculs existants, en Vue UL comme en Vue DT.
+    La réponse destinée aux chauffeurs reste strictement inchangée.
+  invoke_dev_with: >-
+    Tests d'intégration : un CHVL ne reçoit aucun des nouveaux champs ; un RESP_VEHICULE et un DT les reçoivent ; BAUS absent hors VPSP ; échéances identiques à celles de la fiche véhicule (surcharges manuelles comprises).
+- id: "3"
+  title: Tableau triable et bascule cartes / tableau
+  description: >-
+    Couvre CAP-1, CAP-2 (affichage), CAP-3 et CAP-6 avec table-columns.md : bascule pour les rôles autorisés, tableau sur le même ensemble filtré que les cartes en Vue UL et Vue DT (colonne UL), tri par en-tête avec aria-sort et vides en fin, clic de ligne vers /vehicles/[id], échéances proches ou dépassées mises en évidence.
+    Sous 768 px, cartes forcées et bascule masquée sans modifier la préférence ; le mode choisi est lu et enregistré via la préférence de la story 1.
+  invoke_dev_with: >-
+    Invoquer /component-templates pour les nouveaux composants. Logique de tri dans un module pur testé unitairement (casse, accents, numérique-naturel, dates, ordre de statut, vides en fin). Test RTL de la bascule et de l'absence de bascule pour un CHVL.
+- id: "4"
+  title: Colonnes masquables mémorisées
+  description: >-
+    Couvre CAP-4 et la partie colonnes de CAP-5 : choix des colonnes visibles (Indicatif non masquable), « Réinitialiser » vers le jeu par défaut de table-columns.md, enregistrement dans la préférence du compte.
+- id: "5"
+  title: Export CSV du tableau
+  description: >-
+    Couvre CAP-7 : export dans le navigateur des lignes filtrées, dans l'ordre de tri courant, avec les seules colonnes visibles, en CSV UTF-8 avec BOM et séparateur point-virgule, nommé flotte-<UL ou DT>-<aaaa-mm-jj>.csv.
+    Disponible uniquement avec le tableau ; règles de valeurs de table-columns.md.
+  invoke_dev_with: >-
+    Sérialisation CSV dans un module pur testé (BOM, échappement des guillemets, point-virgule et retours à la ligne, dates jj/mm/aaaa).

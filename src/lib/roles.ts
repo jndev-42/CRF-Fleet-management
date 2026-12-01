@@ -307,6 +307,12 @@ export const isDriverRole = denyWhenInactive(roles =>
 export const canViewGlobalFleet = denyWhenInactive(roles => isDriverRole(roles) || hasDTRole(roles));
 
 /**
+ * Vue tableau de la flotte (`/vehicles`) et champs de pilotage de `GET /api/vehicles`
+ * (métadonnées, échéances) : gestionnaires véhicules et porteurs du rôle DT.
+ */
+export const canUseFleetTable = denyWhenInactive(roles => canManageVehicles(roles) || hasDTRole(roles));
+
+/**
  * Vérifie si l'utilisateur est inactif.
  *
  * INACTIF est DOMINANT : il suffit de le porter pour être inactif, même en cumul

@@ -2,7 +2,9 @@
 
 import type { RenaultVehicleData } from '@/lib/renault';
 import { DashboardSkeletons } from '@/components/ui/Skeleton';
+import type { FleetTableColumn } from '@/lib/fleetView/preference';
 import VehicleCard from './VehicleCard';
+import FleetTable from './FleetTable';
 import type { DashboardVehicle } from './types';
 
 interface DtVehicleResultsProps {
@@ -25,6 +27,8 @@ interface DtVehicleResultsProps {
     onAssigned?: () => void;
     onRetry: () => void;
     onReset: () => void;
+    /** Affichage en tableau (colonnes visibles), `null` : cartes. */
+    table?: { columns: readonly FleetTableColumn[]; exportName?: string | null } | null;
 }
 
 /** Grille de la Vue DT et ses états : chargement, recalcul, erreur, vides. */
@@ -81,6 +85,14 @@ export default function DtVehicleResults(props: DtVehicleResultsProps) {
                     </div>
                 )}
                 <button type="button" className="btn btn-secondary" onClick={props.onReset}>Réinitialiser les filtres</button>
+            </div>
+        );
+    }
+
+    if (props.table) {
+        return (
+            <div aria-busy={busy} style={{ opacity: busy ? 0.5 : 1, transition: 'opacity var(--transition-fast)' }}>
+                <FleetTable vehicles={visible} columns={props.table.columns} isDtView manageable={props.manageable} exportName={props.table.exportName} />
             </div>
         );
     }

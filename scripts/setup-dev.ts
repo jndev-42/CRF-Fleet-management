@@ -964,6 +964,8 @@ async function main() {
         ['UniteLocale', 'checkoutPhotosRequired', 'INTEGER'],
         ['Trip', 'photosSkipped', 'INTEGER'],
         ['Trip', 'photosSkippedIn', 'INTEGER'],
+        // Préférence d'affichage de /vehicles (miroir de scripts/add-user-fleet-view-preference.ts)
+        ['User', 'fleetViewPreference', 'TEXT'],
     ] as const) {
         const cols = await db.execute(`PRAGMA table_info("${table}")`);
         if (!cols.rows.some(r => r.name === column)) {

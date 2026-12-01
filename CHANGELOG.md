@@ -1,5 +1,15 @@
 # Changelog
 
+## [5.69.0] — 1 décembre 2026
+
+### ✨ Ajouté
+
+- Les responsables véhicules, les administrateurs et la DT peuvent afficher les véhicules en tableau, comme dans l'inventaire Excel : une ligne par véhicule avec UL (en Vue globale), indicatif, immatriculation, type, statut, prochains contrôle technique, contrôle pollution, révision et désinfection, marque, modèle, date de MEC, places, kilométrage, carburant et stationnement. Un clic sur un en-tête trie la colonne (un second clic inverse l'ordre, les cases vides restent en fin de liste), un clic sur une ligne ouvre la fiche du véhicule, et les échéances dépassées ou à moins de 30 jours sont signalées. La bascule « Cartes / Tableau » se trouve au-dessus de la liste, en Vue UL comme en Vue globale, avec les mêmes filtres. Sur téléphone, les véhicules restent affichés en cartes.
+- En mode tableau, le bouton « Colonnes » permet de choisir les colonnes affichées (assurance, N° Série BAUS et VIN sont masqués d'office ; l'indicatif reste toujours visible) ; « Réinitialiser » revient à la sélection d'origine. Le choix est mémorisé sur votre compte.
+- En mode tableau, « Exporter (CSV) » télécharge le tableau tel qu'il est affiché (mêmes véhicules filtrés, même ordre de tri, mêmes colonnes) dans un fichier qui s'ouvre directement dans Excel, accents et dates compris (`flotte-<UL>-<date>.csv`).
+- La page Véhicules mémorise sur votre compte votre affichage préféré de la flotte (cartes ou tableau) et les colonnes que vous choisissez de voir : vous le retrouvez à chaque visite, sur n'importe quel ordinateur. Cette préférence prépare la vue tableau réservée aux responsables véhicules, aux administrateurs et à la DT.
+- Pour les responsables véhicules, les administrateurs et la DT, la liste des véhicules transmet désormais la marque, le modèle, la date de MEC, le nombre de places, l'assurance, le N° Série BAUS (VPSP) et les prochaines échéances (contrôle technique, contrôle pollution, révision, désinfection), calculées comme dans Suivi technique › Contrôles. Les chauffeurs reçoivent la même liste qu'avant.
+
 ## [5.68.0] — 1 décembre 2026
 
 ### ✨ Ajouté

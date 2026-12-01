@@ -1,4 +1,16 @@
 import type { DtAvailability } from '@/lib/dtAvailability';
+import type { VehicleDueDates } from '@/lib/fleetTracking/controls';
+
+/** Champs de pilotage renvoyés par `GET /api/vehicles` aux rôles de la vue tableau. */
+export interface FleetTableData extends VehicleDueDates {
+    brand: string | null;
+    model: string | null;
+    firstRegistrationDate: string | null;
+    seats: number | null;
+    insurance: string | null;
+    /** VPSP uniquement, `null` sinon. */
+    bausSerialNumber: string | null;
+}
 
 /**
  * Forme réellement renvoyée par `GET /api/vehicles` pour la liste du dashboard.
@@ -44,6 +56,11 @@ export interface DashboardVehicle {
     assignedByDt?: boolean;
     /** Date de dépôt de la photo, `null` sans photo : versionne l'URL de la vignette (`vehiclePhotoUrl`). */
     photoUpdatedAt: string | null;
+    /**
+     * Données de la vue tableau, présentes seulement pour `canUseFleetTable`
+     * (gestionnaires véhicules et rôle DT). Dates `YYYY-MM-DD`, `null` si inconnue ou non suivie.
+     */
+    fleetTable?: FleetTableData;
     /** Vue DT uniquement : disponibilité calculée par le serveur sur la fenêtre demandée. */
     availability?: DtAvailability;
     trips: {
