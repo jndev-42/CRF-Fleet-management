@@ -13,6 +13,7 @@ interface VehicleDetailGridProps {
     userRoles: string[];
     maintenanceRecords: MaintenanceRecord[];
     onEditMetrics: () => void;
+    onEditIdentity: () => void;
     onShowMaintenance: () => void;
     onEditRevision: () => void;
     onShowDesinfHistory: () => void;
@@ -25,6 +26,7 @@ export default function VehicleDetailGrid({
     userRoles,
     maintenanceRecords,
     onEditMetrics,
+    onEditIdentity,
     onShowMaintenance,
     onEditRevision,
     onShowDesinfHistory,
@@ -85,7 +87,7 @@ export default function VehicleDetailGrid({
                 title="Nombre de sorties"
                 value={vehicle.trips.length}
             />
-            <VehicleIdentityCard vehicle={vehicle} />
+            <VehicleIdentityCard vehicle={vehicle} onEdit={canManageVehicles(userRoles) ? onEditIdentity : undefined} />
             {/* Affichée dès qu'une échéance peut exister : MEC, surcharge ou suivi pollution. */}
             {(vehicle.firstRegistrationDate || vehicle.nextCtDateOverride || vehicle.nextPollutionDateOverride || vehicle.pollutionTracking) && (
                 <MaintenanceCard

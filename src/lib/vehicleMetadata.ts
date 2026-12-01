@@ -48,6 +48,13 @@ export const vehicleMetadataFields = {
     bausSerialNumber: optionalText(64, 'N° Série BAUS'),
 };
 
+/**
+ * VIN saisi à la main (`PATCH /api/vehicles/[id]`) : 32 caractères au plus, sans contrôle de
+ * clé ; vide → `null`. Refusé côté route dès qu'une connexion constructeur existe (le VIN est
+ * alors la clé de la connexion et n'est écrit que par son flux).
+ */
+export const vinSchema = optionalText(32, 'VIN');
+
 /** Date `YYYY-MM-DD` ou `null` (surcharge manuelle d'une échéance ; `null` = calcul automatique). */
 export const overrideDateSchema = z.iso.date({ message: 'Date attendue au format AAAA-MM-JJ' }).nullable().optional();
 

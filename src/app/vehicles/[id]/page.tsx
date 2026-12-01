@@ -24,6 +24,7 @@ import QRCodeModal from '@/components/vehicle/modals/QRCodeModal';
 import ReservationBlock from '@/components/vehicle/ReservationBlock';
 import ChecklistManager from '@/components/vehicle/ChecklistManager';
 import EditMetricsModal from '@/components/vehicle/modals/EditMetricsModal';
+import EditIdentityModal from '@/components/vehicle/modals/EditIdentityModal';
 import DesinfHistoryModal from '@/components/vehicle/modals/DesinfHistoryModal';
 import DesinfPreCheckinModal from '@/components/vehicle/modals/DesinfPreCheckinModal';
 import MaintenanceHistoryModal from '@/components/vehicle/modals/MaintenanceHistoryModal';
@@ -85,6 +86,7 @@ function VehicleDetailPageContent() {
     const [showQRModal, setShowQRModal] = useState(false);
     const [showChecklistManager, setShowChecklistManager] = useState(false);
     const [showEditMetricsModal, setShowEditMetricsModal] = useState(false);
+    const [showEditIdentityModal, setShowEditIdentityModal] = useState(false);
     const [showDesinfHistoryModal, setShowDesinfHistoryModal] = useState(false);
     const [isReservedByOther, setIsReservedByOther] = useState(false);
     const [toast, setToast] = useState<{ message: string; type: string } | null>(null);
@@ -295,6 +297,7 @@ function VehicleDetailPageContent() {
                     userRoles={userRoles}
                     maintenanceRecords={maintenanceRecords}
                     onEditMetrics={() => setShowEditMetricsModal(true)}
+                    onEditIdentity={() => setShowEditIdentityModal(true)}
                     onShowMaintenance={() => setShowMaintenanceModal(true)}
                     onEditRevision={() => setShowEditRevisionModal(true)}
                     onShowDesinfHistory={() => setShowDesinfHistoryModal(true)}
@@ -498,6 +501,18 @@ function VehicleDetailPageContent() {
                     vehicleId={vehicle.id}
                     vehicleName={vehicle.name}
                     onClose={() => setShowChecklistManager(false)}
+                />
+            )}
+
+            {showEditIdentityModal && vehicle && (
+                <EditIdentityModal
+                    vehicle={vehicle}
+                    onClose={() => setShowEditIdentityModal(false)}
+                    onSuccess={() => {
+                        setShowEditIdentityModal(false);
+                        fetchVehicle();
+                        showToast('Identification mise à jour !');
+                    }}
                 />
             )}
 

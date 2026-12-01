@@ -9,7 +9,7 @@ import { recalcVehicleStatus } from '@/lib/vehicleStatusRecalc';
 import { withAudit } from '@/lib/audit/log';
 import { DEFAULT_MIN_FUEL_RETURN_PERCENT } from '@/lib/maintenanceUtils';
 import { listVehicleDocuments, deleteVehicleDocuments } from '@/lib/vehicleDocuments/server';
-import { vehicleTypeSchema, vehicleMetadataFields, vehicleDueFields, optionalIsoDateSchema } from '@/lib/vehicleMetadata';
+import { vehicleTypeSchema, vehicleMetadataFields, vehicleDueFields, optionalIsoDateSchema, vinSchema } from '@/lib/vehicleMetadata';
 import { isVpspVehicleType } from '@/lib/mission-types';
 import { canonicalVehicleType } from '@/lib/vehicleTypes';
 
@@ -36,6 +36,7 @@ const updateVehicleSchema = z.object({
     revisionYearInterval: z.number().int().positive().optional().nullable(),
     ...vehicleMetadataFields,
     ...vehicleDueFields,
+    vin: vinSchema,
 });
 
 export async function GET(
@@ -291,6 +292,21 @@ async function patchHandler(
 
         const vehicleUuid = currentVehicle.id as string;
         const previousHasDSA = !!currentVehicle.hasDSA;
+
+        // VIN : saisi à la main tant qu'aucune connexion constructeur n'existe (même règle que le
+        // kilométrage, cf. metrics/route.ts). Connecté, le VIN est la clé de la connexion : refus.
+        if (data.vin !== undefined) {
+            const connection = await db.execute({
+                sql: `SELECT 1 FROM "VehicleConnection" WHERE vehicleId = ?`,
+                args: [vehicleUuid],
+            });
+            if (connection.rows.length > 0) {
+                return NextResponse.json(
+                    { error: 'Le VIN d\'un véhicule connecté est géré par sa connexion constructeur.' },
+                    { status: 400 }
+                );
+            }
+        }
 
         // Check if updating name and another vehicle already uses that name
         if (data.name !== undefined && data.name.trim().toUpperCase() !== String(currentVehicle.name).toUpperCase()) {

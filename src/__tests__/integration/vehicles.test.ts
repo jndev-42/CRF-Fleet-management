@@ -22,7 +22,7 @@
  *   10. Mise à jour de maxFuelCapacity 56 → 80 vérifiée en DB
  *   11. Mise à jour de maxBatteryCapacityKwh vérifiée en DB
  *   12. Mise à jour de transmission vérifiée en DB
- *   13. Un `vin` envoyé en PATCH est ignoré — `Vehicle.vin` reste inchangé
+ *   13. Le `vin` est modifiable en PATCH sans connexion constructeur ; refusé (400) si connecté
  */
 import { describe, it, expect, vi } from 'vitest';
 
@@ -240,7 +240,7 @@ describe('POST /api/vehicles — le VIN n\'est plus saisissable à la création'
 });
 
 describe('PATCH /api/vehicles/[id] — édition des informations du véhicule (ADMIN & SUPER_ADMIN)', () => {
-  it('met à jour le nom, la plaque et les intervalles de révision par un ADMIN, en IGNORANT un vin envoyé', async () => {
+  it('met à jour le nom, la plaque, le VIN et les intervalles de révision par un ADMIN (véhicule non connecté)', async () => {
     mockedAuth.mockResolvedValue({ user: { email: 'admin@dev.local', roles: ['ADMIN'], ulId: 'ul-paris-18' } } as never);
 
     await seedVehicle({ id: 'v-100', name: 'VL999', plate: 'XX-123-YY', vin: 'OLDVIN' });
@@ -252,9 +252,7 @@ describe('PATCH /api/vehicles/[id] — édition des informations du véhicule (A
         body: JSON.stringify({
           name: 'VL999-NEW',
           plate: 'ZZ-999-ZZ',
-          // Champ retiré du formulaire « Modifier le véhicule » : le VIN
-          // n'appartient plus qu'au flux de connexion. Le schéma Zod n'est pas
-          // strict, la clé inconnue est donc silencieusement écartée.
+          // Sans connexion constructeur, le VIN se saisit depuis la carte Identification.
           vin: 'NEWVIN123456789',
           revisionKmInterval: 20000,
           revisionYearInterval: 2,
@@ -270,10 +268,45 @@ describe('PATCH /api/vehicles/[id] — édition des informations du véhicule (A
     });
     expect(row.rows[0].name).toBe('VL999-NEW');
     expect(row.rows[0].plate).toBe('ZZ-999-ZZ');
-    // Le VIN reste celui posé par le flux de connexion, jamais celui du corps.
-    expect(row.rows[0].vin).toBe('OLDVIN');
+    expect(row.rows[0].vin).toBe('NEWVIN123456789');
     expect(row.rows[0].revisionKmInterval).toBe(20000);
     expect(row.rows[0].revisionYearInterval).toBe(2);
+  });
+
+  it('refuse (400) de modifier le VIN d\'un véhicule connecté, sans rien écrire', async () => {
+    mockedAuth.mockResolvedValue({ user: { email: 'admin@dev.local', roles: ['ADMIN'], ulId: 'ul-paris-18' } } as never);
+    await seedVehicle({ id: 'v-101', name: 'VL998', plate: 'XX-124-YY', vin: 'CONNECTEDVIN' });
+    await db.execute({
+      sql: `INSERT INTO "VehicleConnection" (id, vehicleId, credentialId, brand, vin) VALUES (?, ?, ?, ?, ?)`,
+      args: ['conn-101', 'v-101', 'cred-1', 'RENAULT', 'CONNECTEDVIN'],
+    });
+    const res = await PATCH(
+      new Request('http://localhost/api/vehicles/VL998', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ vin: 'AUTREVIN', brand: 'RENAULT' }),
+      }),
+      { params: Promise.resolve({ id: 'VL998' }) }
+    );
+    expect(res.status).toBe(400);
+    const row = await db.execute({ sql: `SELECT vin, brand FROM "Vehicle" WHERE id = ?`, args: ['v-101'] });
+    expect(row.rows[0].vin).toBe('CONNECTEDVIN');
+    expect(row.rows[0].brand).toBeNull();
+    await db.execute({ sql: `DELETE FROM "VehicleConnection" WHERE id = ?`, args: ['conn-101'] });
+  });
+
+  it('refuse (400) un VIN de plus de 32 caractères', async () => {
+    mockedAuth.mockResolvedValue({ user: { email: 'admin@dev.local', roles: ['ADMIN'], ulId: 'ul-paris-18' } } as never);
+    await seedVehicle({ id: 'v-102', name: 'VL997', plate: 'XX-125-YY' });
+    const res = await PATCH(
+      new Request('http://localhost/api/vehicles/VL997', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ vin: 'X'.repeat(33) }),
+      }),
+      { params: Promise.resolve({ id: 'VL997' }) }
+    );
+    expect(res.status).toBe(400);
   });
 
   it('met à jour les informations par un SUPER_ADMIN', async () => {
