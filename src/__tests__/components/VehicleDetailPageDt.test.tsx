@@ -38,7 +38,9 @@ vi.mock('@/app/vehicles/[id]/useVehicleDetail', () => ({
     }),
 }));
 vi.mock('@/app/vehicles/[id]/VehicleDetailHeader', () => ({
-    default: ({ isDtView }: { isDtView: boolean }) => <div data-testid="header" data-dtview={String(isDtView)} />,
+    default: ({ isDtView, userRoles }: { isDtView: boolean; userRoles: string[] }) => (
+        <div data-testid="header" data-dtview={String(isDtView)} data-roles={userRoles.join(',')} />
+    ),
 }));
 vi.mock('@/components/vehicle/VehicleFleetHistory', () => ({ default: () => <div>Suivi technique du véhicule</div> }));
 vi.mock('@/app/vehicles/[id]/VehicleDetailBanners', () => ({ default: () => null }));
@@ -118,5 +120,46 @@ describe('VehicleDetailPage — suivi technique avec une DT active', () => {
         state.session = dtSession({ ulId: 'ul-paris-18', dtId: null, dtUlIds: [] });
         render(<VehicleDetailPage />);
         expect(screen.getByText('Suivi technique du véhicule')).toBeTruthy();
+    });
+});
+
+describe('VehicleDetailPage — véhicule propre d\'une DT ouvert par un chauffeur sans DT active', () => {
+    const own = () => ({ ...vehicle('ul-dt-dt-75'), isDtOwned: true });
+    const ulSession = (extra: Record<string, unknown> = {}) => ({ user: { ulId: 'ul-paris-18', roles: ['CHVL'], ...extra } });
+    const rolesProp = () => screen.getByTestId('header').getAttribute('data-roles');
+
+    it('chauffeur : pas de lecture seule (même avec ?dtView=true) et suivi technique masqué', () => {
+        state.roles = ['CHVL'];
+        state.session = ulSession();
+        state.vehicle = own();
+        state.search = 'dtView=true';
+        render(<VehicleDetailPage />);
+        expect(isDtViewProp()).toBe('false');
+        expect(screen.queryByText('Mode Vue globale (Lecture seule)')).toBeNull();
+        expect(screen.queryByText('Suivi technique du véhicule')).toBeNull();
+    });
+
+    it('ADMIN + CHVL : seuls les rôles de chauffeur sont transmis à la fiche', () => {
+        state.roles = ['ADMIN', 'RESP_VEHICULE', 'CHVL'];
+        state.session = ulSession({ roles: state.roles });
+        state.vehicle = own();
+        render(<VehicleDetailPage />);
+        expect(rolesProp()).toBe('CHVL');
+    });
+
+    it('SUPER_ADMIN : rôles complets conservés', () => {
+        state.roles = ['SUPER_ADMIN', 'CHVL'];
+        state.session = ulSession({ roles: state.roles });
+        state.vehicle = own();
+        render(<VehicleDetailPage />);
+        expect(rolesProp()).toBe('SUPER_ADMIN,CHVL');
+    });
+
+    it('porteur DT avec la DT active : rôles complets conservés', () => {
+        state.roles = ['DT', 'CHVL'];
+        state.session = dtSession({ roles: state.roles });
+        state.vehicle = own();
+        render(<VehicleDetailPage />);
+        expect(rolesProp()).toBe('DT,CHVL');
     });
 });

@@ -4,6 +4,7 @@ import { db } from '@/lib/db';
 import { auth } from '@/auth';
 import { canManageVehicles } from '@/lib/roles';
 import { unauthorizedResponse, forbiddenResponse, isOutsideUl } from '@/lib/apiAuth';
+import { resolveDriverScope } from '@/lib/dt/driverScope';
 import { withAudit } from '@/lib/audit/log';
 
 const createItemSchema = z.object({
@@ -21,9 +22,12 @@ const createItemSchema = z.object({
  */
 
 /** Cloisonnement UL : véhicule inconnu ou d'une autre UL → même 404. */
-async function isVehicleHidden(roles: string[], sessionUlId: string | undefined, dtUlIds: readonly string[] | undefined, vehicleId: string): Promise<boolean> {
+async function isVehicleHidden(roles: string[], sessionUlId: string | undefined, dtUlIds: readonly string[] | undefined, vehicleId: string, forRead = false): Promise<boolean> {
     const res = await db.execute({ sql: `SELECT ulId FROM Vehicle WHERE id = ?`, args: [vehicleId] });
-    return res.rows.length === 0 || isOutsideUl(roles, sessionUlId, res.rows[0].ulId, dtUlIds);
+    if (res.rows.length === 0) return true;
+    if (!forRead) return isOutsideUl(roles, sessionUlId, res.rows[0].ulId, dtUlIds);
+    // Véhicule propre d'une DT : sa liste de contrôle est lisible par tout chauffeur éligible (CAP-8).
+    return (await resolveDriverScope(roles, sessionUlId, res.rows[0].ulId, dtUlIds)).outside;
 }
 
 export async function GET(
@@ -37,7 +41,7 @@ export async function GET(
         }
 
         const { id: vehicleId } = await params;
-        if (await isVehicleHidden(session.user.roles || [], session.user.ulId, session.user.dtUlIds, vehicleId)) {
+        if (await isVehicleHidden(session.user.roles || [], session.user.ulId, session.user.dtUlIds, vehicleId, true)) {
             return NextResponse.json({ error: 'Véhicule non trouvé' }, { status: 404 });
         }
         const { searchParams } = new URL(request.url);

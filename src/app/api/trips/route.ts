@@ -3,7 +3,8 @@ import { z } from 'zod';
 import { db } from '@/lib/db';
 import { auth } from '@/auth';
 import { canManageVehicles, isChvlDriver, isChvpspDriver } from '@/lib/roles';
-import { unauthorizedResponse, forbiddenResponse, isOutsideUl } from '@/lib/apiAuth';
+import { unauthorizedResponse, forbiddenResponse } from '@/lib/apiAuth';
+import { resolveDriverScope } from '@/lib/dt/driverScope';
 import { isLicenseBlocked, LICENSE_BLOCKED_MESSAGE, secondDriverLicenseError } from '@/lib/licenseGuard';
 import { UNASSIGNED_DRIVER_NAME } from '@/lib/reservationDriver';
 import { checkOutSchema } from './schema';
@@ -24,8 +25,7 @@ async function postHandler(request: Request) {
         // Rôles résolus dès l'authentification : la garde de cloisonnement UL ci-dessous
         // en a besoin, bien avant la garde d'éligibilité (`canBorrow`) qui les consommait
         // seule auparavant.
-        const roles = session?.user?.roles || ['INACTIF'];
-        const isAdmin = canManageVehicles(roles);
+        const sessionRoles = session?.user?.roles || ['INACTIF'];
 
         const body = await request.json();
         const data = checkOutSchema.parse(body);
@@ -58,12 +58,20 @@ async function postHandler(request: Request) {
         // Le refus est donc un 404 et non un 403 : il doit être indiscernable d'un
         // identifiant inconnu. `isOutsideUl` refuse aussi les sentinelles (`ulId` vide ou
         // `'default'`) avant toute comparaison, cf. `@/lib/apiAuth`.
-        if (isOutsideUl(roles, session.user.ulId, vehicle.ulId, session.user.dtUlIds)) {
+        //
+        // Exception (CAP-8) : un véhicule propre d'une DT (UL d'appui) est empruntable par tout
+        // chauffeur éligible, de n'importe quelle UL. Les rôles de gestion de son UL n'y valent
+        // rien (`roles` ne garde alors que ceux de chauffeur) : la dispense de réservation d'un
+        // tiers reste aux seuls porteurs DT de la DT, en session DT active.
+        const scope = await resolveDriverScope(sessionRoles, session.user.ulId, vehicle.ulId, session.user.dtUlIds);
+        if (scope.outside) {
             return NextResponse.json(
                 { error: 'Véhicule non trouvé' },
                 { status: 404 }
             );
         }
+        const roles = scope.roles;
+        const isAdmin = canManageVehicles(roles);
 
         if (vehicle.status !== 'AVAILABLE') {
             return NextResponse.json(

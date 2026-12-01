@@ -4,7 +4,8 @@ import { Suspense, useRef, useState } from 'react';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { useSession } from 'next-auth/react';
-import { canManageVehicles, hasDTRole } from '@/lib/roles';
+import { canManageVehicles, hasDTRole, isDriverRole, isSuperAdmin } from '@/lib/roles';
+import { driverOnlyRoles } from '@/lib/dt/driverRoles';
 
 import { Trip } from './types';
 import { useVehicleDetail } from './useVehicleDetail';
@@ -68,7 +69,7 @@ function VehicleDetailPageContent() {
         setRenaultData,
         loading,
         loadingRenault,
-        userRoles,
+        userRoles: sessionRoles,
         currentUserEmail,
         currentUserUlId,
         licenseBlocked,
@@ -151,12 +152,16 @@ function VehicleDetailPageContent() {
     // Porteur DT sur sa DT active : les véhicules des UL de la DT (et ceux de la DT) se gèrent
     // comme ceux d'une UL, sans le mode lecture seule.
     const dtUlIds = session?.user?.dtUlIds ?? [];
-    const isDtManager = Boolean(session?.user?.dtId) && hasDTRole(userRoles)
+    const isDtManager = Boolean(session?.user?.dtId) && hasDTRole(sessionRoles)
         && Boolean(vehicle?.ulId) && dtUlIds.includes(vehicle.ulId as string);
-    const isDtView = !isDtManager && (isDtViewParam || isCrossUl);
+    // Véhicule propre d'une DT : tout chauffeur éligible l'emprunte et le réserve, de n'importe quelle
+    // UL (CAP-8). Ses droits de gestion d'UL n'y valent rien : seuls ses rôles de chauffeur comptent.
+    const isDtDriver = !isDtManager && !isSuperAdmin(sessionRoles) && Boolean(vehicle?.isDtOwned) && isDriverRole(sessionRoles);
+    const userRoles = isDtDriver ? driverOnlyRoles(sessionRoles) : sessionRoles;
+    const isDtView = !isDtManager && !isDtDriver && (isDtViewParam || isCrossUl);
     // Le suivi technique d'une DT active porte sur ses seuls véhicules propres (UL d'appui) :
     // la section répondrait 403 pour le véhicule d'une UL ouvert depuis la vue globale.
-    const showFleetHistory = !session?.user?.dtId || vehicle?.ulId === session.user.ulId;
+    const showFleetHistory = !isDtDriver && (!session?.user?.dtId || vehicle?.ulId === session.user.ulId);
 
     // Determine whether there's an active (un-checked-in) trip to render Check-In UI
     const activeTrip = vehicle?.trips.find((t) => !t.checkInAt);

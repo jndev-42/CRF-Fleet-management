@@ -1,5 +1,13 @@
 # Changelog
 
+## [5.65.0] — 1 décembre 2026
+
+### ✨ Ajouté
+
+- Les véhicules propres d'une DT peuvent être empruntés et réservés par tout chauffeur éligible (CHVL ou CHVPSP, papiers à jour), quelle que soit son unité locale, avec les mêmes règles qu'un véhicule de son unité locale. Depuis la « Vue globale », les boutons « Emprunter » et « Réserver » sont actifs pour ces véhicules ; ceux des autres unités locales restent en consultation.
+- Les demandes de réservation d'un véhicule de la DT sont validées par les porteurs du rôle DT de cette DT, avec la DT active, depuis la fiche du véhicule ou son calendrier. Un responsable d'unité locale n'a aucun droit sur ces véhicules, et le chauffeur retrouve la validation ou le refus dans les notifications de son unité locale.
+- Les notifications d'un véhicule de la DT (réservation, prise, retour, incident, kilométrage, désinfection, échéances quotidiennes) sont envoyées aux porteurs du rôle DT de cette DT, en notification dans l'application et en notification push.
+
 ## [5.64.0] — 1 décembre 2026
 
 ### ✨ Ajouté

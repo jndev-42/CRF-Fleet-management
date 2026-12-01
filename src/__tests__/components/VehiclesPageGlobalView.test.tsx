@@ -34,9 +34,13 @@ vi.mock('@/app/vehicles/useFleetTrackingView', () => ({
 vi.mock('@/components/vehicle/VehicleCalendar', () => ({ default: () => null }));
 vi.mock('@/components/vehicle/modals/AddVehicleModal', () => ({ default: () => null }));
 vi.mock('@/components/fleetTracking/FleetTrackingPanel', () => ({ default: () => null }));
-vi.mock('@/app/vehicles/QuickBorrowSection', () => ({ default: () => null }));
+vi.mock('@/app/vehicles/QuickBorrowSection', () => ({
+    default: ({ userRoles }: { userRoles: string[] }) => <div data-testid="quick-borrow" data-roles={userRoles.join(',')} />,
+}));
 vi.mock('@/app/vehicles/QuickReturnSection', () => ({ default: () => null }));
-vi.mock('@/app/vehicles/QuickReservationSection', () => ({ default: () => null }));
+vi.mock('@/app/vehicles/QuickReservationSection', () => ({
+    default: ({ userRoles }: { userRoles: string[] }) => <div data-testid="quick-reservation" data-roles={userRoles.join(',')} />,
+}));
 vi.mock('@/app/vehicles/FleetViewToggle', () => ({ default: () => <div>Bascule suivi</div> }));
 
 import VehiclesPage from '@/app/vehicles/page';
@@ -72,5 +76,30 @@ describe('/vehicles — Vue globale', () => {
         state.activeUL = { id: 'ul-x', name: 'X', dtId: null, dtCode: null };
         render(<VehiclesPage />);
         expect(screen.queryByRole('button', { name: /Vue globale/ })).toBeNull();
+    });
+
+    describe('rôles transmis aux sections d\'emprunt et de réservation', () => {
+        const roles = (id: string) => screen.getByTestId(id).getAttribute('data-roles');
+
+        it('ADMIN + CHVL en vue globale : rôles de chauffeur seulement', () => {
+            state.roles = ['ADMIN', 'RESP_VEHICULE', 'CHVL'];
+            state.dtView = true;
+            render(<VehiclesPage />);
+            expect(roles('quick-borrow')).toBe('CHVL');
+            expect(roles('quick-reservation')).toBe('CHVL');
+        });
+
+        it('hors vue globale : rôles complets', () => {
+            state.roles = ['ADMIN', 'CHVL'];
+            render(<VehiclesPage />);
+            expect(roles('quick-borrow')).toBe('ADMIN,CHVL');
+        });
+
+        it('SUPER_ADMIN en vue globale : rôles complets conservés', () => {
+            state.roles = ['SUPER_ADMIN', 'CHVL'];
+            state.dtView = true;
+            render(<VehiclesPage />);
+            expect(roles('quick-borrow')).toBe('SUPER_ADMIN,CHVL');
+        });
     });
 });

@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { db } from '@/lib/db';
 import { auth } from '@/auth';
 import { canManageVehicles } from '@/lib/roles';
+import { getBackingDtId } from '@/lib/dt/backing';
 import { isOutsideUlForRead } from '@/lib/dt/readScope';
 import { recalcVehicleStatus } from '@/lib/vehicleStatusRecalc';
 import { withAudit } from '@/lib/audit/log';
@@ -136,6 +137,9 @@ export async function GET(
             name: row.name,
             type: row.type,
             plate: row.plate,
+            ulId: row.ulId as string | null,
+            // Véhicule propre d'une DT (UL d'appui) : réservable et empruntable par tout chauffeur éligible.
+            isDtOwned: (await getBackingDtId(row.ulId)) !== null,
             status: effectiveStatus,
             parkingSpot: row.parkingSpot,
             fuelLevel: row.fuelLevel,

@@ -190,6 +190,7 @@ export async function GET(request: Request) {
         const sql = `SELECT
                 v.*,
                 ul.name as ulName,
+                ul.isDtStructure as ulIsDtStructure,
                 t.id as trip_id, u.name as trip_driverName, u2.name as trip_secondDriverName, t.missionType as trip_missionType,
                 u.email as trip_driverEmail, u2.email as trip_secondDriverEmail,
                 t.checkOutAt as trip_checkOutAt,
@@ -247,6 +248,8 @@ export async function GET(request: Request) {
                     maxBatteryCapacityKwh: row.maxBatteryCapacityKwh as number | null,
                     ulId: row.ulId as string | null,
                     ulName: row.ulName as string | null,
+                    // Véhicule propre d'une DT (UL d'appui) : réservable et empruntable par tout chauffeur éligible.
+                    isDtOwned: Number(row.ulIsDtStructure ?? 0) === 1,
                     // Version de la photo (vignette de la carte) ; `photoR2Key` ne sort jamais de l'API.
                     photoUpdatedAt: (row.photoUpdatedAt as string | null) ?? null,
                     // Vue DT : renvoyée pour des véhicules d'autres ULs. Ce n'est pas une fuite de

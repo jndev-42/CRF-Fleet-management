@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useSession } from 'next-auth/react';
 import { useRouter } from 'next/navigation';
 import type { RenaultVehicleData } from '@/lib/renault';
+import { isDriverRole, isSuperAdmin } from '@/lib/roles';
 import { MaintenanceRecord, Vehicle } from './types';
 
 /**
@@ -74,7 +75,10 @@ export function useVehicleDetail(id: string) {
     // les actions (2ème conducteur, rafraîchissement Renault d'un trajet) sont désactivées.
     const dtUlIds = session?.user?.dtUlIds;
     const isNeighbour = Boolean(vehicle?.ulId) && Boolean(currentUserUlId)
-        && vehicle?.ulId !== currentUserUlId && !dtUlIds?.includes(vehicle?.ulId as string);
+        && vehicle?.ulId !== currentUserUlId && !dtUlIds?.includes(vehicle?.ulId as string)
+        // Véhicule propre d'une DT : la liste des conducteurs est ouverte à tout chauffeur éligible
+        // (et au SUPER_ADMIN), pas à un porteur DT sans rôle de chauffeur hors DT active.
+        && !(vehicle?.isDtOwned && (isDriverRole(userRoles) || isSuperAdmin(userRoles)));
 
     useEffect(() => {
         if (!vehicle?.id || isNeighbour) return;

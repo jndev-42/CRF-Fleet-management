@@ -7,7 +7,8 @@ import { DashboardSkeletons } from '@/components/ui/Skeleton';
 import AddVehicleModal from '@/components/vehicle/modals/AddVehicleModal';
 import VehicleCalendar from '@/components/vehicle/VehicleCalendar';
 import { useUL } from '@/lib/contexts/ULContext';
-import { canManageVehicles, canViewGlobalFleet } from '@/lib/roles';
+import { canManageVehicles, canViewGlobalFleet, isSuperAdmin } from '@/lib/roles';
+import { driverOnlyRoles } from '@/lib/dt/driverRoles';
 import FleetStatsRow from './FleetStatsRow';
 import { computeFleetStats, countsAsMaintenance } from '@/lib/fleetStats';
 import QuickBorrowSection from './QuickBorrowSection';
@@ -52,6 +53,9 @@ function VehiclesPageContent() {
   // (chauffeurs CHVL / CHVPSP et porteurs DT).
   const dt = useDtFilters(canAccessDtView);
   const { isDtView } = dt;
+  // Vue globale hors DT active : seuls les rôles de chauffeur comptent pour emprunter ou réserver un
+  // véhicule propre d'une DT (les droits de gestion de l'UL n'y valent rien).
+  const sectionRoles = isDtView && !dtActive && !isSuperAdmin(userRoles) ? driverOnlyRoles(userRoles) : userRoles;
   // Suivi technique : gestionnaires véhicules seulement, jamais en Vue DT (lecture seule multi-UL).
   const tracking = useFleetTrackingView(isAdmin && !isDtView);
 
@@ -170,7 +174,7 @@ function VehiclesPageContent() {
 
           <QuickBorrowSection
             vehicles={vehicles}
-            userRoles={userRoles}
+            userRoles={sectionRoles}
             currentUserEmail={session?.user?.email}
             isDtView={isDtView}
             vehiclesLoading={loading}
@@ -179,7 +183,7 @@ function VehiclesPageContent() {
 
           <QuickReservationSection
             vehicles={vehicles}
-            userRoles={userRoles}
+            userRoles={sectionRoles}
             currentUserEmail={session?.user?.email}
             isDtView={isDtView}
             vehiclesLoading={loading}

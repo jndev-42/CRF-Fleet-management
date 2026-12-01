@@ -2,7 +2,8 @@ import { NextResponse } from 'next/server';
 import { db } from '@/lib/db';
 import { auth } from '@/auth';
 import { isInactive } from '@/lib/roles';
-import { unauthorizedResponse, forbiddenResponse, isOutsideUl } from '@/lib/apiAuth';
+import { unauthorizedResponse, forbiddenResponse } from '@/lib/apiAuth';
+import { resolveDriverScope } from '@/lib/dt/driverScope';
 import { listActiveUlMembers } from '@/lib/ulMembers';
 
 /**
@@ -38,11 +39,16 @@ export async function GET(
             args: [id],
         });
         const vehicle = vehicleRes.rows[0];
-        if (!vehicle || isOutsideUl(roles, session.user.ulId, vehicle.ulId, session.user.dtUlIds)) {
+        const scope = vehicle
+            ? await resolveDriverScope(roles, session.user.ulId, vehicle.ulId, session.user.dtUlIds)
+            : null;
+        if (!scope || scope.outside) {
             return NextResponse.json({ error: 'Véhicule non trouvé' }, { status: 404 });
         }
 
-        const users = await listActiveUlMembers(vehicle.ulId);
+        // Véhicule propre d'une DT : personne n'est rattaché à son UL d'appui, les responsables de la
+        // désinfection sont les membres actifs de l'UL du chauffeur (sa session).
+        const users = await listActiveUlMembers(scope.viaDtDriver ? session.user.ulId : vehicle!.ulId);
         return NextResponse.json({ users });
     } catch (error) {
         console.error('Error fetching desinfection responsables:', error);

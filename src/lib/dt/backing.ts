@@ -19,3 +19,16 @@ export function backingUlName(dtName: string): string {
 export function backingUlSlug(dtSlug: string): string {
     return `dt-${dtSlug}`;
 }
+
+/** Id de la DT dont `ulId` est l'UL d'appui, ou `null` si ce n'en est pas une. */
+export async function getBackingDtId(ulId: unknown): Promise<string | null> {
+    if (typeof ulId !== 'string' || !ulId || ulId === 'default') return null;
+    // Import dynamique : ce module est aussi chargé par des scripts qui ne doivent pas ouvrir la base.
+    const { db } = await import('@/lib/db');
+    const res = await db.execute({
+        sql: `SELECT dtId FROM "UniteLocale" WHERE id = ? AND isDtStructure = 1`,
+        args: [ulId],
+    });
+    const dtId = res.rows[0]?.dtId;
+    return typeof dtId === 'string' && dtId ? dtId : null;
+}

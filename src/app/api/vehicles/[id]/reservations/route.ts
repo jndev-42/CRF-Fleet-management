@@ -5,6 +5,7 @@ import { auth } from '@/auth';
 import { canManageReservations, ROLES } from '@/lib/roles';
 import { unauthorizedResponse, forbiddenResponse, isOutsideUl } from '@/lib/apiAuth';
 import { isOutsideUlForRead } from '@/lib/dt/readScope';
+import { resolveDriverScope } from '@/lib/dt/driverScope';
 import { canReserveForSelf } from '@/lib/vehicleReservationEligibility';
 import { UNASSIGNED_DRIVER_NAME } from '@/lib/reservationDriver';
 import { withAudit } from '@/lib/audit/log';
@@ -53,16 +54,23 @@ async function getReadScope(
     return (await isOutsideUlForRead(roles, sessionUlId, ulId, dtUlIds)) ? 'hidden' : 'cross';
 }
 
-/** Type du véhicule, ou `null` s'il est inconnu / hors UL (même 404). Type absent → `''`. */
-async function getVisibleVehicleType(
+/**
+ * Type du véhicule et rôles à retenir pour décider, ou `null` s'il est inconnu / hors UL (même
+ * 404). Type absent → `''`. Un véhicule propre d'une DT est réservable par tout chauffeur
+ * éligible : `roles` ne garde alors que ses rôles de chauffeur (valider, réserver pour autrui
+ * reviennent aux porteurs DT en session DT active).
+ */
+async function getVisibleVehicle(
     roles: string[],
     sessionUlId: string | undefined,
     dtUlIds: readonly string[] | undefined,
     vehicleId: string,
-): Promise<string | null> {
+): Promise<{ type: string; roles: string[] } | null> {
     const res = await db.execute({ sql: `SELECT ulId, type FROM "Vehicle" WHERE id = ?`, args: [vehicleId] });
-    if (res.rows.length === 0 || isOutsideUl(roles, sessionUlId, res.rows[0].ulId, dtUlIds)) return null;
-    return (res.rows[0].type as string | null) ?? '';
+    if (res.rows.length === 0) return null;
+    const scope = await resolveDriverScope(roles, sessionUlId, res.rows[0].ulId, dtUlIds);
+    if (scope.outside) return null;
+    return { type: (res.rows[0].type as string | null) ?? '', roles: scope.roles };
 }
 
 const SELF_RESERVATION_FORBIDDEN =
@@ -167,15 +175,16 @@ async function postHandler(request: Request, props: { params: Promise<{ id: stri
         const params = await props.params;
         const vehicleId = params.id;
 
-        const vehicleType = await getVisibleVehicleType(session.user.roles || [], session.user.ulId, session.user.dtUlIds, vehicleId);
-        if (vehicleType === null) {
+        const visible = await getVisibleVehicle(session.user.roles || [], session.user.ulId, session.user.dtUlIds, vehicleId);
+        if (visible === null) {
             return NextResponse.json({ error: 'Véhicule non trouvé' }, { status: 404 });
         }
+        const vehicleType = visible.type;
 
         const body = await request.json();
 
         // ADMIN, RESP_VEHICULE, CADRE, PRESIDENT voient leurs réservations auto-validées
-        const userRoles: string[] = session.user.roles || [];
+        const userRoles: string[] = visible.roles;
         const isValidator = canManageReservations(userRoles);
         const status = isValidator ? 'VALIDATED' : 'PENDING';
         const canManageDriver = isValidator;

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import CheckOutModal from '@/components/vehicle/modals/CheckOutModal';
 import VehiclePickerModal from '@/components/vehicle/modals/VehiclePickerModal';
 import type { Vehicle } from '@/app/vehicles/[id]/types';
@@ -35,12 +35,18 @@ export default function QuickBorrowSection({
     onCheckOutSuccess,
 }: QuickBorrowSectionProps) {
     // Appelé inconditionnellement : l'early-return sur `isDtView` vient après
-    // (`react-hooks/rules-of-hooks`). Le hook n'émet aucun fetch en vue DT.
+    // (`react-hooks/rules-of-hooks`). Le hook n'émet aucun fetch en vue globale sans véhicule propre de la DT.
+    //
+    // Vue globale : seuls les véhicules propres d'une DT s'empruntent (CAP-8) ; sans eux,
+    // la section reste absente comme avant.
+    const dtOwned = useMemo(() => vehicles.filter(v => v.isDtOwned), [vehicles]);
+    const dtViewOnly = isDtView && dtOwned.length === 0;
     const { eligibleVehicles, ctaState } = useBorrowEligibility({
-        vehicles,
+        vehicles: isDtView ? dtOwned : vehicles,
         userRoles,
         currentUserEmail,
-        isDtView,
+        isDtView: dtViewOnly,
+        globalView: isDtView,
         vehiclesLoading,
     });
 
@@ -49,7 +55,7 @@ export default function QuickBorrowSection({
     const [checkOutVehicle, setCheckOutVehicle] = useState<Vehicle | null>(null);
     const [staleNotice, setStaleNotice] = useState<string | null>(null);
 
-    if (isDtView) return null;
+    if (dtViewOnly) return null;
 
     async function handleSelect({ id, name }: { id: string; name: string }) {
         setPendingVehicleId(id);

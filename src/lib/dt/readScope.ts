@@ -1,6 +1,7 @@
 import { db } from '@/lib/db';
 import { isOutsideUl } from '@/lib/apiAuth';
-import { canViewGlobalFleet } from '@/lib/roles';
+import { canViewGlobalFleet, isDriverRole } from '@/lib/roles';
+import { getBackingDtId } from '@/lib/dt/backing';
 
 /**
  * Les deux UL partagent-elles une DT ? L'égalité SQL écarte déjà un `dtId` NULL (UL sans DT).
@@ -32,8 +33,10 @@ export async function isOutsideUlForRead(
     dtUlIds?: readonly string[] | null,
 ): Promise<boolean> {
     if (!isOutsideUl(roles, sessionUlId, resourceUlId, dtUlIds)) return false;
-    if (!canViewGlobalFleet(roles)) return true;
     // Session sans UL exploitable : dehors, sans interroger la base.
     if (typeof sessionUlId !== 'string' || !sessionUlId || sessionUlId === 'default') return true;
+    // Véhicule propre d'une DT : lisible par tout chauffeur éligible (CAP-8), de n'importe quelle UL.
+    if (isDriverRole(roles) && (await getBackingDtId(resourceUlId))) return false;
+    if (!canViewGlobalFleet(roles)) return true;
     return !(await shareDt(sessionUlId, resourceUlId));
 }
