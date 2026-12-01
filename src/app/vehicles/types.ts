@@ -36,6 +36,12 @@ export interface DashboardVehicle {
     ulName?: string | null;
     /** Véhicule propre d'une DT : réservable et empruntable par tout chauffeur éligible, même depuis la vue globale. */
     isDtOwned?: boolean;
+    /** Véhicule de DT attribué à une UL : son id (`null` sinon). */
+    assignedUlId?: string | null;
+    /** Nom de l'UL attributaire (badge « Attribué à l'UL … »). */
+    assignedUlName?: string | null;
+    /** La session est l'UL attributaire : badge « Attribué par la DT ». */
+    assignedByDt?: boolean;
     /** Date de dépôt de la photo, `null` sans photo : versionne l'URL de la vignette (`vehiclePhotoUrl`). */
     photoUpdatedAt: string | null;
     /** Vue DT uniquement : disponibilité calculée par le serveur sur la fenêtre demandée. */

@@ -32,6 +32,7 @@ Server-side and shared logic of the "🔧 Suivi technique" view of `/vehicles` (
 ### Working In This Directory
 - The UL is **always** `session.user.ulId` (via `requireFleetManager`), never a client value. Schemas are `.strict()`: an extra `ulId` field is a 400.
 - Ownership: `ownsResource()` = `!isOutsideUl(...) && resourceUlId === sessionUlId`. The extra equality is deliberate — `isOutsideUl` exempts SUPER_ADMIN, but in this module a SUPER_ADMIN acts as a manager of their active UL and cannot edit another UL's contact.
+- **Assigned DT vehicles (v5.68.0).** A DT-owned vehicle assigned to the UL (`Vehicle.assignedUlId`) counts as a vehicle of that UL everywhere in this module: controls (`loadUlControls`, appointments), task links and search, folder vehicles (`getUlVehicle`, `getUlVehicleIds`, visible in `toDossierVehicle`), overview, vehicle history. Condition `(ulId = ? OR assignedUlId = ?)` (`vehicleUlScope` in `@/lib/apiAuth`); appointment ownership via `ownsVehicle()`. Removing the assignment deletes nothing: folders, tasks and appointments keep their `ulId`.
 - Only cross-UL exception: read and export of **shared** contacts (and linking a shared contact to a task). Never copy a shared contact into the local directory; never let anything else (tasks, folders, attachments) cross ULs.
 - Link labels are resolved **in the UL scope**: a target no longer visible (vehicle moved, contact unshared, row deleted) comes back as `missing: true` with a generic label and no phone.
 - `IncidentReport` and `VehicleMaintenance` have no `ulId`: always join `Vehicle`.

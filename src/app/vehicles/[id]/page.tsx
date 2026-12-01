@@ -12,6 +12,7 @@ import { useVehicleDetail } from './useVehicleDetail';
 import VehicleDetailHeader from './VehicleDetailHeader';
 import VehicleDetailBanners from './VehicleDetailBanners';
 import VehicleDetailGrid from './VehicleDetailGrid';
+import VehicleAssignmentCard from './VehicleAssignmentCard';
 import TripHistoryList from './TripHistoryList';
 import VehicleNotes from '@/components/vehicle/VehicleNotes';
 import VehicleDocumentsCard from '@/components/vehicle/VehicleDocumentsCard';
@@ -148,7 +149,11 @@ function VehicleDetailPageContent() {
     }
 
     const isDtViewParam = searchParams.get('dtView') === 'true';
-    const isCrossUl = Boolean(vehicle?.ulId) && Boolean(currentUserUlId) && vehicle?.ulId !== currentUserUlId;
+    // Véhicule de DT attribué à l'UL de la session : géré comme un véhicule de l'UL (sauf suppression
+    // et attribution, réservées à la DT).
+    const isAssignedUl = Boolean(currentUserUlId) && currentUserUlId !== 'default'
+        && Boolean(vehicle?.assignedUlId) && vehicle?.assignedUlId === currentUserUlId;
+    const isCrossUl = !isAssignedUl && Boolean(vehicle?.ulId) && Boolean(currentUserUlId) && vehicle?.ulId !== currentUserUlId;
     // Porteur DT sur sa DT active : les véhicules des UL de la DT (et ceux de la DT) se gèrent
     // comme ceux d'une UL, sans le mode lecture seule.
     const dtUlIds = session?.user?.dtUlIds ?? [];
@@ -156,7 +161,10 @@ function VehicleDetailPageContent() {
         && Boolean(vehicle?.ulId) && dtUlIds.includes(vehicle.ulId as string);
     // Véhicule propre d'une DT : tout chauffeur éligible l'emprunte et le réserve, de n'importe quelle
     // UL (CAP-8). Ses droits de gestion d'UL n'y valent rien : seuls ses rôles de chauffeur comptent.
-    const isDtDriver = !isDtManager && !isSuperAdmin(sessionRoles) && Boolean(vehicle?.isDtOwned) && isDriverRole(sessionRoles);
+    const isDtDriver = !isDtManager && !isAssignedUl && !isSuperAdmin(sessionRoles) && Boolean(vehicle?.isDtOwned) && isDriverRole(sessionRoles);
+    // Attribution à une UL : porteur DT de la DT du véhicule (ou SUPER_ADMIN), jamais l'UL attributaire.
+    const canAssign = Boolean(vehicle?.isDtOwned) && !isAssignedUl && hasDTRole(sessionRoles)
+        && (isDtManager || isSuperAdmin(sessionRoles));
     const userRoles = isDtDriver ? driverOnlyRoles(sessionRoles) : sessionRoles;
     const isDtView = !isDtManager && !isDtDriver && (isDtViewParam || isCrossUl);
     // Le suivi technique d'une DT active porte sur ses seuls véhicules propres (UL d'appui) :
@@ -226,7 +234,7 @@ function VehicleDetailPageContent() {
                         showToast('Erreur lors de la modification du DSA', 'error');
                     }
                 }}
-                onDelete={() => setShowDeleteModal(true)}
+                onDelete={isAssignedUl ? undefined : () => setShowDeleteModal(true)}
                 onCheckOut={() => setShowCheckOut(true)}
                 onCheckIn={() => setShowCheckIn(true)}
                 onDeclareIncident={() => {
@@ -272,6 +280,13 @@ function VehicleDetailPageContent() {
                         readOnly={isDtView}
                     />
                 )}
+
+                <VehicleAssignmentCard
+                    vehicle={vehicle}
+                    canAssign={canAssign}
+                    isAssignedUl={isAssignedUl}
+                    onAssigned={(assignedUlId, assignedUlName) => setVehicle({ ...vehicle, assignedUlId, assignedUlName })}
+                />
 
                 <VehicleDetailGrid
                     vehicle={vehicle}
@@ -537,6 +552,8 @@ function VehicleDetailPageContent() {
             {showEditVehicleModal && vehicle && (
                 <EditVehicleModal
                     vehicle={vehicle}
+                    canAssign={canAssign}
+                    onAssigned={(assignedUlId, assignedUlName) => setVehicle({ ...vehicle, assignedUlId, assignedUlName })}
                     isOpen={showEditVehicleModal}
                     onClose={() => setShowEditVehicleModal(false)}
                     onSuccess={(updatedData) => {

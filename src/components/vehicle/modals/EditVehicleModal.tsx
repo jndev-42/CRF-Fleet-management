@@ -4,6 +4,7 @@ import { useUL } from '@/lib/contexts/ULContext';
 import { useEscapeKey } from '@/lib/hooks/useEscapeKey';
 import VehicleDocumentsField, { applyDocumentChanges, DocumentChanges, NO_DOCUMENT_CHANGES } from '@/components/vehicle/VehicleDocumentsField';
 import VehiclePhotoField, { applyPhotoChange, PhotoChange } from '@/components/vehicle/VehiclePhotoField';
+import VehicleAssignmentControl from '@/components/vehicle/VehicleAssignmentControl';
 import { vehiclePhotoUrl } from '@/lib/vehiclePhoto';
 import PollutionTrackingField from '@/components/vehicle/modals/PollutionTrackingField';
 import VehicleMetadataFields, { EMPTY_VEHICLE_METADATA, metadataPayload, VehicleMetadataValues } from '@/components/vehicle/modals/VehicleMetadataFields';
@@ -32,9 +33,12 @@ interface EditVehicleModalProps {
     onClose: () => void;
     onSuccess: (updatedData: { name: string; [key: string]: unknown }) => void;
     vehicle: Vehicle;
+    /** Porteur DT de la DT d'un véhicule propre de DT : contrôle « Attribution à une UL » (enregistré dès le choix). */
+    canAssign?: boolean;
+    onAssigned?: (assignedUlId: string | null, assignedUlName: string | null) => void;
 }
 
-export default function EditVehicleModal({ isOpen, onClose, onSuccess, vehicle }: EditVehicleModalProps) {
+export default function EditVehicleModal({ isOpen, onClose, onSuccess, vehicle, canAssign = false, onAssigned }: EditVehicleModalProps) {
     useEscapeKey(onClose, isOpen);
     const { activeUL } = useUL();
     const [form, setForm] = useState({
@@ -446,6 +450,14 @@ export default function EditVehicleModal({ isOpen, onClose, onSuccess, vehicle }
                             onChange={setPhoto}
                             disabled={submitting}
                         />
+                        {canAssign && vehicle.isDtOwned && (
+                            <VehicleAssignmentControl
+                                vehicleKey={vehicle.name}
+                                assignedUlId={vehicle.assignedUlId ?? null}
+                                assignedUlName={vehicle.assignedUlName ?? null}
+                                onAssigned={onAssigned}
+                            />
+                        )}
                     </div>
                     <div className="modal-footer">
                         <button type="button" className="btn btn-secondary" onClick={onClose} disabled={submitting}>

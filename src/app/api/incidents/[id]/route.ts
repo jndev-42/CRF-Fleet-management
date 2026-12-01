@@ -43,7 +43,7 @@ export async function GET(
 
     try {
         const result = await db.execute({
-            sql: `SELECT ir.*, v.name as vehicleName, v.ulId as vehicleUlId, u.name as userName, u.email as userEmail
+            sql: `SELECT ir.*, v.name as vehicleName, v.ulId as vehicleUlId, v.assignedUlId as vehicleAssignedUlId, u.name as userName, u.email as userEmail
                   FROM IncidentReport ir
                   JOIN Vehicle v ON v.id = ir.vehicleId
                   JOIN User u ON u.id = ir.userId
@@ -64,6 +64,7 @@ export async function GET(
         const subject = {
             authorId: String(result.rows[0].userId),
             vehicleUlId: (result.rows[0].vehicleUlId as string | null) ?? null,
+            vehicleAssignedUlId: (result.rows[0].vehicleAssignedUlId as string | null) ?? null,
             status: String(result.rows[0].status),
         };
 
@@ -125,7 +126,7 @@ async function patchHandler(
 
         // Check ownership or admin
         const check = await db.execute({
-            sql: `SELECT ir.userId, ir.status, ir.driveFolderId, v.ulId AS vehicleUlId
+            sql: `SELECT ir.userId, ir.status, ir.driveFolderId, v.ulId AS vehicleUlId, v.assignedUlId AS vehicleAssignedUlId
                   FROM IncidentReport ir
                   LEFT JOIN Vehicle v ON v.id = ir.vehicleId
                   WHERE ir.id = ?`,
@@ -138,6 +139,7 @@ async function patchHandler(
         if (check.rows.length === 0 || (!isAuthor && !isWithinUlScope(
             { userId: session.user.id, ulId: session.user.ulId, dtUlIds: session.user.dtUlIds, roles: session.user.roles || [] },
             (check.rows[0].vehicleUlId as string | null) ?? null,
+            (check.rows[0].vehicleAssignedUlId as string | null) ?? null,
         ))) {
             return NextResponse.json({ error: 'Rapport introuvable' }, { status: 404 });
         }
@@ -236,7 +238,7 @@ async function deleteHandler(
 
     try {
         const check = await db.execute({
-            sql: `SELECT ir.userId, ir.status, v.ulId AS vehicleUlId
+            sql: `SELECT ir.userId, ir.status, v.ulId AS vehicleUlId, v.assignedUlId AS vehicleAssignedUlId
                   FROM IncidentReport ir
                   LEFT JOIN Vehicle v ON v.id = ir.vehicleId
                   WHERE ir.id = ?`,
@@ -249,6 +251,7 @@ async function deleteHandler(
         if (check.rows.length === 0 || (!isAuthor && !isWithinUlScope(
             { userId: session.user.id, ulId: session.user.ulId, dtUlIds: session.user.dtUlIds, roles: session.user.roles || [] },
             (check.rows[0].vehicleUlId as string | null) ?? null,
+            (check.rows[0].vehicleAssignedUlId as string | null) ?? null,
         ))) {
             return NextResponse.json({ error: 'Rapport introuvable' }, { status: 404 });
         }

@@ -21,7 +21,7 @@ async function isGroupOutsideUl(
     isOwner = false,
 ): Promise<{ outside: boolean; roles: string[] }> {
     const res = await db.execute({
-        sql: `SELECT DISTINCT v.ulId AS vehicleUlId
+        sql: `SELECT DISTINCT v.ulId AS vehicleUlId, v.assignedUlId AS vehicleAssignedUlId
               FROM "Reservation" r
               LEFT JOIN "Vehicle" v ON v.id = r.vehicleId
               WHERE r.recurrenceGroupId = ?`,
@@ -29,7 +29,7 @@ async function isGroupOutsideUl(
     });
     let effective = roles;
     for (const row of res.rows) {
-        const scope = await resolveDriverScope(roles, sessionUlId, row.vehicleUlId, dtUlIds);
+        const scope = await resolveDriverScope(roles, sessionUlId, row.vehicleUlId, dtUlIds, row.vehicleAssignedUlId);
         if (scope.outside || (scope.viaDtDriver && !isOwner)) return { outside: true, roles };
         if (scope.viaDtDriver) effective = scope.roles;
     }

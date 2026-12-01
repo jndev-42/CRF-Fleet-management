@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { db } from '@/lib/db';
 import { auth } from '@/auth';
 import { canManageReservations, ROLES } from '@/lib/roles';
-import { unauthorizedResponse, forbiddenResponse, isOutsideUl } from '@/lib/apiAuth';
+import { unauthorizedResponse, forbiddenResponse, isOutsideVehicleAccess } from '@/lib/apiAuth';
 import { isOutsideUlForRead } from '@/lib/dt/readScope';
 import { resolveDriverScope } from '@/lib/dt/driverScope';
 import { canReserveForSelf } from '@/lib/vehicleReservationEligibility';
@@ -47,10 +47,10 @@ async function getReadScope(
     dtUlIds: readonly string[] | undefined,
     vehicleId: string,
 ): Promise<'hidden' | 'cross' | 'own'> {
-    const res = await db.execute({ sql: `SELECT ulId FROM "Vehicle" WHERE id = ?`, args: [vehicleId] });
+    const res = await db.execute({ sql: `SELECT ulId, assignedUlId FROM "Vehicle" WHERE id = ?`, args: [vehicleId] });
     if (res.rows.length === 0) return 'hidden';
     const ulId = res.rows[0].ulId;
-    if (!isOutsideUl(roles, sessionUlId, ulId, dtUlIds)) return 'own';
+    if (!isOutsideVehicleAccess(roles, sessionUlId, ulId, res.rows[0].assignedUlId, dtUlIds)) return 'own';
     return (await isOutsideUlForRead(roles, sessionUlId, ulId, dtUlIds)) ? 'hidden' : 'cross';
 }
 
@@ -66,9 +66,9 @@ async function getVisibleVehicle(
     dtUlIds: readonly string[] | undefined,
     vehicleId: string,
 ): Promise<{ type: string; roles: string[] } | null> {
-    const res = await db.execute({ sql: `SELECT ulId, type FROM "Vehicle" WHERE id = ?`, args: [vehicleId] });
+    const res = await db.execute({ sql: `SELECT ulId, assignedUlId, type FROM "Vehicle" WHERE id = ?`, args: [vehicleId] });
     if (res.rows.length === 0) return null;
-    const scope = await resolveDriverScope(roles, sessionUlId, res.rows[0].ulId, dtUlIds);
+    const scope = await resolveDriverScope(roles, sessionUlId, res.rows[0].ulId, dtUlIds, res.rows[0].assignedUlId);
     if (scope.outside) return null;
     return { type: (res.rows[0].type as string | null) ?? '', roles: scope.roles };
 }

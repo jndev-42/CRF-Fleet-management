@@ -24,7 +24,7 @@ async function deleteHandler(request: Request, props: { params: Promise<{ id: st
         // Verify that the user owns the reservation or has manager rights
         const checkResult = await db.execute({
             sql: `
-                SELECT r.userEmail, r.userName, r.vehicleId, r.startTime, r.endTime, v.ulId AS vehicleUlId
+                SELECT r.userEmail, r.userName, r.vehicleId, r.startTime, r.endTime, v.ulId AS vehicleUlId, v.assignedUlId AS vehicleAssignedUlId
                 FROM "Reservation" r
                 LEFT JOIN "Vehicle" v ON v.id = r.vehicleId
                 WHERE r.id = ?
@@ -39,7 +39,7 @@ async function deleteHandler(request: Request, props: { params: Promise<{ id: st
         // (CAP-8) ; les droits de gestion de son UL n'y valent rien (`scope.roles`).
         const scope = checkResult.rows.length === 0
             ? null
-            : await resolveDriverScope(session.user.roles || [], session.user.ulId, checkResult.rows[0].vehicleUlId, session.user.dtUlIds);
+            : await resolveDriverScope(session.user.roles || [], session.user.ulId, checkResult.rows[0].vehicleUlId, session.user.dtUlIds, checkResult.rows[0].vehicleAssignedUlId);
         if (!scope || scope.outside || (scope.viaDtDriver && !sameEmail(checkResult.rows[0].userEmail, session.user.email))) {
             return NextResponse.json({ error: 'Reservation not found' }, { status: 404 });
         }
@@ -132,7 +132,7 @@ async function patchHandler(request: Request, props: { params: Promise<{ id: str
         const checkResult = await db.execute({
             sql: `
                 SELECT r.id, r.userEmail, r.userName, r.vehicleId, r.startTime, r.endTime, r.reason, r.status,
-                       v.ulId AS vehicleUlId, v.type AS vehicleType
+                       v.ulId AS vehicleUlId, v.assignedUlId AS vehicleAssignedUlId, v.type AS vehicleType
                 FROM "Reservation" r
                 LEFT JOIN "Vehicle" v ON v.id = r.vehicleId
                 WHERE r.id = ?
@@ -143,7 +143,7 @@ async function patchHandler(request: Request, props: { params: Promise<{ id: str
         // Cloisonnement UL : cf. deleteHandler.
         const scope = checkResult.rows.length === 0
             ? null
-            : await resolveDriverScope(session.user.roles || [], session.user.ulId, checkResult.rows[0].vehicleUlId, session.user.dtUlIds);
+            : await resolveDriverScope(session.user.roles || [], session.user.ulId, checkResult.rows[0].vehicleUlId, session.user.dtUlIds, checkResult.rows[0].vehicleAssignedUlId);
         if (!scope || scope.outside || (scope.viaDtDriver && !sameEmail(checkResult.rows[0].userEmail, session.user.email))) {
             return NextResponse.json({ error: 'Reservation not found' }, { status: 404 });
         }

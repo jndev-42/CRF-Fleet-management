@@ -7,7 +7,7 @@ import { DashboardSkeletons } from '@/components/ui/Skeleton';
 import AddVehicleModal from '@/components/vehicle/modals/AddVehicleModal';
 import VehicleCalendar from '@/components/vehicle/VehicleCalendar';
 import { useUL } from '@/lib/contexts/ULContext';
-import { canManageVehicles, canViewGlobalFleet, isSuperAdmin } from '@/lib/roles';
+import { canManageVehicles, canViewGlobalFleet, hasDTRole, isSuperAdmin } from '@/lib/roles';
 import { driverOnlyRoles } from '@/lib/dt/driverRoles';
 import FleetStatsRow from './FleetStatsRow';
 import { computeFleetStats, countsAsMaintenance } from '@/lib/fleetStats';
@@ -48,6 +48,8 @@ function VehiclesPageContent() {
   const canAccessDtView = canViewGlobalFleet(userRoles) && Boolean(activeDT ?? activeUL?.dtId ?? activeUL?.dtCode);
   const dtActive = Boolean(activeDT) && canAccessDtView;
   const dtName = activeDT?.name ?? activeUL?.dtCode;
+  // Porteur DT sur sa DT active : attribution des véhicules propres de la DT à une UL de la DT.
+  const canAssign = dtActive && hasDTRole(userRoles);
   // DT active : deux vues, « Véhicules de la DT » (UL d'appui, vue normale) et « Vue globale »
   // (toutes les UL + la DT), gérables par le porteur DT. Sinon : Vue UL / Vue globale en lecture seule
   // (chauffeurs CHVL / CHVPSP et porteurs DT).
@@ -257,6 +259,8 @@ function VehiclesPageContent() {
                 ]}
                 renaultData={fleet.renaultData}
                 manageable={dtActive}
+                canAssign={canAssign}
+                onAssigned={fleet.refetch}
                 onRetry={fleet.refetch}
                 onReset={dt.reset}
               />
@@ -318,6 +322,8 @@ function VehiclesPageContent() {
                         isDtView={false}
                         renaultData={fleet.renaultData[vehicle.name]}
                         isFirst={index === 0}
+                        canAssign={canAssign}
+                        onAssigned={fleet.refetch}
                       />
                     ))}
                   </div>

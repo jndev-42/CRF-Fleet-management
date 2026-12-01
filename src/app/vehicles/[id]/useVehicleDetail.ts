@@ -76,6 +76,8 @@ export function useVehicleDetail(id: string) {
     const dtUlIds = session?.user?.dtUlIds;
     const isNeighbour = Boolean(vehicle?.ulId) && Boolean(currentUserUlId)
         && vehicle?.ulId !== currentUserUlId && !dtUlIds?.includes(vehicle?.ulId as string)
+        // Véhicule de DT attribué à l'UL de la session : géré comme un véhicule de l'UL.
+        && !(currentUserUlId !== 'default' && Boolean(vehicle?.assignedUlId) && vehicle?.assignedUlId === currentUserUlId)
         // Véhicule propre d'une DT : la liste des conducteurs est ouverte à tout chauffeur éligible
         // (et au SUPER_ADMIN), pas à un porteur DT sans rôle de chauffeur hors DT active.
         && !(vehicle?.isDtOwned && (isDriverRole(userRoles) || isSuperAdmin(userRoles)));

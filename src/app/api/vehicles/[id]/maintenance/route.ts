@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { db } from '@/lib/db';
 import { auth } from '@/auth';
 import { canManageVehicles } from '@/lib/roles';
-import { unauthorizedResponse, forbiddenResponse, isOutsideUl } from '@/lib/apiAuth';
+import { unauthorizedResponse, forbiddenResponse, isOutsideVehicleAccess } from '@/lib/apiAuth';
 import { withAudit } from '@/lib/audit/log';
 import { insertMaintenanceRecord, MAINTENANCE_RECORD_TYPES } from '@/lib/maintenanceRecords';
 
@@ -96,7 +96,7 @@ async function postHandler(
         const data = createMaintenanceSchema.parse(body);
 
         const vehicleResult = await db.execute({
-            sql: `SELECT id, ulId, type FROM "Vehicle" WHERE name = ?`,
+            sql: `SELECT id, ulId, assignedUlId, type FROM "Vehicle" WHERE name = ?`,
             args: [id],
         });
 
@@ -104,7 +104,7 @@ async function postHandler(
             return NextResponse.json({ error: 'Véhicule non trouvé' }, { status: 404 });
         }
 
-        if (isOutsideUl(roles, session.user.ulId, vehicleResult.rows[0].ulId, session.user.dtUlIds)) {
+        if (isOutsideVehicleAccess(roles, session.user.ulId, vehicleResult.rows[0].ulId, vehicleResult.rows[0].assignedUlId, session.user.dtUlIds)) {
             return NextResponse.json({ error: 'Véhicule non trouvé' }, { status: 404 });
         }
 

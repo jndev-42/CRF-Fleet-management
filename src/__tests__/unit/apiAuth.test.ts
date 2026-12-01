@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { unauthorizedResponse, forbiddenResponse, isOutsideUl } from '@/lib/apiAuth';
+import { unauthorizedResponse, forbiddenResponse, isOutsideUl, isOutsideVehicleAccess, isAssignedUlSession, vehicleUlScope } from '@/lib/apiAuth';
 
 describe('unauthorizedResponse', () => {
     it('retourne un statut 401 avec le message par défaut', async () => {
@@ -99,5 +99,53 @@ describe('isOutsideUl — périmètre DT active (matrice)', () => {
     it('SUPER_ADMIN exempté ; INACTIF fait tomber la dérogation', () => {
         expect(isOutsideUl(['SUPER_ADMIN'], 'ul-dt-dt-75', 'ul-lyon', DT_UL_IDS)).toBe(false);
         expect(isOutsideUl(['SUPER_ADMIN', 'INACTIF'], 'ul-dt-dt-75', 'ul-lyon', DT_UL_IDS)).toBe(true);
+    });
+});
+
+describe('isOutsideVehicleAccess — UL attributaire d\'un véhicule de DT', () => {
+    const BACKING = 'ul-dt-dt-75';
+
+    it('UL propriétaire : même règle qu\'isOutsideUl', () => {
+        expect(isOutsideVehicleAccess(['ADMIN'], 'ul-paris-15', 'ul-paris-15', null)).toBe(false);
+        expect(isOutsideVehicleAccess(['ADMIN'], 'ul-paris-7', 'ul-paris-15', null)).toBe(true);
+    });
+
+    it('UL attributaire : dans le périmètre', () => {
+        expect(isOutsideVehicleAccess(['ADMIN'], 'ul-paris-15', BACKING, 'ul-paris-15')).toBe(false);
+    });
+
+    it('autre UL qu\'attributaire : dehors', () => {
+        expect(isOutsideVehicleAccess(['ADMIN'], 'ul-paris-7', BACKING, 'ul-paris-15')).toBe(true);
+    });
+
+    it('session sans UL exploitable : jamais assimilée à l\'attributaire', () => {
+        expect(isOutsideVehicleAccess(['ADMIN'], 'default', BACKING, 'default')).toBe(true);
+        expect(isOutsideVehicleAccess(['ADMIN'], '', BACKING, '')).toBe(true);
+        expect(isOutsideVehicleAccess(['ADMIN'], undefined, BACKING, null)).toBe(true);
+    });
+
+    it('DT active : périmètre dtUlIds inchangé', () => {
+        expect(isOutsideVehicleAccess(['DT'], BACKING, BACKING, 'ul-paris-15', [BACKING, 'ul-paris-15'])).toBe(false);
+        expect(isOutsideVehicleAccess(['DT'], 'ul-dt-dt-92', BACKING, 'ul-paris-15', ['ul-dt-dt-92'])).toBe(true);
+    });
+
+    it('SUPER_ADMIN exempté', () => {
+        expect(isOutsideVehicleAccess(['SUPER_ADMIN'], 'ul-lyon', BACKING, null)).toBe(false);
+    });
+});
+
+describe('isAssignedUlSession', () => {
+    it('vrai seulement pour une UL de session valide égale à assignedUlId', () => {
+        expect(isAssignedUlSession('ul-paris-15', 'ul-paris-15')).toBe(true);
+        expect(isAssignedUlSession('ul-paris-7', 'ul-paris-15')).toBe(false);
+        expect(isAssignedUlSession('ul-paris-15', null)).toBe(false);
+        expect(isAssignedUlSession('default', 'default')).toBe(false);
+    });
+});
+
+describe('vehicleUlScope', () => {
+    it('condition « propre ou attribué », avec ou sans alias', () => {
+        expect(vehicleUlScope('v', 'ul-1')).toEqual({ sql: '(v.ulId = ? OR v.assignedUlId = ?)', args: ['ul-1', 'ul-1'] });
+        expect(vehicleUlScope(null, 'ul-1')).toEqual({ sql: '(ulId = ? OR assignedUlId = ?)', args: ['ul-1', 'ul-1'] });
     });
 });

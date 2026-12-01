@@ -107,20 +107,20 @@ function scopedIdsQuery(type: LinkType, ulId: string, ids: string[]): InStatemen
     const ph = placeholders(ids.length);
     switch (type) {
         case 'VEHICLE':
-            return { sql: `SELECT id FROM "Vehicle" WHERE ulId = ? AND id IN (${ph})`, args: [ulId, ...ids] };
+            return { sql: `SELECT id FROM "Vehicle" WHERE (ulId = ? OR assignedUlId = ?) AND id IN (${ph})`, args: [ulId, ulId, ...ids] };
         case 'CONTACT':
             return { sql: `SELECT c.id FROM "FleetContact" c WHERE ${CONTACT_VISIBLE_SQL} AND c.id IN (${ph})`, args: [ulId, ...ids] };
         case 'INCIDENT':
             return {
                 sql: `SELECT ir.id FROM "IncidentReport" ir JOIN "Vehicle" v ON v.id = ir.vehicleId
-                      WHERE v.ulId = ? AND ir.id IN (${ph})`,
-                args: [ulId, ...ids],
+                      WHERE (v.ulId = ? OR v.assignedUlId = ?) AND ir.id IN (${ph})`,
+                args: [ulId, ulId, ...ids],
             };
         case 'MAINTENANCE':
             return {
                 sql: `SELECT vm.id FROM "VehicleMaintenance" vm JOIN "Vehicle" v ON v.id = vm.vehicleId
-                      WHERE v.ulId = ? AND vm.id IN (${ph})`,
-                args: [ulId, ...ids],
+                      WHERE (v.ulId = ? OR v.assignedUlId = ?) AND vm.id IN (${ph})`,
+                args: [ulId, ulId, ...ids],
             };
     }
 }
@@ -153,8 +153,8 @@ async function resolveLinks(ulId: string, links: TaskLinkInput[]): Promise<Map<s
     const vehicleIds = byType('VEHICLE');
     if (vehicleIds.length) {
         const res = await db.execute({
-            sql: `SELECT id, name, plate FROM "Vehicle" WHERE ulId = ? AND id IN (${placeholders(vehicleIds.length)})`,
-            args: [ulId, ...vehicleIds],
+            sql: `SELECT id, name, plate FROM "Vehicle" WHERE (ulId = ? OR assignedUlId = ?) AND id IN (${placeholders(vehicleIds.length)})`,
+            args: [ulId, ulId, ...vehicleIds],
         });
         for (const r of res.rows) {
             put({ type: 'VEHICLE', id: String(r.id), label: String(r.name), detail: (r.plate as string | null) ?? null, phone: null, vehicleName: String(r.name) });
@@ -188,8 +188,8 @@ async function resolveLinks(ulId: string, links: TaskLinkInput[]): Promise<Map<s
         const res = await db.execute({
             sql: `SELECT ir.id, ir.occurredAt, ir.createdAt, v.name AS vehicleName FROM "IncidentReport" ir
                   JOIN "Vehicle" v ON v.id = ir.vehicleId
-                  WHERE v.ulId = ? AND ir.id IN (${placeholders(incidentIds.length)})`,
-            args: [ulId, ...incidentIds],
+                  WHERE (v.ulId = ? OR v.assignedUlId = ?) AND ir.id IN (${placeholders(incidentIds.length)})`,
+            args: [ulId, ulId, ...incidentIds],
         });
         for (const r of res.rows) put(incidentTarget(r));
     }
@@ -199,8 +199,8 @@ async function resolveLinks(ulId: string, links: TaskLinkInput[]): Promise<Map<s
         const res = await db.execute({
             sql: `SELECT vm.id, vm.startDate, vm.reason, v.name AS vehicleName FROM "VehicleMaintenance" vm
                   JOIN "Vehicle" v ON v.id = vm.vehicleId
-                  WHERE v.ulId = ? AND vm.id IN (${placeholders(maintenanceIds.length)})`,
-            args: [ulId, ...maintenanceIds],
+                  WHERE (v.ulId = ? OR v.assignedUlId = ?) AND vm.id IN (${placeholders(maintenanceIds.length)})`,
+            args: [ulId, ulId, ...maintenanceIds],
         });
         for (const r of res.rows) put(maintenanceTarget(r));
     }
@@ -248,10 +248,10 @@ export async function searchLinkTargets(ulId: string, type: LinkType | null, q: 
     for (const t of types) {
         if (t === 'VEHICLE') {
             const res = await db.execute({
-                sql: `SELECT id, name, plate FROM "Vehicle" WHERE ulId = ?
+                sql: `SELECT id, name, plate FROM "Vehicle" WHERE (ulId = ? OR assignedUlId = ?)
                       AND (name LIKE ? ESCAPE '\\' OR COALESCE(plate, '') LIKE ? ESCAPE '\\')
                       ORDER BY name COLLATE NOCASE LIMIT ?`,
-                args: [ulId, like, like, vehicleLimit],
+                args: [ulId, ulId, like, like, vehicleLimit],
             });
             for (const r of res.rows) out.push({ type: 'VEHICLE', id: String(r.id), label: String(r.name), detail: (r.plate as string | null) ?? null });
         } else if (t === 'CONTACT') {
@@ -271,10 +271,10 @@ export async function searchLinkTargets(ulId: string, type: LinkType | null, q: 
             const res = await db.execute({
                 sql: `SELECT ir.id, ir.occurredAt, ir.createdAt, v.name AS vehicleName FROM "IncidentReport" ir
                       JOIN "Vehicle" v ON v.id = ir.vehicleId
-                      WHERE v.ulId = ? AND (v.name LIKE ? ESCAPE '\\' OR COALESCE(ir.description, '') LIKE ? ESCAPE '\\'
+                      WHERE (v.ulId = ? OR v.assignedUlId = ?) AND (v.name LIKE ? ESCAPE '\\' OR COALESCE(ir.description, '') LIKE ? ESCAPE '\\'
                         OR COALESCE(ir.occurredAt, '') LIKE ? ESCAPE '\\')
                       ORDER BY COALESCE(ir.occurredAt, ir.createdAt) DESC LIMIT ?`,
-                args: [ulId, like, like, like, limit],
+                args: [ulId, ulId, like, like, like, limit],
             });
             for (const r of res.rows) {
                 const target = incidentTarget(r);
@@ -284,9 +284,9 @@ export async function searchLinkTargets(ulId: string, type: LinkType | null, q: 
             const res = await db.execute({
                 sql: `SELECT vm.id, vm.startDate, vm.reason, v.name AS vehicleName FROM "VehicleMaintenance" vm
                       JOIN "Vehicle" v ON v.id = vm.vehicleId
-                      WHERE v.ulId = ? AND (v.name LIKE ? ESCAPE '\\' OR vm.reason LIKE ? ESCAPE '\\')
+                      WHERE (v.ulId = ? OR v.assignedUlId = ?) AND (v.name LIKE ? ESCAPE '\\' OR vm.reason LIKE ? ESCAPE '\\')
                       ORDER BY vm.startDate DESC LIMIT ?`,
-                args: [ulId, like, like, limit],
+                args: [ulId, ulId, like, like, limit],
             });
             for (const r of res.rows) {
                 const target = maintenanceTarget(r);

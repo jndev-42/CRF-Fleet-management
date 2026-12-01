@@ -20,6 +20,9 @@ interface DtVehicleResultsProps {
     renaultData: Record<string, RenaultVehicleData>;
     /** DT active (porteur DT) : les fiches s'ouvrent en gestion, sans le mode lecture seule. */
     manageable?: boolean;
+    /** Porteur DT sur sa DT active : contrôle « Attribution à une UL » des véhicules propres de la DT. */
+    canAssign?: boolean;
+    onAssigned?: () => void;
     onRetry: () => void;
     onReset: () => void;
 }
@@ -95,6 +98,8 @@ export default function DtVehicleResults(props: DtVehicleResultsProps) {
                     vehicle={vehicle}
                     isDtView
                     manageable={props.manageable}
+                    canAssign={props.canAssign}
+                    onAssigned={props.onAssigned}
                     renaultData={props.renaultData[vehicle.name]}
                     isFirst={index === 0}
                 />

@@ -16,7 +16,7 @@ import { NextResponse } from 'next/server';
 import { auth } from '@/auth';
 import { db } from '@/lib/db';
 import { canManageVehicles, isQrBlocked } from '@/lib/roles';
-import { unauthorizedResponse, forbiddenResponse, isOutsideUl } from '@/lib/apiAuth';
+import { unauthorizedResponse, forbiddenResponse, isOutsideVehicleAccess } from '@/lib/apiAuth';
 import { isOutsideUlForRead } from '@/lib/dt/readScope';
 import { getErrorMessage } from '@/lib/utils/error';
 import { MAX_PHOTO_SIZE, PHOTO_INVALID_ERROR, PHOTO_TOO_LARGE_ERROR } from '@/lib/vehiclePhoto';
@@ -31,7 +31,7 @@ const NOT_FOUND = { error: 'Véhicule non trouvé' };
 
 async function findVehicleByName(name: string) {
     const res = await db.execute({
-        sql: `SELECT id, name, ulId, photoR2Key FROM Vehicle WHERE name = ?`,
+        sql: `SELECT id, name, ulId, assignedUlId, photoR2Key FROM Vehicle WHERE name = ?`,
         args: [name],
     });
     return res.rows[0] ?? null;
@@ -60,7 +60,7 @@ export async function GET(
         // UL est indiscernable d'un véhicule inexistant. Seule exception, propre à
         // cette lecture : chauffeurs et rôle DT voient les photos de leur DT (Vue globale, lecture seule).
         const roles = session.user.roles || [];
-        if (await isOutsideUlForRead(roles, session.user.ulId, vehicle.ulId, session.user.dtUlIds)) {
+        if (await isOutsideUlForRead(roles, session.user.ulId, vehicle.ulId, session.user.dtUlIds, vehicle.assignedUlId)) {
             return NextResponse.json(NOT_FOUND, { status: 404 });
         }
 
@@ -89,7 +89,7 @@ async function postHandler(
         if (!vehicle) {
             return NextResponse.json(NOT_FOUND, { status: 404 });
         }
-        if (isOutsideUl(session.user.roles || [], session.user.ulId, vehicle.ulId, session.user.dtUlIds)) {
+        if (isOutsideVehicleAccess(session.user.roles || [], session.user.ulId, vehicle.ulId, vehicle.assignedUlId, session.user.dtUlIds)) {
             return forbiddenResponse();
         }
 
@@ -174,7 +174,7 @@ async function deleteHandler(
         if (!vehicle) {
             return NextResponse.json(NOT_FOUND, { status: 404 });
         }
-        if (isOutsideUl(session.user.roles || [], session.user.ulId, vehicle.ulId, session.user.dtUlIds)) {
+        if (isOutsideVehicleAccess(session.user.roles || [], session.user.ulId, vehicle.ulId, vehicle.assignedUlId, session.user.dtUlIds)) {
             return forbiddenResponse();
         }
 

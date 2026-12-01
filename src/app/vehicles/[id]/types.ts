@@ -119,6 +119,8 @@ export interface Vehicle {
     nextPollutionDateOverride?: string | null;
     /** UL attributaire d'un véhicule propre de la DT */
     assignedUlId?: string | null;
+    /** Nom de l'UL attributaire */
+    assignedUlName?: string | null;
     /** Documents PDF liés au véhicule (métadonnées seulement) — vide s'il n'y en a pas */
     documents?: VehicleDocumentMeta[];
     /** Date ISO du dernier dépôt de la photo — `null` si le véhicule n'en a pas */

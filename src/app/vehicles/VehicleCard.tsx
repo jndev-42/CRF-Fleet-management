@@ -2,10 +2,12 @@
 
 import Link from 'next/link';
 import VehiclePhoto from '@/components/vehicle/VehiclePhoto';
+import VehicleAssignmentControl from '@/components/vehicle/VehicleAssignmentControl';
 import { vehiclePhotoUrl } from '@/lib/vehiclePhoto';
 import type { RenaultVehicleData } from '@/lib/renault';
 import { DT_STATUS_META, formatDtDateTime, formatDtDay } from './dtFilters';
 import type { DashboardVehicle } from './types';
+import { assignmentBadgeLabel } from './assignment';
 
 const statusLabels: Record<string, string> = {
   AVAILABLE: 'Disponible',
@@ -33,7 +35,14 @@ interface VehicleCardProps {
   isFirst: boolean;
   /** Porteur DT sur sa DT active : la fiche s'ouvre en gestion (pas de `?dtView=true`). */
   manageable?: boolean;
+  /**
+   * Porteur DT (`hasDTRole`) de la DT du véhicule : affiche, sous la carte d'un véhicule propre
+   * de DT, le contrôle « Attribution à une UL ». `onAssigned` rafraîchit la liste.
+   */
+  canAssign?: boolean;
+  onAssigned?: () => void;
 }
+
 
 /**
  * Carte véhicule du dashboard. En Vue DT, le badge suit `availability` (calculée par le
@@ -43,14 +52,16 @@ interface VehicleCardProps {
  * La vignette est la SŒUR du lien, posée dessus en CSS : un `<button>` ne peut pas vivre
  * dans un `<a>`. Le conteneur `.vehicle-card-slot` est donc l'enfant direct de la grille.
  */
-export default function VehicleCard({ vehicle, isDtView, renaultData: rData, isFirst, manageable = false }: VehicleCardProps) {
+export default function VehicleCard({ vehicle, isDtView, renaultData: rData, isFirst, manageable = false, canAssign = false, onAssigned }: VehicleCardProps) {
   const availability = isDtView ? vehicle.availability : undefined;
   const dtMeta = availability ? DT_STATUS_META[availability.status] : null;
   const showDriver = availability ? availability.status === 'IN_USE' : vehicle.status === 'IN_USE';
   const photoSrc = vehiclePhotoUrl(`/api/vehicles/${encodeURIComponent(vehicle.name)}/photo`, vehicle.photoUpdatedAt);
+  const assignmentBadge = assignmentBadgeLabel(vehicle);
+  const showAssignment = canAssign && Boolean(vehicle.isDtOwned);
 
   return (
-    <div className="vehicle-card-slot">
+    <div className="vehicle-card-slot" style={showAssignment ? { display: 'flex', flexDirection: 'column' } : undefined}>
       {photoSrc && (
         <div className="vehicle-card-photo">
           <VehiclePhoto src={photoSrc} vehicleName={vehicle.name} />
@@ -59,6 +70,7 @@ export default function VehicleCard({ vehicle, isDtView, renaultData: rData, isF
       <Link
         href={`/vehicles/${vehicle.name}${isDtView && !manageable ? '?dtView=true' : ''}`}
         className="vehicle-card"
+        style={showAssignment ? { height: 'auto', flex: 1, borderBottomLeftRadius: 0, borderBottomRightRadius: 0 } : undefined}
         // Un préchargement par carte affichée = une fonction serveur réveillée par véhicule de la liste
         prefetch={false}
       >
@@ -87,6 +99,29 @@ export default function VehicleCard({ vehicle, isDtView, renaultData: rData, isF
               )}
             </div>
             <div className="vehicle-plate">{vehicle.plate}</div>
+            {assignmentBadge && (
+              <span
+                data-testid="vehicle-assignment-badge"
+                title={assignmentBadge}
+                style={{
+                  display: 'inline-block',
+                  marginTop: 6,
+                  maxWidth: '100%',
+                  overflow: 'hidden',
+                  textOverflow: 'ellipsis',
+                  whiteSpace: 'nowrap',
+                  fontSize: 11,
+                  fontWeight: 600,
+                  padding: '2px 8px',
+                  borderRadius: 4,
+                  background: 'rgba(139, 92, 246, 0.12)',
+                  border: '1px solid rgba(139, 92, 246, 0.3)',
+                  color: 'var(--text-primary)',
+                }}
+              >
+                {assignmentBadge}
+              </span>
+            )}
           </div>
           <div className="vehicle-card-badges">
             <span className="vehicle-type-badge">{vehicle.type}</span>
@@ -242,6 +277,23 @@ export default function VehicleCard({ vehicle, isDtView, renaultData: rData, isF
           );
         })()}
       </Link>
+      {showAssignment && (
+        <div style={{
+          padding: '12px 24px 16px',
+          background: 'var(--bg-card)',
+          border: '1px solid var(--border-primary)',
+          borderTop: 'none',
+          borderRadius: '0 0 var(--radius-lg) var(--radius-lg)',
+        }}>
+          <VehicleAssignmentControl
+            vehicleKey={vehicle.name}
+            assignedUlId={vehicle.assignedUlId ?? null}
+            assignedUlName={vehicle.assignedUlName ?? null}
+            onAssigned={() => onAssigned?.()}
+            compact
+          />
+        </div>
+      )}
     </div>
   );
 }

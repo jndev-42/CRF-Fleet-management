@@ -4,7 +4,7 @@ import { DESINFECTION_MISSION_TYPE, isMissionType, isVpspVehicleType } from '@/l
 import { db } from '@/lib/db';
 import { auth } from '@/auth';
 import { canManageVehicles } from '@/lib/roles';
-import { unauthorizedResponse, forbiddenResponse, isOutsideUl } from '@/lib/apiAuth';
+import { unauthorizedResponse, forbiddenResponse, isOutsideVehicleAccess } from '@/lib/apiAuth';
 import { withAudit } from '@/lib/audit/log';
 import { isEligibleDriver } from '@/lib/eligibleDrivers';
 import { missionLeadNameSchema } from '@/app/api/trips/schema';
@@ -44,14 +44,14 @@ async function patchHandler(
 
         // Check if trip exists and is currently active (checkInAt IS NULL)
         const tripRes = await db.execute({
-            sql: `SELECT t.vehicleId, t.checkInAt, t.driverId, t.secondDriverId, t.missionType, v.ulId AS vehicleUlId, v.type AS vehicleType
+            sql: `SELECT t.vehicleId, t.checkInAt, t.driverId, t.secondDriverId, t.missionType, v.ulId AS vehicleUlId, v.assignedUlId AS vehicleAssignedUlId, v.type AS vehicleType
                   FROM Trip t LEFT JOIN Vehicle v ON v.id = t.vehicleId
                   WHERE t.id = ?`,
             args: [id]
         });
 
         // Cloisonnement UL : un trajet d'une autre UL est indiscernable d'un trajet inconnu.
-        if (tripRes.rows.length === 0 || isOutsideUl(roles, session.user.ulId, tripRes.rows[0].vehicleUlId, session.user.dtUlIds)) {
+        if (tripRes.rows.length === 0 || isOutsideVehicleAccess(roles, session.user.ulId, tripRes.rows[0].vehicleUlId, tripRes.rows[0].vehicleAssignedUlId, session.user.dtUlIds)) {
             return NextResponse.json({ error: 'Trajet non trouvé' }, { status: 404 });
         }
 

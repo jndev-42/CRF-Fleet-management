@@ -59,7 +59,7 @@ export async function GET(
                          ul.minFuelReturnPercent AS ul_minFuelReturnPercent
                   FROM Vehicle v
                   LEFT JOIN VehicleConnection vc ON vc.vehicleId = v.id
-                  LEFT JOIN UniteLocale ul ON ul.id = v.ulId
+                  LEFT JOIN UniteLocale ul ON ul.id = COALESCE(v.assignedUlId, v.ulId)
                   LEFT JOIN Trip t ON t.vehicleId = v.id AND t.checkInAt IS NULL
                   LEFT JOIN "User" u  ON u.id = t.driverId
                   LEFT JOIN "User" u2 ON u2.id = t.secondDriverId
