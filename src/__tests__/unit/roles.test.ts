@@ -9,6 +9,7 @@ import {
     isDriverRole,
     hasDTRole,
     canViewGlobalFleet,
+    canUseFleetTable,
     isTresorier,
     isPresident,
     isExpenseManager,
@@ -547,6 +548,7 @@ describe('Roles helper functions', () => {
                 'canManageVehicles',
                 'canPayExpense',
                 'canSuperviseVehicles',
+                'canUseFleetTable',
                 'canValidateExpenseAsRespo',
                 'canViewDtStats',
                 'canViewGlobalFleet',
@@ -627,5 +629,19 @@ describe('canViewGlobalFleet', () => {
     it('INACTIF domine', () => {
         expect(canViewGlobalFleet(['CHVL', 'INACTIF'])).toBe(false);
         expect(canViewGlobalFleet(['DT', 'INACTIF'])).toBe(false);
+    });
+});
+
+describe('canUseFleetTable', () => {
+    it('ouvert aux gestionnaires véhicules et aux porteurs DT', () => {
+        for (const role of ['RESP_VEHICULE', 'ADMIN', 'SUPER_ADMIN', 'DT']) expect(canUseFleetTable([role])).toBe(true);
+    });
+    it('fermé aux chauffeurs et aux autres rôles', () => {
+        for (const role of ['CHVL', 'CHVPSP', 'CADRE', 'PRESIDENT', 'RESP_INVENTAIRE']) expect(canUseFleetTable([role])).toBe(false);
+        expect(canUseFleetTable([])).toBe(false);
+    });
+    it('INACTIF domine', () => {
+        expect(canUseFleetTable(['ADMIN', 'INACTIF'])).toBe(false);
+        expect(canUseFleetTable(['DT', 'INACTIF'])).toBe(false);
     });
 });

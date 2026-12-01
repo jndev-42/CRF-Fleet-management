@@ -9,6 +9,8 @@ import { isVpspVehicleType } from '@/lib/mission-types';
 import { vehicleTypeSchema, vehicleMetadataFields, optionalIsoDateSchema } from '@/lib/vehicleMetadata';
 import { defaultPollutionTracking } from '@/lib/maintenanceUtils';
 import { canonicalVehicleType } from '@/lib/vehicleTypes';
+import { computeVehicleDueDates, type ControlVehicle } from '@/lib/fleetTracking/controls';
+import type { MaintenanceRecord } from '@/app/vehicles/[id]/types';
 
 export const dynamic = 'force-dynamic';
 
@@ -35,7 +37,7 @@ const createVehicleSchema = z.object({
     pollutionTracking: z.boolean().optional(),
 });
 
-import { canViewGlobalFleet } from '@/lib/roles';
+import { canViewGlobalFleet, canUseFleetTable } from '@/lib/roles';
 import { unauthorizedResponse, forbiddenResponse, vehicleUlScope } from '@/lib/apiAuth';
 import {
     computeVehicleAvailability,
@@ -135,6 +137,77 @@ async function attachDtAvailability(
             windowEnd: window.end,
             now,
         });
+    }
+}
+
+const numOrNull = (v: unknown): number | null => (v === null || v === undefined || v === '' ? null : Number(v));
+const strOrNull = (v: unknown): string | null => (v === null || v === undefined || v === '' ? null : String(v));
+
+/**
+ * Ajoute `fleetTable` (métadonnées et échéances de la vue tableau) à chaque véhicule.
+ * Réservé à `canUseFleetTable` : la réponse des autres rôles reste inchangée.
+ * Échéances calculées par `computeVehicleDueDates`, mêmes règles que Suivi technique › Contrôles.
+ * Une requête groupée pour les passages d'entretien, sur le même périmètre que la liste.
+ */
+async function attachFleetTableData(
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- même Map non typée que le GET (forme Prisma historique)
+    vehiclesMap: Map<string, any>,
+    rows: Array<Record<string, unknown>>,
+    whereClause: string,
+    whereArgs: string[],
+) {
+    const recordsRes = await db.execute({
+        sql: `SELECT r.id, r.vehicleId, r.date, r.type, r.mileage, r.createdAt
+              FROM "VehicleMaintenanceRecord" r JOIN Vehicle v ON v.id = r.vehicleId
+              ${whereClause}`,
+        args: whereArgs,
+    });
+    const recordsByVehicle = new Map<string, MaintenanceRecord[]>();
+    for (const r of recordsRes.rows) {
+        const vehicleId = String(r.vehicleId);
+        const list = recordsByVehicle.get(vehicleId) ?? [];
+        list.push({
+            id: String(r.id),
+            vehicleId,
+            date: String(r.date),
+            type: String(r.type) as MaintenanceRecord['type'],
+            mileage: numOrNull(r.mileage),
+            createdAt: String(r.createdAt ?? ''),
+        });
+        recordsByVehicle.set(vehicleId, list);
+    }
+
+    const seen = new Set<string>();
+    for (const row of rows) {
+        const id = String(row.id);
+        const vehicle = vehiclesMap.get(id);
+        if (!vehicle || seen.has(id)) continue;
+        seen.add(id);
+        const control: ControlVehicle = {
+            id,
+            name: String(row.name),
+            plate: strOrNull(row.plate),
+            type: String(row.type ?? ''),
+            mileage: numOrNull(row.mileage) ?? 0,
+            firstRegistrationDate: strOrNull(row.firstRegistrationDate),
+            revisionKmInterval: numOrNull(row.revisionKmInterval),
+            revisionYearInterval: numOrNull(row.revisionYearInterval),
+            desinfTracking: Number(row.desinfTracking) === 1,
+            nextDesinfMaxDate: strOrNull(row.nextDesinfMaxDate),
+            pollutionTracking: Number(row.pollutionTracking) === 1,
+            nextCtDateOverride: strOrNull(row.nextCtDateOverride),
+            nextPollutionDateOverride: strOrNull(row.nextPollutionDateOverride),
+        };
+        vehicle.fleetTable = {
+            brand: strOrNull(row.brand),
+            model: strOrNull(row.model),
+            firstRegistrationDate: control.firstRegistrationDate,
+            seats: numOrNull(row.seats),
+            insurance: strOrNull(row.insurance),
+            // N° BAUS : VPSP uniquement (règle des fiches véhicule).
+            bausSerialNumber: isVpspVehicleType(control.type) ? strOrNull(row.bausSerialNumber) : null,
+            ...computeVehicleDueDates(control, recordsByVehicle.get(id) ?? []),
+        };
     }
 }
 
@@ -293,6 +366,10 @@ export async function GET(request: Request) {
                     checkOutAt: new Date(row.trip_checkOutAt as string),
                 });
             }
+        }
+
+        if (canUseFleetTable(userRoles)) {
+            await attachFleetTableData(vehiclesMap, result.rows, whereClause, ulArgs);
         }
 
         if (dtWindow && dtId) {

@@ -10,6 +10,7 @@ import {
     appointmentSchema,
     appointmentTaskTitle,
     computeControls,
+    computeVehicleDueDates,
     countControls,
     dueLabel,
     matchesControlFilter,
@@ -332,5 +333,44 @@ describe('computeControls — contrôle pollution et surcharges (story 2)', () =
     it('appointmentTaskTitle POLLUTION et schéma accepté', () => {
         expect(appointmentTaskTitle('POLLUTION', '75-184')).toBe('Rendez-vous contrôle pollution — 75-184');
         expect(appointmentSchema.safeParse({ vehicleId: 'v1', controlType: 'POLLUTION', appointmentDate: '2026-11-28' }).success).toBe(true);
+    });
+});
+
+describe('computeVehicleDueDates', () => {
+    it('reprend les échéances des Contrôles, sans les rendez-vous', () => {
+        const v = vehicle({
+            type: 'VPSP', firstRegistrationDate: '2020-01-01', revisionYearInterval: 1, revisionKmInterval: 20_000,
+            desinfTracking: true, nextDesinfMaxDate: '2027-02-01', pollutionTracking: true,
+        });
+        const records = [record({ date: '2026-03-10', type: 'CT_REVISION', mileage: 40_000 })];
+        const rows = computeControls([v], records, [], TODAY);
+        const due = (t: string) => rows.find(r => r.controlType === t)?.dueDate ?? null;
+        expect(computeVehicleDueDates(v, records)).toEqual({
+            nextCtDate: due('CT'),
+            nextPollutionDate: due('POLLUTION'),
+            nextRevisionDate: due('REVISION'),
+            nextRevisionRemainingKm: rows.find(r => r.controlType === 'REVISION')?.remainingKm ?? null,
+            nextDesinfDate: '2027-02-01',
+        });
+        expect(due('CT')).not.toBeNull();
+    });
+
+    it('surcharge manuelle du CT prise en compte', () => {
+        expect(computeVehicleDueDates(vehicle({ firstRegistrationDate: '2024-05-01', nextCtDateOverride: '2027-01-15' }), []).nextCtDate)
+            .toBe('2027-01-15');
+    });
+
+    it('rien de calculable : tout à null', () => {
+        expect(computeVehicleDueDates(vehicle({ type: 'Remorque' }), [])).toEqual({
+            nextCtDate: null,
+            nextPollutionDate: null,
+            nextRevisionDate: null,
+            nextRevisionRemainingKm: null,
+            nextDesinfDate: null,
+        });
+    });
+
+    it('désinfection non suivie : null même avec une date', () => {
+        expect(computeVehicleDueDates(vehicle({ nextDesinfMaxDate: '2027-02-01' }), []).nextDesinfDate).toBeNull();
     });
 });
