@@ -10,6 +10,10 @@
 - La page Véhicules mémorise sur votre compte votre affichage préféré de la flotte (cartes ou tableau) et les colonnes que vous choisissez de voir : vous le retrouvez à chaque visite, sur n'importe quel ordinateur. Cette préférence prépare la vue tableau réservée aux responsables véhicules, aux administrateurs et à la DT.
 - Pour les responsables véhicules, les administrateurs et la DT, la liste des véhicules transmet désormais la marque, le modèle, la date de MEC, le nombre de places, l'assurance, le N° Série BAUS (VPSP) et les prochaines échéances (contrôle technique, contrôle pollution, révision, désinfection), calculées comme dans Suivi technique › Contrôles. Les chauffeurs reçoivent la même liste qu'avant.
 
+### 🔧 Modifié
+
+- Sur ordinateur, les pages de l'application s'élargissent jusqu'à 1600 px au lieu de 1200 px : plus de place pour le tableau des véhicules et les autres listes.
+
 ## [5.68.0] — 1 décembre 2026
 
 ### ✨ Ajouté
