@@ -16,6 +16,7 @@ const TYPE_LABELS: Record<string, string> = {
     CT: 'Contrôle technique',
     REVISION: 'Révision',
     CT_REVISION: 'CT + Révision',
+    POLLUTION: 'Contrôle pollution',
 };
 
 function formatDate(dateStr: string): string {
@@ -26,7 +27,7 @@ function formatDate(dateStr: string): string {
     });
 }
 
-const defaultForm = { date: '', type: 'CT' as 'CT' | 'REVISION' | 'CT_REVISION', mileage: '' };
+const defaultForm = { date: '', type: 'CT' as 'CT' | 'REVISION' | 'CT_REVISION' | 'POLLUTION', mileage: '' };
 
 /**
  * Modal affichant l'historique des contrôles techniques et révisions d'un véhicule.
@@ -186,6 +187,7 @@ export default function MaintenanceHistoryModal({
                                                 <option value="CT">Contrôle technique</option>
                                                 <option value="REVISION">Révision</option>
                                                 <option value="CT_REVISION">Les deux</option>
+                                                <option value="POLLUTION">Contrôle pollution</option>
                                             </select>
                                         </div>
                                     </div>

@@ -69,7 +69,7 @@ export async function loadUlControls(ulId: string, today: string = parisDay(), v
     const [vehiclesRes, recordsRes, appointments] = await Promise.all([
         db.execute({
             sql: `SELECT id, name, plate, type, mileage, firstRegistrationDate, revisionKmInterval, revisionYearInterval,
-                         desinfTracking, nextDesinfMaxDate
+                         desinfTracking, nextDesinfMaxDate, pollutionTracking, nextCtDateOverride, nextPollutionDateOverride
                   FROM "Vehicle" WHERE ulId = ?${vehicleFilter}`,
             args,
         }),
@@ -92,6 +92,9 @@ export async function loadUlControls(ulId: string, today: string = parisDay(), v
         revisionYearInterval: num(r.revisionYearInterval),
         desinfTracking: Number(r.desinfTracking) === 1,
         nextDesinfMaxDate: r.nextDesinfMaxDate ? String(r.nextDesinfMaxDate) : null,
+        pollutionTracking: Number(r.pollutionTracking) === 1,
+        nextCtDateOverride: r.nextCtDateOverride ? String(r.nextCtDateOverride) : null,
+        nextPollutionDateOverride: r.nextPollutionDateOverride ? String(r.nextPollutionDateOverride) : null,
     }));
     const records: MaintenanceRecord[] = recordsRes.rows.map(r => ({
         id: String(r.id),

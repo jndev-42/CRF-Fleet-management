@@ -86,7 +86,8 @@ export default function VehicleDetailGrid({
                 value={vehicle.trips.length}
             />
             <VehicleIdentityCard vehicle={vehicle} />
-            {vehicle.firstRegistrationDate && (
+            {/* Affichée dès qu'une échéance peut exister : MEC, surcharge ou suivi pollution. */}
+            {(vehicle.firstRegistrationDate || vehicle.nextCtDateOverride || vehicle.nextPollutionDateOverride || vehicle.pollutionTracking) && (
                 <MaintenanceCard
                     vehicle={vehicle}
                     records={maintenanceRecords}

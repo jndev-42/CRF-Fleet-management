@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { getNextCtDate, getNextRevision, formatDuration, getRevisionDisplay, fuelThresholdLabel } from '@/lib/maintenanceUtils';
+import { getNextCtDate, getNextRevision, formatDuration, getRevisionDisplay, fuelThresholdLabel, getCtSchedule, getPollutionSchedule, getNextPollutionDate, defaultPollutionTracking } from '@/lib/maintenanceUtils';
 import type { MaintenanceRecord } from '@/app/vehicles/[id]/types';
 
 // ─────────────────────────────────────────────
@@ -213,5 +213,108 @@ describe('getRevisionDisplay', () => {
 describe('fuelThresholdLabel', () => {
     it.each([[25, '25 % (1/4)'], [50, '50 % (1/2)'], [75, '75 % (3/4)'], [30, '30 %']])('%i → %s', (p, label) => {
         expect(fuelThresholdLabel(p)).toBe(label);
+    });
+});
+
+// ─────────────────────────────────────────────
+// Story 2 — CT par type, pollution, surcharges
+// ─────────────────────────────────────────────
+
+describe('getCtSchedule — périodicités par type et surcharge', () => {
+    const day = (d: Date | null) => (d ? d.toISOString().slice(0, 10) : null);
+
+    it('Remorque : aucun CT, même avec une MEC ou une surcharge', () => {
+        expect(getCtSchedule({ type: 'Remorque', firstRegistrationDate: '2020-05-01' }, [])).toEqual({ date: null, isManualOverride: false });
+        expect(getCtSchedule({ type: 'Remorque', firstRegistrationDate: '2020-05-01', nextCtDateOverride: '2026-12-20' }, []).date).toBeNull();
+    });
+
+    it('Quad sans historique : MEC + 5 ans', () => {
+        expect(day(getNextCtDate({ type: 'Quad', firstRegistrationDate: '2022-03-10' }, []))).toBe('2027-03-10');
+    });
+
+    it('Moto avec CT : dernier CT + 3 ans', () => {
+        expect(day(getNextCtDate({ type: 'Moto', firstRegistrationDate: '2019-01-01' }, [makeRecord({ date: '2024-06-01' })]))).toBe('2027-06-01');
+    });
+
+    it('VL avec CT : dernier CT + 2 ans ; Minibus et PCM idem', () => {
+        const records = [makeRecord({ date: '2025-01-15' })];
+        for (const type of ['VL', 'Minibus', 'PCM', 'Utilitaire']) {
+            expect(day(getNextCtDate({ type, firstRegistrationDate: '2018-01-01' }, records))).toBe('2027-01-15');
+        }
+    });
+
+    it('surcharge valide prioritaire (isManualOverride)', () => {
+        const s = getCtSchedule({ type: 'VL', firstRegistrationDate: '2018-01-01', nextCtDateOverride: '2026-12-20' }, [makeRecord({ date: '2025-01-15' })]);
+        expect(day(s.date)).toBe('2026-12-20');
+        expect(s.isManualOverride).toBe(true);
+    });
+
+    it('surcharge invalide ignorée : calcul automatique', () => {
+        const s = getCtSchedule({ type: 'VL', firstRegistrationDate: '2018-01-01', nextCtDateOverride: '20/12/2026' }, [makeRecord({ date: '2025-01-15' })]);
+        expect(day(s.date)).toBe('2027-01-15');
+        expect(s.isManualOverride).toBe(false);
+    });
+
+    it('les passages POLLUTION et REVISION ne comptent pas comme CT', () => {
+        const records = [makeRecord({ date: '2025-01-15', type: 'POLLUTION' }), makeRecord({ date: '2025-02-15', type: 'REVISION' })];
+        expect(day(getNextCtDate({ type: 'VL', firstRegistrationDate: '2022-03-20' }, records))).toBe('2026-03-20');
+    });
+});
+
+describe('defaultPollutionTracking', () => {
+    it.each([
+        ['PCM', null, true],
+        ['VPSP', 'Diesel', true],
+        ['Utilitaire', 'Essence', true],
+        ['Utilitaire', 'Électrique', false],
+        ['VL', 'Diesel', false],
+        ['Remorque', null, false],
+        ['VPSP', 'Non applicable', false],
+        ['Quad', 'Essence', false],
+    ])('(%s, %s) → %s', (type, fuel, expected) => {
+        expect(defaultPollutionTracking(type, fuel)).toBe(expected);
+    });
+});
+
+describe('getPollutionSchedule', () => {
+    const day = (d: Date | null) => (d ? d.toISOString().slice(0, 10) : null);
+    const base = { firstRegistrationDate: null as string | null, pollutionTracking: true };
+
+    it('suivi désactivé : null', () => {
+        expect(getPollutionSchedule({ ...base, type: 'VPSP', pollutionTracking: false, firstRegistrationDate: '2021-01-01' }, [])).toEqual({ date: null, isManualOverride: false });
+    });
+
+    it('Remorque : null', () => {
+        expect(getNextPollutionDate({ ...base, type: 'Remorque', firstRegistrationDate: '2021-01-01' }, [])).toBeNull();
+    });
+
+    it('VPSP : dernier événement POLLUTION/CT + 1 an', () => {
+        const records = [makeRecord({ date: '2025-04-01', type: 'CT' }), makeRecord({ id: 'p', date: '2025-06-01', type: 'POLLUTION' })];
+        expect(day(getNextPollutionDate({ ...base, type: 'VPSP' }, records))).toBe('2026-06-01');
+    });
+
+    it('VPSP sans historique : MEC + 1 an', () => {
+        expect(day(getNextPollutionDate({ ...base, type: 'VPSP', firstRegistrationDate: '2025-09-01' }, []))).toBe('2026-09-01');
+    });
+
+    it('Utilitaire, contrôle du cycle fait : dernier CT + 3 ans', () => {
+        const records = [makeRecord({ date: '2025-01-10', type: 'CT' }), makeRecord({ id: 'p', date: '2026-01-20', type: 'POLLUTION' })];
+        expect(day(getNextPollutionDate({ ...base, type: 'Utilitaire' }, records))).toBe('2028-01-10');
+    });
+
+    it('Utilitaire, contrôle à faire : dernier CT + 1 an', () => {
+        expect(day(getNextPollutionDate({ ...base, type: 'Utilitaire' }, [makeRecord({ date: '2025-01-10', type: 'CT_REVISION' })]))).toBe('2026-01-10');
+    });
+
+    it('sans CT : dernier contrôle pollution + 2 ans, sinon MEC + 5 ans, sinon null', () => {
+        expect(day(getNextPollutionDate({ ...base, type: 'PCM' }, [makeRecord({ date: '2025-03-01', type: 'POLLUTION' })]))).toBe('2027-03-01');
+        expect(day(getNextPollutionDate({ ...base, type: 'PCM', firstRegistrationDate: '2021-02-01' }, []))).toBe('2026-02-01');
+        expect(getNextPollutionDate({ ...base, type: 'PCM' }, [])).toBeNull();
+    });
+
+    it('surcharge prioritaire (isManualOverride)', () => {
+        const s = getPollutionSchedule({ ...base, type: 'VL', nextPollutionDateOverride: '2027-02-02' }, [makeRecord({ date: '2025-01-10' })]);
+        expect(day(s.date)).toBe('2027-02-02');
+        expect(s.isManualOverride).toBe(true);
     });
 });

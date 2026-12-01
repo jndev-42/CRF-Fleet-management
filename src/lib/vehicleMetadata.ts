@@ -47,3 +47,16 @@ export const vehicleMetadataFields = {
     /** Enregistré uniquement pour un VPSP, forcé à `null` pour les autres types. */
     bausSerialNumber: optionalText(64, 'N° Série BAUS'),
 };
+
+/** Date `YYYY-MM-DD` ou `null` (surcharge manuelle d'une échéance ; `null` = calcul automatique). */
+export const overrideDateSchema = z.iso.date({ message: 'Date attendue au format AAAA-MM-JJ' }).nullable().optional();
+
+/**
+ * Suivi pollution et surcharges manuelles des échéances CT / pollution (domain-model § 3.4) —
+ * modifiables par `canManageVehicles` via `PATCH /api/vehicles/[id]`.
+ */
+export const vehicleDueFields = {
+    pollutionTracking: z.boolean().optional(),
+    nextCtDateOverride: overrideDateSchema,
+    nextPollutionDateOverride: overrideDateSchema,
+};

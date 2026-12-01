@@ -23,7 +23,8 @@ Singleton service clients and integration wrappers — DB, auth-adjacent role he
 | `licenseLifecycle.ts` | `holdsDriverRole(exec, userId)` (`UserRole` only, raw presence — a driver of a secondary UL is also a driver in their home UL, so the `UserUL.roles` CSV is not read) and `applyDriverRoleTransition(exec, userId, wasDriver, isDriver, today)` — the single rule for the papers state on role changes. |
 | `env.ts` | Environment variable access/validation |
 | `imageCompression.ts` | Client-side photo compression before upload |
-| `maintenanceUtils.ts` | Maintenance schedule/threshold helpers |
+| `maintenanceUtils.ts` | Maintenance schedule/threshold helpers — CT (`getCtSchedule`/`getNextCtDate`, per-type periodicity, `Remorque` = none) and pollution (`getPollutionSchedule`/`getNextPollutionDate`, `defaultPollutionTracking`) with manual overrides (`isManualOverride`); `parisDay`, `addYears`. Pure, client-safe |
+| `maintenanceRecords.ts` | **Server only** — `insertMaintenanceRecord(exec, …)`: the single entry point to add a `VehicleMaintenanceRecord`; clears the due-date overrides it supersedes (CT/CT_REVISION → `nextCtDateOverride`, + `nextPollutionDateOverride` on a VPSP; POLLUTION → `nextPollutionDateOverride`). `exec` = `db` or a write transaction |
 | `mission-supplies.ts` | Mission supply-list logic |
 | `bugReportLogger.ts` | Bug report persistence |
 | `preview-accounts.ts` | Demo/preview account seeding helpers |

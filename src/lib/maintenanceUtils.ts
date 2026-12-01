@@ -1,8 +1,19 @@
 import type { MaintenanceRecord } from '@/app/vehicles/[id]/types';
+import { canonicalVehicleType } from '@/lib/vehicleTypes';
+import { isVpspVehicleType } from '@/lib/mission-types';
 
-interface VehicleForCt {
+export interface VehicleForCt {
     type: string;
     firstRegistrationDate: string | null;
+    /** Date (YYYY-MM-DD) du prochain CT saisie par un gestionnaire, prioritaire sur le calcul. */
+    nextCtDateOverride?: string | null;
+}
+
+export interface VehicleForPollution extends VehicleForCt {
+    /** Suivi du contrôle pollution activé sur ce véhicule. */
+    pollutionTracking?: boolean | null;
+    /** Date (YYYY-MM-DD) du prochain contrôle pollution saisie par un gestionnaire. */
+    nextPollutionDateOverride?: string | null;
 }
 
 interface VehicleForRevision {
@@ -12,41 +23,164 @@ interface VehicleForRevision {
     revisionYearInterval: number | null;
 }
 
+/** Échéance calculée (ou surchargée) : minuit UTC du jour `YYYY-MM-DD`, ou `null`. */
+export interface DueSchedule {
+    date: Date | null;
+    /** La date provient d'une surcharge manuelle (`nextCtDateOverride` / `nextPollutionDateOverride`). */
+    isManualOverride: boolean;
+}
+
+// ── Jours calendaires (Europe/Paris) ─────────────────────────────
+
+const PARIS_DAY = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit' });
+
+/** Jour calendaire Europe/Paris (`YYYY-MM-DD`) d'un instant. */
+export function parisDay(date: Date = new Date()): string {
+    return PARIS_DAY.format(date);
+}
+
+/** `YYYY-MM-DD` + n ans (un 29 février tombe au 1er mars). */
+export function addYears(day: string, n: number): string {
+    const d = new Date(`${day}T00:00:00Z`);
+    d.setUTCFullYear(d.getUTCFullYear() + n);
+    return d.toISOString().slice(0, 10);
+}
+
+const ISO_DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+/** `YYYY-MM-DD` réel (pas de 31 février). */
+function isIsoDay(value: unknown): value is string {
+    if (typeof value !== 'string' || !ISO_DAY_RE.test(value)) return false;
+    const d = new Date(`${value}T00:00:00Z`);
+    return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === value;
+}
+
+/** Jour d'une date de passage : `YYYY-MM-DD` tel quel, horodatage ramené à son jour Europe/Paris. */
+function recordDay(value: string | null | undefined): string | null {
+    if (!value) return null;
+    if (isIsoDay(value)) return value;
+    const t = new Date(value);
+    return Number.isNaN(t.getTime()) ? null : parisDay(t);
+}
+
+function dayToDate(day: string): Date {
+    return new Date(`${day}T00:00:00Z`);
+}
+
+/** Dernier jour de passage parmi les types donnés, ou `null`. */
+function lastRecordDay(records: MaintenanceRecord[], types: readonly MaintenanceRecord['type'][]): string | null {
+    let last: string | null = null;
+    for (const r of records) {
+        if (!types.includes(r.type)) continue;
+        const day = recordDay(r.date);
+        if (day && (last === null || day > last)) last = day;
+    }
+    return last;
+}
+
+const CT_TYPES = ['CT', 'CT_REVISION'] as const;
+const NO_DUE: DueSchedule = { date: null, isManualOverride: false };
+
+type CtCategory = 'NONE' | 'VPSP' | 'TWO_WHEELER' | 'OTHER';
+
+function ctCategory(type: string): CtCategory {
+    const canonical = canonicalVehicleType(type);
+    if (canonical === 'Remorque') return 'NONE';
+    if (canonical === 'VPSP' || isVpspVehicleType(type)) return 'VPSP';
+    if (canonical === 'Moto' || canonical === 'Quad') return 'TWO_WHEELER';
+    return 'OTHER';
+}
+
+function isTrailer(type: string): boolean {
+    return canonicalVehicleType(type) === 'Remorque';
+}
+
 /**
- * Calcule la date du prochain contrôle technique.
+ * Prochain contrôle technique (domain-model § 3.1).
  *
- * Règles :
- * - VPSP (type contient 'VPSP') : dernier CT + 1 an ; sans historique → première immat + 1 an
- * - VL : dernier CT + 2 ans ; sans historique → première immat + 4 ans
- *
- * Retourne null si aucune date de référence disponible.
+ * - `Remorque` : aucun CT (`null`), même avec une date de mise en circulation ;
+ * - surcharge `nextCtDateOverride` valide : prioritaire (`isManualOverride`) ;
+ * - avec historique (`CT` / `CT_REVISION`) : VPSP + 1 an, Moto/Quad + 3 ans, autres + 2 ans ;
+ * - sans historique : MEC + 1 an (VPSP), + 5 ans (Moto/Quad), + 4 ans (autres) ; `null` sans MEC.
  */
+export function getCtSchedule(vehicle: VehicleForCt, records: MaintenanceRecord[]): DueSchedule {
+    const category = ctCategory(vehicle.type);
+    if (category === 'NONE') return NO_DUE;
+
+    if (isIsoDay(vehicle.nextCtDateOverride)) {
+        return { date: dayToDate(vehicle.nextCtDateOverride), isManualOverride: true };
+    }
+
+    const lastCt = lastRecordDay(records, CT_TYPES);
+    if (lastCt) {
+        const interval = category === 'VPSP' ? 1 : category === 'TWO_WHEELER' ? 3 : 2;
+        return { date: dayToDate(addYears(lastCt, interval)), isManualOverride: false };
+    }
+
+    const mec = recordDay(vehicle.firstRegistrationDate);
+    if (!mec) return NO_DUE;
+    const initial = category === 'VPSP' ? 1 : category === 'TWO_WHEELER' ? 5 : 4;
+    return { date: dayToDate(addYears(mec, initial)), isManualOverride: false };
+}
+
+/** Date du prochain contrôle technique (voir `getCtSchedule`), ou `null`. */
 export function getNextCtDate(
     vehicle: VehicleForCt,
     records: MaintenanceRecord[]
 ): Date | null {
-    const isVpsp = vehicle.type.toUpperCase().includes('VPSP');
-    const intervalYears = isVpsp ? 1 : 2;
-    const initialOffsetYears = isVpsp ? 1 : 4;
+    return getCtSchedule(vehicle, records).date;
+}
 
-    // Filter records that include a CT
-    const ctRecords = records.filter(r => r.type === 'CT' || r.type === 'CT_REVISION');
-    ctRecords.sort((a, b) => a.date.localeCompare(b.date));
+/**
+ * Suivi du contrôle pollution par défaut à la création (domain-model § 3.2) : actif pour
+ * `Utilitaire`, `PCM` et `VPSP` thermiques (un carburant inconnu compte comme thermique),
+ * inactif pour un électrique, un « Non applicable », une `Remorque` et les autres types.
+ */
+export function defaultPollutionTracking(vehicleType: string | null | undefined, fuelType: string | null | undefined): boolean {
+    if (fuelType === 'Électrique' || fuelType === 'Non applicable') return false;
+    const canonical = canonicalVehicleType(vehicleType);
+    if (canonical === 'Remorque') return false;
+    return canonical === 'Utilitaire' || canonical === 'PCM' || canonical === 'VPSP' || isVpspVehicleType(vehicleType);
+}
 
-    if (ctRecords.length > 0) {
-        const lastCt = ctRecords[ctRecords.length - 1];
-        const base = new Date(lastCt.date);
-        base.setFullYear(base.getFullYear() + intervalYears);
-        return base;
+/**
+ * Prochain contrôle pollution (domain-model § 3.3).
+ *
+ * - suivi inactif ou `Remorque` : `null` ;
+ * - surcharge `nextPollutionDateOverride` valide : prioritaire (`isManualOverride`) ;
+ * - VPSP : dernier `POLLUTION` / `CT` / `CT_REVISION` + 1 an ; sans historique MEC + 1 an ;
+ * - autres : avec un dernier CT, + 3 ans si un contrôle pollution a suivi ce CT, sinon + 1 an ;
+ *   sans CT, dernier contrôle pollution + 2 ans, sinon MEC + 5 ans, sinon `null`.
+ */
+export function getPollutionSchedule(vehicle: VehicleForPollution, records: MaintenanceRecord[]): DueSchedule {
+    if (!vehicle.pollutionTracking || isTrailer(vehicle.type)) return NO_DUE;
+
+    if (isIsoDay(vehicle.nextPollutionDateOverride)) {
+        return { date: dayToDate(vehicle.nextPollutionDateOverride), isManualOverride: true };
     }
 
-    if (vehicle.firstRegistrationDate) {
-        const base = new Date(vehicle.firstRegistrationDate);
-        base.setFullYear(base.getFullYear() + initialOffsetYears);
-        return base;
+    const mec = recordDay(vehicle.firstRegistrationDate);
+
+    if (ctCategory(vehicle.type) === 'VPSP') {
+        const lastEvent = lastRecordDay(records, ['POLLUTION', 'CT', 'CT_REVISION']);
+        if (lastEvent) return { date: dayToDate(addYears(lastEvent, 1)), isManualOverride: false };
+        return mec ? { date: dayToDate(addYears(mec, 1)), isManualOverride: false } : NO_DUE;
     }
 
-    return null;
+    const lastCt = lastRecordDay(records, CT_TYPES);
+    const lastPoll = lastRecordDay(records, ['POLLUTION']);
+    if (lastCt) {
+        const cycleDone = lastPoll !== null && lastPoll > lastCt;
+        return { date: dayToDate(addYears(lastCt, cycleDone ? 3 : 1)), isManualOverride: false };
+    }
+    if (lastPoll) return { date: dayToDate(addYears(lastPoll, 2)), isManualOverride: false };
+    if (mec) return { date: dayToDate(addYears(mec, 5)), isManualOverride: false };
+    return NO_DUE;
+}
+
+/** Date du prochain contrôle pollution (voir `getPollutionSchedule`), ou `null`. */
+export function getNextPollutionDate(vehicle: VehicleForPollution, records: MaintenanceRecord[]): Date | null {
+    return getPollutionSchedule(vehicle, records).date;
 }
 
 /**

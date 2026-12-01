@@ -511,7 +511,11 @@ function VehicleDetailPageContent() {
                         setShowMaintenanceModal(false);
                         bumpMaintenanceRefresh();
                     }}
-                    onSuccess={() => bumpMaintenanceRefresh()}
+                    onSuccess={() => {
+                        bumpMaintenanceRefresh();
+                        // Un passage CT / pollution efface côté serveur les dates ajustées.
+                        fetchVehicle();
+                    }}
                 />
             )}
 
@@ -522,7 +526,7 @@ function VehicleDetailPageContent() {
                     onSuccess={(updatedVehicle) => {
                         setVehicle(prev => prev ? { ...prev, ...updatedVehicle } : updatedVehicle);
                         setShowEditRevisionModal(false);
-                        showToast('Intervalles de révision mis à jour !');
+                        showToast('Entretien mis à jour !');
                     }}
                 />
             )}

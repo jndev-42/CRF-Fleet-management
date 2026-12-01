@@ -104,10 +104,12 @@ export function useVehicleDetail(id: string) {
         setMaintenanceRecords(allRecords);
     }, [id]);
 
+    // Toujours chargé pour un véhicule chargé : la carte Entretien peut s'afficher sans MEC
+    // (surcharge, suivi pollution) et doit calculer sur le même historique que les Contrôles.
     useEffect(() => {
-        if (!vehicle?.firstRegistrationDate) return;
+        if (!vehicle?.id) return;
         fetchAllMaintenanceRecords().catch(console.error);
-    }, [fetchAllMaintenanceRecords, vehicle?.firstRegistrationDate, maintenanceRefreshKey]);
+    }, [fetchAllMaintenanceRecords, vehicle?.id, maintenanceRefreshKey]);
 
     // Fetch Renault Connect telemetry for connected vehicles (those carrying a CONNECTED
     // VehicleConnection). Tracks the vehicle already fetched in a ref instead of reading

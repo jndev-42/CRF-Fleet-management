@@ -9,8 +9,9 @@ import { recalcVehicleStatus } from '@/lib/vehicleStatusRecalc';
 import { withAudit } from '@/lib/audit/log';
 import { DEFAULT_MIN_FUEL_RETURN_PERCENT } from '@/lib/maintenanceUtils';
 import { listVehicleDocuments, deleteVehicleDocuments } from '@/lib/vehicleDocuments/server';
-import { vehicleTypeSchema, vehicleMetadataFields, optionalIsoDateSchema } from '@/lib/vehicleMetadata';
+import { vehicleTypeSchema, vehicleMetadataFields, vehicleDueFields, optionalIsoDateSchema } from '@/lib/vehicleMetadata';
 import { isVpspVehicleType } from '@/lib/mission-types';
+import { canonicalVehicleType } from '@/lib/vehicleTypes';
 
 export const dynamic = 'force-dynamic';
 
@@ -34,6 +35,7 @@ const updateVehicleSchema = z.object({
     revisionKmInterval: z.number().int().positive().optional().nullable(),
     revisionYearInterval: z.number().int().positive().optional().nullable(),
     ...vehicleMetadataFields,
+    ...vehicleDueFields,
 });
 
 export async function GET(
@@ -317,6 +319,11 @@ async function patchHandler(
         const finalType = data.type ?? (currentVehicle.type as string | null);
         if (!isVpspVehicleType(finalType) && (data.type !== undefined || data.bausSerialNumber !== undefined)) {
             data.bausSerialNumber = null;
+        }
+
+        // Suivi pollution : jamais sur une remorque (type final). Même règle que le BAUS.
+        if (canonicalVehicleType(finalType) === 'Remorque' && (data.type !== undefined || data.pollutionTracking !== undefined)) {
+            data.pollutionTracking = false;
         }
 
         const setClauses = [];

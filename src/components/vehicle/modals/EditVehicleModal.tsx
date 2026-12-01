@@ -5,6 +5,7 @@ import { useEscapeKey } from '@/lib/hooks/useEscapeKey';
 import VehicleDocumentsField, { applyDocumentChanges, DocumentChanges, NO_DOCUMENT_CHANGES } from '@/components/vehicle/VehicleDocumentsField';
 import VehiclePhotoField, { applyPhotoChange, PhotoChange } from '@/components/vehicle/VehiclePhotoField';
 import { vehiclePhotoUrl } from '@/lib/vehiclePhoto';
+import PollutionTrackingField from '@/components/vehicle/modals/PollutionTrackingField';
 import VehicleMetadataFields, { EMPTY_VEHICLE_METADATA, metadataPayload, VehicleMetadataValues } from '@/components/vehicle/modals/VehicleMetadataFields';
 import { isVpspVehicleType } from '@/lib/mission-types';
 import { VEHICLE_TYPES, VEHICLE_TYPE_LABELS, canonicalVehicleType } from '@/lib/vehicleTypes';
@@ -49,6 +50,7 @@ export default function EditVehicleModal({ isOpen, onClose, onSuccess, vehicle }
         transmission: vehicle.transmission || 'Manuelle',
         hasDSA: !!vehicle.hasDSA,
         desinfTracking: !!vehicle.desinfTracking,
+        pollutionTracking: !!vehicle.pollutionTracking,
         desinfIntervalMonths: vehicle.desinfIntervalMonths ?? 3,
         notes: vehicle.notes || '',
         maxFuelCapacity: vehicle.maxFuelCapacity ? String(vehicle.maxFuelCapacity) : '',
@@ -103,6 +105,7 @@ export default function EditVehicleModal({ isOpen, onClose, onSuccess, vehicle }
             transmission: vehicle.transmission || 'Manuelle',
             hasDSA: !!vehicle.hasDSA,
             desinfTracking: !!vehicle.desinfTracking,
+            pollutionTracking: !!vehicle.pollutionTracking,
             desinfIntervalMonths: vehicle.desinfIntervalMonths ?? 3,
             notes: vehicle.notes || '',
             maxFuelCapacity: vehicle.maxFuelCapacity ? String(vehicle.maxFuelCapacity) : '',
@@ -136,6 +139,7 @@ export default function EditVehicleModal({ isOpen, onClose, onSuccess, vehicle }
             transmission: form.transmission,
             hasDSA: form.hasDSA,
             desinfTracking: form.desinfTracking,
+            pollutionTracking: form.type !== 'Remorque' && form.pollutionTracking,
             desinfIntervalMonths: form.type.toUpperCase().includes('VPSP') ? form.desinfIntervalMonths : undefined,
             notes: form.notes.trim() || null,
             maxFuelCapacity: form.maxFuelCapacity ? parseInt(form.maxFuelCapacity) || null : null,
@@ -377,6 +381,12 @@ export default function EditVehicleModal({ isOpen, onClose, onSuccess, vehicle }
                                     </div>
                                 </label>
                             </div>
+                        )}
+                        {form.type !== 'Remorque' && (
+                            <PollutionTrackingField
+                                checked={form.pollutionTracking}
+                                onChange={(checked) => setForm({ ...form, pollutionTracking: checked })}
+                            />
                         )}
                         <div className="form-row">
                             <div className="form-group">

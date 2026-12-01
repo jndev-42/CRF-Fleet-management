@@ -3,6 +3,8 @@ import { useUL } from '@/lib/contexts/ULContext';
 import { useEscapeKey } from '@/lib/hooks/useEscapeKey';
 import VehicleDocumentsField, { applyDocumentChanges, DocumentChanges, NO_DOCUMENT_CHANGES } from '@/components/vehicle/VehicleDocumentsField';
 import VehiclePhotoField, { applyPhotoChange, PhotoChange } from '@/components/vehicle/VehiclePhotoField';
+import PollutionTrackingField from '@/components/vehicle/modals/PollutionTrackingField';
+import { defaultPollutionTracking } from '@/lib/maintenanceUtils';
 import VehicleMetadataFields, { EMPTY_VEHICLE_METADATA, metadataPayload, VehicleMetadataValues } from '@/components/vehicle/modals/VehicleMetadataFields';
 import { isVpspVehicleType } from '@/lib/mission-types';
 import { VEHICLE_TYPES, VEHICLE_TYPE_LABELS } from '@/lib/vehicleTypes';
@@ -37,6 +39,11 @@ export default function AddVehicleModal({ isOpen, onClose, onSuccess }: AddVehic
         revisionYearInterval: '',
     });
     const [metadata, setMetadata] = useState<VehicleMetadataValues>(EMPTY_VEHICLE_METADATA);
+    // Suivi pollution : suit le défaut du type et du carburant tant que l'utilisateur n'y a pas touché.
+    const [pollutionChoice, setPollutionChoice] = useState<boolean | null>(null);
+    // Une remorque n'a pas de contrôle pollution : jamais de suivi, case masquée.
+    const isTrailer = form.type === 'Remorque';
+    const pollutionTracking = !isTrailer && (pollutionChoice ?? defaultPollutionTracking(form.type, form.fuelType));
     const [documents, setDocuments] = useState<DocumentChanges>(NO_DOCUMENT_CHANGES);
     const [photo, setPhoto] = useState<PhotoChange>({ kind: 'keep' });
     const [submitting, setSubmitting] = useState(false);
@@ -48,6 +55,7 @@ export default function AddVehicleModal({ isOpen, onClose, onSuccess }: AddVehic
         // pour une création précédente ne doivent jamais partir sur le véhicule suivant.
         setDocuments(NO_DOCUMENT_CHANGES);
         setPhoto({ kind: 'keep' });
+        setPollutionChoice(null);
         fetch('/api/ul')
             .then(r => { if (!r.ok) throw new Error(`Erreur HTTP ${r.status}`); return r.json(); })
             .then(ulData => {
@@ -96,6 +104,7 @@ export default function AddVehicleModal({ isOpen, onClose, onSuccess }: AddVehic
                     transmission: form.transmission,
                     hasDSA: form.hasDSA,
                     desinfTracking: form.desinfTracking,
+                    pollutionTracking,
                     desinfIntervalMonths: form.type.toUpperCase().includes('VPSP') ? form.desinfIntervalMonths : undefined,
                     notes: form.notes || undefined,
                     maxFuelCapacity: form.maxFuelCapacity ? parseInt(form.maxFuelCapacity) || undefined : undefined,
@@ -330,6 +339,7 @@ export default function AddVehicleModal({ isOpen, onClose, onSuccess }: AddVehic
                                 </label>
                             </div>
                         )}
+                        {!isTrailer && <PollutionTrackingField checked={pollutionTracking} onChange={setPollutionChoice} />}
                         <div className="form-row">
                             <div className="form-group">
                                 <label className="form-label">Date de MEC (1ère immatriculation) *</label>

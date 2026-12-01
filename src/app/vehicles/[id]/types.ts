@@ -140,7 +140,7 @@ export interface MaintenanceRecord {
     vehicleId: string;
     /** Date de l'opération — format YYYY-MM-DD */
     date: string;
-    type: 'CT' | 'REVISION' | 'CT_REVISION';
+    type: 'CT' | 'REVISION' | 'CT_REVISION' | 'POLLUTION';
     mileage: number | null;
     createdAt: string;
 }

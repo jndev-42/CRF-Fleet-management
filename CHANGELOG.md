@@ -5,12 +5,15 @@
 ### ✨ Ajouté
 
 - La fiche d'un véhicule affiche une carte « Identification » : marque, modèle, date de MEC (1ère immatriculation), nombre de places, assurance (« Tous risques » ou « Tiers ») et, pour un VPSP uniquement, le N° Série BAUS. Ces informations se renseignent à l'ajout et à la modification du véhicule.
+- Le contrôle pollution est suivi : une case « Suivi du contrôle pollution » (cochée d'office pour un Utilitaire, un PCM ou un VPSP non électrique, activable sur tout autre véhicule sauf une remorque) fait apparaître son échéance sur la carte Entretien et dans Suivi technique › Contrôles, avec les compteurs, le rendez-vous garage et la tâche liée comme pour le contrôle technique. L'historique d'entretien accepte le passage « Contrôle pollution ».
+- Un gestionnaire peut ajuster à la main la date du prochain contrôle technique ou du prochain contrôle pollution depuis le crayon de la carte Entretien. La date ajustée est signalée sur la carte et prévaut jusqu'à l'enregistrement du passage correspondant ; « Revenir au calcul automatique » rétablit la date calculée.
 - Quatre nouveaux types de véhicule : Minibus, Remorque, PCM (Poste de Commandement Mobile) et Quad. Ils se créent, se modifient et se filtrent sur la page Véhicules et dans la Vue globale comme les autres. La conduite reste inchangée : seul un VPSP exige le rôle CHVPSP, les autres types sont ouverts aux chauffeurs CHVL.
 
 ### 🔧 Modifié
 
 - « Nom du véhicule » devient « Indicatif » dans les fenêtres d'ajout et de modification. Renommer un véhicule renomme aussi son emplacement dans l'inventaire.
 - Un véhicule dont le type n'est pas reconnu demande de choisir un type à la prochaine modification.
+- Le prochain contrôle technique tient compte du type : aucun pour une remorque, 5 ans puis tous les 3 ans pour une moto ou un quad, chaque année pour un VPSP, 4 ans puis tous les 2 ans pour les autres.
 
 ## [5.67.0] — 1 décembre 2026
 

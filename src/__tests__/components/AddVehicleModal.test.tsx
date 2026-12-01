@@ -320,3 +320,66 @@ describe('AddVehicleModal', () => {
         expect(onClose).toHaveBeenCalled();
     });
 });
+
+describe('AddVehicleModal — suivi du contrôle pollution', () => {
+    const pollutionBox = () => screen.getByText('Suivi du contrôle pollution').closest('label')!.querySelector('input') as HTMLInputElement;
+
+    it('se pré-coche selon le type et le carburant tant que l\'utilisateur n\'y a pas touché', async () => {
+        const fetchMock = mockFetch();
+        render(<AddVehicleModal isOpen onClose={vi.fn()} onSuccess={vi.fn()} />);
+        await waitFor(() => expect(fieldSelect('Lieu de stationnement habituel *').value).toBe('Place A-1'));
+
+        expect(pollutionBox().checked).toBe(false); // VL essence
+        fireEvent.change(fieldSelect('Type *'), { target: { value: 'Utilitaire' } });
+        expect(pollutionBox().checked).toBe(true);
+        fireEvent.change(fieldSelect('Énergie *'), { target: { value: 'Électrique' } });
+        expect(pollutionBox().checked).toBe(false);
+
+        // Choix manuel : il ne suit plus le type ni le carburant.
+        fireEvent.click(pollutionBox());
+        fireEvent.change(fieldSelect('Type *'), { target: { value: 'VL' } });
+        expect(pollutionBox().checked).toBe(true);
+
+        fillRequiredFields();
+        fireEvent.click(screen.getByRole('button', { name: 'Créer le véhicule' }));
+        await waitFor(() => {
+            const postCall = fetchMock.mock.calls.find(c => (c[1] as RequestInit)?.method === 'POST');
+            expect(postCall).toBeTruthy();
+            expect(JSON.parse((postCall![1] as RequestInit).body as string).pollutionTracking).toBe(true);
+        });
+    });
+});
+
+describe('AddVehicleModal — suivi pollution : remorque et réouverture', () => {
+    const pollutionLabel = () => screen.queryByText('Suivi du contrôle pollution');
+    const pollutionBox = () => pollutionLabel()!.closest('label')!.querySelector('input') as HTMLInputElement;
+
+    it('case masquée pour une remorque, suivi envoyé à false', async () => {
+        const fetchMock = mockFetch();
+        render(<AddVehicleModal isOpen onClose={vi.fn()} onSuccess={vi.fn()} />);
+        await waitFor(() => expect(fieldSelect('Lieu de stationnement habituel *').value).toBe('Place A-1'));
+        fireEvent.click(pollutionBox()); // choix manuel coché
+        fireEvent.change(fieldSelect('Type *'), { target: { value: 'Remorque' } });
+        expect(pollutionLabel()).toBeNull();
+
+        fillRequiredFields();
+        fireEvent.click(screen.getByRole('button', { name: 'Créer le véhicule' }));
+        await waitFor(() => {
+            const postCall = fetchMock.mock.calls.find(c => (c[1] as RequestInit)?.method === 'POST');
+            expect(postCall).toBeTruthy();
+            expect(JSON.parse((postCall![1] as RequestInit).body as string).pollutionTracking).toBe(false);
+        });
+    });
+
+    it('le choix manuel est oublié à la réouverture', async () => {
+        mockFetch();
+        const { rerender } = render(<AddVehicleModal isOpen onClose={vi.fn()} onSuccess={vi.fn()} />);
+        await waitFor(() => expect(fieldSelect('Lieu de stationnement habituel *').value).toBe('Place A-1'));
+        fireEvent.click(pollutionBox()); // VL : coché à la main
+        expect(pollutionBox().checked).toBe(true);
+
+        rerender(<AddVehicleModal isOpen={false} onClose={vi.fn()} onSuccess={vi.fn()} />);
+        rerender(<AddVehicleModal isOpen onClose={vi.fn()} onSuccess={vi.fn()} />);
+        await waitFor(() => expect(pollutionBox().checked).toBe(false));
+    });
+});

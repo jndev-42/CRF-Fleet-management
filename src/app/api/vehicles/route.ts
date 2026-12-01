@@ -7,6 +7,8 @@ import { computeEffectiveStatus } from '@/lib/vehicleStatusRecalc';
 import { withAudit } from '@/lib/audit/log';
 import { isVpspVehicleType } from '@/lib/mission-types';
 import { vehicleTypeSchema, vehicleMetadataFields, optionalIsoDateSchema } from '@/lib/vehicleMetadata';
+import { defaultPollutionTracking } from '@/lib/maintenanceUtils';
+import { canonicalVehicleType } from '@/lib/vehicleTypes';
 
 export const dynamic = 'force-dynamic';
 
@@ -29,6 +31,8 @@ const createVehicleSchema = z.object({
     revisionKmInterval: z.number().int().positive().optional().nullable(),
     revisionYearInterval: z.number().int().positive().optional().nullable(),
     ...vehicleMetadataFields,
+    /** Absent : valeur par défaut selon le type et le carburant (`defaultPollutionTracking`). */
+    pollutionTracking: z.boolean().optional(),
 });
 
 import { canViewGlobalFleet } from '@/lib/roles';
@@ -336,14 +340,18 @@ async function postHandler(request: Request) {
         // N° Série BAUS : propre aux VPSP, jamais enregistré pour un autre type.
         const bausSerialNumber = isVpspVehicleType(data.type) ? (data.bausSerialNumber ?? null) : null;
 
+        // Une remorque n'a pas de contrôle pollution : suivi toujours désactivé.
+        const pollutionTracking = canonicalVehicleType(data.type) !== 'Remorque'
+            && (data.pollutionTracking ?? defaultPollutionTracking(data.type, data.fuelType));
+
         const id = crypto.randomUUID();
         const timestamp = new Date().toISOString();
         const userUlId = session?.user?.ulId;
         const ulId = userUlId && userUlId !== 'default' ? userUlId : null;
 
         await db.execute({
-            sql: `INSERT INTO Vehicle (id, name, type, plate, status, parkingSpot, fuelLevel, mileage, hasDSA, desinfTracking, desinfIntervalMonths, notes, vin, fuelType, transmission, maxFuelCapacity, maxBatteryCapacityKwh, firstRegistrationDate, revisionKmInterval, revisionYearInterval, brand, model, seats, insurance, bausSerialNumber, ulId, createdAt, updatedAt)
-                  VALUES (?, ?, ?, ?, 'AVAILABLE', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            sql: `INSERT INTO Vehicle (id, name, type, plate, status, parkingSpot, fuelLevel, mileage, hasDSA, desinfTracking, desinfIntervalMonths, notes, vin, fuelType, transmission, maxFuelCapacity, maxBatteryCapacityKwh, firstRegistrationDate, revisionKmInterval, revisionYearInterval, brand, model, seats, insurance, bausSerialNumber, pollutionTracking, ulId, createdAt, updatedAt)
+                  VALUES (?, ?, ?, ?, 'AVAILABLE', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
             args: [
                 id,
                 data.name,
@@ -369,6 +377,7 @@ async function postHandler(request: Request) {
                 data.seats ?? null,
                 data.insurance ?? null,
                 bausSerialNumber,
+                pollutionTracking ? 1 : 0,
                 ulId,
                 timestamp,
                 timestamp
@@ -399,6 +408,7 @@ async function postHandler(request: Request) {
             seats: data.seats ?? null,
             insurance: data.insurance ?? null,
             bausSerialNumber,
+            pollutionTracking,
             ulId,
             createdAt: timestamp,
             updatedAt: timestamp

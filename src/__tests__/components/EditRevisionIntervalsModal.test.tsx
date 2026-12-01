@@ -64,3 +64,41 @@ describe('EditRevisionIntervalsModal', () => {
         expect(await screen.findByText('Véhicule non trouvé')).toBeTruthy();
     });
 });
+
+describe('EditRevisionIntervalsModal — surcharges et suivi pollution', () => {
+    it('envoie la date de CT ajustée et le suivi pollution', async () => {
+        const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify(mockVehicle), { status: 200 }));
+        vi.spyOn(global, 'fetch').mockImplementation(fetchMock as typeof fetch);
+
+        render(<EditRevisionIntervalsModal vehicle={mockVehicle} onClose={vi.fn()} onSuccess={vi.fn()} />);
+        fireEvent.change(screen.getByLabelText('Prochain contrôle technique (date ajustée)'), { target: { value: '2026-12-20' } });
+        fireEvent.click(screen.getByLabelText('Suivi du contrôle pollution'));
+        fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
+
+        await waitFor(() => expect(fetchMock).toHaveBeenCalled());
+        const body = JSON.parse((fetchMock.mock.calls[0][1] as RequestInit).body as string);
+        expect(body).toMatchObject({ nextCtDateOverride: '2026-12-20', pollutionTracking: true, nextPollutionDateOverride: null });
+    });
+
+    it('« Revenir au calcul automatique » envoie null', async () => {
+        const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify(mockVehicle), { status: 200 }));
+        vi.spyOn(global, 'fetch').mockImplementation(fetchMock as typeof fetch);
+        const v = { ...mockVehicle, pollutionTracking: true, nextCtDateOverride: '2026-12-20', nextPollutionDateOverride: '2027-01-10' };
+
+        render(<EditRevisionIntervalsModal vehicle={v} onClose={vi.fn()} onSuccess={vi.fn()} />);
+        const resets = screen.getAllByRole('button', { name: 'Revenir au calcul automatique' });
+        expect(resets).toHaveLength(2);
+        fireEvent.click(resets[0]);
+        fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
+
+        await waitFor(() => expect(fetchMock).toHaveBeenCalled());
+        const body = JSON.parse((fetchMock.mock.calls[0][1] as RequestInit).body as string);
+        expect(body).toMatchObject({ nextCtDateOverride: null, nextPollutionDateOverride: '2027-01-10' });
+    });
+
+    it('remorque : ni CT ajusté ni suivi pollution proposés', () => {
+        render(<EditRevisionIntervalsModal vehicle={{ ...mockVehicle, type: 'Remorque' }} onClose={vi.fn()} onSuccess={vi.fn()} />);
+        expect(screen.queryByLabelText('Prochain contrôle technique (date ajustée)')).toBeNull();
+        expect(screen.queryByLabelText('Suivi du contrôle pollution')).toBeNull();
+    });
+});

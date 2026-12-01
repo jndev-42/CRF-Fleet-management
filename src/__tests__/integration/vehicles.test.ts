@@ -555,7 +555,7 @@ describe('Métadonnées véhicule — POST / PATCH / GET', () => {
     });
     expect(row.rows[0]).toMatchObject({
       brand: 'Renault', model: 'Master', seats: 9, insurance: 'Tous risques',
-      bausSerialNumber: 'P04371-06', firstRegistrationDate: '2021-06-01', pollutionTracking: 0, assignedUlId: null,
+      bausSerialNumber: 'P04371-06', firstRegistrationDate: '2021-06-01', pollutionTracking: 1, assignedUlId: null,
     });
 
     const getRes = await GET(new Request('http://localhost/api/vehicles/VPSP%20753'), { params: Promise.resolve({ id: 'VPSP 753' }) });
@@ -563,7 +563,7 @@ describe('Métadonnées véhicule — POST / PATCH / GET', () => {
     const vehicle = await getRes.json();
     expect(vehicle).toMatchObject({
       brand: 'Renault', model: 'Master', seats: 9, insurance: 'Tous risques', bausSerialNumber: 'P04371-06',
-      firstRegistrationDate: '2021-06-01', pollutionTracking: false,
+      firstRegistrationDate: '2021-06-01', pollutionTracking: true,
       nextCtDateOverride: null, nextPollutionDateOverride: null, assignedUlId: null,
     });
   });
@@ -703,5 +703,100 @@ describe('Métadonnées véhicule — POST / PATCH / GET', () => {
     } finally {
       await db.execute(`ALTER TABLE "InvLocation_hidden" RENAME TO "InvLocation"`);
     }
+  });
+});
+
+describe('Story 2 — suivi pollution et surcharges d\'échéance', () => {
+  const asManager = () =>
+    mockedAuth.mockResolvedValue({ user: { email: 'admin@dev.local', roles: ['ADMIN'], ulId: 'ul-paris-18' } } as never);
+
+  const patchVL = (body: Record<string, unknown>) =>
+    PATCH(makePatchRequest(body), { params: Promise.resolve({ id: 'VL186' }) });
+
+  async function dueColumns() {
+    const r = await db.execute({
+      sql: `SELECT pollutionTracking, nextCtDateOverride, nextPollutionDateOverride FROM "Vehicle" WHERE name = 'VL186'`,
+      args: [],
+    });
+    return r.rows[0];
+  }
+
+  it('POST sans pollutionTracking : défaut selon type et carburant', async () => {
+    asManager();
+    const cases: [string, string, string | null, number][] = [
+      ['PCM 1', 'PCM', null, 1],
+      ['UTIL E', 'Utilitaire', 'Électrique', 0],
+      ['VL D', 'VL', 'Diesel', 0],
+      ['REM 1', 'Remorque', null, 0],
+    ];
+    let i = 0;
+    for (const [name, type, fuelType, expected] of cases) {
+      i += 1;
+      const res = await POST(makePostRequest({ ...validVehicleBody, name, type, fuelType, plate: `ZZ-00${i}-ZZ` }));
+      expect(res.status).toBe(201);
+      const row = await db.execute({ sql: `SELECT pollutionTracking FROM "Vehicle" WHERE name = ?`, args: [name] });
+      expect(row.rows[0].pollutionTracking).toBe(expected);
+    }
+  });
+
+  it('POST avec pollutionTracking explicite : valeur conservée', async () => {
+    asManager();
+    const res = await POST(makePostRequest({ ...validVehicleBody, pollutionTracking: true }));
+    expect(res.status).toBe(201);
+    expect((await res.json()).pollutionTracking).toBe(true);
+    const row = await db.execute({ sql: `SELECT pollutionTracking FROM "Vehicle" WHERE name = ?`, args: ['VL 486'] });
+    expect(row.rows[0].pollutionTracking).toBe(1);
+  });
+
+  it('Remorque : suivi pollution forcé à 0 (POST explicite, PATCH du suivi, PATCH du type)', async () => {
+    asManager();
+    const res = await POST(makePostRequest({ ...validVehicleBody, name: 'REM 2', type: 'Remorque', plate: 'ZZ-099-ZZ', pollutionTracking: true }));
+    expect(res.status).toBe(201);
+    expect((await res.json()).pollutionTracking).toBe(false);
+    const created = await db.execute({ sql: `SELECT pollutionTracking FROM "Vehicle" WHERE name = 'REM 2'`, args: [] });
+    expect(created.rows[0].pollutionTracking).toBe(0);
+
+    await seedVehicle({ ulId: 'ul-paris-18', type: 'Remorque' });
+    expect((await patchVL({ pollutionTracking: true })).status).toBe(200);
+    expect((await dueColumns()).pollutionTracking).toBe(0);
+
+    await db.execute({ sql: `UPDATE "Vehicle" SET type = 'VL', pollutionTracking = 1 WHERE name = 'VL186'`, args: [] });
+    expect((await patchVL({ type: 'Remorque' })).status).toBe(200);
+    expect((await dueColumns()).pollutionTracking).toBe(0);
+  });
+
+  it('PATCH surcharges : 401 sans session', async () => {
+    mockedAuth.mockResolvedValue(null as never);
+    await seedVehicle({ ulId: 'ul-paris-18' });
+    expect((await patchVL({ nextCtDateOverride: '2026-12-20' })).status).toBe(401);
+  });
+
+  it('PATCH surcharges : 403 pour un CHVL', async () => {
+    mockedAuth.mockResolvedValue({ user: { email: 'c@dev.local', roles: ['CHVL'], ulId: 'ul-paris-18' } } as never);
+    await seedVehicle({ ulId: 'ul-paris-18' });
+    expect((await patchVL({ nextCtDateOverride: '2026-12-20' })).status).toBe(403);
+    expect((await dueColumns()).nextCtDateOverride).toBeNull();
+  });
+
+  it('PATCH surcharges : 400 pour une date mal formée', async () => {
+    asManager();
+    await seedVehicle({ ulId: 'ul-paris-18' });
+    expect((await patchVL({ nextCtDateOverride: '20/12/2026' })).status).toBe(400);
+    expect((await patchVL({ nextPollutionDateOverride: '2026-02-30' })).status).toBe(400);
+    expect((await dueColumns()).nextCtDateOverride).toBeNull();
+  });
+
+  it('PATCH surcharges : 200, enregistrées, renvoyées par GET, puis remises à null', async () => {
+    asManager();
+    await seedVehicle({ ulId: 'ul-paris-18' });
+    const res = await patchVL({ pollutionTracking: true, nextCtDateOverride: '2026-12-20', nextPollutionDateOverride: '2027-01-10' });
+    expect(res.status).toBe(200);
+    expect(await dueColumns()).toMatchObject({ pollutionTracking: 1, nextCtDateOverride: '2026-12-20', nextPollutionDateOverride: '2027-01-10' });
+
+    const getRes = await GET(new Request('http://localhost/api/vehicles/VL186'), { params: Promise.resolve({ id: 'VL186' }) });
+    expect(await getRes.json()).toMatchObject({ pollutionTracking: true, nextCtDateOverride: '2026-12-20', nextPollutionDateOverride: '2027-01-10' });
+
+    expect((await patchVL({ nextCtDateOverride: null, nextPollutionDateOverride: null })).status).toBe(200);
+    expect(await dueColumns()).toMatchObject({ pollutionTracking: 1, nextCtDateOverride: null, nextPollutionDateOverride: null });
   });
 });

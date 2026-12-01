@@ -228,7 +228,7 @@ export const FLEET_CONTROL_APPOINTMENT_TABLE = 'FleetControlAppointment';
 
 /**
  * Rendez-vous saisi pour une échéance de contrôle d'un véhicule : un seul par véhicule
- * et par type (`controlType` CT | REVISION | DESINFECTION). L'échéance elle-même est
+ * et par type (`controlType` CT | REVISION | DESINFECTION | POLLUTION). L'échéance elle-même est
  * calculée depuis les données véhicule, jamais stockée ici. `appointmentDate` :
  * `YYYY-MM-DD` ; `contactId` : garage (contact de l'UL ou partagé), facultatif ;
  * `taskId` : tâche créée avec le rendez-vous (une seule ; son échéance suit la date du
