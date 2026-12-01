@@ -216,3 +216,34 @@ describe('Références R2 (préfixe et clé)', () => {
         expect(await canAccessMediaKey(reader, 'mission-report-photo/paris-18/dps-20261108-143000-a1b2/ffffffff-autre.pdf')).toBe(false);
     });
 });
+
+describe('canAccessFolder — session DT active', () => {
+    const LYON_REF = 'trip-photos/lyon/vl-lyon-20261101-100000-c3d4';
+    const dtSession = () => makeSession({
+        ulId: 'ul-dt-dt-75',
+        dtId: 'dt-dt-75',
+        dtUlIds: ['ul-dt-dt-75', 'ul-paris-18'],
+        roles: ['DT'],
+    } as Partial<Session['user']>);
+
+    it('autorisée sur le dossier d\'un trajet d\'une UL de la DT, refusée sur celui d\'une autre DT', async () => {
+        await seedUser({ id: 'user-1', email: 'driver@test.com' });
+        await seedVehicle({ id: 'V-P18', name: 'VL186', plate: 'P18-001-AA', ulId: 'ul-paris-18' });
+        await seedVehicle({ id: 'V-LYON', name: 'VL-LYON', plate: 'LYO-001-AA', ulId: 'ul-lyon' });
+        await seedTrip({ id: 'trip-p18', vehicleId: 'V-P18', driverId: 'user-1' });
+        await seedTrip({ id: 'trip-lyon', vehicleId: 'V-LYON', driverId: 'user-1' });
+        await db.execute({ sql: `UPDATE Trip SET driveFolderId = ? WHERE id = ?`, args: [TRIP_REF, 'trip-p18'] });
+        await db.execute({ sql: `UPDATE Trip SET driveFolderId = ? WHERE id = ?`, args: [LYON_REF, 'trip-lyon'] });
+
+        expect(await canAccessFolder(dtSession(), TRIP_REF)).toBe(true);
+        expect(await canAccessFolder(dtSession(), LYON_REF)).toBe(false);
+    });
+
+    it('hors DT (périmètre vide), l\'UL de session reste la seule autorisée', async () => {
+        await seedUser({ id: 'user-1', email: 'driver@test.com' });
+        await seedVehicle({ id: 'V-P18', name: 'VL186', plate: 'P18-001-AA', ulId: 'ul-paris-18' });
+        await seedTrip({ id: 'trip-p18', vehicleId: 'V-P18', driverId: 'user-1' });
+        await db.execute({ sql: `UPDATE Trip SET driveFolderId = ? WHERE id = ?`, args: [TRIP_REF, 'trip-p18'] });
+        expect(await canAccessFolder(makeSession({ ulId: 'ul-lyon', dtUlIds: [] } as Partial<Session['user']>), TRIP_REF)).toBe(false);
+    });
+});

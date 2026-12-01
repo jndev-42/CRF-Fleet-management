@@ -404,6 +404,28 @@ describe('VehicleCalendar — modifier / supprimer une maintenance', () => {
     expect(screen.getByRole('button', { name: DELETE_LABEL })).toBeTruthy();
   });
 
+  it('vue globale : un porteur DT (DT active) garde « Modifier » et « Supprimer »', async () => {
+    mockUseSession.mockReturnValue({ data: { user: { roles: ['DT'], dtId: 'dt-dt-75' } }, status: 'authenticated' });
+    mockFetch([ongoingMaintenance]);
+
+    render(<VehicleCalendar dtView />);
+    await openMaintenanceDetails('Panne embrayage');
+
+    expect(screen.getByRole('button', { name: EDIT_LABEL })).toBeTruthy();
+    expect(screen.getByRole('button', { name: DELETE_LABEL })).toBeTruthy();
+  });
+
+  it('Vue DT en lecture seule (DT non active) : actions masquées même pour un ADMIN', async () => {
+    mockUseSession.mockReturnValue({ data: { user: { roles: ['ADMIN', 'DT'], dtId: null } }, status: 'authenticated' });
+    mockFetch([ongoingMaintenance]);
+
+    render(<VehicleCalendar dtView />);
+    await openMaintenanceDetails('Panne embrayage');
+
+    expect(screen.queryByText(EDIT_LABEL)).toBeNull();
+    expect(screen.queryByText(DELETE_LABEL)).toBeNull();
+  });
+
   it('masque les actions pour un non-ADMIN', async () => {
     mockUseSession.mockReturnValue(benevoleSession);
     mockFetch([ongoingMaintenance]);

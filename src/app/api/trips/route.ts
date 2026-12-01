@@ -58,7 +58,7 @@ async function postHandler(request: Request) {
         // Le refus est donc un 404 et non un 403 : il doit être indiscernable d'un
         // identifiant inconnu. `isOutsideUl` refuse aussi les sentinelles (`ulId` vide ou
         // `'default'`) avant toute comparaison, cf. `@/lib/apiAuth`.
-        if (isOutsideUl(roles, session.user.ulId, vehicle.ulId)) {
+        if (isOutsideUl(roles, session.user.ulId, vehicle.ulId, session.user.dtUlIds)) {
             return NextResponse.json(
                 { error: 'Véhicule non trouvé' },
                 { status: 404 }

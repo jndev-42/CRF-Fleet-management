@@ -44,7 +44,7 @@ async function patchHandler(
 
         // Cloisonnement UL des gestionnaires. Le conducteur principal garde la main sur
         // son propre trajet, y compris pris par QR sur un véhicule d'une autre UL.
-        if (!isPrimaryDriver && isOutsideUl(roles, session.user.ulId, tripRes.rows[0].vehicleUlId)) {
+        if (!isPrimaryDriver && isOutsideUl(roles, session.user.ulId, tripRes.rows[0].vehicleUlId, session.user.dtUlIds)) {
             return NextResponse.json({ error: 'Trajet non trouvé' }, { status: 404 });
         }
 

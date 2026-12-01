@@ -12,6 +12,7 @@ import { mkdtempSync, rmSync } from 'fs';
 import { join } from 'path';
 import { tmpdir } from 'os';
 import { DT_TABLE_DDL } from '@/lib/dt/schema';
+import { backingUlId, backingUlName, backingUlSlug } from '@/lib/dt/backing';
 import { menuSettingTableDdl } from '@/lib/menu-settings-schema';
 import { REFERENTIEL_FTS_DDL, REFERENTIEL_TABLES } from '@/lib/referentiel/schema';
 import { AUDIT_LOG_DDL, AUDIT_LOG_INDEXES } from '@/lib/audit/schema';
@@ -153,7 +154,8 @@ async function createTables() {
     uniformQrToken TEXT,
     minFuelReturnPercent INTEGER,
     checkoutPhotosRequired INTEGER,
-    dtId TEXT
+    dtId TEXT,
+    isDtStructure INTEGER NOT NULL DEFAULT 0
   )`);
 
   await db.execute(DT_TABLE_DDL);
@@ -556,7 +558,8 @@ async function createTables() {
     uniformQrToken TEXT,
     minFuelReturnPercent INTEGER,
     checkoutPhotosRequired INTEGER,
-    dtId TEXT
+    dtId TEXT,
+    isDtStructure INTEGER NOT NULL DEFAULT 0
   )`);
 
   await db.execute(DT_TABLE_DDL);
@@ -1113,6 +1116,16 @@ export async function attachUlToDt(ulId: string, dtName: string) {
   });
   await db.execute({ sql: `UPDATE "UniteLocale" SET dtId = ? WHERE id = ?`, args: [id, ulId] });
   return id;
+}
+
+/** UL d'appui d'une DT (`ul-<dtId>`, cachée, porte les véhicules propres de la DT). */
+export async function seedDtBackingUl(dtId = 'dt-dt-75', overrides: Partial<{ name: string; slug: string }> = {}) {
+  const ul = { id: backingUlId(dtId), name: backingUlName(dtId), slug: backingUlSlug(dtId), ...overrides };
+  await db.execute({
+    sql: `INSERT OR IGNORE INTO "UniteLocale" (id, name, slug, dtId, isDtStructure) VALUES (?, ?, ?, ?, 1)`,
+    args: [ul.id, ul.name, ul.slug, dtId],
+  });
+  return ul;
 }
 
 export async function seedChecklistItem(overrides: Partial<{

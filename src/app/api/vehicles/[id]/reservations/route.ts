@@ -42,19 +42,21 @@ const recurrenceSchema = z.object({
 async function isVehicleHidden(
     roles: string[],
     sessionUlId: string | undefined,
+    dtUlIds: readonly string[] | undefined,
     vehicleId: string,
 ): Promise<boolean> {
-    return (await getVisibleVehicleType(roles, sessionUlId, vehicleId)) === null;
+    return (await getVisibleVehicleType(roles, sessionUlId, dtUlIds, vehicleId)) === null;
 }
 
 /** Type du véhicule, ou `null` s'il est inconnu / hors UL (même 404). Type absent → `''`. */
 async function getVisibleVehicleType(
     roles: string[],
     sessionUlId: string | undefined,
+    dtUlIds: readonly string[] | undefined,
     vehicleId: string,
 ): Promise<string | null> {
     const res = await db.execute({ sql: `SELECT ulId, type FROM "Vehicle" WHERE id = ?`, args: [vehicleId] });
-    if (res.rows.length === 0 || isOutsideUl(roles, sessionUlId, res.rows[0].ulId)) return null;
+    if (res.rows.length === 0 || isOutsideUl(roles, sessionUlId, res.rows[0].ulId, dtUlIds)) return null;
     return (res.rows[0].type as string | null) ?? '';
 }
 
@@ -112,7 +114,7 @@ export async function GET(request: Request, props: { params: Promise<{ id: strin
         const params = await props.params;
         const vehicleId = params.id;
 
-        if (await isVehicleHidden(session.user.roles || [], session.user.ulId, vehicleId)) {
+        if (await isVehicleHidden(session.user.roles || [], session.user.ulId, session.user.dtUlIds, vehicleId)) {
             return NextResponse.json({ error: 'Véhicule non trouvé' }, { status: 404 });
         }
 
@@ -156,7 +158,7 @@ async function postHandler(request: Request, props: { params: Promise<{ id: stri
         const params = await props.params;
         const vehicleId = params.id;
 
-        const vehicleType = await getVisibleVehicleType(session.user.roles || [], session.user.ulId, vehicleId);
+        const vehicleType = await getVisibleVehicleType(session.user.roles || [], session.user.ulId, session.user.dtUlIds, vehicleId);
         if (vehicleType === null) {
             return NextResponse.json({ error: 'Véhicule non trouvé' }, { status: 404 });
         }

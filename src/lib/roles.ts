@@ -167,10 +167,12 @@ export function canAccessAdminPanel(roles: string[]): boolean {
  *
  * RESP_VEHICULE n'est PAS ajouté à `isAdminOrAbove` ni à `canAccessAdminPanel` :
  * il n'a aucun autre droit d'administration (utilisateurs, frais, stock, missions…).
+ * Le rôle DT a les mêmes droits véhicule : sur les UL de sa DT quand elle est active
+ * (périmètre `session.user.dtUlIds`, cf. `isOutsideUl`), sur son UL sinon.
  * Le cloisonnement par UL reste à la charge de l'appelant, comme pour l'ADMIN.
  */
 export const canManageVehicles = denyWhenInactive(roles =>
-    isAdminOrAbove(roles) || roles.includes(ROLES.RESP_VEHICULE));
+    isAdminOrAbove(roles) || roles.includes(ROLES.RESP_VEHICULE) || roles.includes(ROLES.DT));
 
 /**
  * Gestion complète des uniformes de l'UL : historique, gestion du catalogue
@@ -244,7 +246,9 @@ export const canManageReservations = denyWhenInactive(roles =>
  * ont leurs propres gardes (`isExpenseManager`, `isTresorier`).
  */
 export const canViewStatsPage = denyWhenInactive(roles =>
-    canManageReservations(roles)
+    // Le rôle DT ouvre les droits véhicule (`canManageVehicles`) mais pas encore les stats
+    // (livrable « stats DT ») : on l'écarte du calcul.
+    canManageReservations(roles.filter(r => r !== ROLES.DT))
     || isDriverRole(roles)
     || roles.includes(ROLES.TRESORIER));
 

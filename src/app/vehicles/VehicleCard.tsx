@@ -31,6 +31,8 @@ interface VehicleCardProps {
   renaultData: RenaultVehicleData | undefined;
   /** Porte l'ancre `data-tour="fuel-bar"` du tour guidé (première carte seulement). */
   isFirst: boolean;
+  /** Porteur DT sur sa DT active : la fiche s'ouvre en gestion (pas de `?dtView=true`). */
+  manageable?: boolean;
 }
 
 /**
@@ -41,7 +43,7 @@ interface VehicleCardProps {
  * La vignette est la SŒUR du lien, posée dessus en CSS : un `<button>` ne peut pas vivre
  * dans un `<a>`. Le conteneur `.vehicle-card-slot` est donc l'enfant direct de la grille.
  */
-export default function VehicleCard({ vehicle, isDtView, renaultData: rData, isFirst }: VehicleCardProps) {
+export default function VehicleCard({ vehicle, isDtView, renaultData: rData, isFirst, manageable = false }: VehicleCardProps) {
   const availability = isDtView ? vehicle.availability : undefined;
   const dtMeta = availability ? DT_STATUS_META[availability.status] : null;
   const showDriver = availability ? availability.status === 'IN_USE' : vehicle.status === 'IN_USE';
@@ -55,7 +57,7 @@ export default function VehicleCard({ vehicle, isDtView, renaultData: rData, isF
         </div>
       )}
       <Link
-        href={`/vehicles/${vehicle.name}${isDtView ? '?dtView=true' : ''}`}
+        href={`/vehicles/${vehicle.name}${isDtView && !manageable ? '?dtView=true' : ''}`}
         className="vehicle-card"
         // Un préchargement par carte affichée = une fonction serveur réveillée par véhicule de la liste
         prefetch={false}

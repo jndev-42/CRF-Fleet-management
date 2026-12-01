@@ -61,7 +61,7 @@ async function resolveMaintenanceEvent(id: string, eventId: string): Promise<Res
 
   const vehicleRow = vehicleResult.rows[0];
 
-  if (isOutsideUl(roles, session.user.ulId, vehicleRow.ulId)) {
+  if (isOutsideUl(roles, session.user.ulId, vehicleRow.ulId, session.user.dtUlIds)) {
     return { error: forbiddenResponse() };
   }
 

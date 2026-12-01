@@ -14,6 +14,7 @@ import { isUnassignedDriverName } from '@/lib/reservationDriver';
 async function isGroupOutsideUl(
     roles: string[],
     sessionUlId: string | undefined,
+    dtUlIds: readonly string[] | undefined,
     groupId: string,
 ): Promise<boolean> {
     const res = await db.execute({
@@ -23,7 +24,7 @@ async function isGroupOutsideUl(
               WHERE r.recurrenceGroupId = ?`,
         args: [groupId],
     });
-    return res.rows.some(row => isOutsideUl(roles, sessionUlId, row.vehicleUlId));
+    return res.rows.some(row => isOutsideUl(roles, sessionUlId, row.vehicleUlId, dtUlIds));
 }
 
 /**
@@ -57,7 +58,7 @@ async function deleteHandler(
         });
 
         if (checkResult.rows.length === 0
-            || await isGroupOutsideUl(session.user.roles || [], session.user.ulId, groupId)) {
+            || await isGroupOutsideUl(session.user.roles || [], session.user.ulId, session.user.dtUlIds, groupId)) {
             return NextResponse.json({ error: 'Groupe de récurrence introuvable' }, { status: 404 });
         }
 
@@ -166,7 +167,7 @@ async function patchHandler(
         const params = await props.params;
         const { groupId } = params;
 
-        if (await isGroupOutsideUl(userRoles, session.user.ulId, groupId)) {
+        if (await isGroupOutsideUl(userRoles, session.user.ulId, session.user.dtUlIds, groupId)) {
             return NextResponse.json({ error: 'Groupe de récurrence introuvable' }, { status: 404 });
         }
 

@@ -377,7 +377,7 @@ export async function insertMissionReport(
     } else if (data.selected_dt_code) {
         const dtRes = await db.execute({
             sql: `SELECT 1 FROM "DirectionTerritoriale" d
-                  JOIN "UniteLocale" ul ON ul.dtId = d.id
+                  JOIN "UniteLocale" ul ON ul.dtId = d.id AND ul.isDtStructure = 0
                   WHERE d.name = ?`,
             args: [data.selected_dt_code],
         });

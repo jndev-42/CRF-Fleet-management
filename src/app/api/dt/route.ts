@@ -6,6 +6,7 @@ import { unauthorizedResponse, forbiddenResponse } from '@/lib/apiAuth';
 import { withAudit } from '@/lib/audit/log';
 import { dtIdFromSlug, dtSlug } from '@/lib/dt/slug';
 import { isUniqueViolation } from '@/lib/dt/errors';
+import { backingUlId, backingUlName, backingUlSlug } from '@/lib/dt/backing';
 import { dtNameSchema, type DirectionTerritoriale } from '@/lib/dt/validation';
 
 /** GET /api/dt — Liste des DT avec leur nombre d'UL (tout compte authentifié). */
@@ -19,7 +20,7 @@ export async function GET() {
         const res = await db.execute(
             `SELECT d.id, d.name, d.slug, COUNT(ul.id) AS ulCount
              FROM "DirectionTerritoriale" d
-             LEFT JOIN "UniteLocale" ul ON ul.dtId = d.id
+             LEFT JOIN "UniteLocale" ul ON ul.dtId = d.id AND ul.isDtStructure = 0
              GROUP BY d.id, d.name, d.slug
              ORDER BY d.name ASC`,
         );
@@ -73,13 +74,32 @@ async function postHandler(request: Request) {
             args: [base, `${base}-%`],
         });
         const takenIds = new Set(taken.rows.map(r => r.id as string));
+        // L'id de l'UL d'appui (`ul-<id>`) doit lui aussi être libre parmi les UL.
+        const takenUls = await db.execute({ sql: `SELECT id FROM "UniteLocale" WHERE id LIKE ?`, args: ['ul-dt-%'] });
+        const takenUlIds = new Set(takenUls.rows.map(r => r.id as string));
         let id = base;
-        for (let n = 2; takenIds.has(id); n++) id = `${base}-${n}`;
+        for (let n = 2; takenIds.has(id) || takenUlIds.has(backingUlId(id)); n++) id = `${base}-${n}`;
 
-        await db.execute({
-            sql: `INSERT INTO "DirectionTerritoriale" (id, name, slug, createdAt) VALUES (?, ?, ?, ?)`,
-            args: [id, name, slug, new Date().toISOString()],
-        });
+        // UL d'appui de la DT (porte ses véhicules propres) : même transaction que la DT.
+        // Nom et slug uniques parmi les UL, suffixés au besoin.
+        const uls = await db.execute(`SELECT name, slug FROM "UniteLocale"`);
+        const ulNames = new Set(uls.rows.map(r => r.name as string));
+        const ulSlugs = new Set(uls.rows.map(r => r.slug as string));
+        let ulName = backingUlName(name);
+        for (let n = 2; ulNames.has(ulName); n++) ulName = `${backingUlName(name)} ${n}`;
+        let ulSlug = backingUlSlug(slug);
+        for (let n = 2; ulSlugs.has(ulSlug); n++) ulSlug = `${backingUlSlug(slug)}-${n}`;
+
+        await db.batch([
+            {
+                sql: `INSERT INTO "DirectionTerritoriale" (id, name, slug, createdAt) VALUES (?, ?, ?, ?)`,
+                args: [id, name, slug, new Date().toISOString()],
+            },
+            {
+                sql: `INSERT INTO "UniteLocale" (id, name, slug, dtId, isDtStructure) VALUES (?, ?, ?, ?, 1)`,
+                args: [backingUlId(id), ulName, ulSlug, id],
+            },
+        ], 'write');
 
         return NextResponse.json({ success: true, id, name, slug }, { status: 201 });
     } catch (error) {

@@ -13,7 +13,7 @@ vi.mock('@/auth', () => ({ auth: vi.fn() }));
 import { GET, POST } from '@/app/api/dt/route';
 import { PATCH, DELETE } from '@/app/api/dt/[id]/route';
 import { auth } from '@/auth';
-import { db, seedDirectionTerritoriale, seedUniteLocale } from './setup';
+import { db, seedDirectionTerritoriale, seedDtBackingUl, seedUniteLocale, seedUser, seedVehicle } from './setup';
 
 const mockedAuth = vi.mocked(auth);
 const as = (roles: string[]) => mockedAuth.mockResolvedValue({ user: { email: 'x@test.com', roles } } as never);
@@ -168,5 +168,111 @@ describe('DELETE /api/dt/[id]', () => {
         expect((await DELETE(jsonReq('DELETE'), ctx('dt-dt-75'))).status).toBe(200);
         const row = await db.execute(`SELECT id FROM "DirectionTerritoriale"`);
         expect(row.rows).toHaveLength(0);
+    });
+});
+
+describe('UL d\'appui de la DT', () => {
+    it('POST crée l\'UL d\'appui cachée dans la même opération (id ul-<dtId>, jamais de UserUL)', async () => {
+        as(['SUPER_ADMIN']);
+        const res = await POST(jsonReq('POST', { name: 'DT 69' }));
+        expect(res.status).toBe(201);
+        const { id } = await res.json() as { id: string };
+        const ul = await db.execute({ sql: `SELECT id, name, slug, dtId, isDtStructure FROM "UniteLocale" WHERE dtId = ?`, args: [id] });
+        expect(ul.rows).toHaveLength(1);
+        expect(ul.rows[0]).toMatchObject({ id: `ul-${id}`, name: 'DT 69 (DT)', slug: 'dt-dt-69', dtId: id });
+        expect(Number(ul.rows[0].isDtStructure)).toBe(1);
+        const uu = await db.execute({ sql: `SELECT 1 FROM "UserUL" WHERE ulId = ?`, args: [`ul-${id}`] });
+        expect(uu.rows).toHaveLength(0);
+    });
+
+    it('POST : slug d\'UL d\'appui déjà pris par une vraie UL → suffixé, création réussie', async () => {
+        await seedUniteLocale({ id: 'ul-x', name: 'UL X', slug: 'dt-dt-69' });
+        as(['SUPER_ADMIN']);
+        expect((await POST(jsonReq('POST', { name: 'DT 69' }))).status).toBe(201);
+        const ul = await db.execute(`SELECT slug FROM "UniteLocale" WHERE isDtStructure = 1`);
+        expect(ul.rows[0].slug).toBe('dt-dt-69-2');
+    });
+
+    it('GET : ulCount ne compte pas l\'UL d\'appui', async () => {
+        await seedUniteLocale({ id: 'ul-1', name: 'Paris 18', slug: 'paris-18', dtId: 'dt-dt-75' });
+        await seedDtBackingUl('dt-dt-75');
+        as(['CHVL']);
+        const { dts } = await (await GET()).json() as { dts: Array<{ ulCount: number }> };
+        expect(dts[0].ulCount).toBe(1);
+    });
+
+    it('PATCH : l\'UL d\'appui est renommée avec la DT, son slug ne bouge pas', async () => {
+        await seedDtBackingUl('dt-dt-75', { slug: 'dt-dt-75' });
+        as(['SUPER_ADMIN']);
+        expect((await PATCH(jsonReq('PATCH', { name: 'DT Paris' }), ctx('dt-dt-75'))).status).toBe(200);
+        const ul = await db.execute(`SELECT name, slug FROM "UniteLocale" WHERE id = 'ul-dt-dt-75'`);
+        expect(ul.rows[0]).toMatchObject({ name: 'DT Paris (DT)', slug: 'dt-dt-75' });
+    });
+
+    it('DELETE : 409 si l\'UL d\'appui porte un véhicule, rien n\'est supprimé', async () => {
+        await seedDtBackingUl('dt-dt-75');
+        await seedVehicle({ id: 'V-DT', name: 'VL-DT', plate: 'DT-001-AA', ulId: 'ul-dt-dt-75' });
+        as(['SUPER_ADMIN']);
+        expect((await DELETE(jsonReq('DELETE'), ctx('dt-dt-75'))).status).toBe(409);
+        expect((await db.execute(`SELECT id FROM "DirectionTerritoriale"`)).rows).toHaveLength(1);
+        expect((await db.execute(`SELECT id FROM "UniteLocale" WHERE id = 'ul-dt-dt-75'`)).rows).toHaveLength(1);
+    });
+
+    it('DELETE : sans véhicule ni UL réelle, supprime la DT et son UL d\'appui', async () => {
+        await seedDtBackingUl('dt-dt-75');
+        as(['SUPER_ADMIN']);
+        expect((await DELETE(jsonReq('DELETE'), ctx('dt-dt-75'))).status).toBe(200);
+        expect((await db.execute(`SELECT id FROM "DirectionTerritoriale"`)).rows).toHaveLength(0);
+        expect((await db.execute(`SELECT id FROM "UniteLocale"`)).rows).toHaveLength(0);
+    });
+
+    it('DELETE : une UL réelle rattachée reste bloquante même avec l\'UL d\'appui', async () => {
+        await seedDtBackingUl('dt-dt-75');
+        await seedUniteLocale({ id: 'ul-1', name: 'Paris 18', slug: 'paris-18', dtId: 'dt-dt-75' });
+        as(['SUPER_ADMIN']);
+        expect((await DELETE(jsonReq('DELETE'), ctx('dt-dt-75'))).status).toBe(409);
+        expect((await db.execute(`SELECT id FROM "UniteLocale" WHERE id = 'ul-dt-dt-75'`)).rows).toHaveLength(1);
+    });
+
+    it('PATCH : nom d\'UL d\'appui déjà pris par une autre UL → suffixé, jamais conservé silencieusement', async () => {
+        await seedDtBackingUl('dt-dt-75');
+        await seedUniteLocale({ id: 'ul-clash', name: 'DT Paris (DT)', slug: 'clash' });
+        as(['SUPER_ADMIN']);
+        expect((await PATCH(jsonReq('PATCH', { name: 'DT Paris' }), ctx('dt-dt-75'))).status).toBe(200);
+        const ul = await db.execute(`SELECT name FROM "UniteLocale" WHERE id = 'ul-dt-dt-75'`);
+        expect(ul.rows[0].name).toBe('DT Paris (DT) 2');
+    });
+
+    it('DELETE : 409 « véhicules » (et non « UL ») quand seul un véhicule bloque', async () => {
+        await seedDtBackingUl('dt-dt-75');
+        await seedVehicle({ id: 'V-DT', name: 'VL-DT', plate: 'DT-001-AA', ulId: 'ul-dt-dt-75' });
+        as(['SUPER_ADMIN']);
+        const res = await DELETE(jsonReq('DELETE'), ctx('dt-dt-75'));
+        expect(res.status).toBe(409);
+        expect((await res.json() as { error: string }).error).toMatch(/véhicules/);
+    });
+
+    it('DELETE : 409 « suivi technique » tant qu\'une ligne du suivi référence l\'UL d\'appui', async () => {
+        await seedDtBackingUl('dt-dt-75');
+        await db.execute({
+            sql: `INSERT INTO "FleetContact" (id, ulId, name, category, createdAt, updatedAt) VALUES ('c1', 'ul-dt-dt-75', 'Garage', 'GARAGE', 'x', 'x')`,
+            args: [],
+        });
+        as(['SUPER_ADMIN']);
+        const res = await DELETE(jsonReq('DELETE'), ctx('dt-dt-75'));
+        expect(res.status).toBe(409);
+        expect((await res.json() as { error: string }).error).toMatch(/suivi technique/);
+        expect((await db.execute(`SELECT id FROM "DirectionTerritoriale"`)).rows).toHaveLength(1);
+    });
+
+    it('DELETE : supprime aussi les notifications et les thèmes ciblant l\'UL d\'appui', async () => {
+        await seedDtBackingUl('dt-dt-75');
+        await seedUser({ id: 'u-n', email: 'n@test.com', name: 'N' });
+        await db.execute({ sql: `INSERT INTO "Notification" (id, userId, title, message, ulId) VALUES ('n1', 'u-n', 't', 'm', 'ul-dt-dt-75')`, args: [] });
+        await db.execute({ sql: `INSERT INTO "SeasonalThemeUL" (theme_key, ul_id) VALUES ('noel', 'ul-dt-dt-75')`, args: [] });
+        as(['SUPER_ADMIN']);
+        expect((await DELETE(jsonReq('DELETE'), ctx('dt-dt-75'))).status).toBe(200);
+        expect((await db.execute(`SELECT id FROM "Notification"`)).rows).toHaveLength(0);
+        expect((await db.execute(`SELECT theme_key FROM "SeasonalThemeUL"`)).rows).toHaveLength(0);
     });
 });

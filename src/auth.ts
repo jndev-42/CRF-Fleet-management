@@ -8,7 +8,8 @@ import { PREVIEW_ACCOUNTS } from "@/lib/preview-accounts";
 import { resolveSessionRoles } from "@/lib/session-roles";
 import { isSuperAdmin } from "@/lib/roles";
 import { recordAudit } from "@/lib/audit/log";
-import { fetchUserULs, fetchUserDTs, resolveActiveUL, type DTEntry } from "@/lib/user-uls";
+import { fetchUserULs, fetchUserDTs, fetchDtUlIds, resolveActiveUL, type DTEntry } from "@/lib/user-uls";
+import { backingUlId } from "@/lib/dt/backing";
 import { MCP_ASSERTION_HEADER, verifyMcpAssertion } from "@/lib/mcp/assertion";
 import { loadMcpPrincipal, type McpPrincipal } from "@/lib/mcp/tokens";
 
@@ -21,8 +22,10 @@ declare module "next-auth" {
             availableULs: { id: string; name: string; slug: string; isHome: boolean; dtId?: string | null; dtCode?: string | null; roles?: string[] }[];
             /** DT sélectionnables (porteur du rôle DT ; SUPER_ADMIN : toutes). */
             availableDTs: DTEntry[];
-            /** DT active ; `ulId` reste alors une UL réelle de cette DT. null = vue UL. */
+            /** DT active ; `ulId` est alors l'UL d'appui de cette DT. null = vue UL. */
             dtId: string | null;
+            /** DT active : ids des UL de la DT (UL d'appui comprise) = périmètre de gestion. Vide sinon. */
+            dtUlIds: string[];
             originalEmail?: string;
             impersonatedEmail?: string;
             /** Session d'une IA via le serveur MCP : jeton utilisé (absent pour le navigateur). */
@@ -44,6 +47,10 @@ declare module "next-auth/jwt" {
         availableULs?: { id: string; name: string; slug: string; isHome: boolean; dtId?: string | null; dtCode?: string | null; roles?: string[] }[];
         availableDTs?: DTEntry[];
         dtId?: string | null;
+        /** DT active : UL réelle porteuse du rôle DT, dont les rôles sont repris par la session. */
+        dtAnchorUlId?: string;
+        /** DT active : ids des UL de la DT (UL d'appui comprise). */
+        dtUlIds?: string[];
     }
 }
 
@@ -121,13 +128,26 @@ const providers = [
     ] : []),
 ];
 
+/** UL dont les rôles font la session : l'UL porteuse du rôle DT quand une DT est active, sinon l'UL active. */
+function rolesUlId(token: import("next-auth/jwt").JWT): string | undefined {
+    return token.dtId && token.dtAnchorUlId ? token.dtAnchorUlId : token.ulId;
+}
+
+/** Quitte la DT active : plus d'ancre ni de périmètre DT dans le jeton. */
+function clearDt(token: import("next-auth/jwt").JWT): void {
+    delete token.dtId;
+    delete token.dtAnchorUlId;
+    delete token.dtUlIds;
+}
+
 /**
  * Recalcule les DT sélectionnables PUIS réconcilie `dtId` / `ulId` avec elles. 
  *
  * - Panne de lecture (`fetchUserDTs` → null) : on garde `availableDTs` précédentes, la DT
  *   active n'est pas perdue sur une erreur transitoire.
  * - DT active qui n'est plus sélectionnable (rôle retiré, UL détachée) : `dtId` abandonné.
- * - DT active dont l'UL d'appui a changé : `ulId` ré-ancré sur la nouvelle UL d'appui.
+ * - DT active : `ulId` = UL d'appui de la DT (porte ses véhicules), `dtAnchorUlId` = UL réelle
+ *   porteuse du rôle DT (dont les rôles sont repris), `dtUlIds` = UL de la DT (périmètre).
  * - Sans DT active, `ulId` doit être dans `availableULs`, sinon repli sur l'UL de rattachement
  *   (seule une DT active peut s'appuyer sur une UL hors `availableULs`, cas du SUPER_ADMIN).
  */
@@ -138,8 +158,17 @@ async function syncDtAndActiveUl(token: import("next-auth/jwt").JWT, superAdmin:
     }
     if (token.dtId) {
         const cur = (token.availableDTs ?? []).find(d => d.id === token.dtId);
-        if (!cur) delete token.dtId;
-        else token.ulId = cur.ulId;
+        if (!cur) clearDt(token);
+        else {
+            token.dtAnchorUlId = cur.ulId;
+            token.ulId = backingUlId(cur.id);
+            const ids = await fetchDtUlIds(db, cur.id);
+            // Lecture en panne ou liste vide : on garde le périmètre précédent, à défaut l'UL d'appui seule.
+            if (ids && ids.length > 0) token.dtUlIds = ids;
+            else if (!token.dtUlIds?.length) token.dtUlIds = [token.ulId];
+        }
+    } else if (token.dtAnchorUlId || token.dtUlIds) {
+        clearDt(token);
     }
     const uls = token.availableULs;
     if (!token.dtId && uls && (!token.ulId || !uls.some(ul => ul.id === token.ulId))) {
@@ -197,6 +226,7 @@ export const authCallbacks: NonNullable<NextAuthConfig["callbacks"]> = {
         session.user.availableULs = (token.availableULs as { id: string; name: string; slug: string; isHome: boolean }[]) || [];
         session.user.availableDTs = token.availableDTs || [];
         session.user.dtId = token.dtId ?? null;
+        session.user.dtUlIds = token.dtId ? (token.dtUlIds ?? []) : [];
 
         // Dev : @dev.local bypass la vérification de domaine
         // Preview : @preview.local bypass également la vérification de domaine
@@ -219,7 +249,7 @@ export const authCallbacks: NonNullable<NextAuthConfig["callbacks"]> = {
                 session.user.roles = await resolveSessionRoles(
                     db,
                     token.userId as string,
-                    token.ulId ?? 'default',
+                    rolesUlId(token) ?? 'default',
                 );
             } catch (e) {
                 // Repli de PANNE, et lui seul : base injoignable, on sert la dernière
@@ -258,7 +288,7 @@ export const authCallbacks: NonNullable<NextAuthConfig["callbacks"]> = {
                     const previous = token.impersonatedEmail ?? null;
                     token.impersonatedEmail = session.impersonateEmail; // string or null
                     delete token.ulId; // Reset active UL when starting/stopping impersonation
-                    delete token.dtId;
+                    clearDt(token);
                     // Journal d'audit : passe par /api/auth/*, hors de `withAudit`. Ne lève jamais.
                     const target = session.impersonateEmail || previous;
                     await recordAudit({
@@ -277,8 +307,11 @@ export const authCallbacks: NonNullable<NextAuthConfig["callbacks"]> = {
             if (session.dtId !== undefined && session.dtId !== null) {
                 const dt = (token.availableDTs ?? []).find(d => d.id === session.dtId);
                 if (dt && token.userId) {
-                    token.ulId = dt.ulId;
+                    token.ulId = backingUlId(dt.id);
+                    token.dtAnchorUlId = dt.ulId;
                     token.dtId = dt.id;
+                    const ids = await fetchDtUlIds(db, dt.id);
+                    token.dtUlIds = ids && ids.length > 0 ? ids : [token.ulId];
                     try {
                         token.roles = await resolveSessionRoles(db, token.userId as string, dt.ulId);
                     } catch (e) {
@@ -286,7 +319,7 @@ export const authCallbacks: NonNullable<NextAuthConfig["callbacks"]> = {
                     }
                 }
             } else if (session.dtId === null && session.ulId === undefined) {
-                delete token.dtId;
+                clearDt(token);
             }
             // Allow any authenticated user to switch active UL
             if (session.ulId !== undefined) {
@@ -296,7 +329,7 @@ export const authCallbacks: NonNullable<NextAuthConfig["callbacks"]> = {
                 const hasAccess = available.some(ul => ul.id === requestedUlId);
                 if (hasAccess) {
                     token.ulId = requestedUlId;
-                    delete token.dtId; // Choisir une UL quitte la DT
+                    clearDt(token); // Choisir une UL quitte la DT
 
                     // Dynamic roles retrieval upon switching UL
                     if (token.userId) {
@@ -389,13 +422,14 @@ export const authCallbacks: NonNullable<NextAuthConfig["callbacks"]> = {
 
                     // Retrieve roles based on the active UL — même résolution que le
                     // callback `session`, une seule implémentation partagée.
-                    const startUl = token.ulId ?? resolveActiveUL(token.availableULs);
+                    const startUl = rolesUlId(token) ?? resolveActiveUL(token.availableULs);
                     token.roles = await resolveSessionRoles(db, token.userId as string, startUl);
                     // DT puis UL active : `ulId` peut changer (DT quittée ou ré-ancrée) →
                     // les rôles se recalculent sur l'UL finale.
                     await syncDtAndActiveUl(token, isSuperAdmin(token.roles));
-                    if (token.ulId !== startUl) {
-                        token.roles = await resolveSessionRoles(db, token.userId as string, token.ulId ?? 'default');
+                    const finalUl = rolesUlId(token);
+                    if (finalUl !== startUl) {
+                        token.roles = await resolveSessionRoles(db, token.userId as string, finalUl ?? 'default');
                     }
                 } else {
                     token.roles = [];
@@ -465,6 +499,7 @@ function mcpSession(principal: McpPrincipal): Session {
             availableULs: principal.availableULs.map(({ id, name, slug, isHome, roles }) => ({ id, name, slug, isHome, roles })),
             availableDTs: [],
             dtId: null,
+            dtUlIds: [],
             mcpTokenId: principal.tokenId,
             mcpTokenName: principal.tokenName,
             mcpScope: principal.scope,

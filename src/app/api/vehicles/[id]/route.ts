@@ -60,7 +60,7 @@ export async function GET(
 
         // Pas de fuite d'existence inter-UL : un véhicule d'une autre UL renvoie
         // un 404 identique à "non trouvé" (l'accès via QR code reste séparé, cf. /api/qr/[token]/vehicle)
-        if (isOutsideUl(session.user.roles || [], session.user.ulId, row.ulId)) {
+        if (isOutsideUl(session.user.roles || [], session.user.ulId, row.ulId, session.user.dtUlIds)) {
             return NextResponse.json(
                 { error: 'Véhicule non trouvé' },
                 { status: 404 }
@@ -250,7 +250,7 @@ async function patchHandler(
         }
         const currentVehicle = currentVehicleRes.rows[0];
 
-        if (isOutsideUl(session?.user?.roles || [], session?.user?.ulId, currentVehicle.ulId)) {
+        if (isOutsideUl(session?.user?.roles || [], session?.user?.ulId, currentVehicle.ulId, session?.user?.dtUlIds)) {
             return NextResponse.json({ error: 'Véhicule non trouvé' }, { status: 404 });
         }
 
@@ -388,7 +388,7 @@ async function deleteHandler(
             );
         }
 
-        if (isOutsideUl(session?.user?.roles || [], session?.user?.ulId, vehicleResult.rows[0].ulId)) {
+        if (isOutsideUl(session?.user?.roles || [], session?.user?.ulId, vehicleResult.rows[0].ulId, session?.user?.dtUlIds)) {
             return NextResponse.json({ error: 'Véhicule non trouvé' }, { status: 404 });
         }
 

@@ -87,6 +87,7 @@ export async function canAccessFolder(session: Session, folderId: string): Promi
         return canReadAnyMissionReport(session, owner.reports);
     }
 
+    if (session.user.dtUlIds?.length) return typeof owner.ulId === 'string' && session.user.dtUlIds.includes(owner.ulId);
     return session.user.ulId === owner.ulId;
 }
 

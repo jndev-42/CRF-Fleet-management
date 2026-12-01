@@ -1,5 +1,18 @@
 # Changelog
 
+## [5.62.0] — 1 décembre 2026
+
+### ✨ Ajouté
+
+- Chaque Direction Territoriale possède désormais ses propres véhicules. Dans le sélecteur d'unité locale, en choisissant sa DT, un porteur du rôle DT arrive sur « Véhicules de la DT » : il y ajoute des véhicules (photo, documents, QR, réservations, trajets) et dispose du suivi technique de ces véhicules, comme une unité locale. Ces véhicules n'apparaissent dans aucune unité locale.
+- Un bouton « Vue globale » affiche les véhicules de toutes les unités locales de la DT et ceux de la DT. Le porteur du rôle DT peut gérer ces véhicules depuis leur fiche (kilométrage, maintenance, documents, connexion…), sans la mention « lecture seule ». Les véhicules d'une autre DT restent inaccessibles.
+- Avec une DT active, seuls les véhicules, leur suivi technique et le strict nécessaire de l'interface sont accessibles : les autres écrans (frais, inventaire, uniformes, missions…) renvoient vers la liste des véhicules, et leurs fonctions sont refusées côté serveur.
+
+### 🔧 Modifié
+
+- Le rôle DT donne les droits d'un responsable véhicule (hors DT active, sur sa propre unité locale). Il reste sans effet pour un compte inactif.
+- Créer, renommer ou supprimer une DT (Administration › DT) tient compte de ses véhicules : une DT qui possède encore des véhicules ne peut pas être supprimée.
+
 ## [5.61.0] — 30 novembre 2026
 
 ### ✨ Ajouté

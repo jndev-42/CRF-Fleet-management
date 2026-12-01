@@ -32,7 +32,8 @@ async function deleteHandler(_request: Request, { params }: { params: Promise<{ 
         const { id } = await params;
 
         // Vérifier qu'elle existe
-        const existing = await db.execute({ sql: `SELECT id FROM "UniteLocale" WHERE id = ?`, args: [id] });
+        // L'UL d'appui d'une DT (`isDtStructure`) vit et meurt avec sa DT : introuvable ici.
+        const existing = await db.execute({ sql: `SELECT id FROM "UniteLocale" WHERE id = ? AND isDtStructure = 0`, args: [id] });
         if (existing.rows.length === 0) {
             return NextResponse.json({ error: 'UL introuvable' }, { status: 404 });
         }
@@ -61,6 +62,11 @@ async function patchHandler(request: Request, { params }: { params: Promise<{ id
 
         if (!isSuper && !isLocalAdmin) {
             return forbiddenResponse();
+        }
+
+        const real = await db.execute({ sql: `SELECT id FROM "UniteLocale" WHERE id = ? AND isDtStructure = 0`, args: [id] });
+        if (real.rows.length === 0) {
+            return NextResponse.json({ error: 'UL introuvable' }, { status: 404 });
         }
 
         const body = await request.json();

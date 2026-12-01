@@ -17,6 +17,8 @@ export interface IncidentViewer {
     userId?: string | null;
     /** UL active de la session (`session.user.ulId`). */
     ulId?: string | null;
+    /** DT active : ids des UL de la DT (`session.user.dtUlIds`), périmètre élargi ; vide sinon. */
+    dtUlIds?: readonly string[] | null;
     roles: string[];
 }
 
@@ -52,6 +54,7 @@ export function isIncidentViewerBlocked(roles: string[]): boolean {
 export function isWithinUlScope(viewer: IncidentViewer, vehicleUlId: string | null): boolean {
     if (isSuperAdmin(viewer.roles)) return true;
     if (!viewer.ulId || viewer.ulId === 'default') return false;
+    if (viewer.dtUlIds && viewer.dtUlIds.length > 0) return Boolean(vehicleUlId) && viewer.dtUlIds.includes(vehicleUlId as string);
     return Boolean(vehicleUlId) && viewer.ulId === vehicleUlId;
 }
 

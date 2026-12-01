@@ -73,7 +73,10 @@ async function run() {
     console.log('  ✓ Index ExpenseBudget_ulId_name_active_idx et ExpenseBudget_ulId_idx prêts');
 
     // ── Rattrapage des ULs existantes ─────────────────────────────
-    const uls = await db.execute('SELECT id FROM "UniteLocale"');
+    // UL d'appui des DT (v5.62.0) exclues : colonne absente avant la migration add-dt-backing-ul.
+    const ulCols = await db.execute('PRAGMA table_info("UniteLocale")');
+    const hasDtStructure = ulCols.rows.some(r => r.name === 'isDtStructure');
+    const uls = await db.execute(hasDtStructure ? 'SELECT id FROM "UniteLocale" WHERE isDtStructure = 0' : 'SELECT id FROM "UniteLocale"');
     const now = new Date().toISOString();
 
     let seededULs = 0;

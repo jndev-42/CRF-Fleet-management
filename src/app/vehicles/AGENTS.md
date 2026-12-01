@@ -23,7 +23,7 @@ Fleet overview (`/vehicles`) — the app's main landing surface for drivers. Sho
 - `isAdmin` (`isAdminOrAbove`) → "Ajouter un véhicule" button, hidden while in DT view.
 - `canAccessDtView` = `hasDTRole(userRoles) && Boolean(activeUL?.dtId ?? activeUL?.dtCode)` → the UL/DT toggle. **Both conditions matter:** a DT-role user whose active UL has no DT gets no toggle.
 
-**DT active (sélecteur d'UL).** Quand `session.user.dtId` est posé (porteur DT qui a choisi sa DT), `dtActive` force `isDtView` (`useDtFilters(canAccessDtView, true)`) et masque le bouton Vue UL / Vue DT ; le menu se limite à Véhicules (`Navbar`). `session.user.ulId` reste une UL réelle de la DT (jamais un id de DT).
+**DT active (sélecteur d'UL).** Quand `session.user.dtId` est posé, `session.user.ulId` est l'UL d'appui de la DT (jamais un id de DT) et `activeUL` (ULContext) la représente. La page propose « Véhicules de la DT » (vue normale : ajout, suivi technique) et « Vue globale » (`isDtView`, toutes les UL + la DT) ; en DT active les fiches s'ouvrent en gestion (`manageable` → pas de `?dtView=true`, `isDtManager` sur la fiche). Le menu se limite à Véhicules (`Navbar`) et `src/proxy.ts` refuse les autres routes (403 / redirection).
 
 **DT view is read-only by contract.** `isDtView` changes the fetch to `/api/vehicles?view=dt`, shows a purple advisory banner, adds a `UL {ulName}` badge to each card, appends `?dtView=true` to the detail links, and suppresses the add button. If you add a mutating control here, gate it on `!isDtView`.
 

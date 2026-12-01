@@ -21,9 +21,9 @@ const createItemSchema = z.object({
  */
 
 /** Cloisonnement UL : véhicule inconnu ou d'une autre UL → même 404. */
-async function isVehicleHidden(roles: string[], sessionUlId: string | undefined, vehicleId: string): Promise<boolean> {
+async function isVehicleHidden(roles: string[], sessionUlId: string | undefined, dtUlIds: readonly string[] | undefined, vehicleId: string): Promise<boolean> {
     const res = await db.execute({ sql: `SELECT ulId FROM Vehicle WHERE id = ?`, args: [vehicleId] });
-    return res.rows.length === 0 || isOutsideUl(roles, sessionUlId, res.rows[0].ulId);
+    return res.rows.length === 0 || isOutsideUl(roles, sessionUlId, res.rows[0].ulId, dtUlIds);
 }
 
 export async function GET(
@@ -37,7 +37,7 @@ export async function GET(
         }
 
         const { id: vehicleId } = await params;
-        if (await isVehicleHidden(session.user.roles || [], session.user.ulId, vehicleId)) {
+        if (await isVehicleHidden(session.user.roles || [], session.user.ulId, session.user.dtUlIds, vehicleId)) {
             return NextResponse.json({ error: 'Véhicule non trouvé' }, { status: 404 });
         }
         const { searchParams } = new URL(request.url);
@@ -87,7 +87,7 @@ async function postHandler(
         }
 
         const { id: vehicleId } = await params;
-        if (await isVehicleHidden(roles, session?.user?.ulId, vehicleId)) {
+        if (await isVehicleHidden(roles, session?.user?.ulId, session?.user?.dtUlIds, vehicleId)) {
             return NextResponse.json({ error: 'Véhicule non trouvé' }, { status: 404 });
         }
         const body = await request.json();

@@ -38,7 +38,7 @@ export async function GET(
             args: [id],
         });
         const vehicle = vehicleRes.rows[0];
-        if (!vehicle || isOutsideUl(roles, session.user.ulId, vehicle.ulId)) {
+        if (!vehicle || isOutsideUl(roles, session.user.ulId, vehicle.ulId, session.user.dtUlIds)) {
             return NextResponse.json({ error: 'Véhicule non trouvé' }, { status: 404 });
         }
 

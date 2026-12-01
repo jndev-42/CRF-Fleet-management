@@ -237,22 +237,22 @@ describe('Roles helper functions', () => {
             expect(rolesModule.ROLE_LABELS[ROLES.RESP_VEHICULE]).toBe('Responsable véhicule');
         });
 
-        it('canManageVehicles : SUPER_ADMIN, ADMIN et RESP_VEHICULE, personne d\'autre', () => {
-            const autorises: string[] = [ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.RESP_VEHICULE];
+        it('canManageVehicles : SUPER_ADMIN, ADMIN, RESP_VEHICULE et DT, personne d\'autre', () => {
+            const autorises: string[] = [ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.RESP_VEHICULE, ROLES.DT];
             for (const role of MANAGEABLE_ROLES) {
                 expect(canManageVehicles([role]), role).toBe(autorises.includes(role));
             }
         });
 
         it('canSuperviseVehicles : canManageVehicles + PRESIDENT, sans CADRE', () => {
-            const autorises: string[] = [ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.RESP_VEHICULE, ROLES.PRESIDENT];
+            const autorises: string[] = [ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.RESP_VEHICULE, ROLES.DT, ROLES.PRESIDENT];
             for (const role of MANAGEABLE_ROLES) {
                 expect(canSuperviseVehicles([role]), role).toBe(autorises.includes(role));
             }
         });
 
         it('canManageReservations : canSuperviseVehicles + CADRE', () => {
-            const autorises: string[] = [ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.RESP_VEHICULE, ROLES.PRESIDENT, ROLES.CADRE];
+            const autorises: string[] = [ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.RESP_VEHICULE, ROLES.DT, ROLES.PRESIDENT, ROLES.CADRE];
             for (const role of MANAGEABLE_ROLES) {
                 expect(canManageReservations([role]), role).toBe(autorises.includes(role));
             }
@@ -272,6 +272,15 @@ describe('Roles helper functions', () => {
             expect(canManageExpenseBudgets(r)).toBe(false);
             expect(isExpenseManager(r)).toBe(false);
             expect(canAssignRole(r, 'CHVL')).toBe(false);
+        });
+
+        it('rôle DT : droits d\'un responsable véhicule, INACTIF dominant, aucun droit d\'administration', () => {
+            expect(canManageVehicles(['DT'])).toBe(true);
+            expect(canManageVehicles(['DT', 'CHVL'])).toBe(true);
+            expect(canManageVehicles(['DT', 'INACTIF'])).toBe(false);
+            expect(canManageVehicles(['DT', 'GUEST'])).toBe(false);
+            expect(isAdminOrAbove(['DT'])).toBe(false);
+            expect(canAccessAdminPanel(['DT'])).toBe(false);
         });
 
         it('est refusé une fois INACTIF', () => {

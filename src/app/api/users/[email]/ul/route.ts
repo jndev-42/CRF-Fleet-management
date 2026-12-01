@@ -126,7 +126,7 @@ async function patchHandler(request: Request, { params }: { params: Promise<{ em
             });
         } else if (data.action === 'add' && data.ulId) {
             // Vérifier que l'UL existe
-            const ulCheck = await db.execute({ sql: `SELECT id FROM "UniteLocale" WHERE id = ?`, args: [data.ulId] });
+            const ulCheck = await db.execute({ sql: `SELECT id FROM "UniteLocale" WHERE id = ? AND isDtStructure = 0`, args: [data.ulId] });
             if (ulCheck.rows.length === 0) return NextResponse.json({ error: 'UL introuvable' }, { status: 404 });
 
             // Si c'est une UL d'appartenance, retirer l'ancienne
@@ -167,6 +167,16 @@ async function putHandler(request: Request, { params }: { params: Promise<{ emai
         const decodedEmail = decodeURIComponent(email);
         const body = await request.json();
         const data = bulkULSchema.parse(body);
+
+        // Une UL d'appui de DT n'a jamais de rattachement utilisateur.
+        if (data.uls.length > 0) {
+            const ids = data.uls.map(u => u.ulId);
+            const backing = await db.execute({
+                sql: `SELECT id FROM "UniteLocale" WHERE isDtStructure = 1 AND id IN (${ids.map(() => '?').join(', ')})`,
+                args: ids,
+            });
+            if (backing.rows.length > 0) return NextResponse.json({ error: 'UL introuvable' }, { status: 400 });
+        }
 
         const userRes = await db.execute({ sql: `SELECT id FROM "User" WHERE email = ?`, args: [decodedEmail] });
         if (userRes.rows.length === 0) return NextResponse.json({ error: 'Utilisateur introuvable' }, { status: 404 });

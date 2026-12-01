@@ -32,6 +32,7 @@ export async function GET() {
         const res = await db.execute(`SELECT ul.id, ul.name, ul.slug, ul.phoneNumbers, ul.defaultParkingSpots, ul.stampImage, ul.dtId, dt.name AS dtName, ul.minFuelReturnPercent, ul.checkoutPhotosRequired
             FROM "UniteLocale" ul
             LEFT JOIN "DirectionTerritoriale" dt ON dt.id = ul.dtId
+            WHERE ul.isDtStructure = 0
             ORDER BY ul.name ASC`);
         const uls = res.rows.map(r => ({
             id: r.id,
@@ -65,9 +66,14 @@ async function postHandler(request: Request) {
         const body = await request.json();
         const data = createULSchema.parse(body);
 
+        // Le préfixe `dt-` est réservé aux UL d'appui des DT (id `ul-dt-…`, slug `dt-…`).
+        if (data.slug.startsWith('dt-')) {
+            return NextResponse.json({ error: 'Le slug ne peut pas commencer par « dt- » (réservé aux directions territoriales).' }, { status: 400 });
+        }
+
         const existing = await db.execute({
-            sql: `SELECT id FROM "UniteLocale" WHERE name = ? OR slug = ?`,
-            args: [data.name, data.slug],
+            sql: `SELECT id FROM "UniteLocale" WHERE name = ? OR slug = ? OR id = ?`,
+            args: [data.name, data.slug, `ul-${data.slug}`],
         });
         if (existing.rows.length > 0) {
             return NextResponse.json({ error: 'Une UL avec ce nom ou ce slug existe déjà.' }, { status: 409 });

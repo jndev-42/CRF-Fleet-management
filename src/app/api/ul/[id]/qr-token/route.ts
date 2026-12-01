@@ -21,7 +21,7 @@ import { withAudit } from '@/lib/audit/log';
 
 async function getOrCreateToken(ulId: string): Promise<string> {
     const res = await db.execute({
-        sql: `SELECT id, qrToken FROM "UniteLocale" WHERE id = ?`,
+        sql: `SELECT id, qrToken FROM "UniteLocale" WHERE id = ? AND isDtStructure = 0`,
         args: [ulId],
     });
 
@@ -96,7 +96,7 @@ async function deleteHandler(
 
     const newToken = crypto.randomUUID();
     const res = await db.execute({
-        sql: `UPDATE "UniteLocale" SET qrToken = ? WHERE id = ?`,
+        sql: `UPDATE "UniteLocale" SET qrToken = ? WHERE id = ? AND isDtStructure = 0`,
         args: [newToken, id],
     });
 

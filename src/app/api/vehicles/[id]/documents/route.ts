@@ -56,7 +56,7 @@ async function postHandler(
         if (!vehicle) {
             return NextResponse.json({ error: 'Véhicule non trouvé' }, { status: 404 });
         }
-        if (isOutsideUl(session.user.roles || [], session.user.ulId, vehicle.ulId)) {
+        if (isOutsideUl(session.user.roles || [], session.user.ulId, vehicle.ulId, session.user.dtUlIds)) {
             return forbiddenResponse();
         }
 

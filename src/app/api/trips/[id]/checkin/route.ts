@@ -54,7 +54,7 @@ async function patchHandler(
         // rendent leur propre trajet quelle que soit l'UL (emprunt QR inter-UL) ; un
         // gestionnaire d'une autre UL ne voit qu'un trajet inconnu.
         const isTripDriver = !!trip && (userId === trip.driverId || userId === trip.secondDriverId);
-        if (!trip || (!isTripDriver && isOutsideUl(userRoles, session.user.ulId, trip.vehicleUlId))) {
+        if (!trip || (!isTripDriver && isOutsideUl(userRoles, session.user.ulId, trip.vehicleUlId, session.user.dtUlIds))) {
             return NextResponse.json(
                 { error: 'Sortie non trouvée' },
                 { status: 404 }

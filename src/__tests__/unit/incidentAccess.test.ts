@@ -148,3 +148,23 @@ describe('canRevealIncidentAuthor', () => {
         expect(canRevealIncidentAuthor(viewer({ roles: ['ADMIN', 'INACTIF'] }), subject())).toBe(false);
     });
 });
+
+describe('isWithinUlScope — DT active', () => {
+    const dtViewer = (over: Partial<IncidentViewer> = {}): IncidentViewer =>
+        viewer({ ulId: 'ul-dt-dt-75', dtUlIds: ['ul-dt-dt-75', UL], ...over });
+
+    it('véhicule d\'une UL de la DT ou de la DT : dans le périmètre', () => {
+        expect(isWithinUlScope(dtViewer(), UL)).toBe(true);
+        expect(isWithinUlScope(dtViewer(), 'ul-dt-dt-75')).toBe(true);
+    });
+
+    it('véhicule d\'une autre DT ou sans UL : hors périmètre', () => {
+        expect(isWithinUlScope(dtViewer(), OTHER_UL)).toBe(false);
+        expect(isWithinUlScope(dtViewer(), null)).toBe(false);
+    });
+
+    it('périmètre vide : retombe sur l\'UL de session', () => {
+        expect(isWithinUlScope(viewer({ dtUlIds: [] }), UL)).toBe(true);
+        expect(isWithinUlScope(viewer({ dtUlIds: [] }), OTHER_UL)).toBe(false);
+    });
+});

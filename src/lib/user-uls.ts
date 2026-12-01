@@ -13,9 +13,23 @@ export type ULEntry = { id: string; name: string; slug: string; isHome: boolean;
 
 /**
  * DT sélectionnable d'un compte. `ulId` = UL réelle de cette DT sur laquelle la session
- * s'appuie quand la DT est active (jamais un id de DT dans `session.user.ulId`).
+ * prend ses rôles quand la DT est active ; `session.user.ulId` y vaut l'UL d'appui de la DT
+ * (`ul-<dtId>`, jamais l'id de la DT elle-même).
  */
 export type DTEntry = { id: string; name: string; slug: string; ulId: string };
+
+/**
+ * Ids des UL d'une DT, UL d'appui comprise (périmètre de gestion d'un porteur DT).
+ * `null` en cas d'erreur de lecture (l'appelant garde la valeur précédente).
+ */
+export async function fetchDtUlIds(client: Client, dtId: string): Promise<string[] | null> {
+    try {
+        const res = await client.execute({ sql: `SELECT id FROM "UniteLocale" WHERE dtId = ?`, args: [dtId] });
+        return res.rows.map(r => r.id as string);
+    } catch {
+        return null;
+    }
+}
 
 /** `client` : `prodDb` pour l'identité de session (`src/auth.ts`), toujours lue en prod. */
 export async function fetchUserULs(userId: string, client: Client = db): Promise<ULEntry[]> {
@@ -64,6 +78,7 @@ export function resolveActiveUL(uls: ULEntry[]): string {
  *   rôles globaux `UserRole` — même cascade que `computeSessionRoles`). `ulId` = UL porteuse,
  *   rattachement principal d'abord.
  * - SUPER_ADMIN : toutes les DT ayant au moins une UL (ses propres UL d'abord pour `ulId`).
+ * - Une DT n'est proposée que si son UL d'appui existe (migration `add-dt-backing-ul.ts` passée).
  * - Compte INACTIF (home ou global) : aucune DT (home lue sans jointure DT).
  * - En cas d'erreur de lecture : `null` (l'appelant garde la valeur précédente : une panne
  *   n'est pas « aucune DT »).
@@ -86,6 +101,7 @@ export async function fetchUserDTs(client: Client, userId: string, isSuperAdmin:
                       FROM "UserUL" uu
                       JOIN "UniteLocale" ul ON ul.id = uu.ulId
                       JOIN "DirectionTerritoriale" dt ON dt.id = ul.dtId
+                      JOIN "UniteLocale" bk ON bk.id = 'ul-' || dt.id AND bk.isDtStructure = 1
                       WHERE uu.userId = ?
                       ORDER BY uu.is_home DESC, ul.name ASC`,
                 args: [userId],
@@ -113,7 +129,8 @@ export async function fetchUserDTs(client: Client, userId: string, isSuperAdmin:
             const all = await client.execute(
                 `SELECT dt.id, dt.name, dt.slug, MIN(ul.id) AS anyUlId
                  FROM "DirectionTerritoriale" dt
-                 JOIN "UniteLocale" ul ON ul.dtId = dt.id
+                 JOIN "UniteLocale" ul ON ul.dtId = dt.id AND ul.isDtStructure = 0
+                 JOIN "UniteLocale" bk ON bk.id = 'ul-' || dt.id AND bk.isDtStructure = 1
                  GROUP BY dt.id, dt.name, dt.slug
                  ORDER BY dt.name ASC`,
             );

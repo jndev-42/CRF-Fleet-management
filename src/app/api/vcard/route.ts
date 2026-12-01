@@ -112,7 +112,7 @@ export async function GET() {
         }
 
         // Récupérer toutes les ULs avec leurs numéros
-        const res = await db.execute(`SELECT name, phoneNumbers FROM "UniteLocale" ORDER BY name ASC`);
+        const res = await db.execute(`SELECT name, phoneNumbers FROM "UniteLocale" WHERE isDtStructure = 0 ORDER BY name ASC`);
         
         let vcardContent = '';
 

@@ -32,7 +32,7 @@ async function patchHandler(
     // Cloisonnement UL : seuls les conducteurs du trajet y échappent (emprunt QR inter-UL).
     const isTripDriver = !!trip && !!session.user.id
         && (session.user.id === trip.driverId || session.user.id === trip.secondDriverId);
-    if (!trip || (!isTripDriver && isOutsideUl(session.user.roles || [], session.user.ulId, trip.vehicleUlId))) {
+    if (!trip || (!isTripDriver && isOutsideUl(session.user.roles || [], session.user.ulId, trip.vehicleUlId, session.user.dtUlIds))) {
         return NextResponse.json({ error: 'Trip non trouvé' }, { status: 404 });
     }
 

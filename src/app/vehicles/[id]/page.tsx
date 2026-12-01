@@ -3,7 +3,8 @@
 import { Suspense, useRef, useState } from 'react';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
-import { canManageVehicles } from '@/lib/roles';
+import { useSession } from 'next-auth/react';
+import { canManageVehicles, hasDTRole } from '@/lib/roles';
 
 import { Trip } from './types';
 import { useVehicleDetail } from './useVehicleDetail';
@@ -58,6 +59,7 @@ function VehicleDetailPageContent() {
     const id = params.id as string;
     const router = useRouter();
     const searchParams = useSearchParams();
+    const { data: session } = useSession();
 
     const {
         vehicle,
@@ -146,7 +148,15 @@ function VehicleDetailPageContent() {
 
     const isDtViewParam = searchParams.get('dtView') === 'true';
     const isCrossUl = Boolean(vehicle?.ulId) && Boolean(currentUserUlId) && vehicle?.ulId !== currentUserUlId;
-    const isDtView = isDtViewParam || isCrossUl;
+    // Porteur DT sur sa DT active : les véhicules des UL de la DT (et ceux de la DT) se gèrent
+    // comme ceux d'une UL, sans le mode lecture seule.
+    const dtUlIds = session?.user?.dtUlIds ?? [];
+    const isDtManager = Boolean(session?.user?.dtId) && hasDTRole(userRoles)
+        && Boolean(vehicle?.ulId) && dtUlIds.includes(vehicle.ulId as string);
+    const isDtView = !isDtManager && (isDtViewParam || isCrossUl);
+    // Le suivi technique d'une DT active porte sur ses seuls véhicules propres (UL d'appui) :
+    // la section répondrait 403 pour le véhicule d'une UL ouvert depuis la vue globale.
+    const showFleetHistory = !session?.user?.dtId || vehicle?.ulId === session.user.ulId;
 
     // Determine whether there's an active (un-checked-in) trip to render Check-In UI
     const activeTrip = vehicle?.trips.find((t) => !t.checkInAt);
@@ -277,7 +287,9 @@ function VehicleDetailPageContent() {
                     />
                 )}
 
-                <VehicleFleetHistory vehicleName={vehicle.name} userRoles={userRoles} isDtView={isDtView} />
+                {showFleetHistory && (
+                    <VehicleFleetHistory vehicleName={vehicle.name} userRoles={userRoles} isDtView={isDtView} />
+                )}
 
                 <VehicleConnectionBlock
                     vehicle={vehicle}

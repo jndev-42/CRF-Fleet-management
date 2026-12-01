@@ -18,6 +18,8 @@ interface DtVehicleResultsProps {
     periodInvalid: boolean;
     activeFilters: { key: string; label: string; onRemove: () => void }[];
     renaultData: Record<string, RenaultVehicleData>;
+    /** DT active (porteur DT) : les fiches s'ouvrent en gestion, sans le mode lecture seule. */
+    manageable?: boolean;
     onRetry: () => void;
     onReset: () => void;
 }
@@ -92,6 +94,7 @@ export default function DtVehicleResults(props: DtVehicleResultsProps) {
                     key={vehicle.id}
                     vehicle={vehicle}
                     isDtView
+                    manageable={props.manageable}
                     renaultData={props.renaultData[vehicle.name]}
                     isFirst={index === 0}
                 />

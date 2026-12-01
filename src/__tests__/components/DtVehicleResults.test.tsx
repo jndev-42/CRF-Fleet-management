@@ -32,6 +32,20 @@ function availability(overrides: Partial<DtAvailability>): DtAvailability {
     return { status: 'AVAILABLE', missionSince: null, reservations: [], ...overrides };
 }
 
+describe('VehicleCard — lien de la fiche', () => {
+    const href = () => screen.getByRole('link').getAttribute('href');
+
+    it('Vue DT en lecture : la fiche s\'ouvre en lecture seule (?dtView=true)', () => {
+        render(<VehicleCard vehicle={vehicle()} isDtView renaultData={undefined} isFirst />);
+        expect(href()).toBe('/vehicles/VSAV 1?dtView=true');
+    });
+
+    it('porteur DT sur sa DT active (manageable) : fiche en gestion, sans ?dtView=true', () => {
+        render(<VehicleCard vehicle={vehicle()} isDtView manageable renaultData={undefined} isFirst />);
+        expect(href()).toBe('/vehicles/VSAV 1');
+    });
+});
+
 describe('VehicleCard — Vue DT', () => {
     it('Réservé : badge et réservations (réservant, « en attente », motif)', () => {
         render(<VehicleCard vehicle={vehicle({ availability: availability({ status: 'RESERVED', reservations: [RESERVATION] }) })} isDtView renaultData={undefined} isFirst />);

@@ -46,11 +46,14 @@ export function ULProvider({ children }: { children: ReactNode }) {
 
     const availableULs = (session?.user?.availableULs as ULEntry[] | undefined) ?? [];
     const ulId = session?.user?.ulId as string | undefined;
-    const activeUL = availableULs.find(ul => ul.id === ulId) ?? availableULs[0] ?? null;
-
     const availableDTs = (session?.user?.availableDTs as DTEntry[] | undefined) ?? [];
     const dtId = session?.user?.dtId as string | null | undefined;
     const activeDT = (dtId ? availableDTs.find(d => d.id === dtId) : null) ?? null;
+    // DT active : `ulId` est l'UL d'appui de la DT (cachée, absente de `availableULs`) :
+    // elle devient l'UL active, au nom de la DT.
+    const activeUL: ULEntry | null = activeDT && ulId
+        ? { id: ulId, name: activeDT.name, slug: activeDT.slug, isHome: false, dtId: activeDT.id, dtCode: activeDT.name }
+        : availableULs.find(ul => ul.id === ulId) ?? availableULs[0] ?? null;
 
     const switchDT = useCallback(async (newDtId: string) => {
         await update({ dtId: newDtId });

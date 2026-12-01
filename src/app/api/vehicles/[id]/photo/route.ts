@@ -74,7 +74,7 @@ export async function GET(
         // cette lecture : le rôle DT voit les photos de sa DT (Vue DT, lecture seule).
         const roles = session.user.roles || [];
         if (
-            isOutsideUl(roles, session.user.ulId, vehicle.ulId)
+            isOutsideUl(roles, session.user.ulId, vehicle.ulId, session.user.dtUlIds)
             && !(hasDTRole(roles) && await shareDt(session.user.ulId, vehicle.ulId))
         ) {
             return NextResponse.json(NOT_FOUND, { status: 404 });
@@ -105,7 +105,7 @@ async function postHandler(
         if (!vehicle) {
             return NextResponse.json(NOT_FOUND, { status: 404 });
         }
-        if (isOutsideUl(session.user.roles || [], session.user.ulId, vehicle.ulId)) {
+        if (isOutsideUl(session.user.roles || [], session.user.ulId, vehicle.ulId, session.user.dtUlIds)) {
             return forbiddenResponse();
         }
 
@@ -190,7 +190,7 @@ async function deleteHandler(
         if (!vehicle) {
             return NextResponse.json(NOT_FOUND, { status: 404 });
         }
-        if (isOutsideUl(session.user.roles || [], session.user.ulId, vehicle.ulId)) {
+        if (isOutsideUl(session.user.roles || [], session.user.ulId, vehicle.ulId, session.user.dtUlIds)) {
             return forbiddenResponse();
         }
 

@@ -30,7 +30,7 @@ async function deleteHandler(request: Request, props: { params: Promise<{ id: st
         // Cloisonnement UL : une réservation d'un véhicule d'une autre UL est
         // indiscernable d'une réservation inconnue (SUPER_ADMIN excepté).
         if (checkResult.rows.length === 0
-            || isOutsideUl(session.user.roles || [], session.user.ulId, checkResult.rows[0].vehicleUlId)) {
+            || isOutsideUl(session.user.roles || [], session.user.ulId, checkResult.rows[0].vehicleUlId, session.user.dtUlIds)) {
             return NextResponse.json({ error: 'Reservation not found' }, { status: 404 });
         }
 
@@ -131,7 +131,7 @@ async function patchHandler(request: Request, props: { params: Promise<{ id: str
 
         // Cloisonnement UL : cf. deleteHandler.
         if (checkResult.rows.length === 0
-            || isOutsideUl(session.user.roles || [], session.user.ulId, checkResult.rows[0].vehicleUlId)) {
+            || isOutsideUl(session.user.roles || [], session.user.ulId, checkResult.rows[0].vehicleUlId, session.user.dtUlIds)) {
             return NextResponse.json({ error: 'Reservation not found' }, { status: 404 });
         }
 

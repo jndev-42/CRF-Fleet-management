@@ -47,7 +47,9 @@ function VehiclesPageContent() {
   const canAccessDtView = hasDTRole(userRoles) && Boolean(activeDT ?? activeUL?.dtId ?? activeUL?.dtCode);
   const dtActive = Boolean(activeDT) && canAccessDtView;
   const dtName = activeDT?.name ?? activeUL?.dtCode;
-  const dt = useDtFilters(canAccessDtView, dtActive);
+  // DT active : deux vues, « Véhicules de la DT » (UL d'appui, vue normale) et « Vue globale »
+  // (toutes les UL + la DT), gérables par le porteur DT. Sinon : Vue UL / Vue DT lecture seule.
+  const dt = useDtFilters(canAccessDtView);
   const { isDtView } = dt;
   // Suivi technique : gestionnaires véhicules seulement, jamais en Vue DT (lecture seule multi-UL).
   const tracking = useFleetTrackingView(isAdmin && !isDtView);
@@ -95,7 +97,7 @@ function VehiclesPageContent() {
         <div>
           <h1 className="page-title">Véhicules</h1>
           <p className="page-description">
-            {tracking.isTracking ? `Le point sur la flotte — Croix-Rouge${activeUL ? ` ${activeUL.name}` : ''}` : isDtView ? `Vision DT de la flotte — ${dtName}` : `Vue d'ensemble de la flotte — Croix-Rouge${activeUL ? ` ${activeUL.name}` : ''}`}
+            {tracking.isTracking ? `Le point sur la flotte — Croix-Rouge${activeUL ? ` ${activeUL.name}` : ''}` : dtActive ? (isDtView ? `Vue globale — ${dtName} et ses unités locales` : `Véhicules de la DT — ${dtName}`) : isDtView ? `Vision DT de la flotte — ${dtName}` : `Vue d'ensemble de la flotte — Croix-Rouge${activeUL ? ` ${activeUL.name}` : ''}`}
           </p>
         </div>
 
@@ -104,21 +106,21 @@ function VehiclesPageContent() {
             <FleetViewToggle isTracking={tracking.isTracking} onChange={tracking.setTracking} />
           )}
 
-          {canAccessDtView && !dtActive && !tracking.isTracking && (
+          {canAccessDtView && !tracking.isTracking && (
             <div style={{ display: 'flex', gap: 8, background: 'var(--bg-secondary)', padding: 4, borderRadius: 'var(--radius-md)', border: '1px solid var(--border-primary)' }}>
               <button
                 className={`btn ${!isDtView ? 'btn-primary' : 'btn-secondary'}`}
                 style={{ fontSize: 13, padding: '6px 14px' }}
                 onClick={() => dt.setDtView(false)}
               >
-                🏢 Vue UL ({activeUL?.name})
+                {dtActive ? `🏢 Véhicules de la DT (${dtName})` : `🏢 Vue UL (${activeUL?.name})`}
               </button>
               <button
                 className={`btn ${isDtView ? 'btn-primary' : 'btn-secondary'}`}
                 style={{ fontSize: 13, padding: '6px 14px' }}
                 onClick={() => dt.setDtView(true)}
               >
-                🌐 Vue DT ({dtName})
+                {dtActive ? '🌐 Vue globale' : `🌐 Vue DT (${dtName})`}
               </button>
             </div>
           )}
@@ -153,9 +155,13 @@ function VehiclesPageContent() {
             }}>
               <span style={{ fontSize: 22 }}>🌐</span>
               <div>
-                <strong style={{ display: 'block', fontSize: 14 }}>Vision DT — {dtName} (Lecture seule)</strong>
+                <strong style={{ display: 'block', fontSize: 14 }}>
+                  {dtActive ? `Vue globale — ${dtName}` : `Vision DT — ${dtName} (Lecture seule)`}
+                </strong>
                 <span style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
-                  Vous consultez l&apos;ensemble de la flotte de toutes les Unités Locales associées à la {dtName}. La liste et le calendrier sont en lecture seule.
+                  {dtActive
+                    ? `Les véhicules de la DT et ceux de toutes les Unités Locales associées à la ${dtName}. Vous gérez ces véhicules depuis leur fiche.`
+                    : `Vous consultez l'ensemble de la flotte de toutes les Unités Locales associées à la ${dtName}. La liste et le calendrier sont en lecture seule.`}
                 </span>
               </div>
             </div>
@@ -193,15 +199,15 @@ function VehiclesPageContent() {
 
           <div className="section-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <h2 className="section-title" style={{ margin: 0 }}>
-              {isDtView ? (dtInitialLoading ? 'Véhicules de la DT' : `Véhicules de la DT (${vehicles.length})`) : 'Véhicules'}
+              {isDtView ? (dtInitialLoading ? (dtActive ? 'Véhicules' : 'Véhicules de la DT') : `${dtActive ? 'Véhicules' : 'Véhicules de la DT'} (${vehicles.length})`) : 'Véhicules'}
             </h2>
-            {isAdmin && !isDtView && (
+            {isAdmin && (!isDtView || dtActive) && (
               <button
                 className="btn btn-primary"
                 onClick={() => setShowAddModal(true)}
                 aria-label="Ajouter un nouveau véhicule"
               >
-                ➕ Ajouter un véhicule
+                {dtActive ? '➕ Ajouter un véhicule à la DT' : '➕ Ajouter un véhicule'}
               </button>
             )}
           </div>
@@ -245,6 +251,7 @@ function VehiclesPageContent() {
                   ...facets.activeTypes.map((t) => ({ key: `type-${t}`, label: t, onRemove: () => dt.toggleType(t) })),
                 ]}
                 renaultData={fleet.renaultData}
+                manageable={dtActive}
                 onRetry={fleet.refetch}
                 onReset={dt.reset}
               />

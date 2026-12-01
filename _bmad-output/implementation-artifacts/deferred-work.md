@@ -276,3 +276,15 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-dt-socle.md`
   summary: Test de page `/vehicles` avec une DT active (fetch `view=dt`, bascule masquée, titre = nom de la DT, rechargement au changement de DT).
   evidence: Aucun harnais de test pour la page /vehicles ; seul `useDtFilters(forceDtView)` est testé.
+- source_spec: `_bmad-output/implementation-artifacts/spec-dt-tableau-de-bord.md`
+  summary: Livrable 5 — notifications des véhicules propres de la DT adressées aux porteurs DT, et notifications de l'UL d'ancrage visibles quand la DT est active.
+  evidence: Revue du livrable 2 : `sendPushNotification` cible `UserUL.ulId` ; l'UL d'appui n'a jamais de `UserUL`.
+- source_spec: `_bmad-output/implementation-artifacts/spec-dt-tableau-de-bord.md`
+  summary: Livrable 5 — emprunt et réservation des véhicules propres de la DT par les chauffeurs des UL de la DT (aujourd'hui impossible hors QR).
+  evidence: Revue du livrable 2 : `isOutsideUl` refuse l'UL d'appui à un chauffeur d'UL ; `/api/vehicles/[id]/drivers` vide.
+- source_spec: `_bmad-output/implementation-artifacts/spec-dt-tableau-de-bord.md`
+  summary: CLAUDE.md — ajouter « à relancer après la bascule » pour scripts/add-dt-backing-ul.ts (DT créée entre migration et déploiement).
+  evidence: Le test de migration montre qu'une relance rattrape ce cas.
+- source_spec: `_bmad-output/implementation-artifacts/spec-dt-tableau-de-bord.md`
+  summary: Test — `selected_dt_code` d'une DT sans UL réelle (seulement son UL d'appui) refusé.
+  evidence: Aucun fixture d'UL d'appui dans les tests missions.
