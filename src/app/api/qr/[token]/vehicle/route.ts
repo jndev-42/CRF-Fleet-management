@@ -113,6 +113,9 @@ export async function GET(
             fuelType: row.fuelType as string | null,
             hasDSA: !!row.hasDSA,
             desinfTracking: !!row.desinfTracking,
+            // Seule métadonnée d'entretien exposée au QR : elle conditionne la case
+            // « Contrôle pollution » du retour d'un trajet « Révision / Contrôle technique ».
+            pollutionTracking: !!Number(row.pollutionTracking),
             parkingSpot: row.parkingSpot as string | null,
             // QR bypass (aucun contrôle d'UL ni de rôle) : jamais `lastError` (message Gigya
             // contenant typiquement le login), ni `brand`, ni `connectedAt`, ni `credentialId`.

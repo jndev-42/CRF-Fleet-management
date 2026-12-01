@@ -378,6 +378,9 @@ function VehicleDetailPageContent() {
                     onSuccess={() => {
                         setShowCheckIn(false);
                         showToast('Véhicule rendu avec succès !');
+                        // Retour « Révision / Contrôle technique » : passages d'entretien créés,
+                        // la carte Entretien doit relire l'historique et ses échéances.
+                        bumpMaintenanceRefresh();
                     }}
                     onRefetch={fetchVehicle}
                     initialDesinfResponsableId={activeTrip.desinfResponsableId ?? undefined}

@@ -14,6 +14,9 @@ import {
     negativeMileageMessage,
 } from '@/lib/utils/mileageAnomaly';
 import { withAudit } from '@/lib/audit/log';
+import { MAINTENANCE_MISSION_TYPE } from '@/lib/mission-types';
+import { insertCompletedMaintenance } from '@/lib/maintenanceRecords';
+import { parisDay } from '@/lib/maintenanceUtils';
 import { omitVehicleR2Keys } from '@/lib/vehiclePhoto';
 import { isR2Ref } from '@/lib/media/refs';
 import { assertRefBindable } from '@/lib/media/server';
@@ -251,6 +254,18 @@ async function patchHandler(
                 await tx.execute({
                     sql: `UPDATE Vehicle SET lastDesinfDate = date('now'), nextDesinfMaxDate = date('now', '+' || COALESCE(desinfIntervalMonths, 3) || ' months') WHERE id = ?`,
                     args: [trip.vehicleId]
+                });
+            }
+
+            // Passage au garage : passages d'entretien déclarés au retour (domain-model § 5)
+            if (trip.missionType === MAINTENANCE_MISSION_TYPE) {
+                await insertCompletedMaintenance(tx, {
+                    vehicleId: String(trip.vehicleId),
+                    vehicleType: vehicle.type as string | null,
+                    pollutionTracking: !!Number(vehicle.pollutionTracking),
+                    completed: data.completedMaintenance,
+                    date: parisDay(),
+                    mileage: finalMileageIn,
                 });
             }
 

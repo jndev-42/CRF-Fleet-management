@@ -13,6 +13,7 @@
  * écrire atomiquement passe sa transaction et la valide lui-même.
  */
 import type { InStatement, ResultSet } from '@libsql/client';
+import { z } from 'zod';
 import { isVpspVehicleType } from '@/lib/mission-types';
 
 export const MAINTENANCE_RECORD_TYPES = ['CT', 'REVISION', 'CT_REVISION', 'POLLUTION'] as const;
@@ -59,4 +60,60 @@ export async function insertMaintenanceRecord(exec: SqlExecutor, record: NewMain
         });
     }
     return id;
+}
+
+/**
+ * Opérations déclarées au retour d'un trajet « Révision / Contrôle technique »
+ * (`PATCH /api/trips/[id]/checkin`, `POST /api/qr/[token]/checkin`) : une seule
+ * définition partagée par les deux routes.
+ */
+export const completedMaintenanceSchema = z.object({
+    ct: z.boolean().optional(),
+    revision: z.boolean().optional(),
+    pollution: z.boolean().optional(),
+});
+export type CompletedMaintenance = z.infer<typeof completedMaintenanceSchema>;
+
+/**
+ * Types de passage à créer pour les opérations déclarées (domain-model § 5.3, pur) :
+ * CT + révision → `CT_REVISION` ; CT seul → `CT` ; révision seule → `REVISION` ;
+ * pollution → `POLLUTION` seulement si le suivi pollution du véhicule est actif.
+ */
+export function recordsFromCompletedMaintenance(
+    completed: CompletedMaintenance | null | undefined,
+    pollutionTracking: boolean,
+): MaintenanceRecordType[] {
+    if (!completed) return [];
+    const types: MaintenanceRecordType[] = [];
+    if (completed.ct && completed.revision) types.push('CT_REVISION');
+    else if (completed.ct) types.push('CT');
+    else if (completed.revision) types.push('REVISION');
+    if (completed.pollution && pollutionTracking) types.push('POLLUTION');
+    return types;
+}
+
+/**
+ * Crée, dans `exec` (la transaction du retour), les passages correspondant aux
+ * opérations déclarées, datés de `date` au kilométrage `mileage` ; chacun efface les
+ * surcharges qu'il rend caduques. Renvoie les types créés (vide si rien n'est coché).
+ */
+export async function insertCompletedMaintenance(exec: SqlExecutor, input: {
+    vehicleId: string;
+    vehicleType: string | null | undefined;
+    pollutionTracking: boolean;
+    completed: CompletedMaintenance | null | undefined;
+    date: string;
+    mileage: number | null;
+}): Promise<MaintenanceRecordType[]> {
+    const types = recordsFromCompletedMaintenance(input.completed, input.pollutionTracking);
+    for (const type of types) {
+        await insertMaintenanceRecord(exec, {
+            vehicleId: input.vehicleId,
+            vehicleType: input.vehicleType,
+            date: input.date,
+            type,
+            mileage: input.mileage,
+        });
+    }
+    return types;
 }

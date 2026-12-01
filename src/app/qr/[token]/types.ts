@@ -29,6 +29,8 @@ export interface QRVehicle {
     fuelType: string | null;
     hasDSA: boolean;
     desinfTracking: boolean;
+    /** Suivi du contrôle pollution (case « Contrôle pollution » au retour d'un passage au garage). */
+    pollutionTracking?: boolean;
     parkingSpot: string | null;
     /**
      * Statut de connexion seul — le parcours QR n'expose ni `lastError` (message Gigya
