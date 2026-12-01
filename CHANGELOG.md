@@ -1,5 +1,11 @@
 # Changelog
 
+## [5.62.1] — 30 novembre 2026
+
+### 🐛 Corrigé
+
+- Accès IA (MCP) : les assistants IA qui ne déclarent pas lire les réponses en flux (certains agents généralistes et ponts HTTP) recevaient une erreur serveur en production. Ils se connectent désormais normalement.
+
 ## [5.62.0] — 30 novembre 2026
 
 ### 🐛 Corrigé
