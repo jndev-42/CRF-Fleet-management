@@ -73,6 +73,11 @@
   background: var(--bg-card-hover);
 }
 
+.navBtn:focus-visible {
+  outline: 2px solid var(--crf-red);
+  outline-offset: 1px;
+}
+
 .currentMonthLabel {
   font-weight: 700;
   font-size: 0.95rem;
@@ -179,12 +184,14 @@
   border-right: 3px dashed #F87171;
 }
 
-/* Calendar Grid Container */
+/* Matrix horizontal scroll wrapper */
 .gridContainer {
   width: 100%;
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
+  border: 1px solid var(--border-primary);
   border-radius: var(--radius-md);
+  background: var(--bg-card);
   scrollbar-width: thin;
   scrollbar-color: var(--border-primary) transparent;
 }
@@ -202,69 +209,132 @@
   border-radius: 3px;
 }
 
-/* Calendar Grid */
-.grid {
-  display: grid;
-  grid-template-columns: repeat(7, minmax(100px, 1fr));
-  min-width: 700px;
-  gap: 1px;
-  background: var(--border-primary);
-  border: 1px solid var(--border-primary);
-  border-radius: var(--radius-md);
-  overflow: hidden;
-}
-
-.dayHeader {
-  background: var(--bg-secondary);
-  padding: 0.6rem 0.25rem;
-  text-align: center;
-  font-weight: 700;
-  font-size: 0.8rem;
-  color: var(--text-secondary);
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-}
-
-.dayCell {
-  background: var(--bg-card);
-  min-height: 100px;
-  padding: 0.4rem;
+/* Matrix layout */
+.matrix {
+  --matrix-col-width: 185px;
+  --matrix-days: 7;
+  width: 100%;
   display: flex;
   flex-direction: column;
-  gap: 0.35rem;
-  transition: background-color var(--transition-fast);
 }
 
-.dayCellOtherMonth {
-  background: var(--bg-secondary);
-  opacity: 0.5;
+.matrixDay {
+  min-width: calc(var(--matrix-col-width) + 24 * 52px);
 }
 
-.dayCellToday {
-  background: rgba(227, 6, 19, 0.04);
+.matrixWeek {
+  min-width: calc(var(--matrix-col-width) + 7 * 130px);
 }
 
-:global(.dark) .dayCellToday {
-  background: rgba(227, 6, 19, 0.12);
+.matrixMonth {
+  min-width: calc(var(--matrix-col-width) + var(--matrix-days) * 46px);
 }
 
-.dayNumberRow {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 0.25rem;
-}
-
-.dayNumber {
-  font-weight: 600;
-  font-size: 0.85rem;
+.matrixEmpty {
+  padding: 2rem 1rem;
+  text-align: center;
   color: var(--text-secondary);
+  font-size: 0.9rem;
+}
+
+/* Header row */
+.matrixHeader {
+  display: flex;
+  background: var(--bg-secondary);
+  border-bottom: 1px solid var(--border-primary);
+}
+
+.cornerCell {
+  position: sticky;
+  left: 0;
+  z-index: 4;
+  flex: 0 0 var(--matrix-col-width);
+  width: var(--matrix-col-width);
+  background: var(--bg-secondary);
+  border-right: 1px solid var(--border-primary);
+  box-shadow: 2px 0 6px rgba(0, 0, 0, 0.04);
+  padding: 0.6rem 0.75rem;
+  display: flex;
+  align-items: center;
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-secondary);
+}
+
+:global(.dark) .cornerCell {
+  box-shadow: 2px 0 6px rgba(0, 0, 0, 0.25);
+}
+
+.timelineHeaderTrack {
+  position: relative;
+  flex: 1 1 0%;
+  min-width: 0;
+  display: grid;
+}
+
+.timeHeaderCell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.15rem;
+  padding: 0.45rem 0.2rem;
+  border-right: 1px solid var(--border-primary);
+  color: var(--text-secondary);
+  font-weight: 600;
+  min-width: 0;
+}
+
+.timeHeaderCell:last-child {
+  border-right: none;
+}
+
+.timeHeaderBtn {
+  background: transparent;
+  border-top: none;
+  border-bottom: none;
+  border-left: none;
+  cursor: pointer;
+  font: inherit;
+  transition: background-color var(--transition-fast), color var(--transition-fast);
+}
+
+.timeHeaderBtn:hover {
+  background: var(--bg-card-hover);
+  color: var(--text-primary);
+}
+
+.timeHeaderBtn:focus-visible {
+  outline: 2px solid var(--crf-red);
+  outline-offset: -2px;
+  z-index: 2;
+}
+
+.colWeekday {
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+}
+
+.colDayNumber {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--text-primary);
   width: 24px;
   height: 24px;
-  display: flex;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
   border-radius: 50%;
+}
+
+.colHourLabel {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--text-secondary);
 }
 
 .todayBadge {
@@ -273,36 +343,307 @@
   font-weight: 700;
 }
 
-.eventList {
-  display: flex;
-  flex-direction: column;
-  gap: 0.3rem;
-  overflow-y: auto;
-  max-height: 110px;
+.colWeekendHeader {
+  background: rgba(0, 0, 0, 0.03);
 }
 
-.eventItem {
-  padding: 0.3rem 0.45rem;
-  border-radius: 4px;
-  font-size: 0.75rem;
-  font-weight: 600;
-  cursor: pointer;
+:global(.dark) .colWeekendHeader {
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.colTodayHeader {
+  background: rgba(227, 6, 19, 0.06);
+}
+
+:global(.dark) .colTodayHeader {
+  background: rgba(227, 6, 19, 0.16);
+}
+
+.nowHeaderDot {
+  position: absolute;
+  bottom: -4px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--crf-red);
+  transform: translateX(-50%);
+  pointer-events: none;
+  z-index: 3;
+}
+
+/* Matrix body */
+.matrixBody {
   display: flex;
   flex-direction: column;
+}
+
+/* DT UL section header */
+.ulGroupHeader {
+  display: flex;
+  align-items: center;
+  background: var(--bg-secondary);
+  border-bottom: 1px solid var(--border-primary);
+  min-height: 30px;
+}
+
+.ulGroupLabel {
+  position: sticky;
+  left: 0;
+  z-index: 3;
+  padding: 0.35rem 0.75rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-secondary);
+  background: var(--bg-secondary);
+  white-space: nowrap;
+}
+
+/* Vehicle row */
+.matrixRow {
+  display: flex;
+  border-bottom: 1px solid var(--border-primary);
+  background: var(--bg-card);
+  transition: background-color var(--transition-fast);
+}
+
+.matrixRow:last-child {
+  border-bottom: none;
+}
+
+.matrixRow:hover {
+  background: var(--bg-card-hover);
+}
+
+.matrixRow:hover .vehicleCell {
+  background: var(--bg-card-hover);
+}
+
+.vehicleCell {
+  position: sticky;
+  left: 0;
+  z-index: 3;
+  flex: 0 0 var(--matrix-col-width);
+  width: var(--matrix-col-width);
+  background: var(--bg-card);
+  border-right: 1px solid var(--border-primary);
+  box-shadow: 2px 0 6px rgba(0, 0, 0, 0.04);
+  padding: 0.45rem 0.75rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
   gap: 0.15rem;
-  line-height: 1.25;
-  transition: transform var(--transition-fast), box-shadow var(--transition-fast);
-  text-align: left;
+  min-width: 0;
+  transition: background-color var(--transition-fast);
+}
+
+:global(.dark) .vehicleCell {
+  box-shadow: 2px 0 6px rgba(0, 0, 0, 0.25);
+}
+
+.vehicleNameRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+.vehicleName {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.vehicleTypeBadge {
+  flex: 0 0 auto;
+  font-size: 0.65rem;
+  font-weight: 600;
+  padding: 0.05rem 0.35rem;
+  border-radius: 4px;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-primary);
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.vehiclePlate {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Timeline track */
+.timelineTrack {
+  position: relative;
+  z-index: 0;
+  isolation: isolate;
+  overflow: hidden;
+  flex: 1 1 0%;
+  min-width: 0;
+}
+
+.trackGrid {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  pointer-events: none;
+}
+
+.trackGridCell {
+  border-right: 1px solid var(--border-primary);
+  opacity: 0.75;
+}
+
+.trackGridCell:last-child {
+  border-right: none;
+}
+
+.colWeekend {
+  background: rgba(0, 0, 0, 0.025);
+  opacity: 1;
+}
+
+:global(.dark) .colWeekend {
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.colToday {
+  background: rgba(227, 6, 19, 0.04);
+  opacity: 1;
+}
+
+:global(.dark) .colToday {
+  background: rgba(227, 6, 19, 0.12);
+}
+
+.nowLine {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: var(--crf-red);
+  transform: translateX(-50%);
+  pointer-events: none;
+  z-index: 1;
+  opacity: 0.85;
+}
+
+/* Event timeline bar */
+.timelineBar {
+  position: absolute;
+  z-index: 1;
+  min-width: 6px;
+  padding: 0;
+  border-radius: 5px;
   border-left-width: 3px;
   border-left-style: solid;
+  font-family: inherit;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.2;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  white-space: nowrap;
+  text-align: left;
+  container-type: inline-size;
+  transition: filter var(--transition-fast), box-shadow var(--transition-fast);
 }
 
-.eventItem:hover {
-  transform: translateY(-1px);
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+.barContent {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  width: 100%;
+  min-width: 0;
+  padding: 0 0.35rem;
+  overflow: hidden;
 }
 
-/* Event Types */
+.timelineBar:hover {
+  filter: brightness(0.97);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.14);
+  z-index: 2;
+}
+
+:global(.dark) .timelineBar:hover {
+  filter: brightness(1.12);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+}
+
+.timelineBar:focus-visible {
+  outline: 2px solid var(--crf-red);
+  outline-offset: 1px;
+  z-index: 3;
+}
+
+.barContinuesLeft {
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+}
+
+.barContinuesRight {
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+.barPrimary {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-weight: 700;
+}
+
+.barSecondary {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 0.68rem;
+  font-weight: 500;
+  opacity: 0.85;
+}
+
+.barArrow {
+  flex: 0 0 auto;
+  font-size: 0.72rem;
+  font-weight: 700;
+  opacity: 0.9;
+}
+
+.barArrowRight {
+  margin-left: auto;
+}
+
+@container (max-width: 115px) {
+  .barSecondary {
+    display: none;
+  }
+}
+
+@container (max-width: 34px) {
+  .barPrimary {
+    display: none;
+  }
+}
+
+@container (max-width: 24px) {
+  .barContent {
+    display: none;
+  }
+}
+
+/* 5 Event Types (preserved palette light + dark) */
 .eventReservation {
   background: #FEF08A;
   color: #854D0E;
@@ -313,7 +654,7 @@
 }
 
 :global(.dark) .eventReservation {
-  background: rgba(234, 179, 8, 0.2);
+  background: rgba(234, 179, 8, 0.22);
   color: #FDE047;
   border-left-color: #EAB308;
   border-top: 1px solid rgba(234, 179, 8, 0.4);
@@ -331,7 +672,7 @@
 }
 
 :global(.dark) .eventTripCompleted {
-  background: rgba(34, 197, 94, 0.2);
+  background: rgba(34, 197, 94, 0.22);
   color: #86EFAC;
   border-left-color: #22C55E;
   border-top: 1px solid rgba(34, 197, 94, 0.4);
@@ -343,8 +684,8 @@
   background: #DCFCE7;
   color: #15803D;
   border-left-color: #16A34A;
-  border-top: 1px solid rgba(22, 163, 74, 0.3);
-  border-bottom: 1px solid rgba(22, 163, 74, 0.3);
+  border-top: 1px dashed #15803D;
+  border-bottom: 1px dashed #15803D;
   border-right: 3px dashed #15803D;
 }
 
@@ -352,8 +693,8 @@
   background: rgba(34, 197, 94, 0.25);
   color: #86EFAC;
   border-left-color: #22C55E;
-  border-top: 1px solid rgba(34, 197, 94, 0.4);
-  border-bottom: 1px solid rgba(34, 197, 94, 0.4);
+  border-top: 1px dashed #4ADE80;
+  border-bottom: 1px dashed #4ADE80;
   border-right: 3px dashed #4ADE80;
 }
 
@@ -367,7 +708,7 @@
 }
 
 :global(.dark) .eventMaintenanceCompleted {
-  background: rgba(239, 68, 68, 0.2);
+  background: rgba(239, 68, 68, 0.22);
   color: #FCA5A5;
   border-left-color: #EF4444;
   border-top: 1px solid rgba(239, 68, 68, 0.4);
@@ -379,8 +720,8 @@
   background: #FEE2E2;
   color: #991B1B;
   border-left-color: #EF4444;
-  border-top: 1px solid rgba(239, 68, 68, 0.3);
-  border-bottom: 1px solid rgba(239, 68, 68, 0.3);
+  border-top: 1px dashed #DC2626;
+  border-bottom: 1px dashed #DC2626;
   border-right: 3px dashed #DC2626;
 }
 
@@ -388,69 +729,9 @@
   background: rgba(239, 68, 68, 0.25);
   color: #FCA5A5;
   border-left-color: #EF4444;
-  border-top: 1px solid rgba(239, 68, 68, 0.4);
-  border-bottom: 1px solid rgba(239, 68, 68, 0.4);
+  border-top: 1px dashed #F87171;
+  border-bottom: 1px dashed #F87171;
   border-right: 3px dashed #F87171;
-}
-
-.eventHeader {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.25rem;
-}
-
-/* « 07:00 → 18:00 » passe sous le nom du véhicule plutôt que de le tronquer. */
-.eventTime {
-  font-size: 0.65rem;
-  opacity: 0.8;
-  white-space: nowrap;
-}
-
-.eventVehicle {
-  font-weight: 700;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.ongoingBadge {
-  font-size: 0.65rem;
-  padding: 0.05rem 0.3rem;
-  border-radius: 3px;
-  background: #15803D;
-  color: white;
-  font-weight: 700;
-  white-space: nowrap;
-}
-
-:global(.dark) .ongoingBadge {
-  background: #22C55E;
-  color: #052E16;
-}
-
-.ongoingBadgeRed {
-  font-size: 0.65rem;
-  padding: 0.05rem 0.3rem;
-  border-radius: 3px;
-  background: #DC2626;
-  color: white;
-  font-weight: 700;
-  white-space: nowrap;
-}
-
-:global(.dark) .ongoingBadgeRed {
-  background: #EF4444;
-  color: #450A0A;
-}
-
-.eventSubtext {
-  font-size: 0.7rem;
-  opacity: 0.9;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 /* Modal details */
@@ -526,23 +807,6 @@
   color: var(--text-primary);
 }
 
-/* Responsive adjustments */
-@media (max-width: 768px) {
-  .dayCell {
-    min-height: 70px;
-    padding: 0.25rem;
-  }
-
-  .eventSubtext {
-    display: none;
-  }
-
-  .controls {
-    width: 100%;
-    justify-content: space-between;
-  }
-}
-
 .containerCollapsed {
   background: var(--bg-card);
   border: 1px solid var(--border-primary);
@@ -578,7 +842,6 @@
   border-color: var(--border-hover);
 }
 
-
 /* Sélecteur de vue Mois / Semaine / Jour */
 .viewSwitcher {
   display: inline-flex;
@@ -611,87 +874,37 @@
   color: white;
 }
 
-.maintLabel {
-  font-size: 0.65rem;
-  opacity: 0.8;
-}
-
-.dayNumberButton {
-  background: transparent;
-  border: none;
-  padding: 0;
-  cursor: pointer;
-  border-radius: 50%;
-}
-
-.dayNumberButton:hover .dayNumber {
-  background: var(--bg-card-hover);
-}
-
-/* Vue Semaine : sept colonnes, sans plafond de hauteur */
-.gridWeek {
-  min-width: 760px;
-}
-
-.weekColumn {
-  background: var(--bg-card);
-  min-height: 160px;
-  padding: 0.4rem;
-  display: flex;
-  flex-direction: column;
-  gap: 0.35rem;
-}
-
-.weekColumnHeader {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  background: transparent;
-  border: none;
-  padding: 0.15rem 0.1rem;
-  cursor: pointer;
-  color: var(--text-secondary);
-  font-weight: 700;
-  font-size: 0.8rem;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-}
-
-.weekDayName {
-  color: var(--text-secondary);
-}
-
-.eventListFull {
-  display: flex;
-  flex-direction: column;
-  gap: 0.3rem;
-}
-
-.emptyDay {
-  color: var(--text-muted);
-  font-size: 0.8rem;
-  margin: 0.25rem 0;
-}
-
-/* Vue Jour : une colonne, cartes plus grandes */
-.dayView {
-  background: var(--bg-card);
-  border: 1px solid var(--border-primary);
-  border-radius: var(--radius-md);
-  padding: 0.75rem;
-}
-
-.dayView .eventItem {
-  font-size: 0.9rem;
-  padding: 0.5rem 0.65rem;
-}
-
+/* Responsive adjustments */
 @media (max-width: 768px) {
-  .dayView .eventSubtext {
-    display: block;
+  .controls {
+    width: 100%;
+    justify-content: space-between;
   }
 }
 
-.eventListFull .eventSubtext {
-  display: block;
+@media (max-width: 640px) {
+  .container {
+    padding: 0.85rem;
+  }
+
+  .matrix {
+    --matrix-col-width: 116px;
+  }
+
+  .cornerCell,
+  .vehicleCell {
+    padding: 0.4rem 0.45rem;
+  }
+
+  .vehicleName {
+    font-size: 0.78rem;
+  }
+
+  .vehicleTypeBadge {
+    display: none;
+  }
+
+  .vehiclePlate {
+    font-size: 0.66rem;
+  }
 }

@@ -14,15 +14,16 @@ import {
   type CalendarTrip,
   type CalendarMaintenance,
   buildCalendarEvents,
-  eventsForDay,
   mergeCalendarData,
-  monthName,
 } from '@/lib/calendarEvents';
+import {
+  filterVehicles,
+  getAvailableVehicleTypes,
+  mergeVehiclesWithOrphans,
+} from '@/lib/calendarMatrix';
 import { useCalendarView } from './useCalendarView';
-import CalendarEventCard from './CalendarEventCard';
 import CalendarViewSwitcher from './CalendarViewSwitcher';
-import CalendarWeekView from './CalendarWeekView';
-import CalendarDayView from './CalendarDayView';
+import CalendarMatrixView from './CalendarMatrixView';
 import EditMaintenanceEventModal from './modals/EditMaintenanceEventModal';
 import DeleteMaintenanceEventModal from './modals/DeleteMaintenanceEventModal';
 
@@ -31,18 +32,8 @@ type Reservation = CalendarReservation;
 type Trip = CalendarTrip;
 type MaintenanceEvent = CalendarMaintenance;
 
-interface CalendarDay {
-  date: Date;
-  dayNumber: number;
-  isCurrentMonth: boolean;
-  isToday: boolean;
-  events: CalendarEvent[];
-}
-
 const PERIOD_WORD = { month: 'mois', week: 'semaine', day: 'jour' } as const;
 const PERIOD_LABEL = { month: 'Mois', week: 'Semaine', day: 'Jour' } as const;
-
-const DAY_NAMES = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'];
 
 interface VehicleCalendarProps {
   dtView?: boolean;
@@ -54,6 +45,7 @@ export default function VehicleCalendar({ dtView = false, refreshKey = 0 }: Vehi
   const { activeUL } = useUL();
   const { data: session } = useSession();
   const { view, setView, currentDate, goPrev, goNext, goToday, openDay, monthsKey, label } = useCalendarView();
+  const [selectedVehicleType, setSelectedVehicleType] = useState<string>('ALL');
   const [selectedVehicleId, setSelectedVehicleId] = useState<string>('ALL');
   const [vehicles, setVehicles] = useState<Vehicle[]>([]);
   const [reservations, setReservations] = useState<Reservation[]>([]);
@@ -69,10 +61,11 @@ export default function VehicleCalendar({ dtView = false, refreshKey = 0 }: Vehi
   // le serveur répondrait 403. On y masque donc les actions de maintenance.
   const canEditMaintenance = canManageVehicles(session?.user?.roles || []) && (!dtView || Boolean(session?.user?.dtId));
 
-  // Reset vehicle filter when active UL changes
+  // Réinitialise les filtres type & véhicule lorsque l'UL active ou la vue DT change.
   useEffect(() => {
+    setSelectedVehicleType('ALL');
     setSelectedVehicleId('ALL');
-  }, [activeUL?.id]);
+  }, [activeUL?.id, dtView]);
 
   useEffect(() => {
     const saved = localStorage.getItem('show_vehicle_calendar');
@@ -96,14 +89,12 @@ export default function VehicleCalendar({ dtView = false, refreshKey = 0 }: Vehi
     const requestId = ++requestIdRef.current;
     if (!silent) setLoading(true);
     try {
+      // Charge toute la flotte de l'UL/DT (filtrage type & véhicule effectué côté client).
       // Une semaine à cheval sur deux mois charge les deux, fusionnés sans doublon.
       const responses = await Promise.all(monthsKey.split(',').map(async monthParam => {
         let url = `/api/vehicles/calendar?month=${monthParam}`;
         if (dtView) {
           url += `&view=dt`;
-        }
-        if (selectedVehicleId !== 'ALL') {
-          url += `&vehicleId=${encodeURIComponent(selectedVehicleId)}`;
         }
         const res = await fetch(url);
         if (!res.ok) throw new Error('Erreur chargement calendrier');
@@ -120,9 +111,9 @@ export default function VehicleCalendar({ dtView = false, refreshKey = 0 }: Vehi
     } finally {
       if (requestId === requestIdRef.current) setLoading(false);
     }
-  }, [monthsKey, selectedVehicleId, dtView]);
+  }, [monthsKey, dtView]);
 
-  // Un changement de `refreshKey` seul recharge en silence : la grille reste affichée.
+  // Un changement de `refreshKey` seul recharge en silence : la matrice reste affichée.
   const lastRefreshKeyRef = useRef(refreshKey);
   useEffect(() => {
     const silent = refreshKey !== lastRefreshKeyRef.current;
@@ -137,38 +128,45 @@ export default function VehicleCalendar({ dtView = false, refreshKey = 0 }: Vehi
     [reservations, trips, maintenances],
   );
 
-  // Build grid days for the selected month (Monday to Sunday)
-  const calendarDays = useMemo<CalendarDay[]>(() => {
-    if (view !== 'month') return [];
-    const year = currentDate.getFullYear();
-    const month = currentDate.getMonth();
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
+  const allVehicles = useMemo(
+    () => mergeVehiclesWithOrphans(vehicles, events),
+    [vehicles, events],
+  );
 
-    const lastDayOfMonth = new Date(year, month + 1, 0);
-    // ISO day index for Monday = 0 ... Sunday = 6
-    const startDayOfWeek = (new Date(year, month, 1).getDay() + 6) % 7;
+  const availableTypes = useMemo(
+    () => getAvailableVehicleTypes(allVehicles),
+    [allVehicles],
+  );
 
-    const dates: { date: Date; isCurrentMonth: boolean }[] = [];
-    for (let i = startDayOfWeek; i > 0; i--) {
-      dates.push({ date: new Date(year, month, 1 - i), isCurrentMonth: false });
-    }
-    for (let i = 1; i <= lastDayOfMonth.getDate(); i++) {
-      dates.push({ date: new Date(year, month, i), isCurrentMonth: true });
-    }
-    const remainingDays = (7 - (dates.length % 7)) % 7;
-    for (let i = 1; i <= remainingDays; i++) {
-      dates.push({ date: new Date(year, month + 1, i), isCurrentMonth: false });
-    }
+  const effectiveVehicleType =
+    selectedVehicleType === 'ALL' || availableTypes.includes(selectedVehicleType)
+      ? selectedVehicleType
+      : 'ALL';
 
-    return dates.map(({ date, isCurrentMonth }) => ({
-      date,
-      dayNumber: date.getDate(),
-      isCurrentMonth,
-      isToday: date.getTime() === today.getTime(),
-      events: eventsForDay(events, date),
-    }));
-  }, [view, currentDate, events]);
+  const { vehiclesForSelect } = useMemo(
+    () => filterVehicles(allVehicles, effectiveVehicleType, 'ALL'),
+    [allVehicles, effectiveVehicleType],
+  );
+
+  const effectiveVehicleId =
+    selectedVehicleId === 'ALL' || vehiclesForSelect.some(v => v.id === selectedVehicleId)
+      ? selectedVehicleId
+      : 'ALL';
+
+  const { visibleVehicles } = useMemo(
+    () => filterVehicles(allVehicles, effectiveVehicleType, effectiveVehicleId),
+    [allVehicles, effectiveVehicleType, effectiveVehicleId],
+  );
+
+  const handleVehicleTypeChange = (nextType: string) => {
+    setSelectedVehicleType(nextType);
+    if (nextType !== 'ALL' && selectedVehicleId !== 'ALL') {
+      const current = allVehicles.find(v => v.id === selectedVehicleId);
+      if (!current || (current.type?.trim() ?? '') !== nextType) {
+        setSelectedVehicleId('ALL');
+      }
+    }
+  };
 
   const formatDateFull = (dateStr: string | null) => {
     if (!dateStr) return 'Non restitué (En cours)';
@@ -213,7 +211,7 @@ export default function VehicleCalendar({ dtView = false, refreshKey = 0 }: Vehi
           <span className={styles.titleIcon}>📅</span>
           <div>
             <h2 className={styles.title}>Planning des véhicules</h2>
-            <p className={styles.subtitle}>Réservations & Emprunts par {PERIOD_WORD[view]}</p>
+            <p className={styles.subtitle}>Réservations &amp; Emprunts par {PERIOD_WORD[view]}</p>
           </div>
         </div>
 
@@ -252,12 +250,26 @@ export default function VehicleCalendar({ dtView = false, refreshKey = 0 }: Vehi
 
           <select
             className={styles.selectVehicle}
-            value={selectedVehicleId}
+            value={effectiveVehicleType}
+            onChange={e => handleVehicleTypeChange(e.target.value)}
+            aria-label="Filtrer par type de véhicule"
+          >
+            <option value="ALL">Tous les types</option>
+            {availableTypes.map(type => (
+              <option key={type} value={type}>
+                {type}
+              </option>
+            ))}
+          </select>
+
+          <select
+            className={styles.selectVehicle}
+            value={effectiveVehicleId}
             onChange={e => setSelectedVehicleId(e.target.value)}
             aria-label="Filtrer par véhicule"
           >
             <option value="ALL">Tous les véhicules</option>
-            {vehicles.map(v => (
+            {vehiclesForSelect.map(v => (
               <option key={v.id} value={v.id}>
                 {v.name} ({v.plate})
               </option>
@@ -300,66 +312,26 @@ export default function VehicleCalendar({ dtView = false, refreshKey = 0 }: Vehi
         </div>
       </div>
 
-      {/* Grid */}
+      {/* Matrix Timeline */}
       {loading ? (
         <div style={{ padding: '2rem', textAlign: 'center', color: 'var(--text-secondary)' }}>
           Chargement du calendrier...
         </div>
       ) : (
-        <>
-          {view === 'month' && (
-            <div className={styles.gridContainer}>
-              <div className={styles.grid}>
-                {DAY_NAMES.map(dayName => (
-                  <div key={dayName} className={styles.dayHeader}>
-                    {dayName}
-                  </div>
-                ))}
-
-                {calendarDays.map((day, idx) => (
-                  <div
-                    key={idx}
-                    className={`
-                      ${styles.dayCell}
-                      ${!day.isCurrentMonth ? styles.dayCellOtherMonth : ''}
-                      ${day.isToday ? styles.dayCellToday : ''}
-                    `}
-                  >
-                    <div className={styles.dayNumberRow}>
-                      <button
-                        type="button"
-                        className={styles.dayNumberButton}
-                        onClick={() => openDay(day.date)}
-                        aria-label={`Voir la journée du ${day.dayNumber} ${monthName(day.date.getMonth()).toLowerCase()}`}
-                      >
-                        <span className={`${styles.dayNumber} ${day.isToday ? styles.todayBadge : ''}`}>
-                          {day.dayNumber}
-                        </span>
-                      </button>
-                    </div>
-
-                    <div className={styles.eventList}>
-                      {day.events.map((event, eIdx) => (
-                        <CalendarEventCard
-                          key={`${event.type}-${event.data.id}-${eIdx}`}
-                          event={event}
-                          day={day.date}
-                          onSelect={setSelectedEvent}
-                        />
-                      ))}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-          {view === 'week' && (
-            <CalendarWeekView date={currentDate} events={events} onSelect={setSelectedEvent} onOpenDay={openDay} />
-          )}
-          {view === 'day' && (
-            <CalendarDayView date={currentDate} events={events} onSelect={setSelectedEvent} />
-          )}
-        </>
+        <CalendarMatrixView
+          view={view}
+          date={currentDate}
+          vehicles={visibleVehicles}
+          events={events}
+          dtView={dtView}
+          emptyMessage={
+            allVehicles.length === 0
+              ? 'Aucun véhicule disponible sur cette période.'
+              : 'Aucun véhicule ne correspond aux filtres sélectionnés.'
+          }
+          onSelectEvent={setSelectedEvent}
+          onOpenDay={openDay}
+        />
       )}
 
       {/* Event Details Modal */}
