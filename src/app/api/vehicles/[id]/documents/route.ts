@@ -18,7 +18,7 @@ import { NextResponse } from 'next/server';
 import { auth } from '@/auth';
 import { db } from '@/lib/db';
 import { canManageVehicles } from '@/lib/roles';
-import { unauthorizedResponse, forbiddenResponse, isOutsideUl } from '@/lib/apiAuth';
+import { unauthorizedResponse, forbiddenResponse, isOutsideVehicleAccess } from '@/lib/apiAuth';
 import { getErrorMessage } from '@/lib/utils/error';
 import {
     MAX_GUIDE_SIZE,
@@ -49,14 +49,14 @@ async function postHandler(
 
         const { id } = await params;
         const vehicleRes = await db.execute({
-            sql: `SELECT id, name, ulId FROM Vehicle WHERE name = ?`,
+            sql: `SELECT id, name, ulId, assignedUlId FROM Vehicle WHERE name = ?`,
             args: [id],
         });
         const vehicle = vehicleRes.rows[0];
         if (!vehicle) {
             return NextResponse.json({ error: 'Véhicule non trouvé' }, { status: 404 });
         }
-        if (isOutsideUl(session.user.roles || [], session.user.ulId, vehicle.ulId, session.user.dtUlIds)) {
+        if (isOutsideVehicleAccess(session.user.roles || [], session.user.ulId, vehicle.ulId, vehicle.assignedUlId, session.user.dtUlIds)) {
             return forbiddenResponse();
         }
 

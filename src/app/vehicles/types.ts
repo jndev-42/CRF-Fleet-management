@@ -1,4 +1,16 @@
 import type { DtAvailability } from '@/lib/dtAvailability';
+import type { VehicleDueDates } from '@/lib/fleetTracking/controls';
+
+/** Champs de pilotage renvoyés par `GET /api/vehicles` aux rôles de la vue tableau. */
+export interface FleetTableData extends VehicleDueDates {
+    brand: string | null;
+    model: string | null;
+    firstRegistrationDate: string | null;
+    seats: number | null;
+    insurance: string | null;
+    /** VPSP uniquement, `null` sinon. */
+    bausSerialNumber: string | null;
+}
 
 /**
  * Forme réellement renvoyée par `GET /api/vehicles` pour la liste du dashboard.
@@ -36,8 +48,19 @@ export interface DashboardVehicle {
     ulName?: string | null;
     /** Véhicule propre d'une DT : réservable et empruntable par tout chauffeur éligible, même depuis la vue globale. */
     isDtOwned?: boolean;
+    /** Véhicule de DT attribué à une UL : son id (`null` sinon). */
+    assignedUlId?: string | null;
+    /** Nom de l'UL attributaire (badge « Attribué à l'UL … »). */
+    assignedUlName?: string | null;
+    /** La session est l'UL attributaire : badge « Attribué par la DT ». */
+    assignedByDt?: boolean;
     /** Date de dépôt de la photo, `null` sans photo : versionne l'URL de la vignette (`vehiclePhotoUrl`). */
     photoUpdatedAt: string | null;
+    /**
+     * Données de la vue tableau, présentes seulement pour `canUseFleetTable`
+     * (gestionnaires véhicules et rôle DT). Dates `YYYY-MM-DD`, `null` si inconnue ou non suivie.
+     */
+    fleetTable?: FleetTableData;
     /** Vue DT uniquement : disponibilité calculée par le serveur sur la fenêtre demandée. */
     availability?: DtAvailability;
     trips: {

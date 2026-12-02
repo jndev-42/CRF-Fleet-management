@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { db } from '@/lib/db';
 import { auth } from '@/auth';
 import { canViewGlobalFleet } from '@/lib/roles';
-import { unauthorizedResponse, forbiddenResponse } from '@/lib/apiAuth';
+import { unauthorizedResponse, forbiddenResponse, vehicleUlScope } from '@/lib/apiAuth';
 
 export async function GET(request: Request) {
   try {
@@ -64,14 +64,16 @@ export async function GET(request: Request) {
     const windowStartISO = windowStart.toISOString();
     const windowEndISO = windowEnd.toISOString();
 
+    // Vue UL : véhicules de l'UL + véhicules de DT attribués à l'UL ; vue DT : UL propriétaire seule.
+    const ulScope = vehicleUlScope('v', ulId);
     const ulWhereClause = isDtView && dtId
       ? `v.ulId IN (SELECT id FROM "UniteLocale" WHERE dtId = ?)`
-      : `v.ulId = ?`;
-    const ulWhereArg = isDtView && dtId ? dtId : ulId;
+      : ulScope.sql;
+    const ulWhereArgs: string[] = isDtView && dtId ? [dtId] : ulScope.args;
 
     // 1. Fetch vehicles
     let vehiclesSql = `SELECT v.id, v.name, v.plate, v.type, v.status, ul.name as ulName FROM Vehicle v LEFT JOIN "UniteLocale" ul ON ul.id = v.ulId WHERE ${ulWhereClause}`;
-    const vehiclesArgs: (string | null)[] = [ulWhereArg];
+    const vehiclesArgs: (string | null)[] = [...ulWhereArgs];
     if (vehicleIdParam) {
       vehiclesSql += ` AND v.id = ?`;
       vehiclesArgs.push(vehicleIdParam);
@@ -109,8 +111,8 @@ export async function GET(request: Request) {
     `;
 
     const reservationsArgs = vehicleIdParam
-      ? [ulWhereArg, vehicleIdParam, windowEndISO, windowStartISO]
-      : [ulWhereArg, windowEndISO, windowStartISO];
+      ? [...ulWhereArgs, vehicleIdParam, windowEndISO, windowStartISO]
+      : [...ulWhereArgs, windowEndISO, windowStartISO];
 
     const reservationsResult = await db.execute({
       sql: reservationsSql,
@@ -148,8 +150,8 @@ export async function GET(request: Request) {
     `;
 
     const tripsArgs = vehicleIdParam
-      ? [ulWhereArg, vehicleIdParam, windowEndISO, windowStartISO]
-      : [ulWhereArg, windowEndISO, windowStartISO];
+      ? [...ulWhereArgs, vehicleIdParam, windowEndISO, windowStartISO]
+      : [...ulWhereArgs, windowEndISO, windowStartISO];
 
     const tripsResult = await db.execute({
       sql: tripsSql,
@@ -188,8 +190,8 @@ export async function GET(request: Request) {
     `;
 
     const maintenanceArgs = vehicleIdParam
-      ? [ulWhereArg, vehicleIdParam, windowEndDay, windowStartDay]
-      : [ulWhereArg, windowEndDay, windowStartDay];
+      ? [...ulWhereArgs, vehicleIdParam, windowEndDay, windowStartDay]
+      : [...ulWhereArgs, windowEndDay, windowStartDay];
 
     const maintenanceResult = await db.execute({
       sql: maintenanceSql,

@@ -12,6 +12,7 @@ import { useVehicleDetail } from './useVehicleDetail';
 import VehicleDetailHeader from './VehicleDetailHeader';
 import VehicleDetailBanners from './VehicleDetailBanners';
 import VehicleDetailGrid from './VehicleDetailGrid';
+import VehicleAssignmentCard from './VehicleAssignmentCard';
 import TripHistoryList from './TripHistoryList';
 import VehicleNotes from '@/components/vehicle/VehicleNotes';
 import VehicleDocumentsCard from '@/components/vehicle/VehicleDocumentsCard';
@@ -23,6 +24,7 @@ import QRCodeModal from '@/components/vehicle/modals/QRCodeModal';
 import ReservationBlock from '@/components/vehicle/ReservationBlock';
 import ChecklistManager from '@/components/vehicle/ChecklistManager';
 import EditMetricsModal from '@/components/vehicle/modals/EditMetricsModal';
+import EditIdentityModal from '@/components/vehicle/modals/EditIdentityModal';
 import DesinfHistoryModal from '@/components/vehicle/modals/DesinfHistoryModal';
 import DesinfPreCheckinModal from '@/components/vehicle/modals/DesinfPreCheckinModal';
 import MaintenanceHistoryModal from '@/components/vehicle/modals/MaintenanceHistoryModal';
@@ -84,6 +86,7 @@ function VehicleDetailPageContent() {
     const [showQRModal, setShowQRModal] = useState(false);
     const [showChecklistManager, setShowChecklistManager] = useState(false);
     const [showEditMetricsModal, setShowEditMetricsModal] = useState(false);
+    const [showEditIdentityModal, setShowEditIdentityModal] = useState(false);
     const [showDesinfHistoryModal, setShowDesinfHistoryModal] = useState(false);
     const [isReservedByOther, setIsReservedByOther] = useState(false);
     const [toast, setToast] = useState<{ message: string; type: string } | null>(null);
@@ -148,7 +151,11 @@ function VehicleDetailPageContent() {
     }
 
     const isDtViewParam = searchParams.get('dtView') === 'true';
-    const isCrossUl = Boolean(vehicle?.ulId) && Boolean(currentUserUlId) && vehicle?.ulId !== currentUserUlId;
+    // Véhicule de DT attribué à l'UL de la session : géré comme un véhicule de l'UL (sauf suppression
+    // et attribution, réservées à la DT).
+    const isAssignedUl = Boolean(currentUserUlId) && currentUserUlId !== 'default'
+        && Boolean(vehicle?.assignedUlId) && vehicle?.assignedUlId === currentUserUlId;
+    const isCrossUl = !isAssignedUl && Boolean(vehicle?.ulId) && Boolean(currentUserUlId) && vehicle?.ulId !== currentUserUlId;
     // Porteur DT sur sa DT active : les véhicules des UL de la DT (et ceux de la DT) se gèrent
     // comme ceux d'une UL, sans le mode lecture seule.
     const dtUlIds = session?.user?.dtUlIds ?? [];
@@ -156,7 +163,10 @@ function VehicleDetailPageContent() {
         && Boolean(vehicle?.ulId) && dtUlIds.includes(vehicle.ulId as string);
     // Véhicule propre d'une DT : tout chauffeur éligible l'emprunte et le réserve, de n'importe quelle
     // UL (CAP-8). Ses droits de gestion d'UL n'y valent rien : seuls ses rôles de chauffeur comptent.
-    const isDtDriver = !isDtManager && !isSuperAdmin(sessionRoles) && Boolean(vehicle?.isDtOwned) && isDriverRole(sessionRoles);
+    const isDtDriver = !isDtManager && !isAssignedUl && !isSuperAdmin(sessionRoles) && Boolean(vehicle?.isDtOwned) && isDriverRole(sessionRoles);
+    // Attribution à une UL : porteur DT de la DT du véhicule (ou SUPER_ADMIN), jamais l'UL attributaire.
+    const canAssign = Boolean(vehicle?.isDtOwned) && !isAssignedUl && hasDTRole(sessionRoles)
+        && (isDtManager || isSuperAdmin(sessionRoles));
     const userRoles = isDtDriver ? driverOnlyRoles(sessionRoles) : sessionRoles;
     const isDtView = !isDtManager && !isDtDriver && (isDtViewParam || isCrossUl);
     // Le suivi technique d'une DT active porte sur ses seuls véhicules propres (UL d'appui) :
@@ -226,7 +236,7 @@ function VehicleDetailPageContent() {
                         showToast('Erreur lors de la modification du DSA', 'error');
                     }
                 }}
-                onDelete={() => setShowDeleteModal(true)}
+                onDelete={isAssignedUl ? undefined : () => setShowDeleteModal(true)}
                 onCheckOut={() => setShowCheckOut(true)}
                 onCheckIn={() => setShowCheckIn(true)}
                 onDeclareIncident={() => {
@@ -273,6 +283,13 @@ function VehicleDetailPageContent() {
                     />
                 )}
 
+                <VehicleAssignmentCard
+                    vehicle={vehicle}
+                    canAssign={canAssign}
+                    isAssignedUl={isAssignedUl}
+                    onAssigned={(assignedUlId, assignedUlName) => setVehicle({ ...vehicle, assignedUlId, assignedUlName })}
+                />
+
                 <VehicleDetailGrid
                     vehicle={vehicle}
                     renaultData={renaultData}
@@ -280,6 +297,7 @@ function VehicleDetailPageContent() {
                     userRoles={userRoles}
                     maintenanceRecords={maintenanceRecords}
                     onEditMetrics={() => setShowEditMetricsModal(true)}
+                    onEditIdentity={() => setShowEditIdentityModal(true)}
                     onShowMaintenance={() => setShowMaintenanceModal(true)}
                     onEditRevision={() => setShowEditRevisionModal(true)}
                     onShowDesinfHistory={() => setShowDesinfHistoryModal(true)}
@@ -378,6 +396,9 @@ function VehicleDetailPageContent() {
                     onSuccess={() => {
                         setShowCheckIn(false);
                         showToast('Véhicule rendu avec succès !');
+                        // Retour « Révision / Contrôle technique » : passages d'entretien créés,
+                        // la carte Entretien doit relire l'historique et ses échéances.
+                        bumpMaintenanceRefresh();
                     }}
                     onRefetch={fetchVehicle}
                     initialDesinfResponsableId={activeTrip.desinfResponsableId ?? undefined}
@@ -483,6 +504,18 @@ function VehicleDetailPageContent() {
                 />
             )}
 
+            {showEditIdentityModal && vehicle && (
+                <EditIdentityModal
+                    vehicle={vehicle}
+                    onClose={() => setShowEditIdentityModal(false)}
+                    onSuccess={() => {
+                        setShowEditIdentityModal(false);
+                        fetchVehicle();
+                        showToast('Identification mise à jour !');
+                    }}
+                />
+            )}
+
             {showEditMetricsModal && vehicle && (
                 <EditMetricsModal
                     vehicle={vehicle}
@@ -511,7 +544,11 @@ function VehicleDetailPageContent() {
                         setShowMaintenanceModal(false);
                         bumpMaintenanceRefresh();
                     }}
-                    onSuccess={() => bumpMaintenanceRefresh()}
+                    onSuccess={() => {
+                        bumpMaintenanceRefresh();
+                        // Un passage CT / pollution efface côté serveur les dates ajustées.
+                        fetchVehicle();
+                    }}
                 />
             )}
 
@@ -522,7 +559,7 @@ function VehicleDetailPageContent() {
                     onSuccess={(updatedVehicle) => {
                         setVehicle(prev => prev ? { ...prev, ...updatedVehicle } : updatedVehicle);
                         setShowEditRevisionModal(false);
-                        showToast('Intervalles de révision mis à jour !');
+                        showToast('Entretien mis à jour !');
                     }}
                 />
             )}
@@ -530,6 +567,8 @@ function VehicleDetailPageContent() {
             {showEditVehicleModal && vehicle && (
                 <EditVehicleModal
                     vehicle={vehicle}
+                    canAssign={canAssign}
+                    onAssigned={(assignedUlId, assignedUlName) => setVehicle({ ...vehicle, assignedUlId, assignedUlName })}
                     isOpen={showEditVehicleModal}
                     onClose={() => setShowEditVehicleModal(false)}
                     onSuccess={(updatedData) => {

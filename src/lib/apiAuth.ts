@@ -55,3 +55,42 @@ export function isOutsideUl(
     }
     return sessionUlId !== resourceUlId;
 }
+
+/**
+ * Cloisonnement d'un VÉHICULE : comme `isOutsideUl` sur `vehicle.ulId`, plus l'UL
+ * attributaire (`Vehicle.assignedUlId`, véhicule propre d'une DT confié à une UL) qui
+ * gère le véhicule au quotidien. `true` si la session n'a PAS le droit d'agir.
+ *
+ * Une session sans UL exploitable (vide ou `'default'`) ne correspond jamais à
+ * l'attribution, même si `assignedUlId` portait la même sentinelle.
+ *
+ * Ne pas utiliser pour `DELETE /api/vehicles/[id]` ni `PATCH /api/vehicles/[id]/assignment` :
+ * ces deux routes refusent l'UL attributaire (403).
+ */
+export function isOutsideVehicleAccess(
+    roles: string[],
+    sessionUlId: unknown,
+    vehicleUlId: unknown,
+    assignedUlId: unknown,
+    dtUlIds?: readonly string[] | null,
+): boolean {
+    if (!isOutsideUl(roles, sessionUlId, vehicleUlId, dtUlIds)) return false;
+    return !isAssignedUlSession(sessionUlId, assignedUlId);
+}
+
+/** La session est-elle l'UL attributaire du véhicule ? (UL de session valide et égale à `assignedUlId`). */
+export function isAssignedUlSession(sessionUlId: unknown, assignedUlId: unknown): boolean {
+    return typeof sessionUlId === 'string' && sessionUlId !== '' && sessionUlId !== 'default'
+        && typeof assignedUlId === 'string' && sessionUlId === assignedUlId;
+}
+
+/**
+ * Condition SQL « véhicule de l'UL » : propre à l'UL ou attribué à l'UL par sa DT.
+ * Une seule copie de la condition pour toutes les requêtes « véhicules de mon UL » :
+ * un oubli ferait disparaître un véhicule attribué d'un écran. Les vues multi-UL (DT)
+ * gardent leur filtre sur `ulId` seul (jamais de doublon).
+ */
+export function vehicleUlScope(alias: string | null, ulId: string): { sql: string; args: string[] } {
+    const p = alias ? `${alias}.` : '';
+    return { sql: `(${p}ulId = ? OR ${p}assignedUlId = ?)`, args: [ulId, ulId] };
+}

@@ -370,3 +370,58 @@ describe('DELETE /controls/appointments/[id]', () => {
         expect((await deleteAppointment(req('DELETE'), withId('nope'))).status).toBe(404);
     });
 });
+
+describe('contrôle pollution (story 2)', () => {
+    async function trackPollution(vehicleId: string, override: string | null = null) {
+        await db.execute({
+            sql: `UPDATE "Vehicle" SET pollutionTracking = 1, nextPollutionDateOverride = ? WHERE id = ?`,
+            args: [override, vehicleId],
+        });
+    }
+
+    it('VPSP suivi : ligne POLLUTION listée et comptée', async () => {
+        as(RESP_A);
+        await trackPollution('veh-182');
+        const { controls, counts } = await list();
+        const row = controls.find(c => c.key === 'veh-182:POLLUTION');
+        // MEC 01/06/2026, VPSP sans historique → + 1 an.
+        expect(row).toMatchObject({ controlType: 'POLLUTION', dueDate: '2027-06-01', state: 'TO_SCHEDULE', soon: false });
+        expect(counts).toMatchObject({ all: 4, to_schedule: 4 });
+    });
+
+    it('surcharge pollution échue : « Dépassée »', async () => {
+        as(RESP_A);
+        await trackPollution('veh-182', '2026-11-10');
+        const { controls, counts } = await list();
+        expect(controls.find(c => c.key === 'veh-182:POLLUTION')).toMatchObject({ dueDate: '2026-11-10', state: 'OVERDUE', soon: true });
+        expect(counts.overdue).toBe(2);
+    });
+
+    it('surcharge CT prise en compte', async () => {
+        as(RESP_A);
+        await db.execute({ sql: `UPDATE "Vehicle" SET nextCtDateOverride = '2026-11-25' WHERE id = 'veh-184'`, args: [] });
+        const { controls } = await list();
+        expect(controls.find(c => c.key === 'veh-184:CT')?.dueDate).toBe('2026-11-25');
+    });
+
+    it('PUT POLLUTION + tâche : rendez-vous enregistré, tâche liée créée, ligne « RDV fixé »', async () => {
+        as(RESP_A);
+        await trackPollution('veh-182');
+        const res = await put({ vehicleId: 'veh-182', controlType: 'POLLUTION', createTask: true });
+        expect(res.status).toBe(200);
+        const { taskId, taskCreated } = await res.json() as { taskId: string; taskCreated: boolean };
+        expect(taskCreated).toBe(true);
+        const appt = (await db.execute(`SELECT controlType, taskId FROM "FleetControlAppointment"`)).rows[0];
+        expect(appt).toMatchObject({ controlType: 'POLLUTION', taskId });
+        const task = (await db.execute({ sql: `SELECT title FROM "FleetTask" WHERE id = ?`, args: [taskId] })).rows[0];
+        expect(task.title).toBe('Rendez-vous contrôle pollution — 75-182');
+        const { controls, counts } = await list();
+        expect(controls.find(c => c.key === 'veh-182:POLLUTION')?.state).toBe('SCHEDULED');
+        expect(counts.scheduled).toBe(1);
+    });
+
+    it('PUT POLLUTION sans suivi pollution : 400', async () => {
+        as(RESP_A);
+        expect((await put({ vehicleId: 'veh-182', controlType: 'POLLUTION' })).status).toBe(400);
+    });
+});

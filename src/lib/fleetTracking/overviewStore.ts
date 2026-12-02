@@ -15,7 +15,7 @@ export async function loadUlOverview(ulId: string, sessionUserId: string | null,
         listTasks(ulId, { status: 'TODO,IN_PROGRESS,WAITING' }, sessionUserId),
         listDossiers(ulId, { status: 'OPEN' }),
         loadUlControls(ulId, today),
-        db.execute({ sql: `SELECT id, name, type, plate FROM "Vehicle" WHERE ulId = ?`, args: [ulId] }),
+        db.execute({ sql: `SELECT id, name, type, plate FROM "Vehicle" WHERE (ulId = ? OR assignedUlId = ?)`, args: [ulId, ulId] }),
     ]);
     const vehicles = vehiclesRes.rows.map(r => ({
         id: String(r.id),

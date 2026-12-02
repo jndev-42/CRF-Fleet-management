@@ -76,3 +76,32 @@ describe('MaintenanceCard', () => {
         expect(screen.getByText(/^Révision :/).textContent).toBe('Révision : En retard (10 jours)');
     });
 });
+
+describe('MaintenanceCard — contrôle pollution et surcharges (story 2)', () => {
+    it('affiche la ligne « Contrôle pollution » quand le suivi est actif et nomme la plus proche', () => {
+        // Utilitaire sans CT connu : dernier contrôle pollution + 2 ans = dans 10 jours ; CT dans ~9 mois via surcharge.
+        const v = { ...vehicleBase, type: 'Utilitaire', revisionYearInterval: null, pollutionTracking: true, nextCtDateOverride: isoDaysFromNow(270) } as Vehicle;
+        render(<MaintenanceCard vehicle={v} records={[rec('POLLUTION', dateYearsBefore(isoDaysFromNow(10), 2))]} onClick={() => {}} />);
+        expect(screen.getByText('Contrôle pollution dans 10 jours')).toBeTruthy();
+        expect(screen.getByText(/Contrôle pollution : dans 10 jours/)).toBeTruthy();
+    });
+
+    it('pas de ligne pollution sans suivi', () => {
+        const v = { ...vehicleBase, type: 'VPSP', pollutionTracking: false, firstRegistrationDate: isoDaysFromNow(-30) } as Vehicle;
+        render(<MaintenanceCard vehicle={v} records={[]} onClick={() => {}} />);
+        expect(screen.queryByText(/Contrôle pollution/)).toBeNull();
+    });
+
+    it('surcharge CT : date ajustée affichée avec la mention discrète', () => {
+        const v = { ...vehicleBase, revisionYearInterval: null, nextCtDateOverride: isoDaysFromNow(45) } as Vehicle;
+        render(<MaintenanceCard vehicle={v} records={[rec('CT', isoDaysFromNow(-10))]} onClick={() => {}} />);
+        expect(screen.getByText(/Contrôle technique : dans 1 mois/)).toBeTruthy();
+        expect(screen.getByText('(ajustée manuellement)')).toBeTruthy();
+    });
+
+    it('sans surcharge : aucune mention', () => {
+        const v = { ...vehicleBase, revisionYearInterval: null } as Vehicle;
+        render(<MaintenanceCard vehicle={v} records={[rec('CT', isoDaysFromNow(-10))]} onClick={() => {}} />);
+        expect(screen.queryByText('(ajustée manuellement)')).toBeNull();
+    });
+});

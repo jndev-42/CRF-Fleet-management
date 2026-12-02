@@ -58,7 +58,9 @@ export async function createIncidentDossier(reportId: string): Promise<string | 
     try {
         const res = await db.execute({
             sql: `SELECT ir.id, ir.type, ir.vehicleId, ir.occurredAt, ir.location, ir.description, ir.userId,
-                         v.name AS vehicleName, v.ulId AS vehicleUlId,
+                         v.name AS vehicleName,
+                         -- Véhicule de DT attribué à une UL : le dossier va au suivi technique de l'UL attributaire.
+                         COALESCE(v.assignedUlId, v.ulId) AS vehicleUlId,
                          u.name AS userName, u.email AS userEmail
                   FROM "IncidentReport" ir
                   LEFT JOIN "Vehicle" v ON v.id = ir.vehicleId

@@ -3,14 +3,15 @@ import { z } from 'zod';
 import { db } from '@/lib/db';
 import { auth } from '@/auth';
 import { canManageVehicles } from '@/lib/roles';
-import { unauthorizedResponse, forbiddenResponse, isOutsideUl } from '@/lib/apiAuth';
+import { unauthorizedResponse, forbiddenResponse, isOutsideVehicleAccess } from '@/lib/apiAuth';
 import { withAudit } from '@/lib/audit/log';
+import { insertMaintenanceRecord, MAINTENANCE_RECORD_TYPES } from '@/lib/maintenanceRecords';
 
 const PAGE_SIZE = 5;
 
 const createMaintenanceSchema = z.object({
     date: z.string().min(1, 'Date requise'),
-    type: z.enum(['CT', 'REVISION', 'CT_REVISION']),
+    type: z.enum(MAINTENANCE_RECORD_TYPES),
     mileage: z.number().int().optional(),
 });
 
@@ -95,7 +96,7 @@ async function postHandler(
         const data = createMaintenanceSchema.parse(body);
 
         const vehicleResult = await db.execute({
-            sql: `SELECT id, ulId FROM "Vehicle" WHERE name = ?`,
+            sql: `SELECT id, ulId, assignedUlId, type FROM "Vehicle" WHERE name = ?`,
             args: [id],
         });
 
@@ -103,18 +104,31 @@ async function postHandler(
             return NextResponse.json({ error: 'Véhicule non trouvé' }, { status: 404 });
         }
 
-        if (isOutsideUl(roles, session.user.ulId, vehicleResult.rows[0].ulId, session.user.dtUlIds)) {
+        if (isOutsideVehicleAccess(roles, session.user.ulId, vehicleResult.rows[0].ulId, vehicleResult.rows[0].assignedUlId, session.user.dtUlIds)) {
             return NextResponse.json({ error: 'Véhicule non trouvé' }, { status: 404 });
         }
 
         const vehicleId = vehicleResult.rows[0].id as string;
-        const recordId = crypto.randomUUID();
+        const vehicleType = vehicleResult.rows[0].type as string | null;
 
-        await db.execute({
-            sql: `INSERT INTO "VehicleMaintenanceRecord" (id, vehicleId, date, type, mileage)
-                  VALUES (?, ?, ?, ?, ?)`,
-            args: [recordId, vehicleId, data.date, data.type, data.mileage ?? null],
-        });
+        // Passage + effacement des surcharges d'échéance qu'il rend caduques, atomiquement.
+        const tx = await db.transaction('write');
+        let recordId: string;
+        try {
+            recordId = await insertMaintenanceRecord(tx, {
+                vehicleId,
+                vehicleType,
+                date: data.date,
+                type: data.type,
+                mileage: data.mileage ?? null,
+            });
+            await tx.commit();
+        } catch (e) {
+            await tx.rollback();
+            throw e;
+        } finally {
+            tx.close();
+        }
 
         const record = {
             id: recordId,

@@ -1,4 +1,4 @@
-import { isOutsideUl } from '@/lib/apiAuth';
+import { isOutsideUl, isAssignedUlSession } from '@/lib/apiAuth';
 import { getBackingDtId } from '@/lib/dt/backing';
 import { ROLES } from '@/lib/roles';
 import { driverOnlyRoles } from '@/lib/dt/driverRoles';
@@ -20,14 +20,18 @@ export interface DriverScope {
  * DT, CAP-8) : tout chauffeur CHVL / CHVPSP, de n'importe quelle UL, y est dans le périmètre
  * pour ses propres actions (fiche, réservation, prise). Pour tout autre véhicule, le
  * comportement d'`isOutsideUl` est inchangé.
+ *
+ * `assignedUlId` (facultatif) : l'UL attributaire d'un véhicule propre de DT y agit comme
+ * sur un véhicule de son UL (rôles complets).
  */
 export async function resolveDriverScope(
     roles: string[],
     sessionUlId: unknown,
     resourceUlId: unknown,
     dtUlIds?: readonly string[] | null,
+    assignedUlId?: unknown,
 ): Promise<DriverScope> {
-    if (!isOutsideUl(roles, sessionUlId, resourceUlId, dtUlIds)) {
+    if (!isOutsideUl(roles, sessionUlId, resourceUlId, dtUlIds) || isAssignedUlSession(sessionUlId, assignedUlId)) {
         return { outside: false, roles, viaDtDriver: false };
     }
     // Session sans UL exploitable : dehors, comme dans `isOutsideUl`.

@@ -11,7 +11,7 @@ import { NextResponse } from 'next/server';
 import { auth } from '@/auth';
 import { db } from '@/lib/db';
 import { canManageVehicles, isQrBlocked } from '@/lib/roles';
-import { unauthorizedResponse, forbiddenResponse, isOutsideUl } from '@/lib/apiAuth';
+import { unauthorizedResponse, forbiddenResponse, isOutsideVehicleAccess } from '@/lib/apiAuth';
 import { isOutsideUlForRead } from '@/lib/dt/readScope';
 import { getErrorMessage } from '@/lib/utils/error';
 import { vehicleDocumentResponse } from '@/lib/vehicleDocuments/server';
@@ -25,7 +25,7 @@ type RouteContext = { params: Promise<{ id: string; documentId: string }> };
 
 async function findVehicleByName(name: string) {
     const res = await db.execute({
-        sql: `SELECT id, ulId FROM Vehicle WHERE name = ?`,
+        sql: `SELECT id, ulId, assignedUlId FROM Vehicle WHERE name = ?`,
         args: [name],
     });
     return res.rows[0] ?? null;
@@ -47,7 +47,7 @@ export async function GET(request: Request, { params }: RouteContext) {
 
         // Même cloisonnement que GET /api/vehicles/[id] : un véhicule d'une autre
         // UL est indiscernable d'un véhicule inexistant.
-        if (!vehicle || await isOutsideUlForRead(session.user.roles || [], session.user.ulId, vehicle.ulId, session.user.dtUlIds)) {
+        if (!vehicle || await isOutsideUlForRead(session.user.roles || [], session.user.ulId, vehicle.ulId, session.user.dtUlIds, vehicle.assignedUlId)) {
             return NextResponse.json({ error: 'Véhicule non trouvé' }, { status: 404 });
         }
 
@@ -74,7 +74,7 @@ async function deleteHandler(_request: Request, { params }: RouteContext) {
         if (!vehicle) {
             return NextResponse.json({ error: 'Véhicule non trouvé' }, { status: 404 });
         }
-        if (isOutsideUl(session.user.roles || [], session.user.ulId, vehicle.ulId, session.user.dtUlIds)) {
+        if (isOutsideVehicleAccess(session.user.roles || [], session.user.ulId, vehicle.ulId, vehicle.assignedUlId, session.user.dtUlIds)) {
             return forbiddenResponse();
         }
 

@@ -18,7 +18,8 @@ const TODAY = '2026-11-18';
 function vehicle(id: string, name: string, patch: Partial<ControlVehicle> = {}): ControlVehicle {
     return {
         id, name, plate: null, type: 'VL', mileage: 0, firstRegistrationDate: null,
-        revisionKmInterval: null, revisionYearInterval: null, desinfTracking: false, nextDesinfMaxDate: null, ...patch,
+        revisionKmInterval: null, revisionYearInterval: null, desinfTracking: false, nextDesinfMaxDate: null,
+        pollutionTracking: false, nextCtDateOverride: null, nextPollutionDateOverride: null, ...patch,
     };
 }
 

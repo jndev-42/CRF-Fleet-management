@@ -199,7 +199,7 @@ function AdminPageContent() {
     if (status === 'unauthenticated' || !canAccess) return null;
 
     return (
-        <div className="page-container" style={{ padding: '0px 24px', maxWidth: '1200px', margin: '0 auto' }}>
+        <div className="page-container" style={{ padding: '0px 24px', maxWidth: 'var(--content-max-width)', margin: '0 auto' }}>
             {toast && (
                 <div className={`toast ${toast.type}`}>
                     {toast.type === 'success' ? '✅' : '❌'} {toast.message}

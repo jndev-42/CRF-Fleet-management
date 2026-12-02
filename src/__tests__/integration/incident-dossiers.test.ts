@@ -104,6 +104,16 @@ describe('dossier automatique depuis une déclaration d\'incident', () => {
         expect(await dossiers()).toHaveLength(1);
     });
 
+    it('véhicule de DT attribué à une UL : le dossier va au suivi technique de l\'UL attributaire', async () => {
+        await seedUniteLocale({ id: 'ul-dt-backing', name: 'DT 75 (DT)', slug: 'dt-75-backing' });
+        await seedVehicle({ id: 'veh-dt', name: 'VPSP 753', plate: 'DT-753-AA', ulId: 'ul-dt-backing' });
+        await db.execute(`UPDATE "Vehicle" SET assignedUlId = 'ul-a' WHERE id = 'veh-dt'`);
+        const reportId = await declare({ vehicleId: 'veh-dt', type: 'ACCIDENT', status: 'SUBMITTED' });
+        const rows = await dossiers();
+        expect(rows).toHaveLength(1);
+        expect(rows[0]).toMatchObject({ ulId: 'ul-a', vehicleId: 'veh-dt', sourceId: reportId });
+    });
+
     it('une déclaration inconnue ne crée rien', async () => {
         expect(await createIncidentDossier('inconnue')).toBeNull();
         expect(await dossiers()).toHaveLength(0);

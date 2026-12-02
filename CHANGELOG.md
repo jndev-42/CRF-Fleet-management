@@ -1,5 +1,38 @@
 # Changelog
 
+## [5.69.0] — 1 décembre 2026
+
+### ✨ Ajouté
+
+- Les responsables véhicules, les administrateurs et la DT peuvent afficher les véhicules en tableau, comme dans l'inventaire Excel : une ligne par véhicule avec UL (en Vue globale), indicatif, immatriculation, type, statut, prochains contrôle technique, contrôle pollution, révision et désinfection, marque, modèle, date de MEC, places, kilométrage, carburant et stationnement. Un clic sur un en-tête trie la colonne (un second clic inverse l'ordre, les cases vides restent en fin de liste), un clic sur une ligne ouvre la fiche du véhicule, et les échéances dépassées ou à moins de 30 jours sont signalées. La bascule « Cartes / Tableau » se trouve au-dessus de la liste, en Vue UL comme en Vue globale, avec les mêmes filtres. Sur téléphone, les véhicules restent affichés en cartes.
+- En mode tableau, le bouton « Colonnes » permet de choisir les colonnes affichées (assurance, N° Série BAUS et VIN sont masqués d'office ; l'indicatif reste toujours visible) ; « Réinitialiser » revient à la sélection d'origine. Le choix est mémorisé sur votre compte.
+- En mode tableau, « Exporter (CSV) » télécharge le tableau tel qu'il est affiché (mêmes véhicules filtrés, même ordre de tri, mêmes colonnes) dans un fichier qui s'ouvre directement dans Excel, accents et dates compris (`flotte-<UL>-<date>.csv`).
+- La page Véhicules mémorise sur votre compte votre affichage préféré de la flotte (cartes ou tableau) et les colonnes que vous choisissez de voir : vous le retrouvez à chaque visite, sur n'importe quel ordinateur. Cette préférence prépare la vue tableau réservée aux responsables véhicules, aux administrateurs et à la DT.
+- Pour les responsables véhicules, les administrateurs et la DT, la liste des véhicules transmet désormais la marque, le modèle, la date de MEC, le nombre de places, l'assurance, le N° Série BAUS (VPSP) et les prochaines échéances (contrôle technique, contrôle pollution, révision, désinfection), calculées comme dans Suivi technique › Contrôles. Les chauffeurs reçoivent la même liste qu'avant.
+
+### 🔧 Modifié
+
+- Sur ordinateur, les pages de l'application s'élargissent jusqu'à 1600 px au lieu de 1200 px : plus de place pour le tableau des véhicules et les autres listes.
+
+## [5.68.0] — 1 décembre 2026
+
+### ✨ Ajouté
+
+- La fiche d'un véhicule affiche une carte « Identification » : marque, modèle, date de MEC (1ère immatriculation), nombre de places, assurance (« Tous risques » ou « Tiers »), VIN et, pour un VPSP uniquement, le N° Série BAUS. Ces informations se renseignent à l'ajout et à la modification du véhicule, ou directement depuis le crayon de la carte pour un gestionnaire. Le VIN d'un véhicule connecté (MyRenault…) reste géré par sa connexion.
+- Le contrôle pollution est suivi : une case « Suivi du contrôle pollution » (cochée d'office pour un Utilitaire, un PCM ou un VPSP non électrique, activable sur tout autre véhicule sauf une remorque) fait apparaître son échéance sur la carte Entretien et dans Suivi technique › Contrôles, avec les compteurs, le rendez-vous garage et la tâche liée comme pour le contrôle technique. L'historique d'entretien accepte le passage « Contrôle pollution ».
+- Un gestionnaire peut ajuster à la main la date du prochain contrôle technique ou du prochain contrôle pollution depuis le crayon de la carte Entretien. La date ajustée est signalée sur la carte et prévaut jusqu'à l'enregistrement du passage correspondant ; « Revenir au calcul automatique » rétablit la date calculée.
+- Nouveau motif d'emprunt « Révision / Contrôle technique », proposé pour tous les véhicules, depuis la fiche du véhicule comme depuis le QR code. Au retour, une section « Opérations effectuées » permet de cocher « Contrôle technique », « Révision » et, si le contrôle pollution est suivi, « Contrôle pollution » : chaque opération cochée est ajoutée à l'historique d'entretien, datée du jour au kilométrage de retour, et les échéances se recalculent (une date ajustée à la main est remplacée). Ne rien cocher reste possible (rendez-vous reporté, simple dépôt).
+- Quatre nouveaux types de véhicule : Minibus, Remorque, PCM (Poste de Commandement Mobile) et Quad. Ils se créent, se modifient et se filtrent sur la page Véhicules et dans la Vue globale comme les autres. La conduite reste inchangée : seul un VPSP exige le rôle CHVPSP, les autres types sont ouverts aux chauffeurs CHVL.
+- Un porteur du rôle DT peut attribuer un véhicule de la DT à une unité locale de sa DT (« Attribution à une UL », sur la fiche du véhicule, dans la fenêtre de modification et sur les cartes de la page Véhicules), le réattribuer ou retirer l'attribution (« Aucune (géré par la DT) »). Le véhicule reste un véhicule de la DT, marqué « Attribué à l'UL … » sur son tableau de bord.
+- L'unité locale attributaire retrouve le véhicule sur sa page Véhicules, dans son calendrier et dans son suivi technique (contrôles, tâches, dossiers), marqué « Attribué par la DT » : elle l'emprunte, le réserve, le modifie, gère son entretien, ses documents, sa photo et ses incidents comme ses propres véhicules, avec ses propres règles d'emprunt (seuil de carburant au retour). Seule la DT peut le supprimer ou changer son attribution ; en Vue globale, le véhicule n'apparaît qu'une fois.
+- Le parc de la DT 75 est repris de l'inventaire tenu jusqu'ici dans un classeur à part : les véhicules existants prennent leur indicatif officiel et leurs informations (marque, modèle, date de MEC, places, assurance, N° Série BAUS, VIN), sans perdre leurs notes ni leur lieu de stationnement ; les véhicules de la DT qui manquaient sont ajoutés, le VPSP 753 confié à Paris 15 et le VPSP 754 à Paris 7 ; les échéances de contrôle technique et de contrôle pollution sont reprises, sauf quand une date plus récente est déjà connue dans l'application.
+
+### 🔧 Modifié
+
+- « Nom du véhicule » devient « Indicatif » dans les fenêtres d'ajout et de modification. Renommer un véhicule renomme aussi son emplacement dans l'inventaire.
+- Un véhicule dont le type n'est pas reconnu demande de choisir un type à la prochaine modification.
+- Le prochain contrôle technique tient compte du type : aucun pour une remorque, 5 ans puis tous les 3 ans pour une moto ou un quad, chaque année pour un VPSP, 4 ans puis tous les 2 ans pour les autres.
+
 ## [5.67.0] — 1 décembre 2026
 
 ### ✨ Ajouté

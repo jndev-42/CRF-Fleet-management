@@ -7,7 +7,7 @@ import { DashboardSkeletons } from '@/components/ui/Skeleton';
 import AddVehicleModal from '@/components/vehicle/modals/AddVehicleModal';
 import VehicleCalendar from '@/components/vehicle/VehicleCalendar';
 import { useUL } from '@/lib/contexts/ULContext';
-import { canManageVehicles, canViewGlobalFleet, isSuperAdmin } from '@/lib/roles';
+import { canManageVehicles, canUseFleetTable, canViewGlobalFleet, hasDTRole, isSuperAdmin } from '@/lib/roles';
 import { driverOnlyRoles } from '@/lib/dt/driverRoles';
 import FleetStatsRow from './FleetStatsRow';
 import { computeFleetStats, countsAsMaintenance } from '@/lib/fleetStats';
@@ -21,6 +21,11 @@ import { useDtFilters } from './useDtFilters';
 import { useFleetVehicles } from './useFleetVehicles';
 import { useFleetTrackingView } from './useFleetTrackingView';
 import FleetViewToggle from './FleetViewToggle';
+import FleetDisplayToggle from './FleetDisplayToggle';
+import FleetColumnPicker from './FleetColumnPicker';
+import FleetTable from './FleetTable';
+import { useFleetViewPreference } from './useFleetViewPreference';
+import { useIsPhone } from './useIsPhone';
 import FleetTrackingPanel from '@/components/fleetTracking/FleetTrackingPanel';
 import { DT_STATUS_META, applyDtFilters, buildDtSummary } from './dtFilters';
 
@@ -48,6 +53,8 @@ function VehiclesPageContent() {
   const canAccessDtView = canViewGlobalFleet(userRoles) && Boolean(activeDT ?? activeUL?.dtId ?? activeUL?.dtCode);
   const dtActive = Boolean(activeDT) && canAccessDtView;
   const dtName = activeDT?.name ?? activeUL?.dtCode;
+  // Porteur DT sur sa DT active : attribution des véhicules propres de la DT à une UL de la DT.
+  const canAssign = dtActive && hasDTRole(userRoles);
   // DT active : deux vues, « Véhicules de la DT » (UL d'appui, vue normale) et « Vue globale »
   // (toutes les UL + la DT), gérables par le porteur DT. Sinon : Vue UL / Vue globale en lecture seule
   // (chauffeurs CHVL / CHVPSP et porteurs DT).
@@ -58,6 +65,16 @@ function VehiclesPageContent() {
   const sectionRoles = isDtView && !dtActive && !isSuperAdmin(userRoles) ? driverOnlyRoles(userRoles) : userRoles;
   // Suivi technique : gestionnaires véhicules seulement, jamais en Vue DT (lecture seule multi-UL).
   const tracking = useFleetTrackingView(isAdmin && !isDtView);
+  // Cartes / Tableau : gestionnaires véhicules et DT, jamais sur téléphone (la préférence
+  // enregistrée est conservée, simplement ignorée sous 768 px).
+  const canTable = canUseFleetTable(userRoles);
+  const isPhone = useIsPhone();
+  // Pas de chargement sur téléphone : la préférence y est sans effet.
+  const fleetView = useFleetViewPreference(canTable && !isPhone);
+  // Bascule affichée une fois la préférence chargée : ni saut de « Cartes » à « Tableau »,
+  // ni choix fait avant la réponse qui écraserait les colonnes enregistrées.
+  const showDisplayToggle = canTable && !isPhone && fleetView.loaded;
+  const showTable = showDisplayToggle && fleetView.preference.mode === 'table';
 
   const fleet = useFleetVehicles({
     enabled: status === 'authenticated',
@@ -206,6 +223,13 @@ function VehiclesPageContent() {
             <h2 className="section-title" style={{ margin: 0 }}>
               {isDtView ? (dtInitialLoading ? (dtActive ? 'Véhicules' : 'Véhicules de la DT') : `${dtActive ? 'Véhicules' : 'Véhicules de la DT'} (${vehicles.length})`) : 'Véhicules'}
             </h2>
+            <div style={{ display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
+            {showTable && (
+              <FleetColumnPicker columns={fleetView.preference.columns} onChange={fleetView.setColumns} isDtView={isDtView} />
+            )}
+            {showDisplayToggle && (
+              <FleetDisplayToggle mode={fleetView.preference.mode} onChange={fleetView.setMode} />
+            )}
             {isAdmin && (!isDtView || dtActive) && (
               <button
                 className="btn btn-primary"
@@ -215,6 +239,7 @@ function VehiclesPageContent() {
                 {dtActive ? '➕ Ajouter un véhicule à la DT' : '➕ Ajouter un véhicule'}
               </button>
             )}
+            </div>
           </div>
 
           {isDtView ? (
@@ -247,7 +272,8 @@ function VehiclesPageContent() {
               <DtVehicleResults
                 visible={facets.visible}
                 totalCount={vehicles.length}
-                initialLoading={dtInitialLoading}
+                initialLoading={dtInitialLoading || !fleetView.loaded}
+                table={showTable ? { columns: fleetView.preference.columns, exportName: dtName } : null}
                 busy={dtBusy}
                 error={fleet.error}
                 periodInvalid={periodInvalid}
@@ -257,6 +283,8 @@ function VehiclesPageContent() {
                 ]}
                 renaultData={fleet.renaultData}
                 manageable={dtActive}
+                canAssign={canAssign}
+                onAssigned={fleet.refetch}
                 onRetry={fleet.refetch}
                 onReset={dt.reset}
               />
@@ -281,7 +309,7 @@ function VehiclesPageContent() {
                 ))}
               </div>
 
-              {loading || status === 'loading' ? (
+              {loading || status === 'loading' || !fleetView.loaded ? (
                 <div role="status" aria-label="Chargement des véhicules…">
                   <DashboardSkeletons count={6} />
                 </div>
@@ -309,6 +337,10 @@ function VehiclesPageContent() {
                   );
                 }
 
+                if (showTable) {
+                  return <FleetTable vehicles={filteredVehicles} columns={fleetView.preference.columns} isDtView={false} exportName={activeDT?.name ?? activeUL?.name} />;
+                }
+
                 return (
                   <div className="vehicle-grid" data-tour="vehicle-card">
                     {filteredVehicles.map((vehicle, index) => (
@@ -318,6 +350,8 @@ function VehiclesPageContent() {
                         isDtView={false}
                         renaultData={fleet.renaultData[vehicle.name]}
                         isFirst={index === 0}
+                        canAssign={canAssign}
+                        onAssigned={fleet.refetch}
                       />
                     ))}
                   </div>

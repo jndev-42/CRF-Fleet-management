@@ -1,0 +1,105 @@
+.wrapper {
+    /* Conteneur de défilement (horizontal et vertical) : l'en-tête reste visible. */
+    overflow: auto;
+    max-height: 75vh;
+    border: 1px solid var(--border-primary);
+    border-radius: var(--radius-md);
+    background: var(--bg-primary);
+}
+
+.table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.85rem;
+}
+
+.table thead th {
+    position: sticky;
+    top: 0;
+    padding: 0;
+    background: var(--bg-secondary);
+    border-bottom: 1px solid var(--border-primary);
+    text-align: left;
+    white-space: nowrap;
+    z-index: 1;
+}
+
+.sortButton {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    width: 100%;
+    padding: 0.6rem 0.75rem;
+    background: none;
+    border: none;
+    color: var(--text-secondary);
+    font: inherit;
+    font-weight: 600;
+    text-align: inherit;
+    cursor: pointer;
+}
+
+.sortButton:hover,
+.sortButton:focus-visible {
+    color: var(--text-primary);
+}
+
+.sortActive {
+    color: var(--text-primary);
+}
+
+.numeric,
+.numeric .sortButton {
+    text-align: right;
+    justify-content: flex-end;
+}
+
+.table tbody td {
+    padding: 0.55rem 0.75rem;
+    border-bottom: 1px solid var(--border-primary);
+    color: var(--text-primary);
+    white-space: nowrap;
+    vertical-align: middle;
+}
+
+.row {
+    cursor: pointer;
+}
+
+.row:last-child td {
+    border-bottom: none;
+}
+
+.row:hover td {
+    background: var(--bg-secondary);
+}
+
+.nameLink {
+    font-weight: 600;
+    color: var(--text-primary);
+    text-decoration: none;
+}
+
+.nameLink:hover,
+.nameLink:focus-visible {
+    text-decoration: underline;
+}
+
+.muted {
+    color: var(--text-secondary);
+    font-size: 0.78rem;
+}
+
+.overdue {
+    color: var(--status-maintenance);
+    font-weight: 600;
+}
+
+.soon {
+    color: var(--status-inuse);
+    font-weight: 600;
+}
+
+.statusBadge {
+    font-size: 0.75rem;
+}

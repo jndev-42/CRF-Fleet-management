@@ -33,14 +33,15 @@ export async function GET(
 
     try {
         const vehicleRes = await db.execute({
-            sql: `SELECT ulId FROM Vehicle WHERE qrToken = ?`,
+            sql: `SELECT ulId, assignedUlId FROM Vehicle WHERE qrToken = ?`,
             args: [token],
         });
         if (vehicleRes.rows.length === 0) {
             return NextResponse.json({ error: 'QR Code invalide ou expiré' }, { status: 404 });
         }
 
-        const users = await listActiveUlMembers(vehicleRes.rows[0].ulId);
+        // Véhicule de DT attribué à une UL : membres de l'UL attributaire (comme la route de la fiche).
+        const users = await listActiveUlMembers(vehicleRes.rows[0].assignedUlId ?? vehicleRes.rows[0].ulId);
         return NextResponse.json({ users });
     } catch (error) {
         console.error('Error fetching QR desinfection responsables:', error);

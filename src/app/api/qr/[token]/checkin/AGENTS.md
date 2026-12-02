@@ -31,6 +31,7 @@ Finalizes an active trip for a vehicle. Resolves QR token to vehicle, finds the 
 2. If Renault data fetch fails, logs error but continues if data supplied.
 3. If mileageIn or fuelIn still undefined after Renault attempt → 400 "Données manquantes".
 4. Renault validation window: cockpit timestamp must be ≥ (checkInTime - 5 min). If within window → `renaultDataValidated = 1`, else `0`.
+6. If trip.missionType === 'Révision / Contrôle technique' (`MAINTENANCE_MISSION_TYPE`) → optional `completedMaintenance: { ct?, revision?, pollution? }` (schema `completedMaintenanceSchema`, shared with `PATCH /api/trips/[id]/checkin`) creates the matching `VehicleMaintenanceRecord` rows (CT+révision → `CT_REVISION`, `CT`, `REVISION`, `POLLUTION` only if `vehicle.pollutionTracking`) dated `parisDay()` at `finalMileageIn`, inside the same transaction, via `insertCompletedMaintenance` (`@/lib/maintenanceRecords`, clears the manual overrides). Ignored for any other mission type.
 5. If trip.missionType === 'Désinfection' → update vehicle.lastDesinfDate = today, nextDesinfMaxDate = today + vehicle.desinfIntervalMonths months (default 3).
 
 **DB Details:**

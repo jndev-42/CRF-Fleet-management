@@ -13,6 +13,11 @@ import MarineApprovedOverlay from '@/components/ui/MarineApprovedOverlay';
 import { uploadMediaSafely } from '@/lib/imageCompression';
 import { useEscapeKey } from '@/lib/hooks/useEscapeKey';
 import MileageAnomalyModal from '@/components/ui/MileageAnomalyModal';
+import CompletedMaintenanceFields, {
+    EMPTY_COMPLETED_MAINTENANCE,
+    completedMaintenancePayload,
+} from '../CompletedMaintenanceFields';
+import { MAINTENANCE_MISSION_TYPE } from '@/lib/mission-types';
 import {
     MAX_KM_PER_DAY,
     checkMileageAnomaly,
@@ -139,6 +144,9 @@ export default function CheckInModal({ vehicle, trip, onClose, onSuccess, onRefe
         : null;
 
     const isDesinf = trip.missionType === 'Désinfection';
+    const isMaintenanceTrip = trip.missionType === MAINTENANCE_MISSION_TYPE;
+    const pollutionTracking = !!vehicle.pollutionTracking;
+    const [completedMaintenance, setCompletedMaintenance] = useState(EMPTY_COMPLETED_MAINTENANCE);
     const isVPSP = vehicle.type.toUpperCase().includes('VPSP');
     const hasDesinfTracking = vehicle.desinfTracking && !isVPSP;
 
@@ -283,6 +291,9 @@ export default function CheckInModal({ vehicle, trip, onClose, onSuccess, onRefe
                     desinfResponsable: isDesinf ? desinfResponsableName : undefined,
                     desinfLotNumber: isDesinf ? desinfLotNumber.trim() : (hasDesinfTracking ? desinfLotNumber.trim() : undefined),
                     desinfType: isDesinf ? undefined : (hasDesinfTracking ? desinfType : undefined),
+                    completedMaintenance: isMaintenanceTrip
+                        ? completedMaintenancePayload(completedMaintenance, pollutionTracking)
+                        : undefined,
                 }),
             });
 
@@ -497,6 +508,15 @@ export default function CheckInModal({ vehicle, trip, onClose, onSuccess, onRefe
                                 onChange={setChecklistIn}
                             />
                         </div>
+
+                        {isMaintenanceTrip && (
+                            <CompletedMaintenanceFields
+                                value={completedMaintenance}
+                                onChange={setCompletedMaintenance}
+                                pollutionTracking={pollutionTracking}
+                                idPrefix="checkin-maintenance"
+                            />
+                        )}
 
                         {/* Champs Désinfection — VPSP (mission Désinfection) */}
                         {isDesinf && (

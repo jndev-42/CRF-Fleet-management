@@ -89,3 +89,39 @@ describe('CheckInForm (QR) — seuil carburant au retour', () => {
         expect(screen.queryByText(/le plein doit être fait avant le retour/)).toBeNull();
     });
 });
+
+describe('CheckInForm (QR) — opérations effectuées (Révision / Contrôle technique)', () => {
+    const vlVehicle: QRVehicle = { ...vehicle, id: 'VL01', type: 'VL', activeTrip: { ...trip, missionType: 'Révision / Contrôle technique' } };
+
+    function checkinBody() {
+        const call = fetchMock.mock.calls.find(([u]) => String(u).endsWith('/checkin'));
+        return JSON.parse((call![1] as RequestInit).body as string);
+    }
+
+    it("n'affiche pas la section pour un autre motif", async () => {
+        render(<CheckInForm vehicle={{ ...vlVehicle, pollutionTracking: true, activeTrip: { ...trip, missionType: 'DPS' } }} token="tok-1" onSuccess={vi.fn()} />);
+        await new Promise(r => setTimeout(r, 0));
+        expect(screen.queryByText('Opérations effectuées')).toBeNull();
+    });
+
+    it('sans suivi pollution : pas de case pollution ; rien coché → aucun passage déclaré', async () => {
+        const onSuccess = vi.fn();
+        render(<CheckInForm vehicle={{ ...vlVehicle, pollutionTracking: false }} token="tok-1" onSuccess={onSuccess} />);
+        expect(await screen.findByText('Opérations effectuées')).toBeTruthy();
+        expect(screen.queryByLabelText('Contrôle pollution')).toBeNull();
+        fireEvent.click(screen.getByRole('button', { name: /Confirmer le retour/ }));
+        await waitFor(() => expect(onSuccess).toHaveBeenCalled());
+        expect(checkinBody().completedMaintenance).toEqual({});
+    });
+
+    it('avec suivi pollution : envoie CT + révision + pollution', async () => {
+        const onSuccess = vi.fn();
+        render(<CheckInForm vehicle={{ ...vlVehicle, pollutionTracking: true }} token="tok-1" onSuccess={onSuccess} />);
+        fireEvent.click(await screen.findByLabelText('Contrôle technique'));
+        fireEvent.click(screen.getByLabelText('Révision'));
+        fireEvent.click(screen.getByLabelText('Contrôle pollution'));
+        fireEvent.click(screen.getByRole('button', { name: /Confirmer le retour/ }));
+        await waitFor(() => expect(onSuccess).toHaveBeenCalled());
+        expect(checkinBody().completedMaintenance).toEqual({ ct: true, revision: true, pollution: true });
+    });
+});

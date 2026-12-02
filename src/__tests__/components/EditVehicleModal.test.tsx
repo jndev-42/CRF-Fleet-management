@@ -403,4 +403,83 @@ describe('EditVehicleModal Component', () => {
             expect(screen.getByText('Un véhicule avec ce nom existe déjà.')).toBeTruthy();
         });
     });
+
+    describe('métadonnées enrichies', () => {
+        function mockUlAndPatch() {
+            return mockFetch(async (input: string | URL | Request) => {
+                if (getUrl(input).includes('/api/ul')) {
+                    return { ok: true, json: async () => ({ uls: [] }) } as Response;
+                }
+                return { ok: true, json: async () => ({}) } as Response;
+            });
+        }
+
+        it('libelle le nom « Indicatif » et la date « Date de MEC (1ère immatriculation) »', async () => {
+            mockUlAndPatch();
+            render(<EditVehicleModal isOpen onClose={vi.fn()} onSuccess={vi.fn()} vehicle={mockVehicle} />);
+            expect(await screen.findByText('Indicatif * (ex: VPSP 753)')).toBeTruthy();
+            expect(screen.getByText('Date de MEC (1ère immatriculation)')).toBeTruthy();
+            expect(screen.queryByText(/Nom du véhicule/)).toBeNull();
+        });
+
+        it('ramène une date de MEC horodatée à AAAA-MM-JJ dans le formulaire et le PATCH', async () => {
+            const fetchMock = mockUlAndPatch();
+            render(<EditVehicleModal isOpen onClose={vi.fn()} onSuccess={vi.fn()} vehicle={{ ...mockVehicle, firstRegistrationDate: '2022-01-15T00:00:00.000Z' }} />);
+            await screen.findByDisplayValue('VL186');
+            expect(screen.getByDisplayValue('2022-01-15')).toBeTruthy();
+            fireEvent.click(screen.getByRole('button', { name: 'Enregistrer les modifications' }));
+            await waitFor(() => {
+                const patch = fetchMock.mock.calls.find(c => (c[1] as RequestInit)?.method === 'PATCH');
+                expect(JSON.parse((patch![1] as RequestInit).body as string).firstRegistrationDate).toBe('2022-01-15');
+            });
+        });
+
+        it("n'affiche jamais le N° Série BAUS pour un VL", async () => {
+            mockUlAndPatch();
+            render(<EditVehicleModal isOpen onClose={vi.fn()} onSuccess={vi.fn()} vehicle={{ ...mockVehicle, bausSerialNumber: 'X' }} />);
+            await screen.findByDisplayValue('VL186');
+            expect(screen.queryByLabelText('N° Série BAUS')).toBeNull();
+        });
+
+        it('pré-remplit et envoie les métadonnées d\'un VPSP, BAUS compris', async () => {
+            const fetchMock = mockUlAndPatch();
+            const vpsp: Vehicle = {
+                ...mockVehicle, name: 'VPSP 753', type: 'VPSP',
+                brand: 'Renault', model: 'Master', seats: 9, insurance: 'Tiers', bausSerialNumber: 'P04371-06',
+            };
+            render(<EditVehicleModal isOpen onClose={vi.fn()} onSuccess={vi.fn()} vehicle={vpsp} />);
+            await screen.findByDisplayValue('VPSP 753');
+            expect((screen.getByLabelText('N° Série BAUS') as HTMLInputElement).value).toBe('P04371-06');
+            fireEvent.change(screen.getByLabelText('Assurance'), { target: { value: 'Tous risques' } });
+            fireEvent.click(screen.getByRole('button', { name: 'Enregistrer les modifications' }));
+
+            await waitFor(() => {
+                const patch = fetchMock.mock.calls.find(c => (c[1] as RequestInit)?.method === 'PATCH');
+                expect(patch).toBeTruthy();
+                const body = JSON.parse((patch![1] as RequestInit).body as string);
+                expect(body).toMatchObject({
+                    type: 'VPSP', brand: 'Renault', model: 'Master', seats: 9,
+                    insurance: 'Tous risques', bausSerialNumber: 'P04371-06',
+                });
+            });
+        });
+
+        it('envoie un BAUS nul quand le type passe de VPSP à VL', async () => {
+            const fetchMock = mockUlAndPatch();
+            const vpsp: Vehicle = { ...mockVehicle, name: 'VPSP 753', type: 'VPSP', bausSerialNumber: 'P04371-06' };
+            render(<EditVehicleModal isOpen onClose={vi.fn()} onSuccess={vi.fn()} vehicle={vpsp} />);
+            await screen.findByDisplayValue('VPSP 753');
+            const typeSelect = screen.getByText('Type *').parentElement!.querySelector('select') as HTMLSelectElement;
+            fireEvent.change(typeSelect, { target: { value: 'VL' } });
+            expect(screen.queryByLabelText('N° Série BAUS')).toBeNull();
+            fireEvent.click(screen.getByRole('button', { name: 'Enregistrer les modifications' }));
+
+            await waitFor(() => {
+                const patch = fetchMock.mock.calls.find(c => (c[1] as RequestInit)?.method === 'PATCH');
+                const body = JSON.parse((patch![1] as RequestInit).body as string);
+                expect(body.type).toBe('VL');
+                expect(body.bausSerialNumber).toBeNull();
+            });
+        });
+    });
 });

@@ -4,21 +4,47 @@ import { useUL } from '@/lib/contexts/ULContext';
 import { useEscapeKey } from '@/lib/hooks/useEscapeKey';
 import VehicleDocumentsField, { applyDocumentChanges, DocumentChanges, NO_DOCUMENT_CHANGES } from '@/components/vehicle/VehicleDocumentsField';
 import VehiclePhotoField, { applyPhotoChange, PhotoChange } from '@/components/vehicle/VehiclePhotoField';
+import VehicleAssignmentControl from '@/components/vehicle/VehicleAssignmentControl';
 import { vehiclePhotoUrl } from '@/lib/vehiclePhoto';
+import PollutionTrackingField from '@/components/vehicle/modals/PollutionTrackingField';
+import VehicleMetadataFields, { EMPTY_VEHICLE_METADATA, metadataPayload, VehicleMetadataValues } from '@/components/vehicle/modals/VehicleMetadataFields';
+import { isVpspVehicleType } from '@/lib/mission-types';
+import { VEHICLE_TYPES, VEHICLE_TYPE_LABELS, canonicalVehicleType } from '@/lib/vehicleTypes';
+
+/** Date stockée → valeur du champ date : les 10 premiers caractères s'ils forment `YYYY-MM-DD`, sinon vide. */
+function toDateInput(value: string | null | undefined): string {
+    const day = (value ?? '').slice(0, 10);
+    return /^\d{4}-\d{2}-\d{2}$/.test(day) ? day : '';
+}
+
+function metadataFromVehicle(vehicle: Vehicle): VehicleMetadataValues {
+    return {
+        ...EMPTY_VEHICLE_METADATA,
+        brand: vehicle.brand ?? '',
+        model: vehicle.model ?? '',
+        seats: vehicle.seats !== null && vehicle.seats !== undefined ? String(vehicle.seats) : '',
+        insurance: vehicle.insurance ?? '',
+        bausSerialNumber: vehicle.bausSerialNumber ?? '',
+    };
+}
 
 interface EditVehicleModalProps {
     isOpen: boolean;
     onClose: () => void;
     onSuccess: (updatedData: { name: string; [key: string]: unknown }) => void;
     vehicle: Vehicle;
+    /** Porteur DT de la DT d'un véhicule propre de DT : contrôle « Attribution à une UL » (enregistré dès le choix). */
+    canAssign?: boolean;
+    onAssigned?: (assignedUlId: string | null, assignedUlName: string | null) => void;
 }
 
-export default function EditVehicleModal({ isOpen, onClose, onSuccess, vehicle }: EditVehicleModalProps) {
+export default function EditVehicleModal({ isOpen, onClose, onSuccess, vehicle, canAssign = false, onAssigned }: EditVehicleModalProps) {
     useEscapeKey(onClose, isOpen);
     const { activeUL } = useUL();
     const [form, setForm] = useState({
         name: vehicle.name || '',
-        type: vehicle.type || 'VL',
+        // Type hors liste (donnée ancienne) : laissé vide pour obliger à en choisir un.
+        type: canonicalVehicleType(vehicle.type) ?? '',
         plate: vehicle.plate || '',
         parkingSpotSelection: 'Autre',
         parkingSpotCustom: '',
@@ -28,14 +54,16 @@ export default function EditVehicleModal({ isOpen, onClose, onSuccess, vehicle }
         transmission: vehicle.transmission || 'Manuelle',
         hasDSA: !!vehicle.hasDSA,
         desinfTracking: !!vehicle.desinfTracking,
+        pollutionTracking: !!vehicle.pollutionTracking,
         desinfIntervalMonths: vehicle.desinfIntervalMonths ?? 3,
         notes: vehicle.notes || '',
         maxFuelCapacity: vehicle.maxFuelCapacity ? String(vehicle.maxFuelCapacity) : '',
         maxBatteryCapacityKwh: vehicle.maxBatteryCapacityKwh ? String(vehicle.maxBatteryCapacityKwh) : '',
-        firstRegistrationDate: vehicle.firstRegistrationDate || '',
+        firstRegistrationDate: toDateInput(vehicle.firstRegistrationDate),
         revisionKmInterval: vehicle.revisionKmInterval ? String(vehicle.revisionKmInterval) : '',
         revisionYearInterval: vehicle.revisionYearInterval ? String(vehicle.revisionYearInterval) : '',
     });
+    const [metadata, setMetadata] = useState<VehicleMetadataValues>(() => metadataFromVehicle(vehicle));
     const [documents, setDocuments] = useState<DocumentChanges>(NO_DOCUMENT_CHANGES);
     const [photo, setPhoto] = useState<PhotoChange>({ kind: 'keep' });
     const [submitting, setSubmitting] = useState(false);
@@ -71,7 +99,7 @@ export default function EditVehicleModal({ isOpen, onClose, onSuccess, vehicle }
         // Re-initialize form values when opening modal with current vehicle props
         setForm({
             name: vehicle.name || '',
-            type: vehicle.type || 'VL',
+            type: canonicalVehicleType(vehicle.type) ?? '',
             plate: vehicle.plate || '',
             parkingSpotSelection: currentSpot || 'Autre',
             parkingSpotCustom: '',
@@ -81,14 +109,16 @@ export default function EditVehicleModal({ isOpen, onClose, onSuccess, vehicle }
             transmission: vehicle.transmission || 'Manuelle',
             hasDSA: !!vehicle.hasDSA,
             desinfTracking: !!vehicle.desinfTracking,
+            pollutionTracking: !!vehicle.pollutionTracking,
             desinfIntervalMonths: vehicle.desinfIntervalMonths ?? 3,
             notes: vehicle.notes || '',
             maxFuelCapacity: vehicle.maxFuelCapacity ? String(vehicle.maxFuelCapacity) : '',
             maxBatteryCapacityKwh: vehicle.maxBatteryCapacityKwh ? String(vehicle.maxBatteryCapacityKwh) : '',
-            firstRegistrationDate: vehicle.firstRegistrationDate || '',
+            firstRegistrationDate: toDateInput(vehicle.firstRegistrationDate),
             revisionKmInterval: vehicle.revisionKmInterval ? String(vehicle.revisionKmInterval) : '',
             revisionYearInterval: vehicle.revisionYearInterval ? String(vehicle.revisionYearInterval) : '',
         });
+        setMetadata(metadataFromVehicle(vehicle));
     }, [isOpen, vehicle, activeUL?.id]);
 
     if (!isOpen) return null;
@@ -113,6 +143,7 @@ export default function EditVehicleModal({ isOpen, onClose, onSuccess, vehicle }
             transmission: form.transmission,
             hasDSA: form.hasDSA,
             desinfTracking: form.desinfTracking,
+            pollutionTracking: form.type !== 'Remorque' && form.pollutionTracking,
             desinfIntervalMonths: form.type.toUpperCase().includes('VPSP') ? form.desinfIntervalMonths : undefined,
             notes: form.notes.trim() || null,
             maxFuelCapacity: form.maxFuelCapacity ? parseInt(form.maxFuelCapacity) || null : null,
@@ -120,6 +151,7 @@ export default function EditVehicleModal({ isOpen, onClose, onSuccess, vehicle }
             firstRegistrationDate: form.firstRegistrationDate || null,
             revisionKmInterval: form.revisionKmInterval ? parseInt(form.revisionKmInterval) || null : null,
             revisionYearInterval: form.revisionYearInterval ? parseInt(form.revisionYearInterval) || null : null,
+            ...metadataPayload(metadata, isVpspVehicleType(form.type)),
         };
 
         try {
@@ -167,7 +199,7 @@ export default function EditVehicleModal({ isOpen, onClose, onSuccess, vehicle }
                         )}
                         <div className="form-row">
                             <div className="form-group">
-                                <label className="form-label">Nom du véhicule * (ex: VL186)</label>
+                                <label className="form-label">Indicatif * (ex: VPSP 753)</label>
                                 <input
                                     className="form-input"
                                     value={form.name}
@@ -181,14 +213,20 @@ export default function EditVehicleModal({ isOpen, onClose, onSuccess, vehicle }
                                     className="form-select"
                                     value={form.type}
                                     onChange={(e) => setForm({ ...form, type: e.target.value })}
+                                    required
                                 >
-                                    <option value="VL">VL (Véhicule Léger)</option>
-                                    <option value="VPSP">VPSP (Ambulance)</option>
-                                    <option value="Utilitaire">Utilitaire</option>
-                                    <option value="Moto">Moto</option>
+                                    {form.type === '' && <option value="" disabled>Choisir un type</option>}
+                                    {VEHICLE_TYPES.map((t) => (
+                                        <option key={t} value={t}>{VEHICLE_TYPE_LABELS[t]}</option>
+                                    ))}
                                 </select>
                             </div>
                         </div>
+                        <VehicleMetadataFields
+                            values={metadata}
+                            onChange={(patch) => setMetadata((m) => ({ ...m, ...patch }))}
+                            isVpsp={isVpspVehicleType(form.type)}
+                        />
                         <div className="form-row">
                             <div className="form-group">
                                 <label className="form-label">Immatriculation *</label>
@@ -348,9 +386,15 @@ export default function EditVehicleModal({ isOpen, onClose, onSuccess, vehicle }
                                 </label>
                             </div>
                         )}
+                        {form.type !== 'Remorque' && (
+                            <PollutionTrackingField
+                                checked={form.pollutionTracking}
+                                onChange={(checked) => setForm({ ...form, pollutionTracking: checked })}
+                            />
+                        )}
                         <div className="form-row">
                             <div className="form-group">
-                                <label className="form-label">Date de 1ère immatriculation</label>
+                                <label className="form-label">Date de MEC (1ère immatriculation)</label>
                                 <input
                                     type="date"
                                     className="form-input"
@@ -406,6 +450,14 @@ export default function EditVehicleModal({ isOpen, onClose, onSuccess, vehicle }
                             onChange={setPhoto}
                             disabled={submitting}
                         />
+                        {canAssign && vehicle.isDtOwned && (
+                            <VehicleAssignmentControl
+                                vehicleKey={vehicle.name}
+                                assignedUlId={vehicle.assignedUlId ?? null}
+                                assignedUlName={vehicle.assignedUlName ?? null}
+                                onAssigned={onAssigned}
+                            />
+                        )}
                     </div>
                     <div className="modal-footer">
                         <button type="button" className="btn btn-secondary" onClick={onClose} disabled={submitting}>
