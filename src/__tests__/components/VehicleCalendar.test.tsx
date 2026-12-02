@@ -732,3 +732,77 @@ describe('VehicleCalendar — semaine à cheval sur deux mois', () => {
     expect(after).not.toBe(before);
   });
 });
+
+describe('VehicleCalendar — filtre par UL (vue globale DT) et flotte > 10 lignes', () => {
+  it('masque le filtre UL en vue UL et permet de filtrer par UL en vue globale DT (cascade type & véhicule)', async () => {
+    const dtFleet = [
+      { id: 'v-1', name: 'VPSP Paris', plate: 'AA-111-AA', type: 'VPSP', status: 'AVAILABLE', ulName: 'UL Paris' },
+      { id: 'v-2', name: 'VL Lyon', plate: 'BB-222-BB', type: 'VL', status: 'AVAILABLE', ulName: 'UL Lyon' },
+      { id: 'v-3', name: 'VPSP Lyon', plate: 'CC-333-CC', type: 'VPSP', status: 'AVAILABLE', ulName: 'UL Lyon' },
+      { id: 'v-4', name: 'VL Sans UL', plate: 'DD-444-DD', type: 'VL', status: 'AVAILABLE', ulName: null },
+    ];
+
+    vi.spyOn(global, 'fetch').mockResolvedValue({
+      ok: true,
+      json: async () => ({ vehicles: dtFleet, reservations: [], trips: [], maintenances: [] }),
+    } as Response);
+
+    const { rerender } = render(<VehicleCalendar dtView={false} />);
+    await screen.findByTestId('calendar-matrix');
+    expect(screen.queryByLabelText('Filtrer par UL')).toBeNull();
+
+    rerender(<VehicleCalendar dtView />);
+    const ulSelect = (await screen.findByLabelText('Filtrer par UL')) as HTMLSelectElement;
+    const ulOptions = Array.from(ulSelect.options).map(o => o.textContent);
+    expect(ulOptions).toEqual(['Toutes les ULs', 'UL Lyon', 'UL Paris', 'Autre']);
+
+    // Filtrer sur UL Paris : seul VPSP Paris reste visible, et le sélecteur type se restreint à VPSP
+    fireEvent.change(ulSelect, { target: { value: 'UL Paris' } });
+    await waitFor(() => {
+      const rows = screen.getAllByTestId('calendar-vehicle-row');
+      expect(rows).toHaveLength(1);
+      expect(rows[0].getAttribute('data-vehicle-id')).toBe('v-1');
+    });
+    const groups = screen.getAllByTestId('calendar-ul-group');
+    expect(groups.map(g => g.textContent)).toEqual(['UL Paris']);
+
+    const typeSelect = screen.getByLabelText('Filtrer par type de véhicule') as HTMLSelectElement;
+    expect(Array.from(typeSelect.options).map(o => o.value)).toEqual(['ALL', 'VPSP']);
+
+    // Filtrer sur UL Lyon + type VL, puis basculer vers UL Paris (sans VL) → type & véhicule réinitialisés
+    fireEvent.change(ulSelect, { target: { value: 'UL Lyon' } });
+    fireEvent.change(typeSelect, { target: { value: 'VL' } });
+    const vehicleSelect = screen.getByLabelText('Filtrer par véhicule') as HTMLSelectElement;
+    fireEvent.change(vehicleSelect, { target: { value: 'v-2' } });
+    expect(screen.getAllByTestId('calendar-vehicle-row')).toHaveLength(1);
+
+    fireEvent.change(ulSelect, { target: { value: 'UL Paris' } });
+    await waitFor(() => {
+      expect(typeSelect.value).toBe('ALL');
+      expect(vehicleSelect.value).toBe('ALL');
+      expect(screen.getAllByTestId('calendar-vehicle-row')).toHaveLength(1);
+      expect(screen.getAllByTestId('calendar-vehicle-row')[0].getAttribute('data-vehicle-id')).toBe('v-1');
+    });
+  });
+
+  it('rend toutes les lignes dans le conteneur scrollable quand la flotte dépasse 10 véhicules', async () => {
+    const bigFleet = Array.from({ length: 14 }, (_, i) => ({
+      id: `v-${i + 1}`,
+      name: `VL ${String(i + 1).padStart(2, '0')}`,
+      plate: `AA-${String(i + 1).padStart(3, '0')}-AA`,
+      type: 'VL',
+      status: 'AVAILABLE',
+      ulName: 'UL Paris',
+    }));
+
+    vi.spyOn(global, 'fetch').mockResolvedValue({
+      ok: true,
+      json: async () => ({ vehicles: bigFleet, reservations: [], trips: [], maintenances: [] }),
+    } as Response);
+
+    render(<VehicleCalendar dtView />);
+    const matrix = await screen.findByTestId('calendar-matrix');
+    expect(matrix.className).toContain('gridContainer');
+    expect(screen.getAllByTestId('calendar-vehicle-row')).toHaveLength(14);
+  });
+});

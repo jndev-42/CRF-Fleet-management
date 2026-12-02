@@ -19,6 +19,7 @@ import {
 import {
   filterVehicles,
   getAvailableVehicleTypes,
+  getAvailableVehicleUls,
   mergeVehiclesWithOrphans,
 } from '@/lib/calendarMatrix';
 import { useCalendarView } from './useCalendarView';
@@ -45,6 +46,7 @@ export default function VehicleCalendar({ dtView = false, refreshKey = 0 }: Vehi
   const { activeUL } = useUL();
   const { data: session } = useSession();
   const { view, setView, currentDate, goPrev, goNext, goToday, openDay, monthsKey, label } = useCalendarView();
+  const [selectedUl, setSelectedUl] = useState<string>('ALL');
   const [selectedVehicleType, setSelectedVehicleType] = useState<string>('ALL');
   const [selectedVehicleId, setSelectedVehicleId] = useState<string>('ALL');
   const [vehicles, setVehicles] = useState<Vehicle[]>([]);
@@ -61,8 +63,9 @@ export default function VehicleCalendar({ dtView = false, refreshKey = 0 }: Vehi
   // le serveur répondrait 403. On y masque donc les actions de maintenance.
   const canEditMaintenance = canManageVehicles(session?.user?.roles || []) && (!dtView || Boolean(session?.user?.dtId));
 
-  // Réinitialise les filtres type & véhicule lorsque l'UL active ou la vue DT change.
+  // Réinitialise les filtres UL, type & véhicule lorsque l'UL active ou la vue DT change.
   useEffect(() => {
+    setSelectedUl('ALL');
     setSelectedVehicleType('ALL');
     setSelectedVehicleId('ALL');
   }, [activeUL?.id, dtView]);
@@ -133,9 +136,24 @@ export default function VehicleCalendar({ dtView = false, refreshKey = 0 }: Vehi
     [vehicles, events],
   );
 
+  const availableUls = useMemo(
+    () => (dtView ? getAvailableVehicleUls(allVehicles) : []),
+    [dtView, allVehicles],
+  );
+
+  const effectiveUl =
+    dtView && selectedUl !== 'ALL' && availableUls.some(ul => ul.value === selectedUl)
+      ? selectedUl
+      : 'ALL';
+
+  const { vehiclesInUl } = useMemo(
+    () => filterVehicles(allVehicles, 'ALL', 'ALL', effectiveUl),
+    [allVehicles, effectiveUl],
+  );
+
   const availableTypes = useMemo(
-    () => getAvailableVehicleTypes(allVehicles),
-    [allVehicles],
+    () => getAvailableVehicleTypes(vehiclesInUl),
+    [vehiclesInUl],
   );
 
   const effectiveVehicleType =
@@ -144,8 +162,8 @@ export default function VehicleCalendar({ dtView = false, refreshKey = 0 }: Vehi
       : 'ALL';
 
   const { vehiclesForSelect } = useMemo(
-    () => filterVehicles(allVehicles, effectiveVehicleType, 'ALL'),
-    [allVehicles, effectiveVehicleType],
+    () => filterVehicles(allVehicles, effectiveVehicleType, 'ALL', effectiveUl),
+    [allVehicles, effectiveVehicleType, effectiveUl],
   );
 
   const effectiveVehicleId =
@@ -154,14 +172,33 @@ export default function VehicleCalendar({ dtView = false, refreshKey = 0 }: Vehi
       : 'ALL';
 
   const { visibleVehicles } = useMemo(
-    () => filterVehicles(allVehicles, effectiveVehicleType, effectiveVehicleId),
-    [allVehicles, effectiveVehicleType, effectiveVehicleId],
+    () => filterVehicles(allVehicles, effectiveVehicleType, effectiveVehicleId, effectiveUl),
+    [allVehicles, effectiveVehicleType, effectiveVehicleId, effectiveUl],
   );
+
+  const handleUlChange = (nextUl: string) => {
+    setSelectedUl(nextUl);
+    const { vehiclesInUl: nextVehiclesInUl } = filterVehicles(allVehicles, 'ALL', 'ALL', nextUl);
+    const nextTypes = getAvailableVehicleTypes(nextVehiclesInUl);
+    const nextType =
+      selectedVehicleType === 'ALL' || nextTypes.includes(selectedVehicleType)
+        ? selectedVehicleType
+        : 'ALL';
+    if (nextType !== selectedVehicleType) {
+      setSelectedVehicleType('ALL');
+    }
+    if (selectedVehicleId !== 'ALL') {
+      const { vehiclesForSelect: nextSelectable } = filterVehicles(allVehicles, nextType, 'ALL', nextUl);
+      if (!nextSelectable.some(v => v.id === selectedVehicleId)) {
+        setSelectedVehicleId('ALL');
+      }
+    }
+  };
 
   const handleVehicleTypeChange = (nextType: string) => {
     setSelectedVehicleType(nextType);
     if (nextType !== 'ALL' && selectedVehicleId !== 'ALL') {
-      const current = allVehicles.find(v => v.id === selectedVehicleId);
+      const current = vehiclesInUl.find(v => v.id === selectedVehicleId);
       if (!current || (current.type?.trim() ?? '') !== nextType) {
         setSelectedVehicleId('ALL');
       }
@@ -247,6 +284,22 @@ export default function VehicleCalendar({ dtView = false, refreshKey = 0 }: Vehi
           </div>
 
           <CalendarViewSwitcher view={view} onChange={setView} />
+
+          {dtView && (
+            <select
+              className={styles.selectVehicle}
+              value={effectiveUl}
+              onChange={e => handleUlChange(e.target.value)}
+              aria-label="Filtrer par UL"
+            >
+              <option value="ALL">Toutes les ULs</option>
+              {availableUls.map(ul => (
+                <option key={ul.value} value={ul.value}>
+                  {ul.label}
+                </option>
+              ))}
+            </select>
+          )}
 
           <select
             className={styles.selectVehicle}

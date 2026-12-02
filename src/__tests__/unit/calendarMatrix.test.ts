@@ -12,8 +12,10 @@ import {
   filterVehicles,
   formatBarLabels,
   getAvailableVehicleTypes,
+  getAvailableVehicleUls,
   getNowRatio,
   mergeVehiclesWithOrphans,
+  OTHER_UL_FILTER_VALUE,
   projectToWindow,
   resolveEventBar,
 } from '@/lib/calendarMatrix';
@@ -425,6 +427,25 @@ describe('filtres, orphelins et regroupement DT', () => {
     ];
     expect(getAvailableVehicleTypes(spacedFleet)).toEqual(['VPSP']);
     expect(filterVehicles(spacedFleet, 'VPSP', 'ALL').visibleVehicles.map(v => v.id)).toEqual(['v-sp']);
+  });
+
+  it('extrait les ULs triées (avec « Autre » en fin) et filtre par UL combiné avec type et véhicule', () => {
+    expect(getAvailableVehicleUls(fleet)).toEqual([
+      { value: 'UL Lyon', label: 'UL Lyon' },
+      { value: 'UL Paris', label: 'UL Paris' },
+      { value: OTHER_UL_FILTER_VALUE, label: 'Autre' },
+    ]);
+
+    const onlyLyon = filterVehicles(fleet, 'ALL', 'ALL', 'UL Lyon');
+    expect(onlyLyon.vehiclesInUl.map(v => v.id)).toEqual(['v-3', 'v-4']);
+    expect(onlyLyon.visibleVehicles.map(v => v.id)).toEqual(['v-3', 'v-4']);
+
+    const lyonVpsp = filterVehicles(fleet, 'VPSP', 'ALL', 'UL Lyon');
+    expect(lyonVpsp.vehiclesForSelect.map(v => v.id)).toEqual(['v-4']);
+    expect(lyonVpsp.visibleVehicles.map(v => v.id)).toEqual(['v-4']);
+
+    const unnamedOnly = filterVehicles(fleet, 'ALL', 'ALL', OTHER_UL_FILTER_VALUE);
+    expect(unnamedOnly.visibleVehicles.map(v => v.id)).toEqual(['v-2']);
   });
 
   it('synthétise une ligne de secours pour un événement orphelin', () => {

@@ -184,10 +184,14 @@
   border-right: 3px dashed #F87171;
 }
 
-/* Matrix horizontal scroll wrapper */
+/* Matrix scroll wrapper (horizontal + vertical capped at 10 rows) */
 .gridContainer {
+  --matrix-header-height: 56px;
+  --matrix-row-height: 49px;
+  --matrix-visible-rows: 10;
   width: 100%;
-  overflow-x: auto;
+  max-height: calc(var(--matrix-header-height) + var(--matrix-visible-rows) * var(--matrix-row-height));
+  overflow: auto;
   -webkit-overflow-scrolling: touch;
   border: 1px solid var(--border-primary);
   border-radius: var(--radius-md);
@@ -197,6 +201,7 @@
 }
 
 .gridContainer::-webkit-scrollbar {
+  width: 6px;
   height: 6px;
 }
 
@@ -237,8 +242,11 @@
   font-size: 0.9rem;
 }
 
-/* Header row */
+/* Header row (sticky vertically on scroll) */
 .matrixHeader {
+  position: sticky;
+  top: 0;
+  z-index: 5;
   display: flex;
   background: var(--bg-secondary);
   border-bottom: 1px solid var(--border-primary);
@@ -247,7 +255,7 @@
 .cornerCell {
   position: sticky;
   left: 0;
-  z-index: 4;
+  z-index: 6;
   flex: 0 0 var(--matrix-col-width);
   width: var(--matrix-col-width);
   background: var(--bg-secondary);

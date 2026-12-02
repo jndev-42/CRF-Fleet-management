@@ -78,6 +78,12 @@ export interface MatrixVehicleGroup {
 const SHORT_WEEKDAYS = ['Dim', 'Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam'];
 const FR_COLLATOR = new Intl.Collator('fr', { sensitivity: 'base' });
 const OTHER_UL_LABEL = 'Autre';
+export const OTHER_UL_FILTER_VALUE = '__OTHER__';
+
+export interface VehicleUlOption {
+  value: string;
+  label: string;
+}
 const DAY_MS = 86_400_000;
 const HOUR_MS = 3_600_000;
 
@@ -542,6 +548,27 @@ export function mergeVehiclesWithOrphans(
   return Array.from(byId.values()).sort((a, b) => FR_COLLATOR.compare(a.name, b.name));
 }
 
+/** ULs distinctes présentes dans la flotte (vue globale DT), triées alphabétiquement (« Autre » en fin si présent). */
+export function getAvailableVehicleUls(vehicles: CalendarVehicle[]): VehicleUlOption[] {
+  const names = new Set<string>();
+  let hasUnnamed = false;
+  for (const v of vehicles) {
+    const trimmed = v.ulName?.trim();
+    if (trimmed) {
+      names.add(trimmed);
+    } else {
+      hasUnnamed = true;
+    }
+  }
+  const options: VehicleUlOption[] = Array.from(names)
+    .sort((a, b) => FR_COLLATOR.compare(a, b))
+    .map(name => ({ value: name, label: name }));
+  if (hasUnnamed) {
+    options.push({ value: OTHER_UL_FILTER_VALUE, label: OTHER_UL_LABEL });
+  }
+  return options;
+}
+
 /** Types distincts non vides présents dans la flotte, triés par ordre alphabétique. */
 export function getAvailableVehicleTypes(vehicles: CalendarVehicle[]): string[] {
   const types = new Set<string>();
@@ -553,26 +580,39 @@ export function getAvailableVehicleTypes(vehicles: CalendarVehicle[]): string[] 
 }
 
 /**
- * Filtre la flotte côté client : d'abord par type (qui alimente aussi le sélecteur véhicule),
- * puis par véhicule sélectionné.
+ * Filtre la flotte côté client : d'abord par UL (vue globale DT), puis par type
+ * (qui alimente aussi le sélecteur véhicule), puis par véhicule sélectionné.
  */
 export function filterVehicles(
   vehicles: CalendarVehicle[],
   selectedType: string,
   selectedVehicleId: string,
-): { vehiclesForSelect: CalendarVehicle[]; visibleVehicles: CalendarVehicle[] } {
+  selectedUl = 'ALL',
+): {
+  vehiclesInUl: CalendarVehicle[];
+  vehiclesForSelect: CalendarVehicle[];
+  visibleVehicles: CalendarVehicle[];
+} {
+  const normalizedUl = selectedUl.trim();
+  const vehiclesInUl =
+    normalizedUl === 'ALL'
+      ? vehicles
+      : normalizedUl === OTHER_UL_FILTER_VALUE
+      ? vehicles.filter(v => !(v.ulName?.trim()))
+      : vehicles.filter(v => (v.ulName?.trim() ?? '') === normalizedUl);
+
   const normalizedType = selectedType.trim();
   const vehiclesForSelect =
     normalizedType === 'ALL'
-      ? vehicles
-      : vehicles.filter(v => (v.type?.trim() ?? '') === normalizedType);
+      ? vehiclesInUl
+      : vehiclesInUl.filter(v => (v.type?.trim() ?? '') === normalizedType);
 
   const visibleVehicles =
     selectedVehicleId === 'ALL'
       ? vehiclesForSelect
       : vehiclesForSelect.filter(v => v.id === selectedVehicleId);
 
-  return { vehiclesForSelect, visibleVehicles };
+  return { vehiclesInUl, vehiclesForSelect, visibleVehicles };
 }
 
 /**
