@@ -1,0 +1,15 @@
+- id: "1"
+  title: Moteur de calcul timeline, sous-pistes et vue par défaut
+  description: >-
+    Couvre la logique pure de CAP-2, CAP-3 et timeline-layout.md (§§1–2) : calcule les fenêtres Jour (00 h → 24 h), Semaine et Mois en heure locale (juste au changement d'heure DST et frontière 00:00), le positionnement proportionnel, le bornage avec indicateurs ←/→, les règles d'emprunt en cours (→ maintenant) et de maintenance à fin inconnue (→ bord droit), ainsi que l'empilement glouton en sous-pistes.
+    Ajoute ulName à CalendarVehicle, bascule la vue par défaut de useCalendarView sur week (clé vehicle_calendar_view conservée) et livre la suite de tests unitaires Vitest correspondante.
+- id: "2"
+  title: Interface matrice véhicules × timeline (Jour, Semaine, Mois) dans VehicleCalendar
+  description: >-
+    Couvre CAP-1, CAP-2, CAP-3, CAP-5 et timeline-layout.md (§§1, 2, 4) : implémente la matrice React + CSS Modules sans nouvelle dépendance (colonne véhicule sticky sur desktop et mobile, 1 ligne par véhicule incluant les véhicules libres, 3 échelles avec barres continues, sous-pistes, repères aujourd'hui/maintenant, clic en-tête jour → Jour, accessibilité clavier/ARIA et thème clair/sombre).
+    Remplace les anciennes vues grille dans VehicleCalendar tout en préservant la modale de détail (zones vides en lecture seule), les actions maintenance selon les droits, refreshKey silencieux et Masquer/Afficher, avec tests de composant.
+- id: "3"
+  title: Filtres combinés (type et véhicule) et regroupement par UL en vue DT
+  description: >-
+    Couvre CAP-1 (vue DT), CAP-4, CAP-5 et timeline-layout.md (§3) : charge la flotte complète de la période côté client, ajoute le sélecteur dynamique de type de véhicule couplé au sélecteur véhicule existant sans perte d'options, et réinitialise proprement les sélections incompatibles ou lors d'un changement d'activeUL.
+    Regroupe les lignes par ulName trié alphabétiquement en vue DT en masquant les groupes vides tout en conservant le contrat lecture seule, et complète les tests unitaires et de composant.
