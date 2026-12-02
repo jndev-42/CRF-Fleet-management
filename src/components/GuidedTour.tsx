@@ -149,13 +149,13 @@ const TOUR_STEPS: TourStep[] = [
         position: 'bottom',
     },
 
-    // ── PART 7: Inventaire (mêmes règles que la Navbar) ──
+    // ── PART 7: Inventaire › Stock (mêmes règles que la Navbar) ──
     {
         target: '[data-tour="nav-inventory"]',
         title: 'Inventaire',
         body: (
             <>
-                Le menu <strong>Inventaire</strong> permet de suivre le matériel de l&apos;UL :<br /><br />
+                Le menu <strong>Inventaire › Stock</strong> permet de suivre le matériel de l&apos;UL :<br /><br />
                 • Suivi des <strong>stocks</strong> par article et catégorie<br />
                 • Alertes <strong>stock bas</strong> et <strong>dates d&apos;expiration</strong> proches<br />
                 • Historique des mouvements et gestion des lots
@@ -165,11 +165,11 @@ const TOUR_STEPS: TourStep[] = [
         position: 'bottom',
     },
 
-    // ── PART 8: Uniformes (menu visible) ──
+    // ── PART 8: Inventaire › Uniforme (menu visible) ──
     {
-        target: '[data-tour="nav-uniforms"]',
+        target: '[data-tour="nav-inventory"]',
         title: 'Uniformes',
-        body: <>Le menu <strong>Uniformes</strong> permet d&apos;emprunter une pièce par taille, de la rendre propre ou sale, et de marquer les pièces lavées.</>,
+        body: <>Le menu <strong>Inventaire › Uniforme</strong> permet d&apos;emprunter une pièce par taille, de la rendre propre ou sale, et de marquer les pièces lavées.</>,
         icon: '👕',
         position: 'bottom',
     },
@@ -301,13 +301,14 @@ function buildActiveSteps(roles: string[], getVisibility: (key: string) => MenuV
             case '[data-tour="nav-stats"]':
                 return canViewStatsPage(roles) && canSeeMenu(getVisibility('stats'), roles);
             case '[data-tour="nav-inventory"]':
+                if (step.title === 'Uniformes') {
+                    return isActive && canSeeUniformsMenu(getVisibility('uniforms'), roles);
+                }
                 return (canAccessAdminPanel(roles) || canManageInventory(roles)) && canSeeInventoryMenu(getVisibility('inventory'), roles);
             case '[data-tour="nav-missions"]':
                 return isActive
                     && (canAccessAdminPanel(roles) || canManageMissionReports(roles) || roles.includes('CI/RPAPS'))
                     && canSeeMissionsMenu(getVisibility('missions'), roles);
-            case '[data-tour="nav-uniforms"]':
-                return isActive && canSeeUniformsMenu(getVisibility('uniforms'), roles);
             case '[data-tour="nav-admin"]':
                 return canAccessAdminPanel(roles);
             case '[data-tour="notifications"]':

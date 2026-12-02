@@ -10,6 +10,7 @@ export interface CalendarVehicle {
   plate: string;
   type: string;
   status: string;
+  ulName?: string | null;
 }
 
 export interface CalendarReservation {
