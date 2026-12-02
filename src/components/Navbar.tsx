@@ -14,6 +14,7 @@ import { useMenuSettings } from '@/lib/contexts/MenuSettingsContext';
 import { canSeeInventoryMenu, canSeeMenu, canSeeMissionsMenu, canSeeUniformsMenu } from '@/lib/menuVisibility';
 import { useUL } from '@/lib/contexts/ULContext';
 import { isAdminOrAbove, canAccessAdminPanel, canManageInventory, canManageMissionReports, canViewMissionPhotos, canViewDtStats, isInactive } from '@/lib/roles';
+import InventoryNavMenu from '@/components/inventory/InventoryNavMenu';
 import MissionsNavMenu from '@/components/missions/MissionsNavMenu';
 
 const isPreview = process.env.NEXT_PUBLIC_APP_ENV === 'preview';
@@ -34,6 +35,8 @@ export default function Navbar({ user }: NavbarProps) {
     // DT active : le menu se limite aux véhicules (CAP-3).
     const inDt = activeDT !== null;
     const hasDtChoice = availableDTs.length > 0;
+    const showInventoryStock = !inDt && (canAccessAdminPanel(userRoles) || canManageInventory(userRoles)) && canSeeInventoryMenu(getVisibility('inventory'), userRoles);
+    const showInventoryUniforms = !inDt && !isInactive(userRoles) && canSeeUniformsMenu(getVisibility('uniforms'), userRoles);
 
     const handleScopeChange = (value: string) => {
         const [kind, id] = [value.slice(0, value.indexOf(':')), value.slice(value.indexOf(':') + 1)];
@@ -160,8 +163,13 @@ export default function Navbar({ user }: NavbarProps) {
                         {(inDt ? canViewDtStats(userRoles) : !isInactive(userRoles)) && canSeeMenu(getVisibility('stats'), userRoles) && (
                             <Link href="/stats" className={`nav-link${pathname === '/stats' ? ' active' : ''}`} data-tour="nav-stats" onClick={() => setIsOpen(false)} aria-current={pathname === '/stats' ? 'page' : undefined}>Statistiques</Link>
                         )}
-                        {!inDt && (canAccessAdminPanel(userRoles) || canManageInventory(userRoles)) && canSeeInventoryMenu(getVisibility('inventory'), userRoles) && (
-                            <Link href="/inventory" className={`nav-link${pathname === '/inventory' ? ' active' : ''}`} data-tour="nav-inventory" onClick={() => setIsOpen(false)} aria-current={pathname === '/inventory' ? 'page' : undefined}>Inventaire</Link>
+                        {(showInventoryStock || showInventoryUniforms) && (
+                            <InventoryNavMenu
+                                pathname={pathname}
+                                showStock={showInventoryStock}
+                                showUniforms={showInventoryUniforms}
+                                onNavigate={() => setIsOpen(false)}
+                            />
                         )}
                         {!inDt && canSeeMissionsMenu(getVisibility('missions'), userRoles) && (
                             <MissionsNavMenu
@@ -170,9 +178,6 @@ export default function Navbar({ user }: NavbarProps) {
                                 showPhotos={canViewMissionPhotos(userRoles)}
                                 onNavigate={() => setIsOpen(false)}
                             />
-                        )}
-                        {!inDt && !isInactive(userRoles) && canSeeUniformsMenu(getVisibility('uniforms'), userRoles) && (
-                            <Link href="/uniforms" className={`nav-link${pathname.startsWith('/uniforms') ? ' active' : ''}`} data-tour="nav-uniforms" onClick={() => setIsOpen(false)} aria-current={pathname.startsWith('/uniforms') ? 'page' : undefined}>Uniformes</Link>
                         )}
                         {!inDt && canAccessAdminPanel(userRoles) && (
                             <Link href="/users" className={`nav-link${pathname === '/users' ? ' active' : ''}`} data-tour="nav-admin" onClick={() => setIsOpen(false)} aria-current={pathname === '/users' ? 'page' : undefined}>Administration</Link>

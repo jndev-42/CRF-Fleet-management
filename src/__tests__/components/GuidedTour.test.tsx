@@ -150,4 +150,29 @@ describe('GuidedTour', () => {
         expect(titles).not.toContain('Notifications');
         expect(titles).not.toContain('Gérer les utilisateurs');
     });
+
+    it('cible [data-tour="nav-inventory"] pour l\'étape Uniformes', async () => {
+        const anchor = document.createElement('button');
+        anchor.setAttribute('data-tour', 'nav-inventory');
+        anchor.getBoundingClientRect = () => ({
+            top: 10, left: 100, bottom: 40, right: 200, width: 100, height: 30, x: 100, y: 10, toJSON: () => ({}),
+        });
+        anchor.scrollIntoView = vi.fn();
+        document.body.appendChild(anchor);
+        try {
+            render(<GuidedTour roles={['CHVL']} />);
+            await screen.findByText('Bienvenue ! 👋', {}, { timeout: 2000 });
+            const total = document.querySelectorAll('.tour-dot').length;
+            for (let i = 0; i < total; i++) {
+                const title = document.querySelector('.tour-info-title, .tour-tooltip-title')?.textContent;
+                if (title === 'Uniformes') break;
+                fireEvent.click(screen.getByRole('button', { name: /Suivant/ }));
+            }
+            expect(document.querySelector('.tour-tooltip-title')?.textContent).toBe('Uniformes');
+            expect(document.querySelector('.tour-tooltip-body')?.textContent).toContain('Inventaire › Uniforme');
+            expect(anchor.scrollIntoView).toHaveBeenCalled();
+        } finally {
+            anchor.remove();
+        }
+    });
 });
