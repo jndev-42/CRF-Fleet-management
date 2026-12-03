@@ -8,8 +8,9 @@
  *  - désactivation du bouton submit si titre vide
  *  - affichage d'une erreur inline si l'API répond avec une erreur
  *  - appel de onClose au clic sur Annuler ou ✕
+ *  - choix Bug / Demande d'évolution : titre adapté, logs masqués, type=feature envoyé sans trace
  *
- * Fichiers testés : src/components/BugReportModal.tsx
+ * Fichiers testés : src/components/BugReportModal.tsx, src/components/ReportTypeSelector.tsx
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
@@ -177,5 +178,63 @@ describe('BugReportModal — soumission', () => {
 
     // Résoudre la promesse pour éviter les fuites
     resolvePromise({ ok: true, json: async () => ({ issueUrl: '' }) } as Response);
+  });
+});
+
+describe('BugReportModal — demande d\'évolution', () => {
+  function selectFeature() {
+    fireEvent.click(screen.getByRole('radio', { name: /Demande d'évolution/i }));
+  }
+
+  it('propose le choix Bug / Demande d\'évolution, Bug sélectionné par défaut', () => {
+    renderModal();
+    expect((screen.getByRole('radio', { name: /^Bug$/i }) as HTMLInputElement).checked).toBe(true);
+    expect((screen.getByRole('radio', { name: /Demande d'évolution/i }) as HTMLInputElement).checked).toBe(false);
+  });
+
+  it('adapte le titre et masque la section des logs techniques', () => {
+    renderModal();
+    selectFeature();
+    expect(screen.getByText('Proposer une évolution')).toBeTruthy();
+    expect(screen.queryByText(/Logs techniques/)).toBeNull();
+    expect(screen.getByRole('button', { name: /Envoyer la demande/i })).toBeTruthy();
+  });
+
+  it('envoie type=feature sans aucune trace', async () => {
+    const fetchSpy = vi.spyOn(global, 'fetch').mockResolvedValue({
+      ok: true,
+      json: async () => ({ issueUrl: 'https://github.com/issues/2' }),
+    } as Response);
+
+    renderModal();
+    selectFeature();
+    fireEvent.change(screen.getByLabelText(/Titre/), { target: { value: 'Export PDF' } });
+    fireEvent.click(screen.getByRole('button', { name: /Envoyer la demande/i }));
+
+    await waitFor(() => screen.getByText(/Demande envoyée !/i));
+
+    const body = JSON.parse(fetchSpy.mock.calls[0][1]?.body as string) as Record<string, string>;
+    expect(body.type).toBe('feature');
+    expect(body.title).toBe('Export PDF');
+    expect(body.logs).toBeUndefined();
+    expect(body.networkLogs).toBeUndefined();
+    expect(body.userAgent).toBeUndefined();
+  });
+
+  it('envoie type=bug avec les traces quand Bug est sélectionné', async () => {
+    const fetchSpy = vi.spyOn(global, 'fetch').mockResolvedValue({
+      ok: true,
+      json: async () => ({ issueUrl: 'https://github.com/issues/3' }),
+    } as Response);
+
+    renderModal();
+    fireEvent.change(screen.getByLabelText(/Titre/), { target: { value: 'Crash' } });
+    fireEvent.click(screen.getByRole('button', { name: /Envoyer le rapport/i }));
+
+    await waitFor(() => screen.getByText(/Rapport envoyé !/i));
+
+    const body = JSON.parse(fetchSpy.mock.calls[0][1]?.body as string) as Record<string, string>;
+    expect(body.type).toBe('bug');
+    expect(body.logs).toContain('TypeError: Cannot read');
   });
 });

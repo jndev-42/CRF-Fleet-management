@@ -1,5 +1,11 @@
 # Changelog
 
+## [5.70.0] — 3 décembre 2026
+
+### ✨ Ajouté
+
+- Le bouton flottant en bas à droite de l'écran permet désormais, en plus de signaler un bug, de proposer une évolution : un choix « Bug » / « Demande d'évolution » apparaît en haut de la fenêtre. Un bug part comme avant, avec les traces techniques (console et réseau) et l'étiquette « bug ». Une demande d'évolution crée un ticket étiqueté « feature request », sans aucune trace technique.
+
 ## [5.69.1] — 3 décembre 2026
 
 ### 🐛 Corrigé

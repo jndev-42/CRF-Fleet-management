@@ -34,20 +34,20 @@ describe('BugReportButton', () => {
 
     it('affiche le bouton flottant si authentifié', () => {
         render(<BugReportButton />);
-        expect(screen.getByRole('button', { name: 'Signaler un bug' })).toBeTruthy();
+        expect(screen.getByRole('button', { name: 'Signaler un bug ou proposer une évolution' })).toBeTruthy();
     });
 
     it('ouvre la modale de signalement au clic', () => {
         render(<BugReportButton />);
         expect(screen.queryByTestId('bug-report-modal')).toBeNull();
 
-        fireEvent.click(screen.getByRole('button', { name: 'Signaler un bug' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Signaler un bug ou proposer une évolution' }));
         expect(screen.getByTestId('bug-report-modal')).toBeTruthy();
     });
 
     it('ferme la modale via son onClose', () => {
         render(<BugReportButton />);
-        fireEvent.click(screen.getByRole('button', { name: 'Signaler un bug' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Signaler un bug ou proposer une évolution' }));
         fireEvent.click(screen.getByText('Fermer'));
         expect(screen.queryByTestId('bug-report-modal')).toBeNull();
     });
