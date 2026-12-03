@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { CheckCircle, ChevronDown } from 'lucide-react';
 import type { ConsoleLogEntry, NetworkLogEntry } from '@/lib/bugReportLogger';
 import { useEscapeKey } from '@/lib/hooks/useEscapeKey';
+import ReportTypeSelector, { type ReportType } from './ReportTypeSelector';
 
 interface BugReportModalProps {
   consoleLogs: ConsoleLogEntry[];
@@ -13,6 +14,8 @@ interface BugReportModalProps {
 
 export default function BugReportModal({ consoleLogs, networkLogs, onClose }: BugReportModalProps) {
     useEscapeKey(onClose);
+  const [type, setType] = useState<ReportType>('bug');
+  const isFeature = type === 'feature';
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -31,20 +34,24 @@ export default function BugReportModal({ consoleLogs, networkLogs, onClose }: Bu
       const res = await fetch('/api/bugs/report', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          title,
-          description,
-          logs: logsText,
-          networkLogs: networkText,
-          userAgent: navigator.userAgent,
-          pageUrl: window.location.href,
-        }),
+        // Une demande d'évolution n'emporte aucune trace (ni logs, ni réseau, ni navigateur).
+        body: JSON.stringify(isFeature
+          ? { type, title, description, pageUrl: window.location.href }
+          : {
+              type,
+              title,
+              description,
+              logs: logsText,
+              networkLogs: networkText,
+              userAgent: navigator.userAgent,
+              pageUrl: window.location.href,
+            }),
       });
       if (res.ok) {
         setSubmitted(true);
       } else {
         const data = await res.json() as { error?: string };
-        setError(data.error || 'Erreur lors de l\'envoi du rapport');
+        setError(data.error || (isFeature ? 'Erreur lors de l\'envoi de la demande' : 'Erreur lors de l\'envoi du rapport'));
       }
     } catch {
       setError('Erreur de connexion');
@@ -58,22 +65,27 @@ export default function BugReportModal({ consoleLogs, networkLogs, onClose }: Bu
       <div className="modal" role="dialog" aria-modal="true" aria-labelledby="bug-report-title"
            onClick={e => e.stopPropagation()}>
         <div className="modal-header">
-          <h2 id="bug-report-title" className="modal-title">Signaler un bug</h2>
+          <h2 id="bug-report-title" className="modal-title">
+            {isFeature ? "Proposer une évolution" : 'Signaler un bug'}
+          </h2>
           <button className="modal-close" onClick={onClose} aria-label="Fermer la modale">✕</button>
         </div>
 
         {submitted ? (
           <div className="modal-body" style={{ textAlign: 'center', padding: '40px 24px' }}>
             <CheckCircle size={48} style={{ color: 'var(--status-available)', marginBottom: 16 }} />
-            <p style={{ fontSize: '1.1rem', fontWeight: 600, marginBottom: 8 }}>Rapport envoyé !</p>
+            <p style={{ fontSize: '1.1rem', fontWeight: 600, marginBottom: 8 }}>
+              {isFeature ? 'Demande envoyée !' : 'Rapport envoyé !'}
+            </p>
             <p style={{ color: 'var(--text-secondary)', marginBottom: 24 }}>
-              Merci pour votre signalement. Un ticket a été créé.
+              {isFeature ? 'Merci pour votre proposition. Un ticket a été créé.' : 'Merci pour votre signalement. Un ticket a été créé.'}
             </p>
             <button className="btn btn-primary" onClick={onClose}>Fermer</button>
           </div>
         ) : (
           <form onSubmit={handleSubmit}>
             <div className="modal-body">
+              <ReportTypeSelector value={type} onChange={setType} disabled={submitting} />
               <div className="form-group">
                 <label className="form-label" htmlFor="bug-title">Titre <span style={{ color: 'var(--crf-red)' }}>*</span></label>
                 <input
@@ -81,7 +93,7 @@ export default function BugReportModal({ consoleLogs, networkLogs, onClose }: Bu
                   className="form-input"
                   value={title}
                   onChange={e => setTitle(e.target.value)}
-                  placeholder="Résumé du problème en une ligne"
+                  placeholder={isFeature ? "Résumé de l'évolution en une ligne" : 'Résumé du problème en une ligne'}
                   maxLength={200}
                   required
                 />
@@ -93,14 +105,16 @@ export default function BugReportModal({ consoleLogs, networkLogs, onClose }: Bu
                   className="form-textarea"
                   value={description}
                   onChange={e => setDescription(e.target.value)}
-                  placeholder="Étapes pour reproduire, comportement attendu vs observé..."
+                  placeholder={isFeature
+                    ? 'Besoin, contexte, comportement souhaité...'
+                    : 'Étapes pour reproduire, comportement attendu vs observé...'}
                   rows={5}
                   maxLength={5000}
                   style={{ resize: 'vertical' }}
                 />
               </div>
 
-              <div style={{ marginTop: 8 }}>
+              {!isFeature && <div style={{ marginTop: 8 }}>
                 <button
                   type="button"
                   onClick={() => setLogsExpanded(v => !v)}
@@ -131,7 +145,7 @@ export default function BugReportModal({ consoleLogs, networkLogs, onClose }: Bu
                     {networkText || '(aucune requête)'}
                   </pre>
                 )}
-              </div>
+              </div>}
 
               {error && (
                 <p style={{ color: 'var(--error-text)', fontSize: '0.875rem', marginTop: 8 }}>{error}</p>
@@ -142,7 +156,7 @@ export default function BugReportModal({ consoleLogs, networkLogs, onClose }: Bu
                 Annuler
               </button>
               <button type="submit" className="btn btn-primary" disabled={submitting || !title.trim()}>
-                {submitting ? 'Envoi...' : 'Envoyer le rapport'}
+                {submitting ? 'Envoi...' : isFeature ? 'Envoyer la demande' : 'Envoyer le rapport'}
               </button>
             </div>
           </form>

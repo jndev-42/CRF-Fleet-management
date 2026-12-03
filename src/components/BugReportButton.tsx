@@ -38,8 +38,8 @@ export default function BugReportButton() {
       <button
         className={styles.floatingButton}
         onClick={handleOpen}
-        aria-label="Signaler un bug"
-        title="Signaler un bug"
+        aria-label="Signaler un bug ou proposer une évolution"
+        title="Signaler un bug ou proposer une évolution"
       >
         <Bug size={20} />
       </button>
