@@ -1,5 +1,11 @@
 # Changelog
 
+## [5.69.1] — 3 décembre 2026
+
+### 🐛 Corrigé
+
+- Sur la fiche d'un véhicule, les cartes (kilométrage, batterie, stationnement, sorties, identification…) ne sont plus anormalement hautes : dans la carte « Identification », le libellé « Date de MEC (1ère immatriculation) » occupait toute la largeur et les valeurs (marque, modèle…) s'affichaient une lettre par ligne, ce qui étirait toute la rangée. Les libellés passent désormais à la ligne et les valeurs restent lisibles.
+
 ## [5.69.0] — 1 décembre 2026
 
 ### ✨ Ajouté
