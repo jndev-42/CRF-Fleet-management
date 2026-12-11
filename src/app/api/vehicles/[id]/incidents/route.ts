@@ -26,6 +26,7 @@ export async function GET(
         const viewer: IncidentViewer = {
             userId: session.user.id,
             ulId: session.user.ulId,
+            dtUlIds: session.user.dtUlIds,
             roles,
         };
 
@@ -35,7 +36,7 @@ export async function GET(
 
         // Fetch vehicle by name since [id] is the vehicle name
         const vehicleResult = await db.execute({
-            sql: `SELECT id, ulId FROM Vehicle WHERE name = ?`,
+            sql: `SELECT id, ulId, assignedUlId FROM Vehicle WHERE name = ?`,
             args: [id]
         });
 
@@ -49,7 +50,7 @@ export async function GET(
         // Cloisonnement UL. Le nom de véhicule n'est unique QUE dans son UL : sans ce
         // filtre, un homonyme d'une autre UL renvoyait ses incidents. 404 plutôt que
         // 403 — confirmer l'existence de l'homonyme n'apporte rien à l'appelant.
-        if (!isWithinUlScope(viewer, vehicleUlId)) {
+        if (!isWithinUlScope(viewer, vehicleUlId, vehicleResult.rows[0].assignedUlId as string | null)) {
             return NextResponse.json({ error: 'Véhicule non trouvé' }, { status: 404 });
         }
 

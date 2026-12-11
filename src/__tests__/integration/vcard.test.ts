@@ -68,4 +68,20 @@ describe('GET /api/vcard', () => {
         expect(text).toContain('FN:COT 75 - Standard');
         expect(text).toContain('TEL;TYPE=WORK:0184833600');
     });
+
+    it('exclut l\'UL d\'appui d\'une DT de l\'annuaire', async () => {
+        mockedAuth.mockResolvedValue({ user: { email: 'user@test.com', roles: ['CHVL'] } } as never);
+        await db.execute({
+            sql: `INSERT INTO "UniteLocale" (id, name, slug, phoneNumbers, isDtStructure) VALUES (?, ?, ?, ?, 0)`,
+            args: ['ul-p15', 'Paris 15', 'paris-15', JSON.stringify([{ label: 'DLUS', number: '06 99 88 77 66' }])],
+        });
+        await db.execute({
+            sql: `INSERT INTO "UniteLocale" (id, name, slug, phoneNumbers, isDtStructure) VALUES (?, ?, ?, ?, 1)`,
+            args: ['ul-dt-dt-75', 'DT 75 (DT)', 'dt-dt-75', JSON.stringify([{ label: 'DLUS', number: '06 11 22 33 44' }])],
+        });
+        const text = await (await GET()).text();
+        expect(text).toContain('FN:DLUS Paris 15');
+        expect(text).not.toContain('DT 75');
+        expect(text).not.toContain('0611223344');
+    });
 });

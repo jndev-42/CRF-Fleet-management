@@ -12,7 +12,7 @@ import { z } from 'zod';
 import { auth } from '@/auth';
 import { db } from '@/lib/db';
 import { canManageVehicles, isSuperAdmin } from '@/lib/roles';
-import { unauthorizedResponse, forbiddenResponse } from '@/lib/apiAuth';
+import { unauthorizedResponse, forbiddenResponse, isOutsideUl } from '@/lib/apiAuth';
 import { decryptSecret, encryptSecret } from '@/lib/crypto';
 import { BRAND_ACCOUNT_LABELS, type Brand } from '@/lib/brands';
 import {
@@ -123,7 +123,7 @@ async function authorize(id: string): Promise<Guard> {
     // UL : hors SUPER_ADMIN, l'appelant (ADMIN ou Responsable véhicule) doit être
     // dans l'UL du véhicule.
     const roles = session.user.roles || [];
-    if (!isSuperAdmin(roles) && !(canManageVehicles(roles) && session.user.ulId === vehicle.ulId)) {
+    if (!isSuperAdmin(roles) && !(canManageVehicles(roles) && !isOutsideUl(roles, session.user.ulId, vehicle.ulId, session.user.dtUlIds))) {
         return { ok: false, response: forbiddenResponse() };
     }
 

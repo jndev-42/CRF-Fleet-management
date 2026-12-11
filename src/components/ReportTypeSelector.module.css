@@ -1,0 +1,56 @@
+.group {
+  display: flex;
+  gap: 8px;
+  border: none;
+  padding: 0;
+  margin: 0 0 16px;
+}
+
+.legend {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.option {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px 12px;
+  border: 1px solid var(--border-primary);
+  border-radius: var(--radius-sm);
+  background: var(--bg-secondary);
+  color: var(--text-secondary);
+  cursor: pointer;
+  font-size: 0.9rem;
+  font-weight: 500;
+  transition: background var(--transition-base), border-color var(--transition-base);
+}
+
+.option.selected {
+  border-color: var(--crf-red);
+  background: var(--crf-red);
+  color: #fff;
+}
+
+.option:has(.input:focus-visible) {
+  outline: 2px solid var(--crf-red);
+  outline-offset: 2px;
+}
+
+.group:disabled .option {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+}

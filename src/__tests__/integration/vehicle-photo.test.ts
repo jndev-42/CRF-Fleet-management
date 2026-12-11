@@ -62,7 +62,7 @@ import { GET as getQrVehicle } from '@/app/api/qr/[token]/vehicle/route';
 import { PATCH as patchMetrics } from '@/app/api/vehicles/[id]/metrics/route';
 import { POST as postTrip } from '@/app/api/trips/route';
 import { PATCH as patchCheckin } from '@/app/api/trips/[id]/checkin/route';
-import { db, seedVehicle, seedTrip, seedUser } from './setup';
+import { db, seedVehicle, seedTrip, seedUser, attachUlToDt } from './setup';
 
 const mockedAuth = vi.mocked(auth);
 
@@ -74,18 +74,20 @@ const INVALID_FORMAT = 'La photo doit être au format JPEG, PNG ou WebP.';
 
 const ADMIN = { user: { id: 'u-admin', email: 'admin@test.com', roles: ['ADMIN'], ulId: 'ul-paris-18' } };
 const RESP_VEHICULE = { user: { id: 'u-rv', email: 'rv@test.com', roles: ['RESP_VEHICULE'], ulId: 'ul-paris-18' } };
-const ADMIN_OTHER_UL = { user: { id: 'u-admin-17', email: 'admin17@test.com', roles: ['ADMIN'], ulId: 'ul-paris-17' } };
 const SUPER_ADMIN = { user: { id: 'u-sa', email: 'sa@test.com', roles: ['SUPER_ADMIN'], ulId: 'ul-paris-17' } };
 const VOLUNTEER = { user: { id: 'u-chvl', email: 'chvl@test.com', roles: ['CHVL'], ulId: 'ul-paris-18' } };
 const VOLUNTEER_OTHER_UL = { user: { id: 'u-chvl-17', email: 'chvl17@test.com', roles: ['CHVL'], ulId: 'ul-paris-17' } };
+const ADMIN_OTHER_UL = { user: { id: 'u-admin-17', email: 'admin17@test.com', roles: ['ADMIN'], ulId: 'ul-paris-17' } };
 const INACTIVE = { user: { id: 'u-inactif', email: 'inactif@test.com', roles: ['INACTIF'], ulId: 'ul-paris-18' } };
 const DT_OTHER_UL = { user: { id: 'u-dt-17', email: 'dt17@test.com', roles: ['DT'], ulId: 'ul-paris-17' } };
 
-const seedUl = (id: string, dtCode: string | null) => db.execute({
-    sql: `INSERT INTO "UniteLocale" (id, name, slug, dtCode) VALUES (?, ?, ?, ?)
-          ON CONFLICT(id) DO UPDATE SET dtCode = excluded.dtCode`,
-    args: [id, id, id, dtCode],
-});
+const seedUl = async (id: string, dtName: string | null) => {
+    await db.execute({
+        sql: `INSERT INTO "UniteLocale" (id, name, slug) VALUES (?, ?, ?) ON CONFLICT(id) DO UPDATE SET dtId = NULL`,
+        args: [id, id, id],
+    });
+    if (dtName) await attachUlToDt(id, dtName);
+};
 
 const solid = (width: number, height: number) =>
     sharp({ create: { width, height, channels: 3, background: { r: 200, g: 30, b: 30 } } });
@@ -263,12 +265,31 @@ describe('POST /api/vehicles/[id]/photo — normalisation', () => {
         expect([width, height]).toEqual([64, 48]);
     });
 
-    it('convertit un PNG en JPEG, transparence sur fond blanc', async () => {
+    it('garde la transparence d\'un PNG : WebP avec canal alpha, clé .webp', async () => {
         const png = await sharp({ create: { width: 8, height: 8, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } } }).png().toBuffer();
-        const stored = await storedAfterUpload(png, 'photo.png', 'image/png');
+        const res = await postPhoto(uploadRequest(png, 'photo.png', 'image/png'), params());
+        expect(res.status).toBe(200);
+        const key = 'vehicle-photos/ul-paris-18/vpsp-182/att1.webp';
+        expect((await photoRow()).photoR2Key).toBe(key);
+        expect(putObject).toHaveBeenCalledWith(key, expect.any(Buffer), 'image/webp');
+        const stored = bucket.get(key)!;
+        const meta = await sharp(stored).metadata();
+        expect(meta.format).toBe('webp');
+        expect(meta.hasAlpha).toBe(true);
+        expect((await sharp(stored).stats()).isOpaque).toBe(false);
+    });
+
+    it('sert une photo transparente en image/webp', async () => {
+        const png = await sharp({ create: { width: 8, height: 8, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } } }).png().toBuffer();
+        expect((await postPhoto(uploadRequest(png, 'photo.png', 'image/png'), params())).status).toBe(200);
+        const res = await getPhoto(photoRequest(), params());
+        expect(res.status).toBe(200);
+        expect(res.headers.get('Content-Type')).toBe('image/webp');
+    });
+
+    it('convertit un PNG opaque en JPEG', async () => {
+        const stored = await storedAfterUpload(await solid(16, 16).png().toBuffer(), 'photo.png', 'image/png');
         expect((await sharp(stored).metadata()).format).toBe('jpeg');
-        const { dominant } = await sharp(stored).stats();
-        expect(dominant.r).toBeGreaterThan(240);
     });
 
     it('accepte un WebP et le convertit en JPEG', async () => {
@@ -410,8 +431,13 @@ describe('GET /api/vehicles/[id]/photo — rôle DT (Vue DT)', () => {
         expect((await getPhoto(photoRequest(), params())).status).toBe(404);
     });
 
-    it('404 pour un rôle non DT de la même DT', async () => {
+    it('200 pour un chauffeur de la même DT (vue globale)', async () => {
         await arrange('DT75', 'DT75', VOLUNTEER_OTHER_UL);
+        expect((await getPhoto(photoRequest(), params())).status).toBe(200);
+    });
+
+    it('404 pour un rôle ni chauffeur ni DT de la même DT', async () => {
+        await arrange('DT75', 'DT75', ADMIN_OTHER_UL);
         expect((await getPhoto(photoRequest(), params())).status).toBe(404);
     });
 
@@ -425,11 +451,11 @@ describe('GET /api/vehicles/[id]/photo — rôle DT (Vue DT)', () => {
         expect((await getPhoto(photoRequest(), params())).status).toBe(200);
     });
 
-    it("l'élargissement ne touche ni le dépôt, ni le retrait, ni la fiche du véhicule", async () => {
+    it("l'élargissement ne touche ni le dépôt ni le retrait (la fiche est lisible en vue globale)", async () => {
         await arrange('DT75', 'DT75');
         expect((await postPhoto(uploadRequest(JPEG), params())).status).toBe(403);
         expect((await deletePhoto(photoRequest(), params())).status).toBe(403);
-        expect((await getVehicle(new Request('http://localhost/api/vehicles/x'), params())).status).toBe(404);
+        expect((await getVehicle(new Request('http://localhost/api/vehicles/x'), params())).status).toBe(200);
 
         asSession({ user: { ...ADMIN_OTHER_UL.user, roles: ['ADMIN', 'DT'] } });
         expect((await postPhoto(uploadRequest(JPEG), params())).status).toBe(403);

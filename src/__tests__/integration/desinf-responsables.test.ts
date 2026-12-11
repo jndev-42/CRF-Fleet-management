@@ -12,7 +12,7 @@ vi.mock('@/auth', () => ({
 import { GET as GET_VEHICLE_RESPONSABLES } from '@/app/api/vehicles/[id]/desinf-responsables/route';
 import { GET as GET_QR_RESPONSABLES } from '@/app/api/qr/[token]/desinf-responsables/route';
 import { auth } from '@/auth';
-import { seedVehicle, seedUser, seedRoles, seedUserRole, seedUserUL, seedUniteLocale } from './setup';
+import { db, seedVehicle, seedUser, seedRoles, seedUserRole, seedUserUL, seedUniteLocale } from './setup';
 
 const mockedAuth = vi.mocked(auth);
 
@@ -100,6 +100,12 @@ describe('Responsables de la désinfection (comptes actifs de l\'UL du véhicule
     it("liste les membres actifs de l'UL du véhicule, même pour un compte sans rôle d'une autre UL", async () => {
       asUser('usr-lyon', [], 'ul-lyon');
       expect(await ids(await byQr('tok-vpsp'))).toEqual(['usr-benevole', 'usr-me']);
+    });
+
+    it("véhicule de DT attribué à une UL : membres de l'UL attributaire", async () => {
+      await db.execute(`UPDATE "Vehicle" SET assignedUlId = 'ul-paris-18' WHERE id = 'VPSP-LYON'`);
+      asUser('usr-me', ['CHVPSP']);
+      expect(await ids(await byQr('tok-lyon'))).toEqual(['usr-benevole', 'usr-me']);
     });
 
     it("suit l'UL du véhicule (et non celle de l'appelant)", async () => {

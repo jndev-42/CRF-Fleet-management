@@ -17,6 +17,8 @@ export interface IncidentViewer {
     userId?: string | null;
     /** UL active de la session (`session.user.ulId`). */
     ulId?: string | null;
+    /** DT active : ids des UL de la DT (`session.user.dtUlIds`), périmètre élargi ; vide sinon. */
+    dtUlIds?: readonly string[] | null;
     roles: string[];
 }
 
@@ -25,6 +27,8 @@ export interface IncidentSubject {
     authorId: string;
     /** `Vehicle.ulId` du véhicule concerné. */
     vehicleUlId: string | null;
+    /** `Vehicle.assignedUlId` : UL attributaire d'un véhicule propre de DT (facultatif). */
+    vehicleAssignedUlId?: string | null;
     /** `IncidentReport.status` */
     status: string;
 }
@@ -48,10 +52,13 @@ export function isIncidentViewerBlocked(roles: string[]): boolean {
  * pas correspondance : `null === null` serait vrai en JS, or deux véhicules non
  * rattachés ne constituent pas une UL commune. La sentinelle de session `'default'`
  * (aucune UL active) est refusée, comme dans `isOutsideUl` (`@/lib/apiAuth`).
+ * L'UL attributaire d'un véhicule propre de DT (`assignedUlId`) est dans le périmètre.
  */
-export function isWithinUlScope(viewer: IncidentViewer, vehicleUlId: string | null): boolean {
+export function isWithinUlScope(viewer: IncidentViewer, vehicleUlId: string | null, assignedUlId?: string | null): boolean {
     if (isSuperAdmin(viewer.roles)) return true;
     if (!viewer.ulId || viewer.ulId === 'default') return false;
+    if (assignedUlId && viewer.ulId === assignedUlId) return true;
+    if (viewer.dtUlIds && viewer.dtUlIds.length > 0) return Boolean(vehicleUlId) && viewer.dtUlIds.includes(vehicleUlId as string);
     return Boolean(vehicleUlId) && viewer.ulId === vehicleUlId;
 }
 
@@ -74,7 +81,7 @@ export function canViewIncident(viewer: IncidentViewer, subject: IncidentSubject
     // ne protège personne, et un bénévole rattaché à plusieurs ULs perdrait son
     // historique en basculant d'UL.
     if (isIncidentAuthor(viewer, subject)) return true;
-    if (!isWithinUlScope(viewer, subject.vehicleUlId)) return false;
+    if (!isWithinUlScope(viewer, subject.vehicleUlId, subject.vehicleAssignedUlId)) return false;
     if (canManageVehicles(viewer.roles)) return true;
     return subject.status === 'SUBMITTED';
 }

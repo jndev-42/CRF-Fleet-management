@@ -13,6 +13,7 @@ Manages mission reports (comptes rendus de mission) submitted by CRF volunteers.
 
 ## Subdirectories
 - `[id]/` — fetch/delete individual mission report
+- `photos/` — GET: écran Missions › Photos (`listMissionPhotoPosts` dans `@/lib/missions/photos`). Postes DPS/PAPS de l'UL active portant un dossier `mission-com-photos` R2, filtres `from`/`to` (bornes incluses), `q` (nom, casse et accents ignorés), `page`/`limit` ; `photo_count` listé sur R2 pour la page seule. Accès `canViewMissionPhotos` (ADMIN+, PRESIDENT, CADRE, RESP_MISSION, RESP_COMMUNICATION). N'expose JAMAIS le contenu du compte rendu : le RESP_COMMUNICATION n'a aucun droit de lecture ici ni sur `[id]`. `canAccessFolder` lui ouvre les seules photos de com de son UL, jamais le rapport signé.
 - `drivers/` — GET: drivers for the « Équipage » step of `/missions/new` (`listMissionDrivers` in `@/lib/eligibleDrivers`: CHVL/CHVPSP, all ULs, no INACTIF/GUEST, with their driving roles). Same access as POST (ADMIN and above, CI/RPAPS). Replaces manager-only `GET /api/users?drivers=true`, which returned 403 — an empty list — to a CI/RPAPS.
 
 ## For AI Agents

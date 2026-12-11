@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { isAcceptableMediaRef } from '@/lib/media/refs';
+import { completedMaintenanceSchema } from '@/lib/maintenanceRecords';
 
 export const checkInSchema = z.object({
     mileageIn: z.number().min(0).optional(),
@@ -19,4 +20,6 @@ export const checkInSchema = z.object({
     confirmMileageAnomaly: z.boolean().optional(),
     /** UL à photos obligatoires : retour validé sans photo (dérogation tracée sur la sortie). */
     photosSkipped: z.boolean().optional(),
+    /** Trajet « Révision / Contrôle technique » : opérations effectuées (ignoré sinon). */
+    completedMaintenance: completedMaintenanceSchema.optional(),
 });

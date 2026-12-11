@@ -20,7 +20,7 @@ import { POST } from '@/app/api/qr-ul/[token]/mission-report/route';
 import { POST as postClassic } from '@/app/api/missions/route';
 import { DELETE as regenerateToken } from '@/app/api/ul/[id]/qr-token/route';
 import { auth } from '@/auth';
-import { db, seedUser, seedUniteLocale } from './setup';
+import { db, seedUser, seedUniteLocale, attachUlToDt } from './setup';
 
 const mockedAuth = vi.mocked(auth);
 
@@ -98,9 +98,10 @@ beforeEach(async () => {
     await seedUniteLocale({ id: 'ul-paris-18', name: 'Paris 18', slug: 'paris-18' });
     await seedUniteLocale({ id: 'ul-lyon', name: 'Lyon', slug: 'lyon' });
     await db.execute({
-        sql: `UPDATE "UniteLocale" SET qrToken = ?, dtCode = ? WHERE id = ?`,
-        args: [TOKEN, 'DT 75', 'ul-paris-18'],
+        sql: `UPDATE "UniteLocale" SET qrToken = ? WHERE id = ?`,
+        args: [TOKEN, 'ul-paris-18'],
     });
+    await attachUlToDt('ul-paris-18', 'DT 75');
 
     await seedUser({ id: 'u-nobody', email: 'nobody@test.com', name: 'Sans Rôle' });
     await seedUser({ id: 'u-chvl', email: 'chvl@test.com', name: 'Camille' });

@@ -7,7 +7,8 @@ import { DashboardSkeletons } from '@/components/ui/Skeleton';
 import AddVehicleModal from '@/components/vehicle/modals/AddVehicleModal';
 import VehicleCalendar from '@/components/vehicle/VehicleCalendar';
 import { useUL } from '@/lib/contexts/ULContext';
-import { canManageVehicles, hasDTRole } from '@/lib/roles';
+import { canManageVehicles, canUseFleetTable, canViewGlobalFleet, hasDTRole, isSuperAdmin } from '@/lib/roles';
+import { driverOnlyRoles } from '@/lib/dt/driverRoles';
 import FleetStatsRow from './FleetStatsRow';
 import { computeFleetStats, countsAsMaintenance } from '@/lib/fleetStats';
 import QuickBorrowSection from './QuickBorrowSection';
@@ -20,6 +21,11 @@ import { useDtFilters } from './useDtFilters';
 import { useFleetVehicles } from './useFleetVehicles';
 import { useFleetTrackingView } from './useFleetTrackingView';
 import FleetViewToggle from './FleetViewToggle';
+import FleetDisplayToggle from './FleetDisplayToggle';
+import FleetColumnPicker from './FleetColumnPicker';
+import FleetTable from './FleetTable';
+import { useFleetViewPreference } from './useFleetViewPreference';
+import { useIsPhone } from './useIsPhone';
 import FleetTrackingPanel from '@/components/fleetTracking/FleetTrackingPanel';
 import { DT_STATUS_META, applyDtFilters, buildDtSummary } from './dtFilters';
 
@@ -37,21 +43,44 @@ function VehiclesPageContent() {
   const [showAddModal, setShowAddModal] = useState(false);
   const { data: session, status } = useSession();
   const router = useRouter();
-  const { activeUL } = useUL();
+  const { activeUL, activeDT } = useUL();
 
   const userRoles = session?.user?.roles || [];
   const isAdmin = canManageVehicles(userRoles);
-  const canAccessDtView = hasDTRole(userRoles) && Boolean(activeUL?.dtCode);
+  // DT choisie dans le sélecteur : périmètre DT imposé, pas de retour à la Vue UL ici.
+  // `activeDT` d'abord : l'UL d'appui d'un SUPER_ADMIN peut être hors de ses `availableULs`,
+  // et `activeUL` retombe alors sur une autre UL (autre DT, ou aucune).
+  const canAccessDtView = canViewGlobalFleet(userRoles) && Boolean(activeDT ?? activeUL?.dtId ?? activeUL?.dtCode);
+  const dtActive = Boolean(activeDT) && canAccessDtView;
+  const dtName = activeDT?.name ?? activeUL?.dtCode;
+  // Porteur DT sur sa DT active : attribution des véhicules propres de la DT à une UL de la DT.
+  const canAssign = dtActive && hasDTRole(userRoles);
+  // DT active : deux vues, « Véhicules de la DT » (UL d'appui, vue normale) et « Vue globale »
+  // (toutes les UL + la DT), gérables par le porteur DT. Sinon : Vue UL / Vue globale en lecture seule
+  // (chauffeurs CHVL / CHVPSP et porteurs DT).
   const dt = useDtFilters(canAccessDtView);
   const { isDtView } = dt;
+  // Vue globale hors DT active : seuls les rôles de chauffeur comptent pour emprunter ou réserver un
+  // véhicule propre d'une DT (les droits de gestion de l'UL n'y valent rien).
+  const sectionRoles = isDtView && !dtActive && !isSuperAdmin(userRoles) ? driverOnlyRoles(userRoles) : userRoles;
   // Suivi technique : gestionnaires véhicules seulement, jamais en Vue DT (lecture seule multi-UL).
   const tracking = useFleetTrackingView(isAdmin && !isDtView);
+  // Cartes / Tableau : gestionnaires véhicules et DT, jamais sur téléphone (la préférence
+  // enregistrée est conservée, simplement ignorée sous 768 px).
+  const canTable = canUseFleetTable(userRoles);
+  const isPhone = useIsPhone();
+  // Pas de chargement sur téléphone : la préférence y est sans effet.
+  const fleetView = useFleetViewPreference(canTable && !isPhone);
+  // Bascule affichée une fois la préférence chargée : ni saut de « Cartes » à « Tableau »,
+  // ni choix fait avant la réponse qui écraserait les colonnes enregistrées.
+  const showDisplayToggle = canTable && !isPhone && fleetView.loaded;
+  const showTable = showDisplayToggle && fleetView.preference.mode === 'table';
 
   const fleet = useFleetVehicles({
     enabled: status === 'authenticated',
     isDtView,
     dtWindow: dt.fetchWindow,
-    ulKey: activeUL?.id,
+    ulKey: activeDT ? `dt:${activeDT.id}` : activeUL?.id,
   });
   const { vehicles, loading } = fleet;
 
@@ -90,7 +119,7 @@ function VehiclesPageContent() {
         <div>
           <h1 className="page-title">Véhicules</h1>
           <p className="page-description">
-            {tracking.isTracking ? `Le point sur la flotte — Croix-Rouge${activeUL ? ` ${activeUL.name}` : ''}` : isDtView ? `Vision DT de la flotte — ${activeUL?.dtCode}` : `Vue d'ensemble de la flotte — Croix-Rouge${activeUL ? ` ${activeUL.name}` : ''}`}
+            {tracking.isTracking ? `Le point sur la flotte — Croix-Rouge${activeUL ? ` ${activeUL.name}` : ''}` : dtActive ? (isDtView ? `Vue globale — ${dtName} et ses unités locales` : `Véhicules de la DT — ${dtName}`) : isDtView ? `Vue globale de la flotte — ${dtName}` : `Vue d'ensemble de la flotte — Croix-Rouge${activeUL ? ` ${activeUL.name}` : ''}`}
           </p>
         </div>
 
@@ -106,14 +135,14 @@ function VehiclesPageContent() {
                 style={{ fontSize: 13, padding: '6px 14px' }}
                 onClick={() => dt.setDtView(false)}
               >
-                🏢 Vue UL ({activeUL?.name})
+                {dtActive ? `🏢 Véhicules de la DT (${dtName})` : `🏢 Vue UL (${activeUL?.name})`}
               </button>
               <button
                 className={`btn ${isDtView ? 'btn-primary' : 'btn-secondary'}`}
                 style={{ fontSize: 13, padding: '6px 14px' }}
                 onClick={() => dt.setDtView(true)}
               >
-                🌐 Vue DT ({activeUL?.dtCode})
+                {dtActive ? '🌐 Vue globale' : `🌐 Vue globale (${dtName})`}
               </button>
             </div>
           )}
@@ -148,9 +177,13 @@ function VehiclesPageContent() {
             }}>
               <span style={{ fontSize: 22 }}>🌐</span>
               <div>
-                <strong style={{ display: 'block', fontSize: 14 }}>Vision DT — {activeUL?.dtCode} (Lecture seule)</strong>
+                <strong style={{ display: 'block', fontSize: 14 }}>
+                  {dtActive ? `Vue globale — ${dtName}` : `Vue globale — ${dtName} (Lecture seule)`}
+                </strong>
                 <span style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
-                  Vous consultez l&apos;ensemble de la flotte de toutes les Unités Locales associées à la {activeUL?.dtCode}. La liste et le calendrier sont en lecture seule.
+                  {dtActive
+                    ? `Les véhicules de la DT et ceux de toutes les Unités Locales associées à la ${dtName}. Vous gérez ces véhicules depuis leur fiche.`
+                    : `Vous consultez l'ensemble de la flotte de toutes les Unités Locales associées à la ${dtName}. La liste et le calendrier sont en lecture seule.`}
                 </span>
               </div>
             </div>
@@ -158,7 +191,7 @@ function VehiclesPageContent() {
 
           <QuickBorrowSection
             vehicles={vehicles}
-            userRoles={userRoles}
+            userRoles={sectionRoles}
             currentUserEmail={session?.user?.email}
             isDtView={isDtView}
             vehiclesLoading={loading}
@@ -167,7 +200,7 @@ function VehiclesPageContent() {
 
           <QuickReservationSection
             vehicles={vehicles}
-            userRoles={userRoles}
+            userRoles={sectionRoles}
             currentUserEmail={session?.user?.email}
             isDtView={isDtView}
             vehiclesLoading={loading}
@@ -188,17 +221,25 @@ function VehiclesPageContent() {
 
           <div className="section-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <h2 className="section-title" style={{ margin: 0 }}>
-              {isDtView ? (dtInitialLoading ? 'Véhicules de la DT' : `Véhicules de la DT (${vehicles.length})`) : 'Véhicules'}
+              {isDtView ? (dtInitialLoading ? (dtActive ? 'Véhicules' : 'Véhicules de la DT') : `${dtActive ? 'Véhicules' : 'Véhicules de la DT'} (${vehicles.length})`) : 'Véhicules'}
             </h2>
-            {isAdmin && !isDtView && (
+            <div style={{ display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
+            {showTable && (
+              <FleetColumnPicker columns={fleetView.preference.columns} onChange={fleetView.setColumns} isDtView={isDtView} />
+            )}
+            {showDisplayToggle && (
+              <FleetDisplayToggle mode={fleetView.preference.mode} onChange={fleetView.setMode} />
+            )}
+            {isAdmin && (!isDtView || dtActive) && (
               <button
                 className="btn btn-primary"
                 onClick={() => setShowAddModal(true)}
                 aria-label="Ajouter un nouveau véhicule"
               >
-                ➕ Ajouter un véhicule
+                {dtActive ? '➕ Ajouter un véhicule à la DT' : '➕ Ajouter un véhicule'}
               </button>
             )}
+            </div>
           </div>
 
           {isDtView ? (
@@ -231,7 +272,8 @@ function VehiclesPageContent() {
               <DtVehicleResults
                 visible={facets.visible}
                 totalCount={vehicles.length}
-                initialLoading={dtInitialLoading}
+                initialLoading={dtInitialLoading || !fleetView.loaded}
+                table={showTable ? { columns: fleetView.preference.columns, exportName: dtName } : null}
                 busy={dtBusy}
                 error={fleet.error}
                 periodInvalid={periodInvalid}
@@ -240,6 +282,9 @@ function VehiclesPageContent() {
                   ...facets.activeTypes.map((t) => ({ key: `type-${t}`, label: t, onRemove: () => dt.toggleType(t) })),
                 ]}
                 renaultData={fleet.renaultData}
+                manageable={dtActive}
+                canAssign={canAssign}
+                onAssigned={fleet.refetch}
                 onRetry={fleet.refetch}
                 onReset={dt.reset}
               />
@@ -264,7 +309,7 @@ function VehiclesPageContent() {
                 ))}
               </div>
 
-              {loading || status === 'loading' ? (
+              {loading || status === 'loading' || !fleetView.loaded ? (
                 <div role="status" aria-label="Chargement des véhicules…">
                   <DashboardSkeletons count={6} />
                 </div>
@@ -292,6 +337,10 @@ function VehiclesPageContent() {
                   );
                 }
 
+                if (showTable) {
+                  return <FleetTable vehicles={filteredVehicles} columns={fleetView.preference.columns} isDtView={false} exportName={activeDT?.name ?? activeUL?.name} />;
+                }
+
                 return (
                   <div className="vehicle-grid" data-tour="vehicle-card">
                     {filteredVehicles.map((vehicle, index) => (
@@ -301,6 +350,8 @@ function VehiclesPageContent() {
                         isDtView={false}
                         renaultData={fleet.renaultData[vehicle.name]}
                         isFirst={index === 0}
+                        canAssign={canAssign}
+                        onAssigned={fleet.refetch}
                       />
                     ))}
                   </div>

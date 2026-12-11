@@ -41,6 +41,14 @@ export function ownsResource(access: { roles: string[]; ulId: string }, resource
     return !isOutsideUl(access.roles, access.ulId, resourceUlId) && resourceUlId === access.ulId;
 }
 
+/**
+ * Un véhicule relève-t-il de l'UL de la session ? Son UL propriétaire (`ownsResource`) ou,
+ * pour un véhicule propre de DT attribué à une UL, l'UL attributaire (`assignedUlId`).
+ */
+export function ownsVehicle(access: { roles: string[]; ulId: string }, vehicleUlId: unknown, assignedUlId: unknown): boolean {
+    return ownsResource(access, vehicleUlId) || (typeof assignedUlId === 'string' && assignedUlId === access.ulId);
+}
+
 /** UL active réelle de la session, ou `null` (absente ou sentinelle `'default'`). */
 export function activeUlId(ulId: unknown): string | null {
     return typeof ulId === 'string' && ulId !== '' && ulId !== 'default' ? ulId : null;

@@ -3,7 +3,7 @@ import { db } from '@/lib/db';
 import { auth } from '@/auth';
 import { deleteMediaRefIfUnshared } from '@/lib/media/server';
 import { canManageVehicles } from '@/lib/roles';
-import { unauthorizedResponse, forbiddenResponse, isOutsideUl } from '@/lib/apiAuth';
+import { unauthorizedResponse, forbiddenResponse, isOutsideVehicleAccess } from '@/lib/apiAuth';
 import { withAudit } from '@/lib/audit/log';
 
 async function deleteHandler(
@@ -22,13 +22,13 @@ async function deleteHandler(
         const { id } = await params;
 
         const vehicleResult = await db.execute({
-            sql: `SELECT ulId FROM Vehicle WHERE id = ?`,
+            sql: `SELECT ulId, assignedUlId FROM Vehicle WHERE id = ?`,
             args: [id],
         });
         if (vehicleResult.rows.length === 0) {
             return NextResponse.json({ error: 'Véhicule non trouvé' }, { status: 404 });
         }
-        if (isOutsideUl(session.user.roles || [], session.user.ulId, vehicleResult.rows[0].ulId)) {
+        if (isOutsideVehicleAccess(session.user.roles || [], session.user.ulId, vehicleResult.rows[0].ulId, vehicleResult.rows[0].assignedUlId, session.user.dtUlIds)) {
             return NextResponse.json({ error: 'Véhicule non trouvé' }, { status: 404 });
         }
 

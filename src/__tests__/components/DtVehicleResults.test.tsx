@@ -32,6 +32,20 @@ function availability(overrides: Partial<DtAvailability>): DtAvailability {
     return { status: 'AVAILABLE', missionSince: null, reservations: [], ...overrides };
 }
 
+describe('VehicleCard — lien de la fiche', () => {
+    const href = () => screen.getByRole('link').getAttribute('href');
+
+    it('Vue DT en lecture : la fiche s\'ouvre en lecture seule (?dtView=true)', () => {
+        render(<VehicleCard vehicle={vehicle()} isDtView renaultData={undefined} isFirst />);
+        expect(href()).toBe('/vehicles/VSAV 1?dtView=true');
+    });
+
+    it('porteur DT sur sa DT active (manageable) : fiche en gestion, sans ?dtView=true', () => {
+        render(<VehicleCard vehicle={vehicle()} isDtView manageable renaultData={undefined} isFirst />);
+        expect(href()).toBe('/vehicles/VSAV 1');
+    });
+});
+
 describe('VehicleCard — Vue DT', () => {
     it('Réservé : badge et réservations (réservant, « en attente », motif)', () => {
         render(<VehicleCard vehicle={vehicle({ availability: availability({ status: 'RESERVED', reservations: [RESERVATION] }) })} isDtView renaultData={undefined} isFirst />);
@@ -199,5 +213,31 @@ describe('DtVehicleResults', () => {
     it('premier chargement : squelettes', () => {
         render(<DtVehicleResults {...base} initialLoading />);
         expect(screen.getByRole('status', { name: 'Chargement des véhicules…' })).toBeTruthy();
+    });
+});
+
+describe('VehicleCard — badge d\'attribution DT → UL', () => {
+    it('UL attributaire : « Attribué par la DT »', () => {
+        render(<VehicleCard vehicle={vehicle({ isDtOwned: true, assignedUlId: 'ul-paris-15', assignedUlName: 'Paris 15', assignedByDt: true })} isDtView={false} renaultData={undefined} isFirst />);
+        expect(screen.getByTestId('vehicle-assignment-badge').textContent).toBe('Attribué par la DT');
+    });
+
+    it('dashboard DT : « Attribué à l\'UL Paris 15 »', () => {
+        render(<VehicleCard vehicle={vehicle({ isDtOwned: true, assignedUlId: 'ul-paris-15', assignedUlName: 'Paris 15', assignedByDt: false })} isDtView={false} renaultData={undefined} isFirst />);
+        expect(screen.getByTestId('vehicle-assignment-badge').textContent).toBe("Attribué à l'UL Paris 15");
+    });
+
+    it('véhicule non attribué : aucun badge ni contrôle sans droit d\'attribution', () => {
+        render(<VehicleCard vehicle={vehicle({ isDtOwned: true })} isDtView={false} renaultData={undefined} isFirst />);
+        expect(screen.queryByTestId('vehicle-assignment-badge')).toBeNull();
+        expect(screen.queryByLabelText('Attribution à une UL')).toBeNull();
+    });
+
+    it('porteur DT (canAssign) : contrôle « Attribution à une UL » sur un véhicule de la DT seulement', () => {
+        const { unmount } = render(<VehicleCard vehicle={vehicle({ isDtOwned: true })} isDtView={false} renaultData={undefined} isFirst canAssign />);
+        expect(screen.getByLabelText('Attribution à une UL')).toBeTruthy();
+        unmount();
+        render(<VehicleCard vehicle={vehicle({ isDtOwned: false })} isDtView={false} renaultData={undefined} isFirst canAssign />);
+        expect(screen.queryByLabelText('Attribution à une UL')).toBeNull();
     });
 });

@@ -3,7 +3,7 @@ import { db } from '@/lib/db';
 import { auth } from '@/auth';
 import { deleteMediaRefIfUnshared } from '@/lib/media/server';
 import { canManageVehicles } from '@/lib/roles';
-import { forbiddenResponse, isOutsideUl } from '@/lib/apiAuth';
+import { forbiddenResponse, isOutsideVehicleAccess } from '@/lib/apiAuth';
 import { withAudit } from '@/lib/audit/log';
 
 async function deleteHandler(
@@ -21,7 +21,7 @@ async function deleteHandler(
 
         // Find the trip to check if it has a drive folder or is currently active
         const tripRes = await db.execute({
-            sql: `SELECT t.vehicleId, t.checkInAt, t.driveFolderId, t.missionType, v.ulId AS vehicleUlId
+            sql: `SELECT t.vehicleId, t.checkInAt, t.driveFolderId, t.missionType, v.ulId AS vehicleUlId, v.assignedUlId AS vehicleAssignedUlId
                   FROM Trip t LEFT JOIN Vehicle v ON v.id = t.vehicleId
                   WHERE t.id = ?`,
             args: [id]
@@ -34,7 +34,7 @@ async function deleteHandler(
         const trip = tripRes.rows[0];
 
         // Cloisonnement UL : rien n'est supprimé sur un trajet d'une autre UL.
-        if (isOutsideUl(roles, session?.user?.ulId, trip.vehicleUlId)) {
+        if (isOutsideVehicleAccess(roles, session?.user?.ulId, trip.vehicleUlId, trip.vehicleAssignedUlId, session?.user?.dtUlIds)) {
             return NextResponse.json({ error: 'Trajet non trouvé' }, { status: 404 });
         }
 

@@ -6,6 +6,7 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import UsersTab from '@/components/admin/UsersTab';
 import MenusTab from '@/components/admin/MenusTab';
 import ULsTab from '@/components/admin/ULsTab';
+import DTsTab from '@/components/admin/DTsTab';
 import BannersTab from '@/components/admin/BannersTab';
 import ReferentielTab from '@/components/admin/ReferentielTab';
 import AuditLogTab from '@/components/admin/AuditLogTab';
@@ -27,8 +28,8 @@ interface User {
     homeUlName?: string | null;
 }
 
-type TabId = 'users' | 'menus' | 'uls' | 'banners' | 'referentiel' | 'audit' | 'themes' | 'mcp';
-const TAB_IDS: readonly TabId[] = ['users', 'menus', 'uls', 'banners', 'referentiel', 'audit', 'themes', 'mcp'];
+type TabId = 'users' | 'menus' | 'uls' | 'dt' | 'banners' | 'referentiel' | 'audit' | 'themes' | 'mcp';
+const TAB_IDS: readonly TabId[] = ['users', 'menus', 'uls', 'dt', 'banners', 'referentiel', 'audit', 'themes', 'mcp'];
 
 function isTabId(value: string | null): value is TabId {
     return TAB_IDS.includes(value as TabId);
@@ -36,7 +37,7 @@ function isTabId(value: string | null): value is TabId {
 
 function canSeeTab(tab: TabId, superAdmin: boolean, admin: boolean): boolean {
     if (tab === 'uls' || tab === 'mcp') return admin;
-    if (tab === 'menus' || tab === 'referentiel' || tab === 'audit' || tab === 'themes') return superAdmin;
+    if (tab === 'dt' || tab === 'menus' || tab === 'referentiel' || tab === 'audit' || tab === 'themes') return superAdmin;
     return true;
 }
 
@@ -198,7 +199,7 @@ function AdminPageContent() {
     if (status === 'unauthenticated' || !canAccess) return null;
 
     return (
-        <div className="page-container" style={{ padding: '0px 24px', maxWidth: '1200px', margin: '0 auto' }}>
+        <div className="page-container" style={{ padding: '0px 24px', maxWidth: 'var(--content-max-width)', margin: '0 auto' }}>
             {toast && (
                 <div className={`toast ${toast.type}`}>
                     {toast.type === 'success' ? '✅' : '❌'} {toast.message}
@@ -241,6 +242,16 @@ function AdminPageContent() {
                         onClick={() => setActiveTab('uls')}
                     >
                         Unités Locales
+                    </button>
+                )}
+                {isSuperAdminUser && (
+                    <button
+                        role="tab"
+                        aria-selected={activeTab === 'dt'}
+                        className={`tab-btn${activeTab === 'dt' ? ' active' : ''}`}
+                        onClick={() => setActiveTab('dt')}
+                    >
+                        DT
                     </button>
                 )}
                 <button
@@ -317,6 +328,8 @@ function AdminPageContent() {
                     userUlId={session?.user?.ulId}
                 />
             )}
+
+            {activeTab === 'dt' && isSuperAdminUser && <DTsTab showToast={showToast} />}
 
             {activeTab === 'referentiel' && isSuperAdminUser && <ReferentielTab showToast={showToast} />}
 

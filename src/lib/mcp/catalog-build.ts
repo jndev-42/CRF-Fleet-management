@@ -8,8 +8,10 @@
 import { readdirSync, readFileSync, statSync } from 'fs';
 import { join, relative, sep } from 'path';
 import { HTTP_METHODS, isExcludedApiPath, type CatalogRoute, type HttpMethod } from './routes';
+import { extractRouteSchemas, newSchemaCache } from './schema-extract';
 
 export const CATALOG_FILE = join('src', 'lib', 'mcp', 'catalog.generated.ts');
+export const SCHEMAS_FILE = join('src', 'lib', 'mcp', 'schemas.generated.ts');
 
 function routeFiles(dir: string): string[] {
     return readdirSync(dir).flatMap(name => {
@@ -35,12 +37,42 @@ function urlPath(apiDir: string, file: string): string {
     return ['/api', ...segments].join('/');
 }
 
-export function buildCatalog(rootDir: string = process.cwd()): CatalogRoute[] {
+function catalogFiles(rootDir: string): { path: string; methods: HttpMethod[]; file: string }[] {
     const apiDir = join(rootDir, 'src', 'app', 'api');
     return routeFiles(apiDir)
-        .map(file => ({ path: urlPath(apiDir, file), methods: exportedMethods(readFileSync(file, 'utf8')) }))
+        .map(file => ({ path: urlPath(apiDir, file), methods: exportedMethods(readFileSync(file, 'utf8')), file }))
         .filter(route => route.methods.length > 0 && !isExcludedApiPath(route.path))
         .sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
+}
+
+export function buildCatalog(rootDir: string = process.cwd()): CatalogRoute[] {
+    return catalogFiles(rootDir).map(({ path, methods }) => ({ path, methods }));
+}
+
+/** Source des schémas Zod de chaque route du catalogue (routes sans schéma absentes). */
+export function buildSchemas(rootDir: string = process.cwd()): Record<string, string> {
+    const cache = newSchemaCache();
+    const schemas: Record<string, string> = {};
+    for (const { path, file } of catalogFiles(rootDir)) {
+        const source = extractRouteSchemas(file, rootDir, cache);
+        if (source) schemas[path] = source;
+    }
+    return schemas;
+}
+
+export function renderSchemasSource(schemas: Record<string, string>): string {
+    const entries = Object.entries(schemas).map(([path, source]) => `    ${JSON.stringify(path)}: ${JSON.stringify(source)},`);
+    return `/**
+ * FICHIER GÉNÉRÉ — ne pas modifier à la main : \`npm run mcp:catalog\`.
+ *
+ * Code source des schémas Zod (corps, paramètres de requête) qu'utilise chaque route du
+ * catalogue, renvoyé par l'outil \`describe_api_route\` du serveur MCP. Un test vérifie
+ * qu'il reste synchronisé avec le code des routes.
+ */
+export const MCP_ROUTE_SCHEMAS: Readonly<Record<string, string>> = {
+${entries.join('\n')}
+};
+`;
 }
 
 export function renderCatalogSource(catalog: CatalogRoute[]): string {

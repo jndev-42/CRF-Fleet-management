@@ -17,7 +17,7 @@ Month-scoped calendar data aggregating vehicles, reservations, trips, and mainte
 **GET /api/vehicles/calendar** — Any authenticated user. Fetches month's calendar events. Query params:
 - `month=YYYY-MM` (default: current month)
 - `vehicleId=UUID` (optional: filter single vehicle)
-- `view=dt` (DT-role only: shows all ULs under user's DT code)
+- `view=dt` (DT-role only: shows all ULs sharing the active UL's `dtId`)
 
 Returns `{ month, vehicles: [...], reservations: [...], trips: [...], maintenances: [...] }`. Window spans ±7 days around month (for week-padding in calendar UI).
 
@@ -31,7 +31,7 @@ Returns `{ month, vehicles: [...], reservations: [...], trips: [...], maintenanc
 
 **Key business rules:**
 - UL scope: users see only their UL's vehicles (or DT's assigned ULs if `view=dt`)
-- DT role requires `dtCode` configured on UL; 400 if not
+- DT role requires the active UL to have a `dtId`; 400 if not
 - Month default: current date
 - Window: ±7 days from month start/end (week padding for UI)
 - Trips included: `checkOutAt <= windowEnd AND (checkInAt >= windowStart OR checkInAt IS NULL)` (ongoing trips included)
@@ -43,7 +43,7 @@ Returns `{ month, vehicles: [...], reservations: [...], trips: [...], maintenanc
 
 ### Internal
 - `@/lib/db` — parameterized SQL across Vehicle, Reservation, Trip, VehicleMaintenance, User, UniteLocale tables
-- `@/lib/roles` — `hasDTRole`
+- `@/lib/roles` — `canViewGlobalFleet`
 - `@/auth` — NextAuth v5 session
 
 <!-- MANUAL: Any manually added notes below this line are preserved on regeneration -->

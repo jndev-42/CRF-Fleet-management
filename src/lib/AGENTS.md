@@ -23,7 +23,8 @@ Singleton service clients and integration wrappers — DB, auth-adjacent role he
 | `licenseLifecycle.ts` | `holdsDriverRole(exec, userId)` (`UserRole` only, raw presence — a driver of a secondary UL is also a driver in their home UL, so the `UserUL.roles` CSV is not read) and `applyDriverRoleTransition(exec, userId, wasDriver, isDriver, today)` — the single rule for the papers state on role changes. |
 | `env.ts` | Environment variable access/validation |
 | `imageCompression.ts` | Client-side photo compression before upload |
-| `maintenanceUtils.ts` | Maintenance schedule/threshold helpers |
+| `maintenanceUtils.ts` | Maintenance schedule/threshold helpers — CT (`getCtSchedule`/`getNextCtDate`, per-type periodicity, `Remorque` = none) and pollution (`getPollutionSchedule`/`getNextPollutionDate`, `defaultPollutionTracking`) with manual overrides (`isManualOverride`); `parisDay`, `addYears`. Pure, client-safe |
+| `maintenanceRecords.ts` | **Server only** — `insertMaintenanceRecord(exec, …)`: the single entry point to add a `VehicleMaintenanceRecord`; clears the due-date overrides it supersedes (CT/CT_REVISION → `nextCtDateOverride`, + `nextPollutionDateOverride` on a VPSP; POLLUTION → `nextPollutionDateOverride`). `exec` = `db` or a write transaction |
 | `mission-supplies.ts` | Mission supply-list logic |
 | `bugReportLogger.ts` | Bug report persistence |
 | `preview-accounts.ts` | Demo/preview account seeding helpers |
@@ -58,3 +59,10 @@ New lib module → unit tests for all exported functions.
 - `@libsql/client`, `@remscodes/renault-api`, `web-push` (server-side send)
 
 <!-- MANUAL: Any manually added notes below this line are preserved on regeneration -->
+
+## dt/ (Directions Territoriales)
+`schema.ts` (DDL partagé migration / setup-dev / fixtures : table `DirectionTerritoriale`, colonne `UniteLocale.dtId`), `slug.ts` (nom → slug → id `dt-<slug>`), `validation.ts` (Zod du nom). L'UL pointe sa DT par `dtId` ; `UniteLocale.dtCode` est conservée mais plus écrite, l'API expose `dtCode` = nom de la DT (jointure). `backing.ts` (id `ul-<dtId>`, nom, slug de l'UL d'appui), `guard.ts` (liste blanche API / pages d'une DT active, utilisée par `src/proxy.ts`). `fetchUserDTs` (`user-uls.ts`) alimente `session.user.availableDTs`.
+
+**UL d'appui (v5.64.0).** Chaque DT a une UL cachée (`UniteLocale.isDtStructure = 1`, `dtId` = la DT, jamais de `UserUL`) qui porte ses véhicules propres : créée/renommée/supprimée avec la DT (`/api/dt`), exclue de `GET /api/ul`, `/api/vcard`, `ulCount` et des listes d'UL, incluse dans les filtres véhicules par `dtId`. DT active : `session.user.ulId` = UL d'appui, rôles = ceux de l'UL porteuse du rôle DT (`token.dtAnchorUlId`), `session.user.dtUlIds` = UL de la DT (UL d'appui comprise). `isOutsideUl(roles, ulId, resourceUlId, dtUlIds)` (`apiAuth.ts`) élargit le périmètre à `dtUlIds` quand il est non vide : toujours passer `session.user.dtUlIds` en 4e argument. `canManageVehicles` inclut le rôle DT (hors `canViewStatsPage`).
+
+**Emprunt, réservation et notifications d'un véhicule de DT (v5.67.0).** Tout chauffeur CHVL / CHVPSP, de n'importe quelle UL, emprunte et réserve un véhicule dont l'UL est une UL d'appui : `resolveDriverScope` (`driverScope.ts`) remplace `isOutsideUl` sur ces actions (réservation, prise, ses propres réservations, liste des conducteurs, photos d'emprunt) et renvoie `roles` réduits aux rôles de chauffeur (`driverOnlyRoles`, `driverRoles.ts`, pur) : les droits de gestion de l'UL n'y valent rien, valider ou réserver pour autrui reste aux porteurs DT en DT active. `isOutsideUlForRead` ouvre aussi la lecture. `recipients.ts` : `sendPushNotification` avec un `ulId` d'UL d'appui vise les porteurs du rôle DT de cette DT quels que soient les rôles demandés (in-app rangée sous l'UL d'appui) ; les autres destinataires (`notifyUsers`, `userIds`) sont rangés sous leur UL de rattachement principal.

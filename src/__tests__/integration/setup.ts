@@ -11,6 +11,8 @@ import { beforeEach, afterAll } from 'vitest';
 import { mkdtempSync, rmSync } from 'fs';
 import { join } from 'path';
 import { tmpdir } from 'os';
+import { DT_TABLE_DDL } from '@/lib/dt/schema';
+import { backingUlId, backingUlName, backingUlSlug } from '@/lib/dt/backing';
 import { menuSettingTableDdl } from '@/lib/menu-settings-schema';
 import { REFERENTIEL_FTS_DDL, REFERENTIEL_TABLES } from '@/lib/referentiel/schema';
 import { AUDIT_LOG_DDL, AUDIT_LOG_INDEXES } from '@/lib/audit/schema';
@@ -59,10 +61,21 @@ async function createTables() {
     guideUpdatedAt TEXT,
     photoR2Key TEXT,
     photoUpdatedAt TEXT,
+    brand TEXT,
+    model TEXT,
+    seats INTEGER,
+    insurance TEXT,
+    bausSerialNumber TEXT,
+    pollutionTracking INTEGER NOT NULL DEFAULT 0,
+    nextCtDateOverride TEXT,
+    nextPollutionDateOverride TEXT,
+    assignedUlId TEXT,
     ulId TEXT,
     createdAt DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updatedAt DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
   )`);
+
+  await db.execute(`CREATE INDEX IF NOT EXISTS "idx_Vehicle_assignedUlId" ON "Vehicle" ("assignedUlId")`);
 
   await db.execute(`CREATE TABLE IF NOT EXISTS "VehicleChecklistItem" (
     id TEXT PRIMARY KEY,
@@ -82,7 +95,8 @@ async function createTables() {
     papiers_valides INTEGER NOT NULL DEFAULT 1,
     last_validation TEXT,
     start_date_invalidation_process TEXT,
-    validated_by TEXT
+    validated_by TEXT,
+    fleetViewPreference TEXT
   )`);
 
   await db.execute(`CREATE TABLE IF NOT EXISTS "Trip" (
@@ -151,8 +165,12 @@ async function createTables() {
     qrToken TEXT,
     uniformQrToken TEXT,
     minFuelReturnPercent INTEGER,
-    checkoutPhotosRequired INTEGER
+    checkoutPhotosRequired INTEGER,
+    dtId TEXT,
+    isDtStructure INTEGER NOT NULL DEFAULT 0
   )`);
+
+  await db.execute(DT_TABLE_DDL);
 
   // Index partiel — deux UL ne peuvent pas porter le même token QR, mais autant
   // d'UL qu'on veut peuvent n'en porter aucun.
@@ -551,8 +569,12 @@ async function createTables() {
     qrToken TEXT,
     uniformQrToken TEXT,
     minFuelReturnPercent INTEGER,
-    checkoutPhotosRequired INTEGER
+    checkoutPhotosRequired INTEGER,
+    dtId TEXT,
+    isDtStructure INTEGER NOT NULL DEFAULT 0
   )`);
+
+  await db.execute(DT_TABLE_DDL);
 
   // Index partiel — deux UL ne peuvent pas porter le même token QR, mais autant
   // d'UL qu'on veut peuvent n'en porter aucun.
@@ -681,6 +703,7 @@ async function truncateTables() {
   // (les FK ne sont pas activées ici, aucune cascade n'est en jeu).
   await db.execute(`DELETE FROM "ExpenseBudget"`);
   await db.execute(`DELETE FROM "UniteLocale"`);
+  await db.execute(`DELETE FROM "DirectionTerritoriale"`);
   await db.execute(`DELETE FROM "Trip"`);
   await db.execute(`DELETE FROM "Reservation"`);
   await db.execute(`DELETE FROM "VehicleMaintenanceRecord"`);
@@ -807,7 +830,7 @@ export async function seedUser(overrides: Partial<{
   return u;
 }
 
-export async function seedRoles(names: string[] = ['SUPER_ADMIN', 'ADMIN', 'PRESIDENT', 'TRESORIER', 'RESPO', 'CADRE', 'RESP_VEHICULE', 'RESP_UNIFORME', 'RESP_INVENTAIRE', 'RESP_MISSION', 'CHVL', 'CHVPSP', 'INACTIF', 'CI/RPAPS']) {
+export async function seedRoles(names: string[] = ['SUPER_ADMIN', 'ADMIN', 'PRESIDENT', 'TRESORIER', 'RESPO', 'CADRE', 'RESP_VEHICULE', 'RESP_UNIFORME', 'RESP_INVENTAIRE', 'RESP_MISSION', 'RESP_COMMUNICATION', 'CHVL', 'CHVPSP', 'INACTIF', 'CI/RPAPS']) {
   for (const name of names) {
     await db.execute({
       sql: `INSERT OR IGNORE INTO "Role" (id, name) VALUES (?, ?)`,
@@ -1061,16 +1084,58 @@ export async function seedUniteLocale(overrides: Partial<{
   id: string;
   name: string;
   slug: string;
+  dtId: string | null;
 }> = {}) {
   const ul = {
+    dtId: null as string | null,
     id: 'ul-paris-18',
     name: 'Paris 18',
     slug: 'paris-18',
     ...overrides,
   };
   await db.execute({
-    sql: `INSERT OR IGNORE INTO "UniteLocale" (id, name, slug) VALUES (?, ?, ?)`,
-    args: [ul.id, ul.name, ul.slug],
+    sql: `INSERT OR IGNORE INTO "UniteLocale" (id, name, slug, dtId) VALUES (?, ?, ?, ?)`,
+    args: [ul.id, ul.name, ul.slug, ul.dtId],
+  });
+  return ul;
+}
+
+export async function seedDirectionTerritoriale(overrides: Partial<{
+  id: string;
+  name: string;
+  slug: string;
+}> = {}) {
+  const dt = {
+    id: 'dt-dt-75',
+    name: 'DT 75',
+    slug: 'dt-75',
+    ...overrides,
+  };
+  await db.execute({
+    sql: `INSERT OR IGNORE INTO "DirectionTerritoriale" (id, name, slug, createdAt) VALUES (?, ?, ?, ?)`,
+    args: [dt.id, dt.name, dt.slug, new Date().toISOString()],
+  });
+  return dt;
+}
+
+/** Rattache une UL existante à la DT de ce nom (créée au besoin, id `dt-<slug>`). */
+export async function attachUlToDt(ulId: string, dtName: string) {
+  const slug = dtName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+  const id = `dt-${slug}`;
+  await db.execute({
+    sql: `INSERT OR IGNORE INTO "DirectionTerritoriale" (id, name, slug, createdAt) VALUES (?, ?, ?, ?)`,
+    args: [id, dtName, slug, new Date().toISOString()],
+  });
+  await db.execute({ sql: `UPDATE "UniteLocale" SET dtId = ? WHERE id = ?`, args: [id, ulId] });
+  return id;
+}
+
+/** UL d'appui d'une DT (`ul-<dtId>`, cachée, porte les véhicules propres de la DT). */
+export async function seedDtBackingUl(dtId = 'dt-dt-75', overrides: Partial<{ name: string; slug: string }> = {}) {
+  const ul = { id: backingUlId(dtId), name: backingUlName(dtId), slug: backingUlSlug(dtId), ...overrides };
+  await db.execute({
+    sql: `INSERT OR IGNORE INTO "UniteLocale" (id, name, slug, dtId, isDtStructure) VALUES (?, ?, ?, ?, 1)`,
+    args: [ul.id, ul.name, ul.slug, dtId],
   });
   return ul;
 }

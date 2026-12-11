@@ -1,5 +1,166 @@
 # Changelog
 
+## [5.70.0] — 3 décembre 2026
+
+### ✨ Ajouté
+
+- Le bouton flottant en bas à droite de l'écran permet désormais, en plus de signaler un bug, de proposer une évolution : un choix « Bug » / « Demande d'évolution » apparaît en haut de la fenêtre. Un bug part comme avant, avec les traces techniques (console et réseau) et l'étiquette « bug ». Une demande d'évolution crée un ticket étiqueté « feature request », sans aucune trace technique.
+
+## [5.69.1] — 3 décembre 2026
+
+### 🐛 Corrigé
+
+- Sur la fiche d'un véhicule, les cartes (kilométrage, batterie, stationnement, sorties, identification…) ne sont plus anormalement hautes : dans la carte « Identification », le libellé « Date de MEC (1ère immatriculation) » occupait toute la largeur et les valeurs (marque, modèle…) s'affichaient une lettre par ligne, ce qui étirait toute la rangée. Les libellés passent désormais à la ligne et les valeurs restent lisibles.
+
+## [5.69.0] — 1 décembre 2026
+
+### ✨ Ajouté
+
+- Les responsables véhicules, les administrateurs et la DT peuvent afficher les véhicules en tableau, comme dans l'inventaire Excel : une ligne par véhicule avec UL (en Vue globale), indicatif, immatriculation, type, statut, prochains contrôle technique, contrôle pollution, révision et désinfection, marque, modèle, date de MEC, places, kilométrage, carburant et stationnement. Un clic sur un en-tête trie la colonne (un second clic inverse l'ordre, les cases vides restent en fin de liste), un clic sur une ligne ouvre la fiche du véhicule, et les échéances dépassées ou à moins de 30 jours sont signalées. La bascule « Cartes / Tableau » se trouve au-dessus de la liste, en Vue UL comme en Vue globale, avec les mêmes filtres. Sur téléphone, les véhicules restent affichés en cartes.
+- En mode tableau, le bouton « Colonnes » permet de choisir les colonnes affichées (assurance, N° Série BAUS et VIN sont masqués d'office ; l'indicatif reste toujours visible) ; « Réinitialiser » revient à la sélection d'origine. Le choix est mémorisé sur votre compte.
+- En mode tableau, « Exporter (CSV) » télécharge le tableau tel qu'il est affiché (mêmes véhicules filtrés, même ordre de tri, mêmes colonnes) dans un fichier qui s'ouvre directement dans Excel, accents et dates compris (`flotte-<UL>-<date>.csv`).
+- La page Véhicules mémorise sur votre compte votre affichage préféré de la flotte (cartes ou tableau) et les colonnes que vous choisissez de voir : vous le retrouvez à chaque visite, sur n'importe quel ordinateur. Cette préférence prépare la vue tableau réservée aux responsables véhicules, aux administrateurs et à la DT.
+- Pour les responsables véhicules, les administrateurs et la DT, la liste des véhicules transmet désormais la marque, le modèle, la date de MEC, le nombre de places, l'assurance, le N° Série BAUS (VPSP) et les prochaines échéances (contrôle technique, contrôle pollution, révision, désinfection), calculées comme dans Suivi technique › Contrôles. Les chauffeurs reçoivent la même liste qu'avant.
+
+### 🔧 Modifié
+
+- Sur ordinateur, les pages de l'application s'élargissent jusqu'à 1600 px au lieu de 1200 px : plus de place pour le tableau des véhicules et les autres listes.
+
+## [5.68.0] — 1 décembre 2026
+
+### ✨ Ajouté
+
+- La fiche d'un véhicule affiche une carte « Identification » : marque, modèle, date de MEC (1ère immatriculation), nombre de places, assurance (« Tous risques » ou « Tiers »), VIN et, pour un VPSP uniquement, le N° Série BAUS. Ces informations se renseignent à l'ajout et à la modification du véhicule, ou directement depuis le crayon de la carte pour un gestionnaire. Le VIN d'un véhicule connecté (MyRenault…) reste géré par sa connexion.
+- Le contrôle pollution est suivi : une case « Suivi du contrôle pollution » (cochée d'office pour un Utilitaire, un PCM ou un VPSP non électrique, activable sur tout autre véhicule sauf une remorque) fait apparaître son échéance sur la carte Entretien et dans Suivi technique › Contrôles, avec les compteurs, le rendez-vous garage et la tâche liée comme pour le contrôle technique. L'historique d'entretien accepte le passage « Contrôle pollution ».
+- Un gestionnaire peut ajuster à la main la date du prochain contrôle technique ou du prochain contrôle pollution depuis le crayon de la carte Entretien. La date ajustée est signalée sur la carte et prévaut jusqu'à l'enregistrement du passage correspondant ; « Revenir au calcul automatique » rétablit la date calculée.
+- Nouveau motif d'emprunt « Révision / Contrôle technique », proposé pour tous les véhicules, depuis la fiche du véhicule comme depuis le QR code. Au retour, une section « Opérations effectuées » permet de cocher « Contrôle technique », « Révision » et, si le contrôle pollution est suivi, « Contrôle pollution » : chaque opération cochée est ajoutée à l'historique d'entretien, datée du jour au kilométrage de retour, et les échéances se recalculent (une date ajustée à la main est remplacée). Ne rien cocher reste possible (rendez-vous reporté, simple dépôt).
+- Quatre nouveaux types de véhicule : Minibus, Remorque, PCM (Poste de Commandement Mobile) et Quad. Ils se créent, se modifient et se filtrent sur la page Véhicules et dans la Vue globale comme les autres. La conduite reste inchangée : seul un VPSP exige le rôle CHVPSP, les autres types sont ouverts aux chauffeurs CHVL.
+- Un porteur du rôle DT peut attribuer un véhicule de la DT à une unité locale de sa DT (« Attribution à une UL », sur la fiche du véhicule, dans la fenêtre de modification et sur les cartes de la page Véhicules), le réattribuer ou retirer l'attribution (« Aucune (géré par la DT) »). Le véhicule reste un véhicule de la DT, marqué « Attribué à l'UL … » sur son tableau de bord.
+- L'unité locale attributaire retrouve le véhicule sur sa page Véhicules, dans son calendrier et dans son suivi technique (contrôles, tâches, dossiers), marqué « Attribué par la DT » : elle l'emprunte, le réserve, le modifie, gère son entretien, ses documents, sa photo et ses incidents comme ses propres véhicules, avec ses propres règles d'emprunt (seuil de carburant au retour). Seule la DT peut le supprimer ou changer son attribution ; en Vue globale, le véhicule n'apparaît qu'une fois.
+- Le parc de la DT 75 est repris de l'inventaire tenu jusqu'ici dans un classeur à part : les véhicules existants prennent leur indicatif officiel et leurs informations (marque, modèle, date de MEC, places, assurance, N° Série BAUS, VIN), sans perdre leurs notes ni leur lieu de stationnement ; les véhicules de la DT qui manquaient sont ajoutés, le VPSP 753 confié à Paris 15 et le VPSP 754 à Paris 7 ; les échéances de contrôle technique et de contrôle pollution sont reprises, sauf quand une date plus récente est déjà connue dans l'application.
+
+### 🔧 Modifié
+
+- « Nom du véhicule » devient « Indicatif » dans les fenêtres d'ajout et de modification. Renommer un véhicule renomme aussi son emplacement dans l'inventaire.
+- Un véhicule dont le type n'est pas reconnu demande de choisir un type à la prochaine modification.
+- Le prochain contrôle technique tient compte du type : aucun pour une remorque, 5 ans puis tous les 3 ans pour une moto ou un quad, chaque année pour un VPSP, 4 ans puis tous les 2 ans pour les autres.
+
+## [5.67.0] — 1 décembre 2026
+
+### ✨ Ajouté
+
+- Les véhicules propres d'une DT peuvent être empruntés et réservés par tout chauffeur éligible (CHVL ou CHVPSP, papiers à jour), quelle que soit son unité locale, avec les mêmes règles qu'un véhicule de son unité locale. Depuis la « Vue globale », les boutons « Emprunter » et « Réserver » sont actifs pour ces véhicules ; ceux des autres unités locales restent en consultation.
+- Les demandes de réservation d'un véhicule de la DT sont validées par les porteurs du rôle DT de cette DT, avec la DT active, depuis la fiche du véhicule ou son calendrier. Un responsable d'unité locale n'a aucun droit sur ces véhicules, et le chauffeur retrouve la validation ou le refus dans les notifications de son unité locale.
+- Les notifications d'un véhicule de la DT (réservation, prise, retour, incident, kilométrage, désinfection, échéances quotidiennes) sont envoyées aux porteurs du rôle DT de cette DT, en notification dans l'application et en notification push.
+
+## [5.66.0] — 1 décembre 2026
+
+### ✨ Ajouté
+
+- Les statistiques des véhicules sont ouvertes aux porteurs du rôle DT avec la DT active. L'onglet « Véhicules » de Statistiques cumule les emprunts de toutes les unités locales de la DT et de ses véhicules propres, avec un filtre par unité locale et un tableau « Par unité locale » (emprunts, part du total, kilomètres). Filtrer une unité locale donne les mêmes chiffres que ses propres statistiques sur la même période.
+- Les exports CSV et PDF suivent le même périmètre (toute la DT, ou l'unité locale choisie) ; le PDF ajoute un tableau par unité locale.
+
+### 🔧 Modifié
+
+- Avec une DT active, le menu propose désormais « Véhicules » et « Statistiques » ; les statistiques de frais restent inaccessibles.
+
+## [5.65.0] — 1 décembre 2026
+
+### ✨ Ajouté
+
+- La « Vue globale » (ex-« Vue DT ») est ouverte aux chauffeurs CHVL et CHVPSP dont l'unité locale est rattachée à une DT. Sur `/vehicles`, un bouton « Vue globale » affiche les véhicules des autres unités locales de leur DT et ceux de la DT, avec leurs disponibilités sur une période, et leur calendrier. Cette vue est en lecture seule : aucun bouton de gestion, et la fiche d'un véhicule voisin s'ouvre en consultation.
+
+### 🔧 Modifié
+
+- « Vue DT » et « Vision DT » deviennent « Vue globale » dans toute l'interface : les chauffeurs VL et VPSP ainsi que les porteurs du rôle DT y accèdent. Dans cette vue, les adresses e-mail des membres des autres unités locales ne sont pas affichées, et les véhicules d'une autre DT restent inaccessibles.
+
+## [5.64.0] — 1 décembre 2026
+
+### ✨ Ajouté
+
+- Chaque Direction Territoriale possède désormais ses propres véhicules. Dans le sélecteur d'unité locale, en choisissant sa DT, un porteur du rôle DT arrive sur « Véhicules de la DT » : il y ajoute des véhicules (photo, documents, QR, réservations, trajets) et dispose du suivi technique de ces véhicules, comme une unité locale. Ces véhicules n'apparaissent dans aucune unité locale.
+- Un bouton « Vue globale » affiche les véhicules de toutes les unités locales de la DT et ceux de la DT. Le porteur du rôle DT peut gérer ces véhicules depuis leur fiche (kilométrage, maintenance, documents, connexion…), sans la mention « lecture seule ». Les véhicules d'une autre DT restent inaccessibles.
+- Avec une DT active, seuls les véhicules, leur suivi technique et le strict nécessaire de l'interface sont accessibles : les autres écrans (frais, inventaire, uniformes, missions…) renvoient vers la liste des véhicules, et leurs fonctions sont refusées côté serveur.
+
+### 🔧 Modifié
+
+- Le rôle DT donne les droits d'un responsable véhicule (hors DT active, sur sa propre unité locale). Il reste sans effet pour un compte inactif.
+- Créer, renommer ou supprimer une DT (Administration › DT) tient compte de ses véhicules : une DT qui possède encore des véhicules ne peut pas être supprimée.
+
+## [5.63.0] — 30 novembre 2026
+
+### ✨ Ajouté
+
+- Les Directions Territoriales (DT) deviennent de vraies structures : un Super Administrateur les crée, les renomme et les supprime dans Administration › DT. Une DT ne peut pas être supprimée tant qu'une unité locale y est rattachée.
+- Chaque unité locale se rattache à sa DT par une liste déroulante (Administration › Unités Locales), réservée au Super Administrateur. Les anciens codes DT saisis à la main sont repris automatiquement : une DT par code, et chaque unité locale qui en portait un y est rattachée.
+- Les porteurs du rôle DT retrouvent leur DT dans le sélecteur d'unité locale, sous « Directions territoriales ». En la choisissant, le menu se limite à Véhicules et la liste affiche les véhicules de toutes les unités locales de la DT, en lecture seule.
+
+### 🔧 Modifié
+
+- Le rôle DT ne peut plus être attribué ni retiré que par un Super Administrateur ou un administrateur qui porte lui-même le rôle DT. Pour les autres administrateurs, l'option n'est plus proposée et la modification est refusée.
+
+## [5.62.1] — 30 novembre 2026
+
+### 🐛 Corrigé
+
+- Accès IA (MCP) : les assistants IA qui ne déclarent pas lire les réponses en flux (certains agents généralistes et ponts HTTP) recevaient une erreur serveur en production. Ils se connectent désormais normalement.
+
+## [5.62.0] — 30 novembre 2026
+
+### 🐛 Corrigé
+
+- Accès IA (MCP) : l'IA peut désormais réserver un véhicule pour un autre chauffeur ou pour un « chauffeur non décidé », comme dans l'appli. Ces options étaient déjà permises aux gestionnaires des réservations, mais l'IA ne les connaissait pas.
+
+### ✨ Ajouté
+
+- Accès IA (MCP) : l'IA peut consulter les champs qu'accepte chaque action de l'application, options facultatives comprises, avant de l'utiliser. Elle se trompe moins et découvre toutes les possibilités (réservations, suivi technique, inventaire, missions, notes de frais…).
+
+## [5.61.0] — 30 novembre 2026
+
+### ✨ Ajouté
+
+- Accès IA (MCP) : les assistants IA généralistes, comme OpenClaw, peuvent désormais se connecter à l'application avec un jeton d'accès, en plus de Claude Code, Claude Desktop et Cursor. L'onglet « Accès IA (MCP) » d'Administration donne un exemple de configuration.
+
+### 🔄 Modifié
+
+- Accès IA (MCP) : les outils proposés à l'IA sont décrits de façon à être acceptés par davantage de modèles (Gemini, GPT…). Une erreur de saisie de l'IA est désormais expliquée clairement au lieu d'échouer sans détail.
+- Accès IA (MCP) : avec un jeton en lecture seule, l'IA ne se voit plus proposer que les consultations, et plus les actions qu'elle n'a pas le droit de faire.
+- Accès IA (MCP) : l'IA connaît désormais tous les domaines de l'application, dont le suivi technique, les déclarations d'incident, les photos des postes de secours, les budgets et le référentiel secourisme.
+
+## [5.60.0] — 30 novembre 2026
+
+### ✨ Ajouté
+
+- Menu Missions : il s'ouvre désormais sur deux entrées, « Rapports » (les comptes rendus, comme avant) et « Photos ». Chacun ne voit que les entrées auxquelles il a accès.
+- Missions › Photos : la liste des postes de secours (DPS et PAPS) de votre UL qui ont des photos de communication, du plus récent au plus ancien, avec le nom du poste, la date, les horaires et le nombre de photos. Vous pouvez chercher un poste par son nom et filtrer par période.
+- Depuis un poste, consultez ses photos de communication, téléchargez-les une par une ou toutes d'un coup dans une archive ZIP.
+- Nouveau rôle « Responsable communication », attribuable par UL dans Gestion des utilisateurs : il donne accès à Missions › Photos de son UL et à rien d'autre (ni comptes rendus, ni rapports signés).
+- Missions › Photos est aussi ouvert aux administrateurs, présidents, cadres et responsables mission. Si le menu Missions est réservé aux administrateurs, seuls les administrateurs et les responsables mission le voient.
+
+## [5.59.3] — 29 novembre 2026
+
+### 🐛 Corrigé
+
+- Photo d'un véhicule : une image PNG ou WebP à fond transparent garde sa transparence au lieu d'apparaître sur fond noir. Elle s'affiche sur le fond de l'appli, clair en thème clair et sombre en thème sombre, dans la vignette, l'aperçu et l'agrandissement. Les photos déjà déposées ne changent pas : redéposez l'image pour en profiter.
+
+## [5.59.2] — 25 novembre 2026
+
+### 🔄 Modifié
+
+- Cloche de notifications : elle se met à jour toutes les 5 minutes quand l'appli est affichée, et dès que vous y revenez après une pause. Quand l'appli n'est pas affichée, elle n'interroge plus le serveur. Les notifications push ne changent pas.
+- Changement d'Unité Locale : la cloche n'affiche plus, même un instant, les notifications de l'Unité Locale précédente.
+
+## [5.59.1] — 25 novembre 2026
+
+### 🔄 Modifié
+
+- Tutoriel : il présente maintenant les notes de frais et les uniformes, l'emprunt par QR code et les photos obligatoires dans certaines UL. La cloche est expliquée à tout le monde.
+- Tutoriel : il ne montre que les menus auxquels vous avez accès. Les responsables inventaire et mission, les présidents et les cadres voient désormais les étapes qui les concernent.
+
+### 🐛 Corrigé
+
+- À la prise et au retour d'un véhicule, le texte sous les photos n'annonce plus un envoi sur Google Drive : les photos sont jointes à la sortie.
+
 ## [5.59.0] — 23 novembre 2026
 
 ### ✨ Ajouté

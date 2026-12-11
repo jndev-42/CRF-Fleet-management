@@ -1,38 +1,48 @@
 /**
- * Tests du composant VehicleCalendar.
+ * Tests du composant VehicleCalendar (matrice véhicules × timeline).
  *
- * Fichiers testés : src/components/vehicle/VehicleCalendar.tsx
+ * Fichiers testés :
+ * - src/components/vehicle/VehicleCalendar.tsx
+ * - src/components/vehicle/CalendarMatrixView.tsx
+ * - src/components/vehicle/useCalendarView.ts
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 
-// Seul mock du fichier : `VehicleCalendar` lit les rôles via `useSession` pour gater les
-// actions de maintenance. `useUL` n'est PAS mocké — `@/lib/contexts/ULContext` tolère
-// l'absence de provider, et la suite passe ainsi.
-const { mockUseSession } = vi.hoisted(() => ({ mockUseSession: vi.fn() }));
+const { mockUseSession, mockUseUL } = vi.hoisted(() => ({
+  mockUseSession: vi.fn(),
+  mockUseUL: vi.fn(),
+}));
+
 vi.mock('next-auth/react', () => ({ useSession: mockUseSession }));
+vi.mock('@/lib/contexts/ULContext', () => ({ useUL: mockUseUL }));
 
 import VehicleCalendar from '@/components/vehicle/VehicleCalendar';
 
 beforeEach(() => {
   vi.restoreAllMocks();
+  localStorage.clear();
   mockUseSession.mockReturnValue({ data: null, status: 'unauthenticated' });
+  mockUseUL.mockReturnValue({
+    activeUL: { id: 'ul-1', name: 'UL Paris', slug: 'ul-paris', isHome: true },
+  });
 });
 
-// VehicleCalendar affiche le mois courant par défaut (Date réelle, non mockable
-// sans risque de casser waitFor) — les dates de la réservation doivent donc rester
-// dans le mois en cours pour que le filtrage par jour de la grille les inclue.
-// Contrairement aux emprunts en cours / maintenances (isOngoing / isEndDateUnknown),
-// qui restent visibles jusqu'à "aujourd'hui" quel que soit le mois affiché.
+afterEach(() => {
+  vi.useRealTimers();
+});
+
 const now = new Date();
 const currentMonthStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
-const reservationDay = new Date(now.getFullYear(), now.getMonth(), 10, 10, 0, 0);
-const reservationDayEnd = new Date(now.getFullYear(), now.getMonth(), 10, 18, 0, 0);
+const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 9, 0, 0);
+const todayEnd = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 17, 0, 0);
+const yesterdayIso = new Date(Date.now() - 86_400_000).toISOString();
 
 const mockCalendarData = {
   month: currentMonthStr,
   vehicles: [
-    { id: 'v-1', name: 'VSAV 01', plate: 'AB-123-CD', type: 'VPSP', status: 'AVAILABLE' },
+    { id: 'v-1', name: 'VSAV 01', plate: 'AB-123-CD', type: 'VPSP', status: 'AVAILABLE', ulName: 'UL Paris' },
+    { id: 'v-2', name: 'VL 01', plate: 'EF-456-GH', type: 'VL', status: 'AVAILABLE', ulName: 'UL Paris' },
   ],
   reservations: [
     {
@@ -42,11 +52,11 @@ const mockCalendarData = {
       vehiclePlate: 'AB-123-CD',
       userEmail: 'jean@crf.fr',
       userName: 'Jean Dupont',
-      startTime: reservationDay.toISOString(),
-      endTime: reservationDayEnd.toISOString(),
+      startTime: todayStart.toISOString(),
+      endTime: todayEnd.toISOString(),
       reason: 'Urgence sanitaire',
       status: 'VALIDATED',
-      createdAt: reservationDay.toISOString(),
+      createdAt: todayStart.toISOString(),
     },
   ],
   trips: [
@@ -59,10 +69,10 @@ const mockCalendarData = {
       secondDriverName: null,
       missionType: 'Poste de secours',
       missionName: 'Festival',
-      checkOutAt: '2026-07-15T08:00:00.000Z',
+      checkOutAt: yesterdayIso,
       checkInAt: null,
       isOngoing: true,
-      createdAt: '2026-07-15T08:00:00.000Z',
+      createdAt: yesterdayIso,
     },
   ],
   maintenances: [
@@ -71,109 +81,78 @@ const mockCalendarData = {
       vehicleId: 'v-1',
       vehicleName: 'VSAV 01',
       vehiclePlate: 'AB-123-CD',
-      startDate: '2026-07-20',
+      startDate: yesterdayIso,
       endDate: null,
       reason: 'Panne embrayage',
       isEndDateUnknown: true,
-      createdAt: '2026-07-20T00:00:00.000Z',
+      createdAt: yesterdayIso,
     },
   ],
 };
 
-describe('VehicleCalendar Component', () => {
-  it('renders title, controls, legend, and fetches data', async () => {
-    vi.spyOn(global, 'fetch').mockResolvedValue({
-      ok: true,
-      json: async () => mockCalendarData,
-    } as Response);
+function mockFetchPayload(payload: unknown) {
+  return vi.spyOn(global, 'fetch').mockResolvedValue({
+    ok: true,
+    json: async () => payload,
+  } as Response);
+}
+
+describe('VehicleCalendar — vue matrice par défaut, légende et persistance', () => {
+  it('s’ouvre par défaut sur la vue Semaine, affiche la légende, les véhicules (dont les libres) et les barres', async () => {
+    mockFetchPayload(mockCalendarData);
 
     render(<VehicleCalendar />);
 
     expect(screen.getByText('Planning des véhicules')).toBeTruthy();
-    expect(screen.getByText('Réservations & Emprunts par mois')).toBeTruthy();
+    expect(screen.getByText('Réservations & Emprunts par semaine')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Semaine' }).getAttribute('aria-pressed')).toBe('true');
+    expect(screen.getByRole('button', { name: 'Mois' }).getAttribute('aria-pressed')).toBe('false');
+    expect(screen.getByRole('button', { name: 'Jour' }).getAttribute('aria-pressed')).toBe('false');
 
-    // Legend items
+    // Légende des 5 états
     expect(screen.getByText(/Réservation \(Jaune\)/)).toBeTruthy();
     expect(screen.getByText(/Emprunt effectué \(Vert\)/)).toBeTruthy();
     expect(screen.getByText(/Emprunt en cours \(Vert pointillés\)/)).toBeTruthy();
     expect(screen.getByText(/Maintenance \(Rouge\)/)).toBeTruthy();
     expect(screen.getByText(/Maintenance fin inconnue \(Rouge pointillés\)/)).toBeTruthy();
 
-    // Wait for fetch & data rendering
-    await waitFor(() => {
-      expect(screen.getAllByText(/Jean Dupont/).length).toBeGreaterThan(0);
-      expect(screen.getAllByText(/En cours/).length).toBeGreaterThan(0);
-      expect(screen.getAllByText(/Panne embrayage/).length).toBeGreaterThan(0);
-    });
+    // Matrice + conteneur défilable + véhicules (y compris VL 01 libre)
+    const matrix = await screen.findByTestId('calendar-matrix');
+    expect(matrix.className).toContain('gridContainer');
+    expect(screen.getByTestId('calendar-week-view')).toBeTruthy();
+
+    const rows = screen.getAllByTestId('calendar-vehicle-row');
+    expect(rows).toHaveLength(2);
+    const freeRow = rows.find(r => r.getAttribute('data-vehicle-id') === 'v-2')!;
+    expect(freeRow.textContent).toContain('VL 01');
+    expect(freeRow.textContent).toContain('EF-456-GH');
+    expect(freeRow.getAttribute('data-lanes')).toBe('1');
+    expect(within(freeRow).queryAllByRole('button')).toHaveLength(0);
+
+    // Barres sur VSAV 01 (réservation, emprunt en cours, maintenance fin inconnue)
+    expect(screen.getAllByText(/Jean Dupont/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/En cours/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/Panne embrayage/).length).toBeGreaterThan(0);
   });
 
-  it('allows month navigation', async () => {
-    vi.spyOn(global, 'fetch').mockResolvedValue({
-      ok: true,
-      json: async () => mockCalendarData,
-    } as Response);
+  it('respecte la vue mémorisée dans localStorage (ex: month)', async () => {
+    localStorage.setItem('vehicle_calendar_view', 'month');
+    mockFetchPayload(mockCalendarData);
 
     render(<VehicleCalendar />);
 
-    const prevBtn = screen.getByLabelText('Mois précédent');
-    const nextBtn = screen.getByLabelText('Mois suivant');
-
-    fireEvent.click(nextBtn);
-    expect(global.fetch).toHaveBeenCalled();
-
-    fireEvent.click(prevBtn);
-    expect(global.fetch).toHaveBeenCalled();
+    expect(await screen.findByTestId('calendar-month-view')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Mois' }).getAttribute('aria-pressed')).toBe('true');
+    expect(screen.getByText('Réservations & Emprunts par mois')).toBeTruthy();
   });
 
-  it('opens details modal when an event is clicked', async () => {
-    vi.spyOn(global, 'fetch').mockResolvedValue({
-      ok: true,
-      json: async () => mockCalendarData,
-    } as Response);
+  it('masque/affiche le calendrier et persiste le choix dans localStorage', async () => {
+    mockFetchPayload(mockCalendarData);
 
     render(<VehicleCalendar />);
-
-    await waitFor(() => {
-      expect(screen.getAllByText(/Marie Curie/).length).toBeGreaterThan(0);
-    });
-
-    const ongoingEvent = screen.getAllByText(/Marie Curie/)[0].closest('div');
-    expect(ongoingEvent).toBeTruthy();
-
-    fireEvent.click(ongoingEvent!);
-
-    await waitFor(() => {
-      expect(screen.getAllByText(/Emprunt en cours/).length).toBeGreaterThan(0);
-      expect(screen.getByText('Poste de secours')).toBeTruthy();
-    });
-  });
-
-  it('renders grid container with horizontal scroll wrapper', async () => {
-    vi.spyOn(global, 'fetch').mockResolvedValue({
-      ok: true,
-      json: async () => mockCalendarData,
-    } as Response);
-
-    render(<VehicleCalendar />);
-
-    await waitFor(() => {
-      const calendarContainer = screen.getByTestId('vehicle-calendar');
-      expect(calendarContainer.querySelector('[class*="gridContainer"]')).toBeTruthy();
-    });
-  });
-
-  it('toggles calendar visibility and persists preference in localStorage', async () => {
-    vi.spyOn(global, 'fetch').mockResolvedValue({
-      ok: true,
-      json: async () => mockCalendarData,
-    } as Response);
-
-    localStorage.clear();
-    render(<VehicleCalendar />);
+    await screen.findByTestId('calendar-matrix');
 
     const hideBtn = screen.getByRole('button', { name: /Masquer le calendrier/i });
-    expect(hideBtn).toBeTruthy();
-
     fireEvent.click(hideBtn);
 
     expect(localStorage.getItem('show_vehicle_calendar')).toBe('false');
@@ -183,139 +162,345 @@ describe('VehicleCalendar Component', () => {
     fireEvent.click(showBtn);
 
     expect(localStorage.getItem('show_vehicle_calendar')).toBe('true');
-    expect(screen.getByText('Réservations & Emprunts par mois')).toBeTruthy();
+    expect(screen.getByText('Réservations & Emprunts par semaine')).toBeTruthy();
+    await screen.findByTestId('calendar-matrix');
   });
 
-  it('loads initial hidden state from localStorage', async () => {
-    vi.spyOn(global, 'fetch').mockResolvedValue({
-      ok: true,
-      json: async () => mockCalendarData,
-    } as Response);
-
+  it('charge l’état masqué initial depuis localStorage', async () => {
+    mockFetchPayload(mockCalendarData);
     localStorage.setItem('show_vehicle_calendar', 'false');
 
     render(<VehicleCalendar />);
 
-    expect(screen.getByText('Le calendrier est actuellement masqué')).toBeTruthy();
-    expect(screen.getByRole('button', { name: /Afficher le calendrier/i })).toBeTruthy();
-  });
-
-  it('re-fetches calendar data when activeUL changes', async () => {
-    const fetchSpy = vi.spyOn(global, 'fetch').mockResolvedValue({
-      ok: true,
-      json: async () => mockCalendarData,
-    } as Response);
-
-    const { rerender } = render(<VehicleCalendar />);
-
     await waitFor(() => {
-      expect(fetchSpy).toHaveBeenCalledTimes(1);
+      expect(screen.getByText('Le calendrier est actuellement masqué')).toBeTruthy();
     });
-
-    // Rerender component (simulating activeUL change in context)
-    rerender(<VehicleCalendar />);
-
-    expect(fetchSpy).toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: /Afficher le calendrier/i })).toBeTruthy();
   });
 });
 
+describe('VehicleCalendar — échelles Jour / Semaine / Mois, lanes et accessibilité', () => {
+  it('bascule entre Semaine, Mois et Jour et ouvre la vue Jour au clic sur un en-tête de jour', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2026, 9, 28, 12, 0, 0)); // Mercredi 28 oct 2026
 
-// ── Horaires des événements sur plusieurs jours (issue #141) ──────────────────
-// Chaque case n'affiche que la portion du jour : « 07:00 → », « Journée », « → 07:00 ».
-describe('VehicleCalendar — événements sur plusieurs jours', () => {
-  const y = now.getFullYear();
-  const m = now.getMonth();
+    const fetchSpy = mockFetchPayload({
+      month: '2026-10',
+      vehicles: [
+        { id: 'v-1', name: 'VSAV 01', plate: 'AB-123-CD', type: 'VPSP', status: 'AVAILABLE' },
+      ],
+      reservations: [
+        {
+          id: 'res-multi',
+          vehicleId: 'v-1',
+          vehicleName: 'VSAV 01',
+          vehiclePlate: 'AB-123-CD',
+          userEmail: 'jean@crf.fr',
+          userName: 'Jean Dupont',
+          startTime: new Date(2026, 9, 30, 7, 0).toISOString(),
+          endTime: new Date(2026, 9, 31, 7, 0).toISOString(),
+          reason: 'DPS 24h',
+          status: 'VALIDATED',
+        },
+      ],
+      trips: [],
+      maintenances: [],
+    });
 
-  function payload(reservations: unknown[], trips: unknown[] = []) {
-    return { month: currentMonthStr, vehicles: mockCalendarData.vehicles, reservations, trips, maintenances: [] };
-  }
+    render(<VehicleCalendar />);
 
-  function reservation(id: string, start: Date, end: Date) {
-    return {
-      id, vehicleId: 'v-1', vehicleName: 'VSAV 01', vehiclePlate: 'AB-123-CD',
-      userEmail: 'jean@crf.fr', userName: 'Jean Dupont',
-      startTime: start.toISOString(), endTime: end.toISOString(),
-      reason: null, status: 'VALIDATED', createdAt: start.toISOString(),
+    // Semaine : 7 boutons d'en-tête de jour cliquables + 1 seule barre continue multi-jours
+    const week = await screen.findByTestId('calendar-week-view');
+    expect(week.querySelectorAll('button[aria-label^="Voir la journée"]')).toHaveLength(7);
+    const barWeek = screen.getByRole('button', { name: /VSAV 01, Réservation, Jean Dupont/ });
+    expect(barWeek.getAttribute('title')).toContain('30/10 07:00 → 31/10 07:00');
+    expect(barWeek.getAttribute('data-continues-left')).toBeNull();
+    expect(barWeek.getAttribute('data-continues-right')).toBeNull();
+
+    // Navigation semaine
+    fireEvent.click(screen.getByLabelText('Semaine suivante'));
+    expect(fetchSpy).toHaveBeenCalled();
+    fireEvent.click(screen.getByLabelText('Semaine précédente'));
+
+    // Bascule en Mois : 31 colonnes cliquables
+    fireEvent.click(screen.getByRole('button', { name: 'Mois' }));
+    const month = await screen.findByTestId('calendar-month-view');
+    expect(localStorage.getItem('vehicle_calendar_view')).toBe('month');
+    expect(month.querySelectorAll('button[aria-label^="Voir la journée"]')).toHaveLength(31);
+
+    // Clic sur le 30 octobre → vue Jour sur cette date (24 tranches horaires, flèche → car continue le 31)
+    fireEvent.click(screen.getByRole('button', { name: /^Voir la journée du 30 octobre/ }));
+    const dayView = await screen.findByTestId('calendar-day-view');
+    expect(localStorage.getItem('vehicle_calendar_view')).toBe('day');
+    expect(dayView.textContent).toContain('00h');
+    expect(dayView.textContent).toContain('23h');
+    expect(dayView.querySelectorAll('button[aria-label^="Voir la journée"]')).toHaveLength(0);
+
+    const barDay = screen.getByRole('button', { name: /VSAV 01, Réservation, Jean Dupont/ });
+    expect(barDay.getAttribute('data-continues-right')).toBe('true');
+    expect(barDay.textContent).toContain('→');
+  });
+
+  it('empile deux événements qui se chevauchent sur deux sous-pistes distinctes et ouvre la modale au clic', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2026, 9, 30, 12, 0, 0));
+    localStorage.setItem('vehicle_calendar_view', 'day');
+
+    mockFetchPayload({
+      month: '2026-10',
+      vehicles: [
+        { id: 'v-1', name: 'VSAV 01', plate: 'AB-123-CD', type: 'VPSP', status: 'AVAILABLE' },
+      ],
+      reservations: [
+        {
+          id: 'res-a',
+          vehicleId: 'v-1',
+          vehicleName: 'VSAV 01',
+          vehiclePlate: 'AB-123-CD',
+          userEmail: 'jean@crf.fr',
+          userName: 'Jean Dupont',
+          startTime: new Date(2026, 9, 30, 8, 0).toISOString(),
+          endTime: new Date(2026, 9, 30, 12, 0).toISOString(),
+          reason: 'Formation',
+          status: 'VALIDATED',
+        },
+      ],
+      trips: [
+        {
+          id: 'trip-b',
+          vehicleId: 'v-1',
+          vehicleName: 'VSAV 01',
+          vehiclePlate: 'AB-123-CD',
+          driverName: 'Marie Curie',
+          secondDriverName: 'Pierre Curie',
+          missionType: 'Poste de secours',
+          missionName: 'Course',
+          checkOutAt: new Date(2026, 9, 30, 10, 0).toISOString(),
+          checkInAt: new Date(2026, 9, 30, 14, 0).toISOString(),
+          isOngoing: false,
+        },
+      ],
+      maintenances: [],
+    });
+
+    render(<VehicleCalendar />);
+
+    const row = await screen.findByTestId('calendar-vehicle-row');
+    expect(row.getAttribute('data-lanes')).toBe('2');
+
+    const resBtn = screen.getByRole('button', { name: /VSAV 01, Réservation, Jean Dupont/ });
+    const tripBtn = screen.getByRole('button', { name: /VSAV 01, Emprunt terminé, Marie Curie & Pierre Curie/ });
+    expect(resBtn.getAttribute('data-lane')).toBe('0');
+    expect(tripBtn.getAttribute('data-lane')).toBe('1');
+
+    // Cliquer sur la piste vide ne déclenche aucune modale
+    const track = row.querySelector('[class*="timelineTrack"]') as HTMLElement;
+    fireEvent.click(track);
+    expect(screen.queryByText('Conducteur principal')).toBeNull();
+
+    // Cliquer sur la barre ouvre la modale de détail
+    fireEvent.click(tripBtn);
+    expect(await screen.findByText('Conducteur principal')).toBeTruthy();
+    expect(screen.getByText('Poste de secours')).toBeTruthy();
+  });
+
+  it('se recharge en silence quand refreshKey change sans réafficher le loader', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2026, 9, 14, 12, 0, 0));
+
+    const first = {
+      month: '2026-10',
+      vehicles: [{ id: 'v-1', name: 'VSAV 01', plate: 'AB-123-CD', type: 'VPSP', status: 'AVAILABLE' }],
+      reservations: [],
+      trips: [],
+      maintenances: [],
     };
-  }
+    const second = {
+      ...first,
+      reservations: [
+        {
+          id: 'res-new',
+          vehicleId: 'v-1',
+          vehicleName: 'VSAV 01',
+          vehiclePlate: 'AB-123-CD',
+          userEmail: 'jean@crf.fr',
+          userName: 'Jean Dupont',
+          startTime: new Date(2026, 9, 14, 7, 0).toISOString(),
+          endTime: new Date(2026, 9, 14, 18, 0).toISOString(),
+          reason: null,
+          status: 'VALIDATED',
+        },
+      ],
+    };
 
-  function mockPayload(data: unknown) {
-    vi.spyOn(global, 'fetch').mockResolvedValue({ ok: true, json: async () => data } as Response);
-  }
-
-  beforeEach(() => {
-    localStorage.setItem('show_vehicle_calendar', 'true');
-  });
-
-  it('affiche l’heure de début le 1er jour, « Journée » ensuite, l’heure de fin le dernier jour', async () => {
-    mockPayload(payload([reservation('res-multi', new Date(y, m, 10, 7), new Date(y, m, 12, 7))]));
-
-    render(<VehicleCalendar />);
-
-    expect(await screen.findByText('07:00 →')).toBeTruthy();
-    expect(screen.getByText('Journée')).toBeTruthy();
-    expect(screen.getByText('→ 07:00')).toBeTruthy();
-    // L'heure de début ne se répète plus sur les jours suivants.
-    expect(screen.queryByText('07:00')).toBeNull();
-  });
-
-  it('applique la même règle aux emprunts terminés', async () => {
-    const out = new Date(y, m, 10, 18);
-    const back = new Date(y, m, 11, 9, 30);
-    mockPayload(payload([], [{
-      id: 'trip-done', vehicleId: 'v-1', vehicleName: 'VSAV 01', vehiclePlate: 'AB-123-CD',
-      driverName: 'Marie Curie', secondDriverName: null, missionType: 'Poste de secours', missionName: null,
-      checkOutAt: out.toISOString(), checkInAt: back.toISOString(), isOngoing: false, createdAt: out.toISOString(),
-    }]));
-
-    render(<VehicleCalendar />);
-
-    expect(await screen.findByText('18:00 →')).toBeTruthy();
-    expect(screen.getByText('→ 09:30')).toBeTruthy();
-  });
-
-  it('affiche « début → fin » pour une réservation sur un seul jour', async () => {
-    mockPayload(payload([reservation('res-day', new Date(y, m, 10, 7), new Date(y, m, 10, 18))]));
-
-    render(<VehicleCalendar />);
-
-    expect(await screen.findByText('07:00 → 18:00')).toBeTruthy();
-  });
-
-  it('affiche une réservation qui finit à 00:00 sur la veille seulement, en « 07:00 → 00:00 »', async () => {
-    mockPayload(payload([reservation('res-midnight', new Date(y, m, 10, 7), new Date(y, m, 11, 0))]));
-
-    render(<VehicleCalendar />);
-
-    expect(await screen.findByText('07:00 → 00:00')).toBeTruthy();
-    expect(screen.getAllByText(/Jean Dupont/)).toHaveLength(1);
-  });
-
-  it('se recharge sans écran de chargement quand `refreshKey` change', async () => {
-    const first = payload([]);
-    const second = payload([reservation('res-new', new Date(y, m, 10, 7), new Date(y, m, 10, 18))]);
     const fetchSpy = vi.spyOn(global, 'fetch')
       .mockResolvedValueOnce({ ok: true, json: async () => first } as Response)
       .mockResolvedValueOnce({ ok: true, json: async () => second } as Response);
 
     const { rerender } = render(<VehicleCalendar refreshKey={0} />);
-    await waitFor(() => expect(fetchSpy).toHaveBeenCalledTimes(1));
-    await waitFor(() => expect(screen.queryByText('Chargement du calendrier...')).toBeNull());
+    await screen.findByTestId('calendar-matrix');
+    expect(screen.queryByText('Chargement du calendrier...')).toBeNull();
 
     rerender(<VehicleCalendar refreshKey={1} />);
 
-    // La grille reste affichée pendant le rechargement…
+    // La matrice reste visible pendant le rechargement
     expect(screen.queryByText('Chargement du calendrier...')).toBeNull();
-    // …et la nouvelle réservation apparaît sans recharger la page.
-    expect(await screen.findByText('07:00 → 18:00')).toBeTruthy();
+    expect(screen.getByTestId('calendar-matrix')).toBeTruthy();
+    expect(await screen.findByRole('button', { name: /Jean Dupont/ })).toBeTruthy();
     expect(fetchSpy).toHaveBeenCalledTimes(2);
   });
 });
 
+describe('VehicleCalendar — filtres combinés Type + Véhicule (100 % client) et reset UL', () => {
+  const fleetPayload = {
+    month: currentMonthStr,
+    vehicles: [
+      { id: 'v-vpsp-1', name: 'VPSP 01', plate: 'AA-111-AA', type: 'VPSP', status: 'AVAILABLE', ulName: 'UL Paris' },
+      { id: 'v-vpsp-2', name: 'VPSP 02', plate: 'BB-222-BB', type: 'VPSP', status: 'AVAILABLE', ulName: 'UL Paris' },
+      { id: 'v-vl-1', name: 'VL 01', plate: 'CC-333-CC', type: 'VL', status: 'AVAILABLE', ulName: 'UL Paris' },
+    ],
+    reservations: [],
+    trips: [],
+    maintenances: [],
+  };
 
-// ── Actions de maintenance depuis le calendrier (étape 10) ────────────────────
-// Réservées à l'ADMIN, masquées en vue DT (lecture seule, véhicules d'autres ULs :
-// le serveur répondrait 403) et masquées sur une maintenance déjà terminée.
+  it('filtre côté client sans rappeler l’API, couple Type et Véhicule, et réinitialise au changement de type ou d’UL', async () => {
+    const fetchSpy = mockFetchPayload(fleetPayload);
+
+    const { rerender } = render(<VehicleCalendar />);
+    await screen.findByTestId('calendar-matrix');
+
+    const initialCalls = fetchSpy.mock.calls.length;
+    // Aucun appel API ne doit contenir &vehicleId=
+    expect(fetchSpy.mock.calls.every(c => !String(c[0]).includes('vehicleId='))).toBe(true);
+
+    const typeSelect = screen.getByLabelText('Filtrer par type de véhicule') as HTMLSelectElement;
+    const vehicleSelect = screen.getByLabelText('Filtrer par véhicule') as HTMLSelectElement;
+
+    // Le sélecteur de type ne liste que les types présents dans la flotte
+    expect(Array.from(typeSelect.options).map(o => o.value)).toEqual(['ALL', 'VL', 'VPSP']);
+    expect(screen.getAllByTestId('calendar-vehicle-row')).toHaveLength(3);
+
+    // Sélection du type VPSP → 2 lignes, sélecteur véhicule restreint aux VPSP
+    fireEvent.change(typeSelect, { target: { value: 'VPSP' } });
+    expect(screen.getAllByTestId('calendar-vehicle-row')).toHaveLength(2);
+    expect(Array.from(vehicleSelect.options).map(o => o.value)).toEqual(['ALL', 'v-vpsp-1', 'v-vpsp-2']);
+
+    // Sélection d'un véhicule précis → 1 ligne, mais les autres VPSP restent dans le sélecteur
+    fireEvent.change(vehicleSelect, { target: { value: 'v-vpsp-1' } });
+    expect(screen.getAllByTestId('calendar-vehicle-row')).toHaveLength(1);
+    expect(Array.from(vehicleSelect.options).map(o => o.value)).toEqual(['ALL', 'v-vpsp-1', 'v-vpsp-2']);
+
+    // Aucun nouvel appel réseau déclenché par les filtres
+    expect(fetchSpy.mock.calls.length).toBe(initialCalls);
+
+    // Bascule sur le type VL → le véhicule VPSP incompatible est réinitialisé à ALL
+    fireEvent.change(typeSelect, { target: { value: 'VL' } });
+    expect(vehicleSelect.value).toBe('ALL');
+    expect(Array.from(vehicleSelect.options).map(o => o.value)).toEqual(['ALL', 'v-vl-1']);
+    expect(screen.getAllByTestId('calendar-vehicle-row')).toHaveLength(1);
+    expect(screen.getByTestId('calendar-vehicle-row').getAttribute('data-vehicle-id')).toBe('v-vl-1');
+
+    // Changement d'UL active → réinitialise type et véhicule à ALL
+    mockUseUL.mockReturnValue({
+      activeUL: { id: 'ul-2', name: 'UL Lyon', slug: 'ul-lyon', isHome: false },
+    });
+    rerender(<VehicleCalendar />);
+
+    await waitFor(() => {
+      expect(typeSelect.value).toBe('ALL');
+      expect(vehicleSelect.value).toBe('ALL');
+    });
+  });
+
+  it('réinitialise les filtres au basculement dtView et borne un filtre devenu absent après rafraîchissement', async () => {
+    const dtPayload = {
+      month: currentMonthStr,
+      vehicles: [
+        { id: 'v-dt-1', name: 'VL DT 01', plate: 'DD-444-DD', type: 'VL', status: 'AVAILABLE', ulName: 'UL Lyon' },
+      ],
+      reservations: [],
+      trips: [],
+      maintenances: [],
+    };
+    const refreshedPayload = {
+      month: currentMonthStr,
+      vehicles: [
+        { id: 'v-dt-2', name: 'VL DT 02', plate: 'EE-555-EE', type: 'VL', status: 'AVAILABLE', ulName: 'UL Lyon' },
+      ],
+      reservations: [],
+      trips: [],
+      maintenances: [],
+    };
+
+    let refreshPhase = 0;
+    vi.spyOn(global, 'fetch').mockImplementation(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.includes('view=dt')) {
+        const payload = refreshPhase === 0 ? dtPayload : refreshedPayload;
+        return { ok: true, json: async () => payload } as Response;
+      }
+      return { ok: true, json: async () => fleetPayload } as Response;
+    });
+
+    const { rerender } = render(<VehicleCalendar dtView={false} refreshKey={0} />);
+    await screen.findByTestId('calendar-matrix');
+
+    const typeSelect = screen.getByLabelText('Filtrer par type de véhicule') as HTMLSelectElement;
+    const vehicleSelect = screen.getByLabelText('Filtrer par véhicule') as HTMLSelectElement;
+
+    // Filtre actif en vue UL (VPSP + v-vpsp-1)
+    fireEvent.change(typeSelect, { target: { value: 'VPSP' } });
+    fireEvent.change(vehicleSelect, { target: { value: 'v-vpsp-1' } });
+    expect(screen.getAllByTestId('calendar-vehicle-row')).toHaveLength(1);
+
+    // Bascule vers dtView sur la même instance montée : les filtres se réinitialisent, la flotte DT s'affiche
+    rerender(<VehicleCalendar dtView={true} refreshKey={0} />);
+    await waitFor(() => {
+      expect(typeSelect.value).toBe('ALL');
+      expect(vehicleSelect.value).toBe('ALL');
+      expect(screen.getByTestId('calendar-vehicle-row').getAttribute('data-vehicle-id')).toBe('v-dt-1');
+    });
+
+    // Sélectionne v-dt-1 puis rafraîchit avec une flotte où v-dt-1 a disparu : le filtre se borne à ALL
+    fireEvent.change(vehicleSelect, { target: { value: 'v-dt-1' } });
+    expect(vehicleSelect.value).toBe('v-dt-1');
+
+    refreshPhase = 1;
+    rerender(<VehicleCalendar dtView={true} refreshKey={1} />);
+    await waitFor(() => {
+      expect(vehicleSelect.value).toBe('ALL');
+      expect(screen.getByTestId('calendar-vehicle-row').getAttribute('data-vehicle-id')).toBe('v-dt-2');
+    });
+  });
+});
+
+describe('VehicleCalendar — vue DT groupée par UL', () => {
+  it('regroupe les véhicules par ulName alphabétique avec « Autre » en fin et masque les groupes vides', async () => {
+    mockFetchPayload({
+      month: currentMonthStr,
+      vehicles: [
+        { id: 'v-1', name: 'VPSP Paris', plate: 'AA-111-AA', type: 'VPSP', status: 'AVAILABLE', ulName: 'UL Paris' },
+        { id: 'v-2', name: 'VL Lyon', plate: 'BB-222-BB', type: 'VL', status: 'AVAILABLE', ulName: 'UL Lyon' },
+        { id: 'v-3', name: 'VL Sans UL', plate: 'CC-333-CC', type: 'VL', status: 'AVAILABLE', ulName: null },
+      ],
+      reservations: [],
+      trips: [],
+      maintenances: [],
+    });
+
+    render(<VehicleCalendar dtView />);
+
+    const groupHeaders = await screen.findAllByTestId('calendar-ul-group');
+    expect(groupHeaders.map(g => g.textContent)).toEqual(['UL Lyon', 'UL Paris', 'Autre']);
+
+    // Filtrer par VPSP masque les groupes UL Lyon et Autre devenus vides
+    fireEvent.change(screen.getByLabelText('Filtrer par type de véhicule'), { target: { value: 'VPSP' } });
+    const filteredGroups = screen.getAllByTestId('calendar-ul-group');
+    expect(filteredGroups.map(g => g.textContent)).toEqual(['UL Paris']);
+  });
+});
+
 describe('VehicleCalendar — modifier / supprimer une maintenance', () => {
   const EDIT_LABEL = '✏️ Modifier';
   const DELETE_LABEL = '🗑️ Supprimer';
@@ -324,23 +509,19 @@ describe('VehicleCalendar — modifier / supprimer une maintenance', () => {
   const adminSession = { data: { user: { roles: ['ADMIN'] } }, status: 'authenticated' };
   const benevoleSession = { data: { user: { roles: ['BENEVOLE'] } }, status: 'authenticated' };
 
-  // Maintenance EN COURS : `endDate` null → visible sur toutes les cases de la grille
-  // jusqu'à aujourd'hui, quel que soit le jour du mois où tourne le test.
   const ongoingMaintenance = {
     id: 'maint-open',
     vehicleId: 'v-1',
     vehicleName: 'VSAV 01',
     vehiclePlate: 'AB-123-CD',
-    startDate: new Date(Date.now() - 86_400_000).toISOString(),
+    startDate: yesterdayIso,
     endDate: null,
     reason: 'Panne embrayage',
     isEndDateUnknown: true,
   };
 
-  // Maintenance TERMINÉE : bornée au premier instant du mois courant. `endDate <= now`
-  // est donc toujours vrai (égalité comprise), et la case du 1er est toujours dans la
-  // grille — aucune fenêtre de flakiness.
-  const startOfMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1, 0, 0, 0, 0).toISOString();
+  // Maintenance terminée le 1er du mois : toujours visible en vue Mois et toujours endDate <= now.
+  const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1, 0, 0, 0, 0).toISOString();
   const closedMaintenance = {
     id: 'maint-closed',
     vehicleId: 'v-1',
@@ -355,14 +536,13 @@ describe('VehicleCalendar — modifier / supprimer une maintenance', () => {
   function calendarPayload(maintenances: unknown[]) {
     return {
       month: currentMonthStr,
-      vehicles: [{ id: 'v-1', name: 'VSAV 01', plate: 'AB-123-CD', type: 'VPSP', status: 'MAINTENANCE' }],
+      vehicles: [{ id: 'v-1', name: 'VSAV 01', plate: 'AB-123-CD', type: 'VPSP', status: 'MAINTENANCE', ulName: 'UL Paris' }],
       reservations: [],
       trips: [],
       maintenances,
     };
   }
 
-  /** Routeur de fetch : le calendrier renvoie le payload, tout le reste un 200 générique. */
   function mockFetch(maintenances: unknown[]) {
     return vi.spyOn(global, 'fetch').mockImplementation(async (url: RequestInfo | URL) => {
       if (String(url).includes(CALENDAR_URL)) {
@@ -376,22 +556,12 @@ describe('VehicleCalendar — modifier / supprimer une maintenance', () => {
     return spy.mock.calls.filter(c => String(c[0]).includes(CALENDAR_URL)).length;
   }
 
-  /** Ouvre la fiche détail de l'événement de maintenance dont le motif est `reason`. */
   async function openMaintenanceDetails(reason: string) {
-    // Une maintenance sans date de fin s'affiche sur chaque jour de la grille
-    // jusqu'à aujourd'hui : plusieurs pastilles, on ouvre la première.
-    const chips = await screen.findAllByTitle(new RegExp(reason));
-    fireEvent.click(chips[0]);
-    // `Raison / Motif` n'existe QUE dans la fiche détail d'une maintenance : attendre ce
-    // libellé (et non un vague /Maintenance/, présent dans la légende) garantit que les
-    // cas « bouton absent » ne passent pas parce que le panneau ne s'est pas ouvert.
+    const bars = await screen.findAllByTitle(new RegExp(reason));
+    fireEvent.click(bars[0]);
     await screen.findByText('Raison / Motif');
     expect(screen.getByText(reason)).toBeTruthy();
   }
-
-  beforeEach(() => {
-    localStorage.setItem('show_vehicle_calendar', 'true');
-  });
 
   it('affiche « Modifier » et « Supprimer » pour un ADMIN sur une maintenance en cours', async () => {
     mockUseSession.mockReturnValue(adminSession);
@@ -402,6 +572,28 @@ describe('VehicleCalendar — modifier / supprimer une maintenance', () => {
 
     expect(screen.getByRole('button', { name: EDIT_LABEL })).toBeTruthy();
     expect(screen.getByRole('button', { name: DELETE_LABEL })).toBeTruthy();
+  });
+
+  it('vue globale : un porteur DT (DT active) garde « Modifier » et « Supprimer »', async () => {
+    mockUseSession.mockReturnValue({ data: { user: { roles: ['DT'], dtId: 'dt-dt-75' } }, status: 'authenticated' });
+    mockFetch([ongoingMaintenance]);
+
+    render(<VehicleCalendar dtView />);
+    await openMaintenanceDetails('Panne embrayage');
+
+    expect(screen.getByRole('button', { name: EDIT_LABEL })).toBeTruthy();
+    expect(screen.getByRole('button', { name: DELETE_LABEL })).toBeTruthy();
+  });
+
+  it('Vue DT en lecture seule (DT non active) : actions masquées même pour un ADMIN', async () => {
+    mockUseSession.mockReturnValue({ data: { user: { roles: ['ADMIN', 'DT'], dtId: null } }, status: 'authenticated' });
+    mockFetch([ongoingMaintenance]);
+
+    render(<VehicleCalendar dtView />);
+    await openMaintenanceDetails('Panne embrayage');
+
+    expect(screen.queryByText(EDIT_LABEL)).toBeNull();
+    expect(screen.queryByText(DELETE_LABEL)).toBeNull();
   });
 
   it('masque les actions pour un non-ADMIN', async () => {
@@ -416,6 +608,7 @@ describe('VehicleCalendar — modifier / supprimer une maintenance', () => {
   });
 
   it('masque les actions sur une maintenance terminée, même pour un ADMIN', async () => {
+    localStorage.setItem('vehicle_calendar_view', 'month');
     mockUseSession.mockReturnValue(adminSession);
     mockFetch([closedMaintenance]);
 
@@ -446,14 +639,12 @@ describe('VehicleCalendar — modifier / supprimer une maintenance', () => {
 
     fireEvent.click(screen.getByRole('button', { name: DELETE_LABEL }));
 
-    // Le modal de confirmation est monté…
     expect(await screen.findByText('🗑️ Supprimer la maintenance')).toBeTruthy();
-    // …et rien n'a encore été envoyé au serveur.
     const deleteCalls = fetchSpy.mock.calls.filter(c => (c[1] as RequestInit | undefined)?.method === 'DELETE');
     expect(deleteCalls).toHaveLength(0);
   });
 
-  it('2.8 — rafraîchit le calendrier après une suppression confirmée', async () => {
+  it('rafraîchit le calendrier après une suppression confirmée', async () => {
     mockUseSession.mockReturnValue(adminSession);
     const fetchSpy = mockFetch([ongoingMaintenance]);
 
@@ -471,11 +662,10 @@ describe('VehicleCalendar — modifier / supprimer une maintenance', () => {
       expect(String(deleteCalls[0][0])).toBe('/api/vehicles/v-1/maintenance-events/maint-open');
     });
 
-    // `onSuccess → fetchData()` : un nouvel appel calendrier suit la suppression.
     await waitFor(() => expect(calendarCalls(fetchSpy)).toBeGreaterThan(before));
   });
 
-  it('2.8 — rafraîchit le calendrier après une modification enregistrée', async () => {
+  it('rafraîchit le calendrier après une modification enregistrée', async () => {
     mockUseSession.mockReturnValue(adminSession);
     const fetchSpy = mockFetch([ongoingMaintenance]);
 
@@ -493,102 +683,27 @@ describe('VehicleCalendar — modifier / supprimer une maintenance', () => {
       expect(String(patchCalls[0][0])).toBe('/api/vehicles/v-1/maintenance-events/maint-open');
     });
 
-    // Chemin distinct de la suppression, bien qu'il partage `onSuccess → fetchData()`.
     await waitFor(() => expect(calendarCalls(fetchSpy)).toBeGreaterThan(before));
-  });
-});
-
-describe('VehicleCalendar — vues Mois / Semaine / Jour', () => {
-  const dayEvents = Array.from({ length: 10 }, (_, i) => ({
-    id: `res-d${i}`,
-    vehicleId: 'v-1',
-    vehicleName: `Véhicule ${i}`,
-    vehiclePlate: 'AB-123-CD',
-    userEmail: `u${i}@crf.fr`,
-    userName: `Chauffeur ${i}`,
-    startTime: new Date(now.getFullYear(), now.getMonth(), 10, 8 + (i % 8), 0, 0).toISOString(),
-    endTime: new Date(now.getFullYear(), now.getMonth(), 10, 9 + (i % 8), 0, 0).toISOString(),
-    reason: null,
-    status: 'VALIDATED',
-  }));
-
-  function mockMonth() {
-    return vi.spyOn(global, 'fetch').mockResolvedValue({
-      ok: true,
-      json: async () => ({ ...mockCalendarData, reservations: dayEvents, trips: [], maintenances: [] }),
-    } as Response);
-  }
-
-  beforeEach(() => {
-    localStorage.clear();
-  });
-
-  it('propose Mois / Semaine / Jour, Mois par défaut', async () => {
-    mockMonth();
-    render(<VehicleCalendar />);
-    expect(screen.getByRole('button', { name: 'Mois' }).getAttribute('aria-pressed')).toBe('true');
-    expect(screen.getByRole('button', { name: 'Semaine' }).getAttribute('aria-pressed')).toBe('false');
-    expect(screen.getByRole('button', { name: 'Jour' })).toBeTruthy();
-  });
-
-  it('vue Jour : les 10 réservations du jour sont toutes visibles', async () => {
-    mockMonth();
-    render(<VehicleCalendar />);
-    await waitFor(() => expect(screen.getAllByText(/Chauffeur 0/).length).toBeGreaterThan(0));
-    // Clic sur le numéro du 10 du mois → vue Jour sur cette date.
-    fireEvent.click(screen.getByRole('button', { name: new RegExp(`^Voir la journée du 10 `) }));
-    const dayView = await screen.findByTestId('calendar-day-view');
-    for (let i = 0; i < 10; i++) {
-      expect(dayView.textContent).toContain(`Chauffeur ${i}`);
-    }
-    expect(localStorage.getItem('vehicle_calendar_view')).toBe('day');
-  });
-
-  it('vue Semaine : sept colonnes, navigation par semaine', async () => {
-    const fetchSpy = mockMonth();
-    render(<VehicleCalendar />);
-    fireEvent.click(screen.getByRole('button', { name: 'Semaine' }));
-    const week = await screen.findByTestId('calendar-week-view');
-    expect(week.querySelectorAll('button[aria-label^="Voir la journée"]')).toHaveLength(7);
-    expect(screen.getByLabelText('Semaine précédente')).toBeTruthy();
-    fireEvent.click(screen.getByLabelText('Semaine suivante'));
-    expect(fetchSpy).toHaveBeenCalled();
-  });
-
-  it('mémorise la vue choisie et la rétablit au rechargement', async () => {
-    mockMonth();
-    localStorage.setItem('vehicle_calendar_view', 'week');
-    render(<VehicleCalendar />);
-    expect(await screen.findByTestId('calendar-week-view')).toBeTruthy();
-  });
-
-  it('ouvre la modale de détail depuis la vue Jour', async () => {
-    mockMonth();
-    render(<VehicleCalendar />);
-    await waitFor(() => expect(screen.getAllByText(/Chauffeur 3/).length).toBeGreaterThan(0));
-    fireEvent.click(screen.getByRole('button', { name: /^Voir la journée du 10 / }));
-    const dayView = await screen.findByTestId('calendar-day-view');
-    fireEvent.click(dayView.querySelector('[title*="Chauffeur 3"]') as HTMLElement);
-    expect(await screen.findByText('Chauffeur (Réservé par)')).toBeTruthy();
   });
 });
 
 describe('VehicleCalendar — semaine à cheval sur deux mois', () => {
   const mkRes = (id: string, name: string, d: Date) => ({
-    id, vehicleId: 'v-1', vehicleName: 'VSAV 01', vehiclePlate: 'AB-123-CD', userEmail: 'x@crf.fr', userName: name,
-    startTime: d.toISOString(), endTime: new Date(d.getTime() + 3600_000).toISOString(), reason: null, status: 'VALIDATED',
+    id,
+    vehicleId: 'v-1',
+    vehicleName: 'VSAV 01',
+    vehiclePlate: 'AB-123-CD',
+    userEmail: 'x@crf.fr',
+    userName: name,
+    startTime: d.toISOString(),
+    endTime: new Date(d.getTime() + 3600_000).toISOString(),
+    reason: null,
+    status: 'VALIDATED',
   });
 
-  afterEach(() => {
-    vi.useRealTimers();
-  });
-
-  it('charge octobre ET novembre, affiche les deux réservations, le libellé change à la semaine suivante', async () => {
-    // Seule la Date est simulée : waitFor continue d'utiliser les vrais timers.
+  it('charge octobre ET novembre, affiche les deux réservations (même via ligne de secours orpheline), le libellé change à la semaine suivante', async () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date(2026, 9, 28, 12, 0, 0));
-    localStorage.clear();
-    localStorage.setItem('vehicle_calendar_view', 'week');
 
     const fetchSpy = vi.spyOn(global, 'fetch').mockImplementation(async (input: RequestInfo | URL) => {
       const url = String(input);
@@ -615,5 +730,79 @@ describe('VehicleCalendar — semaine à cheval sur deux mois', () => {
     const after = screen.getByTestId('vehicle-calendar').querySelector('[class*="currentMonthLabel"]')?.textContent;
     expect(after).toBeTruthy();
     expect(after).not.toBe(before);
+  });
+});
+
+describe('VehicleCalendar — filtre par UL (vue globale DT) et flotte > 10 lignes', () => {
+  it('masque le filtre UL en vue UL et permet de filtrer par UL en vue globale DT (cascade type & véhicule)', async () => {
+    const dtFleet = [
+      { id: 'v-1', name: 'VPSP Paris', plate: 'AA-111-AA', type: 'VPSP', status: 'AVAILABLE', ulName: 'UL Paris' },
+      { id: 'v-2', name: 'VL Lyon', plate: 'BB-222-BB', type: 'VL', status: 'AVAILABLE', ulName: 'UL Lyon' },
+      { id: 'v-3', name: 'VPSP Lyon', plate: 'CC-333-CC', type: 'VPSP', status: 'AVAILABLE', ulName: 'UL Lyon' },
+      { id: 'v-4', name: 'VL Sans UL', plate: 'DD-444-DD', type: 'VL', status: 'AVAILABLE', ulName: null },
+    ];
+
+    vi.spyOn(global, 'fetch').mockResolvedValue({
+      ok: true,
+      json: async () => ({ vehicles: dtFleet, reservations: [], trips: [], maintenances: [] }),
+    } as Response);
+
+    const { rerender } = render(<VehicleCalendar dtView={false} />);
+    await screen.findByTestId('calendar-matrix');
+    expect(screen.queryByLabelText('Filtrer par UL')).toBeNull();
+
+    rerender(<VehicleCalendar dtView />);
+    const ulSelect = (await screen.findByLabelText('Filtrer par UL')) as HTMLSelectElement;
+    const ulOptions = Array.from(ulSelect.options).map(o => o.textContent);
+    expect(ulOptions).toEqual(['Toutes les ULs', 'UL Lyon', 'UL Paris', 'Autre']);
+
+    // Filtrer sur UL Paris : seul VPSP Paris reste visible, et le sélecteur type se restreint à VPSP
+    fireEvent.change(ulSelect, { target: { value: 'UL Paris' } });
+    await waitFor(() => {
+      const rows = screen.getAllByTestId('calendar-vehicle-row');
+      expect(rows).toHaveLength(1);
+      expect(rows[0].getAttribute('data-vehicle-id')).toBe('v-1');
+    });
+    const groups = screen.getAllByTestId('calendar-ul-group');
+    expect(groups.map(g => g.textContent)).toEqual(['UL Paris']);
+
+    const typeSelect = screen.getByLabelText('Filtrer par type de véhicule') as HTMLSelectElement;
+    expect(Array.from(typeSelect.options).map(o => o.value)).toEqual(['ALL', 'VPSP']);
+
+    // Filtrer sur UL Lyon + type VL, puis basculer vers UL Paris (sans VL) → type & véhicule réinitialisés
+    fireEvent.change(ulSelect, { target: { value: 'UL Lyon' } });
+    fireEvent.change(typeSelect, { target: { value: 'VL' } });
+    const vehicleSelect = screen.getByLabelText('Filtrer par véhicule') as HTMLSelectElement;
+    fireEvent.change(vehicleSelect, { target: { value: 'v-2' } });
+    expect(screen.getAllByTestId('calendar-vehicle-row')).toHaveLength(1);
+
+    fireEvent.change(ulSelect, { target: { value: 'UL Paris' } });
+    await waitFor(() => {
+      expect(typeSelect.value).toBe('ALL');
+      expect(vehicleSelect.value).toBe('ALL');
+      expect(screen.getAllByTestId('calendar-vehicle-row')).toHaveLength(1);
+      expect(screen.getAllByTestId('calendar-vehicle-row')[0].getAttribute('data-vehicle-id')).toBe('v-1');
+    });
+  });
+
+  it('rend toutes les lignes dans le conteneur scrollable quand la flotte dépasse 10 véhicules', async () => {
+    const bigFleet = Array.from({ length: 14 }, (_, i) => ({
+      id: `v-${i + 1}`,
+      name: `VL ${String(i + 1).padStart(2, '0')}`,
+      plate: `AA-${String(i + 1).padStart(3, '0')}-AA`,
+      type: 'VL',
+      status: 'AVAILABLE',
+      ulName: 'UL Paris',
+    }));
+
+    vi.spyOn(global, 'fetch').mockResolvedValue({
+      ok: true,
+      json: async () => ({ vehicles: bigFleet, reservations: [], trips: [], maintenances: [] }),
+    } as Response);
+
+    render(<VehicleCalendar dtView />);
+    const matrix = await screen.findByTestId('calendar-matrix');
+    expect(matrix.className).toContain('gridContainer');
+    expect(screen.getAllByTestId('calendar-vehicle-row')).toHaveLength(14);
   });
 });

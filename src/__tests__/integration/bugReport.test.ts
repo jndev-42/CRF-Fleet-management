@@ -14,6 +14,8 @@
  *  5. 502 si l'API GitHub répond avec une erreur
  *  6. 201 happy path — retourne l'URL de l'issue créée
  *  7. Le corps GitHub inclut le nom, email, rôle, description et logs
+ *  8. Demande d'évolution (type=feature) : étiquette « feature request », aucune trace ;
+ *     400 pour un type inconnu ; sans type, reste un bug (rétrocompatibilité)
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
@@ -173,5 +175,60 @@ describe('POST /api/bugs/report — GitHub integration', () => {
     expect(headers['Authorization']).toBe('Bearer ghp_test_token');
     expect(headers['Accept']).toBe('application/vnd.github+json');
     expect(headers['X-GitHub-Api-Version']).toBe('2022-11-28');
+  });
+});
+
+describe('POST /api/bugs/report — demande d\'évolution', () => {
+  beforeEach(() => {
+    mockedAuth.mockResolvedValue({ user: { name: 'Alice Dupont', email: 'alice@dev.local', roles: ['CHVL'] } } as never);
+  });
+
+  function mockGithub() {
+    return vi.spyOn(global, 'fetch').mockResolvedValue({
+      ok: true, status: 201,
+      json: async () => ({ html_url: 'https://github.com/issues/7' }),
+    } as Response);
+  }
+
+  function sentBody(fetchSpy: ReturnType<typeof mockGithub>) {
+    return JSON.parse(fetchSpy.mock.calls[0][1]?.body as string) as { title: string; body: string; labels: string[] };
+  }
+
+  it('retourne 400 pour un type inconnu', async () => {
+    const res = await POST(makeRequest({ ...validBody, type: 'question' }));
+    expect(res.status).toBe(400);
+  });
+
+  it('étiquette l\'issue « feature request » et n\'y met aucune trace, même envoyée', async () => {
+    const fetchSpy = mockGithub();
+    const res = await POST(makeRequest({ ...validBody, type: 'feature' }));
+    expect(res.status).toBe(201);
+
+    const sent = sentBody(fetchSpy);
+    expect(sent.labels).toEqual(['feature request', 'user-report']);
+    expect(sent.labels).not.toContain('bug');
+    expect(sent.body).toContain("Demande d'évolution");
+    expect(sent.body).toContain('Alice Dupont');
+    expect(sent.body).toContain(validBody.description);
+    expect(sent.body).not.toContain(validBody.logs);
+    expect(sent.body).not.toContain(validBody.networkLogs);
+    expect(sent.body).not.toContain(validBody.userAgent);
+    expect(sent.body).not.toContain('Console Logs');
+  });
+
+  it('sans type, reste un bug avec ses traces (rétrocompatibilité)', async () => {
+    const fetchSpy = mockGithub();
+    await POST(makeRequest(validBody));
+    const sent = sentBody(fetchSpy);
+    expect(sent.labels).toEqual(['bug', 'user-report']);
+    expect(sent.body).toContain(validBody.logs);
+  });
+
+  it('type=bug explicite : étiquette bug et traces jointes', async () => {
+    const fetchSpy = mockGithub();
+    await POST(makeRequest({ ...validBody, type: 'bug' }));
+    const sent = sentBody(fetchSpy);
+    expect(sent.labels).toContain('bug');
+    expect(sent.body).toContain(validBody.networkLogs);
   });
 });

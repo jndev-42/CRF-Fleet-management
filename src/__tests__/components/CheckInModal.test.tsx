@@ -692,3 +692,41 @@ describe('CheckInModal — photos obligatoires au retour', () => {
         expect(second.photosSkipped).toBe(true);
     });
 });
+
+describe('CheckInModal — opérations effectuées (Révision / Contrôle technique)', () => {
+    const maintenanceTrip: Trip = { ...mockTrip, missionType: 'Révision / Contrôle technique' };
+
+    it("n'affiche pas la section pour un autre motif et n'envoie pas le champ", async () => {
+        const fetchMock = mockFetch();
+        const onSuccess = vi.fn();
+        render(<CheckInModal vehicle={{ ...mockVehicle, pollutionTracking: true }} trip={mockTrip} onClose={vi.fn()} onSuccess={onSuccess} />);
+        await screen.findByDisplayValue('12000');
+        expect(screen.queryByText('Opérations effectuées')).toBeNull();
+        fireEvent.click(screen.getByRole('button', { name: /Rendre le véhicule/ }));
+        await waitFor(() => expect(onSuccess).toHaveBeenCalled());
+        const patchCall = fetchMock.mock.calls.find(c => getUrl(c[0]).includes('/checkin') && (c[1] as RequestInit)?.method === 'PATCH');
+        expect(JSON.parse((patchCall![1] as RequestInit).body as string).completedMaintenance).toBeUndefined();
+    });
+
+    it('sans suivi pollution : CT et Révision seulement', async () => {
+        mockFetch();
+        render(<CheckInModal vehicle={{ ...mockVehicle, pollutionTracking: false }} trip={maintenanceTrip} onClose={vi.fn()} onSuccess={vi.fn()} />);
+        expect(await screen.findByText('Opérations effectuées')).toBeTruthy();
+        expect(screen.getByLabelText('Contrôle technique')).toBeTruthy();
+        expect(screen.getByLabelText('Révision')).toBeTruthy();
+        expect(screen.queryByLabelText('Contrôle pollution')).toBeNull();
+    });
+
+    it('avec suivi pollution : envoie les cases cochées', async () => {
+        const fetchMock = mockFetch();
+        const onSuccess = vi.fn();
+        render(<CheckInModal vehicle={{ ...mockVehicle, pollutionTracking: true }} trip={maintenanceTrip} onClose={vi.fn()} onSuccess={onSuccess} />);
+        await screen.findByDisplayValue('12000');
+        fireEvent.click(screen.getByLabelText('Contrôle technique'));
+        fireEvent.click(screen.getByLabelText('Contrôle pollution'));
+        fireEvent.click(screen.getByRole('button', { name: /Rendre le véhicule/ }));
+        await waitFor(() => expect(onSuccess).toHaveBeenCalled());
+        const patchCall = fetchMock.mock.calls.find(c => getUrl(c[0]).includes('/checkin') && (c[1] as RequestInit)?.method === 'PATCH');
+        expect(JSON.parse((patchCall![1] as RequestInit).body as string).completedMaintenance).toEqual({ ct: true, pollution: true });
+    });
+});

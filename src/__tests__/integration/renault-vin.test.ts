@@ -18,7 +18,7 @@ vi.mock('@/lib/vehicle-connection', async (importOriginal) => ({
 import { GET } from '@/app/api/renault/[vin]/route';
 import { auth } from '@/auth';
 import { getRenaultVehicleData, VehicleNotConnectedError } from '@/lib/vehicle-connection';
-import { seedVehicle } from './setup';
+import { db, seedVehicle, seedDirectionTerritoriale } from './setup';
 
 const mockedAuth = vi.mocked(auth);
 const mockedGetRenaultVehicleData = vi.mocked(getRenaultVehicleData);
@@ -57,6 +57,23 @@ describe('GET /api/renault/[vin]', () => {
         expect(res.status).toBe(200);
         const body = await res.json();
         expect(body.totalMileage).toBe(1234);
+    });
+
+    it('vue globale : un CHVL de la même DT lit (200), celui d\'une autre DT non (404)', async () => {
+        await seedDirectionTerritoriale({ id: 'dt-dt-75', name: 'DT 75', slug: 'dt-75' });
+        await seedDirectionTerritoriale({ id: 'dt-dt-69', name: 'DT 69', slug: 'dt-69' });
+        for (const [id, dt] of [['ul-rv-a', 'dt-dt-75'], ['ul-rv-b', 'dt-dt-75'], ['ul-rv-c', 'dt-dt-69']]) {
+            await db.execute({ sql: `INSERT OR REPLACE INTO "UniteLocale" (id, name, slug, dtId) VALUES (?, ?, ?, ?)`, args: [id, id, id, dt] });
+        }
+        await seedVehicle({ id: 'VL-RV', name: 'VL-RV', vin: 'VF1DT0000000000001', ulId: 'ul-rv-a' });
+        mockedGetRenaultVehicleData.mockResolvedValue({ totalMileage: 1 } as never);
+        const ctx = { params: Promise.resolve({ vin: 'VF1DT0000000000001' }) };
+
+        mockedAuth.mockResolvedValue({ user: { email: 'u@test.com', roles: ['CHVL'], ulId: 'ul-rv-b' } } as never);
+        expect((await GET(new Request('http://localhost/x'), ctx)).status).toBe(200);
+
+        mockedAuth.mockResolvedValue({ user: { email: 'u@test.com', roles: ['CHVL'], ulId: 'ul-rv-c' } } as never);
+        expect((await GET(new Request('http://localhost/x'), ctx)).status).toBe(404);
     });
 
     it('retourne 400 si le véhicule n\'a aucune connexion constructeur', async () => {

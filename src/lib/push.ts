@@ -3,6 +3,8 @@ import webpush from 'web-push';
 import { db } from '@/lib/db';
 import { isDemoRequest } from '@/lib/demo/server';
 import { getErrorMessage } from '@/lib/utils/error';
+import { findDtHolderIds, findDtRecipientIds, findHomeUlIds } from '@/lib/dt/recipients';
+import { getBackingDtId } from '@/lib/dt/backing';
 
 /** Durée pendant laquelle le service push conserve un message pour un appareil hors ligne. */
 const PUSH_TTL_SECONDS = 24 * 60 * 60;
@@ -72,8 +74,13 @@ export async function sendPushNotification({
         const title = headings.fr || headings.en || 'Nouvelle notification';
         const message = contents.fr || contents.en || '';
         let targetedUserIds: string[] = [];
+        // UL d'appui d'une DT (véhicule propre de la DT) : personne n'y est rattaché, les
+        // destinataires sont les porteurs du rôle DT de cette DT, quels que soient les rôles demandés.
+        const backingDtId = ulId ? await getBackingDtId(ulId) : null;
 
-        if (expandedRoleNames.length > 0) {
+        if (expandedRoleNames.length > 0 && backingDtId) {
+            targetedUserIds = await findDtRecipientIds(backingDtId);
+        } else if (expandedRoleNames.length > 0) {
             let res;
             if (ulId && ulId !== 'default') {
                 const placeholders = expandedRoleNames.map(() => '?').join(',');
@@ -165,14 +172,33 @@ function uniqueRecipients(userIds: string[], excludeUserId?: string | string[]):
     return Array.from(new Set(userIds)).filter(id => id && !excluded.has(id));
 }
 
-/** Crée une ligne `Notification` (in-app) par destinataire. */
+/**
+ * Crée une ligne `Notification` (in-app) par destinataire.
+ *
+ * Quand `ulId` est l'UL d'appui d'une DT, la notification d'un porteur du rôle DT de cette DT
+ * reste rangée sous l'UL d'appui (visible en DT active) ; celle de tout autre destinataire (un
+ * chauffeur prévenu d'une réservation, par exemple) est rangée sous son UL de rattachement
+ * principal, pour qu'il la voie dans sa session UL.
+ */
 async function insertNotifications(
     userIds: string[],
     { title, message, url, ulId }: { title: string; message: string; url?: string; ulId?: string },
 ): Promise<void> {
+    const storageUl = new Map<string, string>();
+    const backingDtId = userIds.length > 0 && ulId ? await getBackingDtId(ulId) : null;
+    if (backingDtId) {
+        const holders = new Set(await findDtHolderIds(backingDtId));
+        const others = userIds.filter(id => !holders.has(id));
+        const homes = await findHomeUlIds(others);
+        for (const id of others) {
+            const home = homes.get(id);
+            // Sans aucune UL de rattachement : 'default' (jamais l'UL d'appui, que personne ne voit).
+            storageUl.set(id, home ?? 'default');
+        }
+    }
     await Promise.all(userIds.map(userId => db.execute({
         sql: `INSERT INTO "Notification" (id, userId, title, message, url, ulId) VALUES (?, ?, ?, ?, ?, ?)`,
-        args: [crypto.randomUUID(), userId, title, message, url || null, ulId || 'default']
+        args: [crypto.randomUUID(), userId, title, message, url || null, storageUl.get(userId) ?? ulId ?? 'default']
     })));
 }
 

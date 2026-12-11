@@ -3,6 +3,7 @@ import { auth } from '@/auth';
 import { fetchStatsData } from '@/lib/stats-trips';
 import { z } from 'zod';
 import { isInactive } from '@/lib/roles';
+import { resolveStatsScope } from '@/lib/dt/statsScope';
 
 const querySchema = z.object({
   dateFrom: z.string().min(1),
@@ -10,6 +11,7 @@ const querySchema = z.object({
   vehicleId: z.string().optional(),
   driverId: z.string().optional(),
   missionType: z.string().optional(),
+  ulId: z.string().optional(),
 });
 
 export async function GET(request: Request) {
@@ -24,11 +26,6 @@ export async function GET(request: Request) {
       return NextResponse.json({ success: false, error: 'Accès non autorisé' }, { status: 403 });
     }
 
-    const ulId = session.user.ulId as string | undefined;
-    if (!ulId || ulId === 'default') {
-      return NextResponse.json({ success: true, data: null });
-    }
-
     const { searchParams } = new URL(request.url);
     const parsed = querySchema.safeParse({
       dateFrom: searchParams.get('dateFrom'),
@@ -36,13 +33,21 @@ export async function GET(request: Request) {
       vehicleId: searchParams.get('vehicleId') ?? undefined,
       driverId: searchParams.get('driverId') ?? undefined,
       missionType: searchParams.get('missionType') ?? undefined,
+      ulId: searchParams.get('ulId') ?? undefined,
     });
 
     if (!parsed.success) {
       return NextResponse.json({ success: false, error: 'Paramètres invalides' }, { status: 400 });
     }
 
-    const { dateFrom, dateTo, vehicleId, driverId, missionType } = parsed.data;
+    const { dateFrom, dateTo, vehicleId, driverId, missionType, ulId: requestedUlId } = parsed.data;
+
+    // Périmètre : l'UL de session, ou en DT active les UL de `session.user.dtUlIds` (jamais le client).
+    const scope = resolveStatsScope(session.user, requestedUlId);
+    if (!scope.ok) {
+      if ('empty' in scope) return NextResponse.json({ success: true, data: null });
+      return NextResponse.json({ success: false, error: scope.error }, { status: scope.status });
+    }
 
     const fromDate = new Date(dateFrom);
     const toDate = new Date(dateTo);
@@ -65,13 +70,13 @@ export async function GET(request: Request) {
     const driverIds = driverId ? driverId.split(',').filter(Boolean) : [];
 
     const filters = {
-      ...(ulId ? { ulId } : {}),
+      ...(scope.dt ? { ulIds: scope.ulIds } : { ulId: scope.ulId }),
       ...(vehicleId ? { vehicleId } : {}),
       ...(driverIds.length > 0 ? { driverIds } : {}),
       ...(missionType ? { missionType } : {}),
     };
 
-    const data = await fetchStatsData(dateFrom, dateTo, Object.keys(filters).length > 0 ? filters : { ulId });
+    const data = await fetchStatsData(dateFrom, dateTo, filters);
 
     return NextResponse.json({ success: true, data });
   } catch (error) {

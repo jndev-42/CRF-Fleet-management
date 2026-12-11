@@ -103,7 +103,7 @@ export async function GET(
         // télécharge tout rapport SOUMIS de ses véhicules. Le document lui-même ne
         // porte aucun nom de déclarant — il est anonyme par construction.
         const accessRes = await db.execute({
-            sql: `SELECT ir.userId, ir.status, v.ulId as vehicleUlId
+            sql: `SELECT ir.userId, ir.status, v.ulId as vehicleUlId, v.assignedUlId as vehicleAssignedUlId
                   FROM IncidentReport ir
                   JOIN Vehicle v ON v.id = ir.vehicleId
                   WHERE ir.id = ?`,
@@ -117,11 +117,13 @@ export async function GET(
         const viewer: IncidentViewer = {
             userId: session.user.id,
             ulId: session.user.ulId,
+            dtUlIds: session.user.dtUlIds,
             roles: session.user.roles || [],
         };
         const canView = canViewIncident(viewer, {
             authorId: String(accessRow.userId),
             vehicleUlId: (accessRow.vehicleUlId as string | null) ?? null,
+            vehicleAssignedUlId: (accessRow.vehicleAssignedUlId as string | null) ?? null,
             status: String(accessRow.status),
         });
         if (!canView) {

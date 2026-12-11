@@ -18,6 +18,7 @@ export const ROLES = {
     RESP_UNIFORME: 'RESP_UNIFORME',
     RESP_INVENTAIRE: 'RESP_INVENTAIRE',
     RESP_MISSION: 'RESP_MISSION',
+    RESP_COMMUNICATION: 'RESP_COMMUNICATION',
     DT:          'DT',
     CHVPSP:      'CHVPSP',
     CHVL:        'CHVL',
@@ -39,6 +40,7 @@ export const MANAGEABLE_ROLES: Role[] = [
     ROLES.RESP_UNIFORME,
     ROLES.RESP_INVENTAIRE,
     ROLES.RESP_MISSION,
+    ROLES.RESP_COMMUNICATION,
     ROLES.DT,
     ROLES.CHVPSP,
     ROLES.CHVL,
@@ -57,6 +59,7 @@ export const ROLE_LABELS: Record<Role, string> = {
     [ROLES.RESP_UNIFORME]: 'Responsable uniforme',
     [ROLES.RESP_INVENTAIRE]: 'Responsable inventaire',
     [ROLES.RESP_MISSION]: 'Responsable mission',
+    [ROLES.RESP_COMMUNICATION]: 'Responsable communication',
     [ROLES.DT]:          'Direction Territoriale (DT)',
     [ROLES.CHVPSP]:      'Chauffeur VPSP',
     [ROLES.CHVL]:        'Chauffeur VL',
@@ -138,7 +141,7 @@ export const canManageExpenseBudgets = denyWhenInactive(roles =>
     || roles.includes(ROLES.PRESIDENT)
     || roles.includes(ROLES.CADRE));
 
-/** Rôle DT : accès à la vision DT des véhicules */
+/** Rôle DT : gestion des véhicules de la DT et vue globale */
 export const hasDTRole = denyWhenInactive(roles => roles.includes(ROLES.DT) || isSuperAdmin(roles));
 
 /**
@@ -164,10 +167,12 @@ export function canAccessAdminPanel(roles: string[]): boolean {
  *
  * RESP_VEHICULE n'est PAS ajouté à `isAdminOrAbove` ni à `canAccessAdminPanel` :
  * il n'a aucun autre droit d'administration (utilisateurs, frais, stock, missions…).
+ * Le rôle DT a les mêmes droits véhicule : sur les UL de sa DT quand elle est active
+ * (périmètre `session.user.dtUlIds`, cf. `isOutsideUl`), sur son UL sinon.
  * Le cloisonnement par UL reste à la charge de l'appelant, comme pour l'ADMIN.
  */
 export const canManageVehicles = denyWhenInactive(roles =>
-    isAdminOrAbove(roles) || roles.includes(ROLES.RESP_VEHICULE));
+    isAdminOrAbove(roles) || roles.includes(ROLES.RESP_VEHICULE) || roles.includes(ROLES.DT));
 
 /**
  * Gestion complète des uniformes de l'UL : historique, gestion du catalogue
@@ -206,6 +211,21 @@ export const canManageMissionReports = denyWhenInactive(roles =>
     isAdminOrAbove(roles) || roles.includes(ROLES.RESP_MISSION));
 
 /**
+ * Écran Missions › Photos : liste des postes de secours de l'UL active et
+ * téléchargement de leurs photos de communication. Admin (ou plus), Président,
+ * Cadre, Responsable mission ou Responsable communication.
+ *
+ * RESP_COMMUNICATION n'a AUCUN autre droit : ni lecture des comptes rendus
+ * (`canReadMissionReport` ne le connaît pas), ni rapport signé. Le cloisonnement
+ * par UL reste à la charge de l'appelant.
+ */
+export const canViewMissionPhotos = denyWhenInactive(roles =>
+    canManageMissionReports(roles)
+    || roles.includes(ROLES.PRESIDENT)
+    || roles.includes(ROLES.CADRE)
+    || roles.includes(ROLES.RESP_COMMUNICATION));
+
+/**
  * Supervision de la flotte : métriques (km, carburant) et QR véhicule.
  * `canManageVehicles` ou Président. Le CADRE en est exclu.
  */
@@ -226,9 +246,17 @@ export const canManageReservations = denyWhenInactive(roles =>
  * ont leurs propres gardes (`isExpenseManager`, `isTresorier`).
  */
 export const canViewStatsPage = denyWhenInactive(roles =>
-    canManageReservations(roles)
+    // Le rôle DT ouvre les droits véhicule (`canManageVehicles`) mais pas encore les stats
+    // (livrable « stats DT ») : on l'écarte du calcul.
+    canManageReservations(roles.filter(r => r !== ROLES.DT))
     || isDriverRole(roles)
     || roles.includes(ROLES.TRESORIER));
+
+/**
+ * Statistiques véhicules de la DT active : porteurs du rôle DT (INACTIF dominant).
+ * Hors DT active, `canViewStatsPage` reste le prédicat d'accès.
+ */
+export const canViewDtStats = denyWhenInactive(roles => hasDTRole(roles));
 
 /** Président ou Super Admin : gestionnaire des notes de frais (voit et arbitre celles d'autrui). */
 export const isExpenseManager = denyWhenInactive(roles =>
@@ -271,6 +299,20 @@ export const isDriverRole = denyWhenInactive(roles =>
     roles.includes(ROLES.CHVL) || roles.includes(ROLES.CHVPSP));
 
 /**
+ * Vue globale des véhicules de la DT (`/vehicles?vue=dt`, ex-« Vue DT »), en lecture
+ * seule : chauffeurs CHVL / CHVPSP et porteurs DT (SUPER_ADMIN compris). Ne donne aucun
+ * droit d'écriture. Un ADMIN ou RESP_VEHICULE sans rôle chauffeur ni DT n'y a pas accès.
+ * Le périmètre (DT de l'UL active) est contrôlé par les routes, pas par ce prédicat.
+ */
+export const canViewGlobalFleet = denyWhenInactive(roles => isDriverRole(roles) || hasDTRole(roles));
+
+/**
+ * Vue tableau de la flotte (`/vehicles`) et champs de pilotage de `GET /api/vehicles`
+ * (métadonnées, échéances) : gestionnaires véhicules et porteurs du rôle DT.
+ */
+export const canUseFleetTable = denyWhenInactive(roles => canManageVehicles(roles) || hasDTRole(roles));
+
+/**
  * Vérifie si l'utilisateur est inactif.
  *
  * INACTIF est DOMINANT : il suffit de le porter pour être inactif, même en cumul
@@ -302,12 +344,23 @@ export function isQrBlocked(roles: string[]): boolean {
 }
 
 /**
+ * Le rôle DT (attribution ET retrait) n'est géré que par un SUPER_ADMIN ou par un
+ * ADMIN qui porte lui-même le rôle DT. Un ADMIN sans DT n'y touche pas.
+ */
+export function canManageDtRole(actorRoles: string[]): boolean {
+    return isSuperAdmin(actorRoles) || (isAdmin(actorRoles) && actorRoles.includes(ROLES.DT));
+}
+
+/**
  * Empêche un non-SUPER_ADMIN d'attribuer le rôle SUPER_ADMIN.
  * Retourne true si l'attribution est autorisée.
  */
 export function canAssignRole(actorRoles: string[], targetRole: string): boolean {
     if (targetRole === ROLES.SUPER_ADMIN) {
         return isSuperAdmin(actorRoles);
+    }
+    if (targetRole === ROLES.DT) {
+        return canManageDtRole(actorRoles);
     }
     return isAdminOrAbove(actorRoles);
 }

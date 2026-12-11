@@ -15,77 +15,95 @@ import { PATCH as PATCH_UL } from '@/app/api/ul/[id]/route';
 import { GET as GET_VEHICLES } from '@/app/api/vehicles/route';
 import { GET as GET_CALENDAR } from '@/app/api/vehicles/calendar/route';
 import { auth } from '@/auth';
-import { db, seedVehicle, seedTrip } from './setup';
+import { db, seedVehicle, seedTrip, seedDirectionTerritoriale, seedDtBackingUl } from './setup';
 
 const mockedAuth = vi.mocked(auth);
 
 describe('DT de rattachement — UL management', () => {
   beforeEach(async () => {
     await db.execute(`DELETE FROM "UniteLocale"`);
+    await seedDirectionTerritoriale({ id: 'dt-dt-75', name: 'DT 75', slug: 'dt-75' });
+    await seedDirectionTerritoriale({ id: 'dt-dt-69', name: 'DT 69', slug: 'dt-69' });
   });
 
-  it('crée une UL avec un dtCode (POST /api/ul)', async () => {
+  it('crée une UL rattachée à une DT (POST /api/ul)', async () => {
     mockedAuth.mockResolvedValue({ user: { email: 'admin@dev.local', roles: ['SUPER_ADMIN'] } } as never);
 
     const req = new Request('http://localhost/api/ul', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        name: 'Paris 18',
-        slug: 'paris-18',
-        dtCode: 'DT 75',
-      }),
+      body: JSON.stringify({ name: 'Paris 18', slug: 'paris-18', dtId: 'dt-dt-75' }),
     });
 
     const res = await POST_UL(req);
     expect(res.status).toBe(201);
-    const data = await res.json() as { dtCode: string };
+    const data = await res.json() as { dtId: string; dtCode: string };
+    expect(data.dtId).toBe('dt-dt-75');
     expect(data.dtCode).toBe('DT 75');
 
-    // Verify DB persistence
-    const dbRes = await db.execute({
-      sql: `SELECT dtCode FROM "UniteLocale" WHERE id = 'ul-paris-18'`,
-      args: [],
-    });
-    expect(dbRes.rows[0].dtCode).toBe('DT 75');
+    const dbRes = await db.execute({ sql: `SELECT dtId, dtCode FROM "UniteLocale" WHERE id = 'ul-paris-18'`, args: [] });
+    expect(dbRes.rows[0].dtId).toBe('dt-dt-75');
+    // La colonne texte historique n'est plus écrite.
+    expect(dbRes.rows[0].dtCode).toBeNull();
   });
 
-  it('met à jour le dtCode d’une UL (PATCH /api/ul/[id])', async () => {
-    await db.execute({
-      sql: `INSERT INTO "UniteLocale" (id, name, slug, dtCode) VALUES ('ul-paris-17', 'Paris 17', 'paris-17', 'DT 75')`,
-      args: [],
+  it('refuse une DT inconnue à la création (400)', async () => {
+    mockedAuth.mockResolvedValue({ user: { email: 'admin@dev.local', roles: ['SUPER_ADMIN'] } } as never);
+    const req = new Request('http://localhost/api/ul', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name: 'Paris 18', slug: 'paris-18', dtId: 'dt-inconnue' }),
     });
+    expect((await POST_UL(req)).status).toBe(400);
+  });
 
+  it('rattache une UL à une DT (PATCH /api/ul/[id])', async () => {
+    await db.execute({ sql: `INSERT INTO "UniteLocale" (id, name, slug, dtId) VALUES ('ul-paris-17', 'Paris 17', 'paris-17', 'dt-dt-75')`, args: [] });
     mockedAuth.mockResolvedValue({ user: { email: 'admin@dev.local', roles: ['SUPER_ADMIN'] } } as never);
 
     const req = new Request('http://localhost/api/ul/ul-paris-17', {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ dtCode: 'DT Paris Nord' }),
+      body: JSON.stringify({ dtId: 'dt-dt-69' }),
     });
-
     const res = await PATCH_UL(req, { params: Promise.resolve({ id: 'ul-paris-17' }) });
     expect(res.status).toBe(200);
 
-    const dbRes = await db.execute({
-      sql: `SELECT dtCode FROM "UniteLocale" WHERE id = 'ul-paris-17'`,
-      args: [],
-    });
-    expect(dbRes.rows[0].dtCode).toBe('DT Paris Nord');
+    const dbRes = await db.execute({ sql: `SELECT dtId FROM "UniteLocale" WHERE id = 'ul-paris-17'`, args: [] });
+    expect(dbRes.rows[0].dtId).toBe('dt-dt-69');
   });
 
-  it('retourne le dtCode dans la liste des UL (GET /api/ul)', async () => {
-    await db.execute({
-      sql: `INSERT INTO "UniteLocale" (id, name, slug, dtCode) VALUES ('ul-paris-18', 'Paris 18', 'paris-18', 'DT 75')`,
-      args: [],
-    });
+  it('détache une UL (dtId null) et refuse une DT inconnue (400)', async () => {
+    await db.execute({ sql: `INSERT INTO "UniteLocale" (id, name, slug, dtId) VALUES ('ul-paris-17', 'Paris 17', 'paris-17', 'dt-dt-75')`, args: [] });
+    mockedAuth.mockResolvedValue({ user: { email: 'admin@dev.local', roles: ['SUPER_ADMIN'] } } as never);
+    const patch = (body: unknown) => PATCH_UL(
+      new Request('http://localhost/api/ul/ul-paris-17', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }),
+      { params: Promise.resolve({ id: 'ul-paris-17' }) },
+    );
+    expect((await patch({ dtId: 'nope' })).status).toBe(400);
+    expect((await patch({ dtId: null })).status).toBe(200);
+    const dbRes = await db.execute({ sql: `SELECT dtId FROM "UniteLocale" WHERE id = 'ul-paris-17'`, args: [] });
+    expect(dbRes.rows[0].dtId).toBeNull();
+  });
 
+  it('un ADMIN local ne peut pas changer la DT de son UL (403)', async () => {
+    await db.execute({ sql: `INSERT INTO "UniteLocale" (id, name, slug, dtId) VALUES ('ul-paris-17', 'Paris 17', 'paris-17', 'dt-dt-75')`, args: [] });
+    mockedAuth.mockResolvedValue({ user: { email: 'a@dev.local', roles: ['ADMIN'], ulId: 'ul-paris-17' } } as never);
+    const res = await PATCH_UL(
+      new Request('http://localhost/api/ul/ul-paris-17', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ dtId: 'dt-dt-69' }) }),
+      { params: Promise.resolve({ id: 'ul-paris-17' }) },
+    );
+    expect(res.status).toBe(403);
+  });
+
+  it('retourne dtId et dtCode (nom de la DT) dans la liste des UL (GET /api/ul)', async () => {
+    await db.execute({ sql: `INSERT INTO "UniteLocale" (id, name, slug, dtId) VALUES ('ul-paris-18', 'Paris 18', 'paris-18', 'dt-dt-75')`, args: [] });
     mockedAuth.mockResolvedValue({ user: { email: 'user@dev.local', roles: ['CHVL'] } } as never);
 
     const res = await GET_UL();
     expect(res.status).toBe(200);
-    const data = await res.json() as { uls: Array<{ id: string; dtCode: string | null }> };
-    expect(data.uls.length).toBe(1);
+    const data = await res.json() as { uls: Array<{ id: string; dtId: string | null; dtCode: string | null }> };
+    expect(data.uls[0].dtId).toBe('dt-dt-75');
     expect(data.uls[0].dtCode).toBe('DT 75');
   });
 });
@@ -94,17 +112,19 @@ describe('Vision DT — GET /api/vehicles?view=dt', () => {
   beforeEach(async () => {
     await db.execute(`DELETE FROM "Vehicle"`);
     await db.execute(`DELETE FROM "UniteLocale"`);
+    await seedDirectionTerritoriale({ id: 'dt-dt-75', name: 'DT 75', slug: 'dt-75' });
+    await seedDirectionTerritoriale({ id: 'dt-dt-69', name: 'DT 69', slug: 'dt-69' });
 
     await db.execute({
-      sql: `INSERT INTO "UniteLocale" (id, name, slug, dtCode) VALUES ('ul-paris-18', 'Paris 18', 'paris-18', 'DT 75')`,
+      sql: `INSERT INTO "UniteLocale" (id, name, slug, dtId) VALUES ('ul-paris-18', 'Paris 18', 'paris-18', 'dt-dt-75')`,
       args: [],
     });
     await db.execute({
-      sql: `INSERT INTO "UniteLocale" (id, name, slug, dtCode) VALUES ('ul-paris-17', 'Paris 17', 'paris-17', 'DT 75')`,
+      sql: `INSERT INTO "UniteLocale" (id, name, slug, dtId) VALUES ('ul-paris-17', 'Paris 17', 'paris-17', 'dt-dt-75')`,
       args: [],
     });
     await db.execute({
-      sql: `INSERT INTO "UniteLocale" (id, name, slug, dtCode) VALUES ('ul-lyon-01', 'Lyon 01', 'lyon-01', 'DT 69')`,
+      sql: `INSERT INTO "UniteLocale" (id, name, slug, dtId) VALUES ('ul-lyon-01', 'Lyon 01', 'lyon-01', 'dt-dt-69')`,
       args: [],
     });
 
@@ -120,23 +140,46 @@ describe('Vision DT — GET /api/vehicles?view=dt', () => {
     expect(res.status).toBe(401);
   });
 
-  it('retourne 403 pour un utilisateur sans rôle DT', async () => {
-    mockedAuth.mockResolvedValue({ user: { email: 'chvl@dev.local', roles: ['CHVL'], ulId: 'ul-paris-18' } } as never);
+  it('retourne 403 pour un ADMIN sans rôle chauffeur ni DT', async () => {
+    mockedAuth.mockResolvedValue({ user: { email: 'admin@dev.local', roles: ['ADMIN'], ulId: 'ul-paris-18' } } as never);
     const req = new Request('http://localhost/api/vehicles?view=dt');
     const res = await GET_VEHICLES(req);
     expect(res.status).toBe(403);
     const data = await res.json() as { error: string };
-    expect(data.error).toBe('Accès réservé au rôle DT');
+    expect(data.error).toBe('Accès réservé aux chauffeurs et au rôle DT');
   });
 
-  it('retourne 400 si l’UL de l’utilisateur n’a pas de dtCode', async () => {
+  it.each([['CHVL'], ['CHVPSP']])('un %s voit les véhicules des UL de sa DT, pas ceux d’une autre DT', async (role) => {
+    mockedAuth.mockResolvedValue({ user: { email: 'chauf@dev.local', roles: [role], ulId: 'ul-paris-18' } } as never);
+    const res = await GET_VEHICLES(new Request('http://localhost/api/vehicles?view=dt'));
+    expect(res.status).toBe(200);
+    const names = (await res.json() as Array<{ name: string }>).map(v => v.name);
+    expect(names.sort()).toEqual(['VSAV 17', 'VSAV 18']);
+  });
+
+  it('un chauffeur voit aussi les véhicules propres de la DT (UL d’appui)', async () => {
+    await seedDtBackingUl('dt-dt-75');
+    await seedVehicle({ id: 'v-dt-1', name: 'VL DT', type: 'VL', plate: 'DD-444-DD', ulId: 'ul-dt-dt-75' });
+    mockedAuth.mockResolvedValue({ user: { email: 'chauf@dev.local', roles: ['CHVL'], ulId: 'ul-paris-18' } } as never);
+    const res = await GET_VEHICLES(new Request('http://localhost/api/vehicles?view=dt'));
+    const names = (await res.json() as Array<{ name: string }>).map(v => v.name);
+    expect(names).toContain('VL DT');
+    expect(names).not.toContain('VSAV 69');
+  });
+
+  it('retourne 403 pour un chauffeur INACTIF', async () => {
+    mockedAuth.mockResolvedValue({ user: { email: 'chauf@dev.local', roles: ['CHVL', 'INACTIF'], ulId: 'ul-paris-18' } } as never);
+    const res = await GET_VEHICLES(new Request('http://localhost/api/vehicles?view=dt'));
+    expect(res.status).toBe(403);
+  });
+
+  it.each([['DT'], ['CHVL']])('retourne 400 si l’UL d’un %s n’a pas de DT', async (role) => {
     await db.execute({
-      sql: `INSERT INTO "UniteLocale" (id, name, slug, dtCode) VALUES ('ul-no-dt', 'No DT', 'no-dt', NULL)`,
+      sql: `INSERT INTO "UniteLocale" (id, name, slug, dtId) VALUES ('ul-no-dt', 'No DT', 'no-dt', NULL)`,
       args: [],
     });
-    mockedAuth.mockResolvedValue({ user: { email: 'dt@dev.local', roles: ['DT'], ulId: 'ul-no-dt' } } as never);
-    const req = new Request('http://localhost/api/vehicles?view=dt');
-    const res = await GET_VEHICLES(req);
+    mockedAuth.mockResolvedValue({ user: { email: 'u@dev.local', roles: [role], ulId: 'ul-no-dt' } } as never);
+    const res = await GET_VEHICLES(new Request('http://localhost/api/vehicles?view=dt'));
     expect(res.status).toBe(400);
   });
 
@@ -161,13 +204,15 @@ describe('Vision DT — GET /api/vehicles/calendar?view=dt', () => {
     await db.execute(`DELETE FROM "Trip"`);
     await db.execute(`DELETE FROM "Vehicle"`);
     await db.execute(`DELETE FROM "UniteLocale"`);
+    await seedDirectionTerritoriale({ id: 'dt-dt-75', name: 'DT 75', slug: 'dt-75' });
+    await seedDirectionTerritoriale({ id: 'dt-dt-69', name: 'DT 69', slug: 'dt-69' });
 
     await db.execute({
-      sql: `INSERT INTO "UniteLocale" (id, name, slug, dtCode) VALUES ('ul-paris-18', 'Paris 18', 'paris-18', 'DT 75')`,
+      sql: `INSERT INTO "UniteLocale" (id, name, slug, dtId) VALUES ('ul-paris-18', 'Paris 18', 'paris-18', 'dt-dt-75')`,
       args: [],
     });
     await db.execute({
-      sql: `INSERT INTO "UniteLocale" (id, name, slug, dtCode) VALUES ('ul-paris-17', 'Paris 17', 'paris-17', 'DT 75')`,
+      sql: `INSERT INTO "UniteLocale" (id, name, slug, dtId) VALUES ('ul-paris-17', 'Paris 17', 'paris-17', 'dt-dt-75')`,
       args: [],
     });
 
@@ -175,11 +220,19 @@ describe('Vision DT — GET /api/vehicles/calendar?view=dt', () => {
     await seedVehicle({ id: 'v-p17-1', name: 'VSAV 17', type: 'VPSP', plate: 'BB-222-BB', ulId: 'ul-paris-17' });
   });
 
-  it('retourne 403 pour un utilisateur sans rôle DT', async () => {
-    mockedAuth.mockResolvedValue({ user: { email: 'chvl@dev.local', roles: ['CHVL'], ulId: 'ul-paris-18' } } as never);
+  it('retourne 403 pour un ADMIN sans rôle chauffeur ni DT', async () => {
+    mockedAuth.mockResolvedValue({ user: { email: 'admin@dev.local', roles: ['ADMIN'], ulId: 'ul-paris-18' } } as never);
     const req = new Request('http://localhost/api/vehicles/calendar?view=dt');
     const res = await GET_CALENDAR(req);
     expect(res.status).toBe(403);
+  });
+
+  it('un chauffeur CHVL obtient le calendrier de sa DT (200)', async () => {
+    mockedAuth.mockResolvedValue({ user: { email: 'chvl@dev.local', roles: ['CHVL'], ulId: 'ul-paris-18' } } as never);
+    const res = await GET_CALENDAR(new Request('http://localhost/api/vehicles/calendar?view=dt'));
+    expect(res.status).toBe(200);
+    const data = await res.json() as { vehicles: Array<{ name: string }> };
+    expect(data.vehicles.map(v => v.name).sort()).toEqual(['VSAV 17', 'VSAV 18']);
   });
 
   it('happy path : retourne les véhicules et évènements de toutes les ULs de la DT', async () => {
@@ -247,9 +300,10 @@ describe('Vision DT — disponibilité GET /api/vehicles?view=dt&from=&to=', () 
     await db.execute(`DELETE FROM "VehicleMaintenance"`);
     await db.execute(`DELETE FROM "Vehicle"`);
     await db.execute(`DELETE FROM "UniteLocale"`);
+    await seedDirectionTerritoriale({ id: 'dt-dt-75', name: 'DT 75', slug: 'dt-75' });
 
-    await db.execute(`INSERT INTO "UniteLocale" (id, name, slug, dtCode) VALUES ('ul-paris-18', 'Paris 18', 'paris-18', 'DT 75')`);
-    await db.execute(`INSERT INTO "UniteLocale" (id, name, slug, dtCode) VALUES ('ul-paris-17', 'Paris 17', 'paris-17', 'DT 75')`);
+    await db.execute(`INSERT INTO "UniteLocale" (id, name, slug, dtId) VALUES ('ul-paris-18', 'Paris 18', 'paris-18', 'dt-dt-75')`);
+    await db.execute(`INSERT INTO "UniteLocale" (id, name, slug, dtId) VALUES ('ul-paris-17', 'Paris 17', 'paris-17', 'dt-dt-75')`);
 
     await seedVehicle({ id: 'v-free', name: 'VSAV 1', type: 'VPSP', plate: 'AA-111-AA', ulId: 'ul-paris-18' });
     await seedVehicle({ id: 'v-resa', name: 'VSAV 2', type: 'VPSP', plate: 'BB-222-BB', ulId: 'ul-paris-17' });
@@ -265,8 +319,8 @@ describe('Vision DT — disponibilité GET /api/vehicles?view=dt&from=&to=', () 
     expect(res.status).toBe(401);
   });
 
-  it('retourne 403 pour un utilisateur sans rôle DT', async () => {
-    mockedAuth.mockResolvedValue({ user: { email: 'chvl@dev.local', roles: ['CHVL'], ulId: 'ul-paris-18' } } as never);
+  it('retourne 403 pour un ADMIN sans rôle chauffeur ni DT', async () => {
+    mockedAuth.mockResolvedValue({ user: { email: 'admin@dev.local', roles: ['ADMIN'], ulId: 'ul-paris-18' } } as never);
     const res = await GET_VEHICLES(dtRequest(`view=dt&from=${FROM}&to=${TO}`));
     expect(res.status).toBe(403);
   });

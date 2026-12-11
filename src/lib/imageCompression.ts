@@ -12,11 +12,22 @@ import { isR2Ref, type MediaType, type TripStage } from '@/lib/media/refs';
  * - Réduit la résolution maximale (défaut 2048px).
  * - Enregistre en JPEG avec une qualité optimisée (défaut 82%).
  * - Laisse intacts les fichiers non-images (ex: PDF).
+ * - `keepTransparency` : un PNG ou WebP est réencodé en WebP, qui garde la transparence
+ *   (le JPEG la rendrait noire). Si le navigateur ne sait pas encoder en WebP, le
+ *   fichier d'origine est conservé : le serveur le réduira lui-même.
  */
+export interface CompressImageOptions {
+    keepTransparency?: boolean;
+}
+
+/** Types d'image susceptibles de porter de la transparence. */
+const ALPHA_CAPABLE_TYPES = new Set(['image/png', 'image/webp']);
+
 export async function compressImage(
     file: File,
     maxDimension = 1600,
-    quality = 0.78
+    quality = 0.78,
+    options: CompressImageOptions = {},
 ): Promise<File> {
     if (!file.type.startsWith('image/')) {
         return file;
@@ -31,6 +42,10 @@ export async function compressImage(
     if (typeof window === 'undefined' || typeof document === 'undefined' || !window.URL?.createObjectURL) {
         return file;
     }
+
+    const keepAlpha = !!options.keepTransparency && ALPHA_CAPABLE_TYPES.has(file.type);
+    const outputType = keepAlpha ? 'image/webp' : 'image/jpeg';
+    const outputExt = keepAlpha ? '.webp' : '.jpg';
 
     return new Promise((resolve) => {
         try {
@@ -67,19 +82,19 @@ export async function compressImage(
 
                     canvas.toBlob(
                         (blob) => {
-                            if (!blob || blob.size >= file.size) {
-                                // Si la compression n'a pas réduit la taille, garder le fichier original
+                            // Pas de réduction, ou navigateur sans encodeur WebP (repli PNG) : fichier original.
+                            if (!blob || blob.size >= file.size || blob.type !== outputType) {
                                 resolve(file);
                                 return;
                             }
-                            const newFileName = file.name.replace(/\.[^/.]+$/, '.jpg');
+                            const newFileName = file.name.replace(/\.[^/.]+$/, outputExt);
                             const compressedFile = new File([blob], newFileName, {
-                                type: 'image/jpeg',
+                                type: outputType,
                                 lastModified: Date.now(),
                             });
                             resolve(compressedFile);
                         },
-                        'image/jpeg',
+                        outputType,
                         quality
                     );
                 } catch {
@@ -103,8 +118,8 @@ export async function compressImage(
 /**
  * Compresse un tableau de fichiers images.
  */
-export async function compressImages(files: File[]): Promise<File[]> {
-    return Promise.all(files.map(f => compressImage(f)));
+export async function compressImages(files: File[], options: CompressImageOptions = {}): Promise<File[]> {
+    return Promise.all(files.map(f => compressImage(f, undefined, undefined, options)));
 }
 
 /** Limite de sécurité par requête HTTP (3.5 Mo) pour rester sous le cap Serverless Vercel (4.5 Mo) */

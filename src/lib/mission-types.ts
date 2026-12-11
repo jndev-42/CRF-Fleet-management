@@ -19,6 +19,7 @@ export const MISSION_TYPES = [
     'Maraude',
     'Administratif',
     'Désinfection',
+    'Révision / Contrôle technique',
     'Autre',
 ] as const;
 
@@ -26,6 +27,13 @@ export type MissionType = (typeof MISSION_TYPES)[number];
 
 /** Type réservé aux véhicules VPSP : son retour met à jour la date de désinfection. */
 export const DESINFECTION_MISSION_TYPE: MissionType = 'Désinfection';
+
+/**
+ * Passage au garage : au retour, le conducteur peut déclarer le contrôle technique, la
+ * révision et le contrôle pollution effectués (passages d'entretien créés au retour).
+ * Proposé pour tous les types de véhicule.
+ */
+export const MAINTENANCE_MISSION_TYPE: MissionType = 'Révision / Contrôle technique';
 
 export function isMissionType(value: unknown): value is MissionType {
     return typeof value === 'string' && (MISSION_TYPES as readonly string[]).includes(value);

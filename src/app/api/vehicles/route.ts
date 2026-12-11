@@ -5,12 +5,18 @@ import { auth } from '@/auth';
 import { canManageVehicles } from '@/lib/roles';
 import { computeEffectiveStatus } from '@/lib/vehicleStatusRecalc';
 import { withAudit } from '@/lib/audit/log';
+import { isVpspVehicleType } from '@/lib/mission-types';
+import { vehicleTypeSchema, vehicleMetadataFields, optionalIsoDateSchema } from '@/lib/vehicleMetadata';
+import { defaultPollutionTracking } from '@/lib/maintenanceUtils';
+import { canonicalVehicleType } from '@/lib/vehicleTypes';
+import { computeVehicleDueDates, type ControlVehicle } from '@/lib/fleetTracking/controls';
+import type { MaintenanceRecord } from '@/app/vehicles/[id]/types';
 
 export const dynamic = 'force-dynamic';
 
 const createVehicleSchema = z.object({
     name: z.string().min(1, "Nom requis"),
-    type: z.string().min(1, "Type requis"),
+    type: vehicleTypeSchema,
     plate: z.string().min(1, "Plaque requise"),
     parkingSpot: z.string().optional().nullable(),
     fuelLevel: z.number().min(0).max(100),
@@ -23,13 +29,16 @@ const createVehicleSchema = z.object({
     transmission: z.enum(['Manuelle', 'Automatique']).optional().nullable(),
     maxFuelCapacity: z.number().int().min(1).optional().nullable(),
     maxBatteryCapacityKwh: z.number().int().min(1).optional().nullable(),
-    firstRegistrationDate: z.string().optional().nullable(),
+    firstRegistrationDate: optionalIsoDateSchema,
     revisionKmInterval: z.number().int().positive().optional().nullable(),
     revisionYearInterval: z.number().int().positive().optional().nullable(),
+    ...vehicleMetadataFields,
+    /** Absent : valeur par défaut selon le type et le carburant (`defaultPollutionTracking`). */
+    pollutionTracking: z.boolean().optional(),
 });
 
-import { hasDTRole } from '@/lib/roles';
-import { unauthorizedResponse, forbiddenResponse } from '@/lib/apiAuth';
+import { canViewGlobalFleet, canUseFleetTable } from '@/lib/roles';
+import { unauthorizedResponse, forbiddenResponse, vehicleUlScope } from '@/lib/apiAuth';
 import {
     computeVehicleAvailability,
     parseDtWindow,
@@ -47,13 +56,13 @@ async function attachDtAvailability(
     // eslint-disable-next-line @typescript-eslint/no-explicit-any -- même Map non typée que le GET (forme Prisma historique)
     vehiclesMap: Map<string, any>,
     rows: Array<Record<string, unknown>>,
-    dtCode: string,
+    dtId: string,
     window: DtWindow,
     now: Date,
 ) {
     const startISO = window.start.toISOString();
     const endISO = window.end.toISOString();
-    const dtVehicles = `v.ulId IN (SELECT id FROM "UniteLocale" WHERE dtCode = ?)`;
+    const dtVehicles = `v.ulId IN (SELECT id FROM "UniteLocale" WHERE dtId = ?)`;
 
     // Préfiltre large (bornes incluses) ; le chevauchement exact est tranché par
     // `computeVehicleAvailability`.
@@ -65,7 +74,7 @@ async function attachDtAvailability(
                   WHERE ${dtVehicles}
                     AND r.status IN ('PENDING', 'VALIDATED')
                     AND r.startTime <= ? AND r.endTime >= ?`,
-            args: [dtCode, endISO, startISO],
+            args: [dtId, endISO, startISO],
         }),
         // Même comparaison « jour vs ISO » que la jointure de maintenance du GET.
         db.execute({
@@ -82,7 +91,7 @@ async function attachDtAvailability(
                       (m.endDate LIKE '%T%' AND m.endDate >= ?) OR
                       (m.endDate NOT LIKE '%T%' AND m.endDate >= ?)
                     )`,
-            args: [dtCode, endISO, endISO.split('T')[0], startISO, startISO.split('T')[0]],
+            args: [dtId, endISO, endISO.split('T')[0], startISO, startISO.split('T')[0]],
         }),
     ]);
 
@@ -131,6 +140,77 @@ async function attachDtAvailability(
     }
 }
 
+const numOrNull = (v: unknown): number | null => (v === null || v === undefined || v === '' ? null : Number(v));
+const strOrNull = (v: unknown): string | null => (v === null || v === undefined || v === '' ? null : String(v));
+
+/**
+ * Ajoute `fleetTable` (métadonnées et échéances de la vue tableau) à chaque véhicule.
+ * Réservé à `canUseFleetTable` : la réponse des autres rôles reste inchangée.
+ * Échéances calculées par `computeVehicleDueDates`, mêmes règles que Suivi technique › Contrôles.
+ * Une requête groupée pour les passages d'entretien, sur le même périmètre que la liste.
+ */
+async function attachFleetTableData(
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- même Map non typée que le GET (forme Prisma historique)
+    vehiclesMap: Map<string, any>,
+    rows: Array<Record<string, unknown>>,
+    whereClause: string,
+    whereArgs: string[],
+) {
+    const recordsRes = await db.execute({
+        sql: `SELECT r.id, r.vehicleId, r.date, r.type, r.mileage, r.createdAt
+              FROM "VehicleMaintenanceRecord" r JOIN Vehicle v ON v.id = r.vehicleId
+              ${whereClause}`,
+        args: whereArgs,
+    });
+    const recordsByVehicle = new Map<string, MaintenanceRecord[]>();
+    for (const r of recordsRes.rows) {
+        const vehicleId = String(r.vehicleId);
+        const list = recordsByVehicle.get(vehicleId) ?? [];
+        list.push({
+            id: String(r.id),
+            vehicleId,
+            date: String(r.date),
+            type: String(r.type) as MaintenanceRecord['type'],
+            mileage: numOrNull(r.mileage),
+            createdAt: String(r.createdAt ?? ''),
+        });
+        recordsByVehicle.set(vehicleId, list);
+    }
+
+    const seen = new Set<string>();
+    for (const row of rows) {
+        const id = String(row.id);
+        const vehicle = vehiclesMap.get(id);
+        if (!vehicle || seen.has(id)) continue;
+        seen.add(id);
+        const control: ControlVehicle = {
+            id,
+            name: String(row.name),
+            plate: strOrNull(row.plate),
+            type: String(row.type ?? ''),
+            mileage: numOrNull(row.mileage) ?? 0,
+            firstRegistrationDate: strOrNull(row.firstRegistrationDate),
+            revisionKmInterval: numOrNull(row.revisionKmInterval),
+            revisionYearInterval: numOrNull(row.revisionYearInterval),
+            desinfTracking: Number(row.desinfTracking) === 1,
+            nextDesinfMaxDate: strOrNull(row.nextDesinfMaxDate),
+            pollutionTracking: Number(row.pollutionTracking) === 1,
+            nextCtDateOverride: strOrNull(row.nextCtDateOverride),
+            nextPollutionDateOverride: strOrNull(row.nextPollutionDateOverride),
+        };
+        vehicle.fleetTable = {
+            brand: strOrNull(row.brand),
+            model: strOrNull(row.model),
+            firstRegistrationDate: control.firstRegistrationDate,
+            seats: numOrNull(row.seats),
+            insurance: strOrNull(row.insurance),
+            // N° BAUS : VPSP uniquement (règle des fiches véhicule).
+            bausSerialNumber: isVpspVehicleType(control.type) ? strOrNull(row.bausSerialNumber) : null,
+            ...computeVehicleDueDates(control, recordsByVehicle.get(id) ?? []),
+        };
+    }
+}
+
 export async function GET(request: Request) {
     try {
         const session = await auth();
@@ -151,18 +231,18 @@ export async function GET(request: Request) {
 
         const userRoles = session.user.roles || [];
 
-        let dtCode: string | null = null;
+        let dtId: string | null = null;
         if (isDtView) {
-            if (!hasDTRole(userRoles)) {
-                return forbiddenResponse('Accès réservé au rôle DT');
+            if (!canViewGlobalFleet(userRoles)) {
+                return forbiddenResponse('Accès réservé aux chauffeurs et au rôle DT');
             }
-            // Fetch dtCode for active UL
+            // DT de l'UL active
             const ulRes = await db.execute({
-                sql: `SELECT dtCode FROM "UniteLocale" WHERE id = ?`,
+                sql: `SELECT dtId FROM "UniteLocale" WHERE id = ?`,
                 args: [ulId],
             });
-            dtCode = (ulRes.rows[0]?.dtCode as string) || null;
-            if (!dtCode) {
+            dtId = (ulRes.rows[0]?.dtId as string) || null;
+            if (!dtId) {
                 return NextResponse.json({ error: 'Aucune DT de rattachement configurée pour cette UL' }, { status: 400 });
             }
         }
@@ -182,14 +262,19 @@ export async function GET(request: Request) {
         const nowISO = now.toISOString();
         const todayDate = nowISO.split('T')[0];
 
-        const whereClause = isDtView && dtCode
-            ? `WHERE v.ulId IN (SELECT id FROM "UniteLocale" WHERE dtCode = ?)`
-            : `WHERE v.ulId = ?`;
-        const ulArg = isDtView && dtCode ? dtCode : ulId;
+        // Vue DT : filtre sur l'UL propriétaire seule (un véhicule attribué n'apparaît qu'une fois).
+        // Vue UL : véhicules de l'UL + véhicules de DT attribués à l'UL (`vehicleUlScope`).
+        const ulScope = vehicleUlScope('v', ulId);
+        const whereClause = isDtView && dtId
+            ? `WHERE v.ulId IN (SELECT id FROM "UniteLocale" WHERE dtId = ?)`
+            : `WHERE ${ulScope.sql}`;
+        const ulArgs = isDtView && dtId ? [dtId] : ulScope.args;
 
         const sql = `SELECT
                 v.*,
                 ul.name as ulName,
+                ul.isDtStructure as ulIsDtStructure,
+                aul.name as assignedUlName,
                 t.id as trip_id, u.name as trip_driverName, u2.name as trip_secondDriverName, t.missionType as trip_missionType,
                 u.email as trip_driverEmail, u2.email as trip_secondDriverEmail,
                 t.checkOutAt as trip_checkOutAt,
@@ -198,6 +283,7 @@ export async function GET(request: Request) {
                 vc.lastError as connection_lastError, vc.connectedAt as connection_connectedAt
             FROM Vehicle v
             LEFT JOIN "UniteLocale" ul ON ul.id = v.ulId
+            LEFT JOIN "UniteLocale" aul ON aul.id = v.assignedUlId
             LEFT JOIN Trip t ON t.vehicleId = v.id AND t.checkInAt IS NULL
             LEFT JOIN User u ON u.id = t.driverId
             LEFT JOIN User u2 ON u2.id = t.secondDriverId
@@ -217,7 +303,7 @@ export async function GET(request: Request) {
 
         const result = await db.execute({
             sql,
-            args: [nowISO, todayDate, nowISO, todayDate, ulArg],
+            args: [nowISO, todayDate, nowISO, todayDate, ...ulArgs],
         });
 
         // Group the results manually to match Prisma's output structure
@@ -247,6 +333,13 @@ export async function GET(request: Request) {
                     maxBatteryCapacityKwh: row.maxBatteryCapacityKwh as number | null,
                     ulId: row.ulId as string | null,
                     ulName: row.ulName as string | null,
+                    // Véhicule propre d'une DT (UL d'appui) : réservable et empruntable par tout chauffeur éligible.
+                    isDtOwned: Number(row.ulIsDtStructure ?? 0) === 1,
+                    // Attribution DT → UL : UL attributaire (badge « Attribué à l'UL … » côté DT) et
+                    // drapeau « Attribué par la DT » quand la session est l'UL attributaire.
+                    assignedUlId: (row.assignedUlId as string | null) ?? null,
+                    assignedUlName: row.assignedUlId ? (row.assignedUlName as string | null) ?? null : null,
+                    assignedByDt: Boolean(row.assignedUlId) && row.assignedUlId === ulId,
                     // Version de la photo (vignette de la carte) ; `photoR2Key` ne sort jamais de l'API.
                     photoUpdatedAt: (row.photoUpdatedAt as string | null) ?? null,
                     // Vue DT : renvoyée pour des véhicules d'autres ULs. Ce n'est pas une fuite de
@@ -275,8 +368,12 @@ export async function GET(request: Request) {
             }
         }
 
-        if (dtWindow && dtCode) {
-            await attachDtAvailability(vehiclesMap, result.rows, dtCode, dtWindow, now);
+        if (canUseFleetTable(userRoles)) {
+            await attachFleetTableData(vehiclesMap, result.rows, whereClause, ulArgs);
+        }
+
+        if (dtWindow && dtId) {
+            await attachDtAvailability(vehiclesMap, result.rows, dtId, dtWindow, now);
         }
 
         return NextResponse.json(Array.from(vehiclesMap.values()));
@@ -327,14 +424,21 @@ async function postHandler(request: Request) {
             );
         }
 
+        // N° Série BAUS : propre aux VPSP, jamais enregistré pour un autre type.
+        const bausSerialNumber = isVpspVehicleType(data.type) ? (data.bausSerialNumber ?? null) : null;
+
+        // Une remorque n'a pas de contrôle pollution : suivi toujours désactivé.
+        const pollutionTracking = canonicalVehicleType(data.type) !== 'Remorque'
+            && (data.pollutionTracking ?? defaultPollutionTracking(data.type, data.fuelType));
+
         const id = crypto.randomUUID();
         const timestamp = new Date().toISOString();
         const userUlId = session?.user?.ulId;
         const ulId = userUlId && userUlId !== 'default' ? userUlId : null;
 
         await db.execute({
-            sql: `INSERT INTO Vehicle (id, name, type, plate, status, parkingSpot, fuelLevel, mileage, hasDSA, desinfTracking, desinfIntervalMonths, notes, vin, fuelType, transmission, maxFuelCapacity, maxBatteryCapacityKwh, firstRegistrationDate, revisionKmInterval, revisionYearInterval, ulId, createdAt, updatedAt)
-                  VALUES (?, ?, ?, ?, 'AVAILABLE', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            sql: `INSERT INTO Vehicle (id, name, type, plate, status, parkingSpot, fuelLevel, mileage, hasDSA, desinfTracking, desinfIntervalMonths, notes, vin, fuelType, transmission, maxFuelCapacity, maxBatteryCapacityKwh, firstRegistrationDate, revisionKmInterval, revisionYearInterval, brand, model, seats, insurance, bausSerialNumber, pollutionTracking, ulId, createdAt, updatedAt)
+                  VALUES (?, ?, ?, ?, 'AVAILABLE', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
             args: [
                 id,
                 data.name,
@@ -355,6 +459,12 @@ async function postHandler(request: Request) {
                 data.firstRegistrationDate ?? null,
                 data.revisionKmInterval ?? null,
                 data.revisionYearInterval ?? null,
+                data.brand ?? null,
+                data.model ?? null,
+                data.seats ?? null,
+                data.insurance ?? null,
+                bausSerialNumber,
+                pollutionTracking ? 1 : 0,
                 ulId,
                 timestamp,
                 timestamp
@@ -379,6 +489,13 @@ async function postHandler(request: Request) {
             transmission: data.transmission ?? null,
             maxFuelCapacity: data.maxFuelCapacity ?? null,
             maxBatteryCapacityKwh: data.maxBatteryCapacityKwh ?? null,
+            firstRegistrationDate: data.firstRegistrationDate ?? null,
+            brand: data.brand ?? null,
+            model: data.model ?? null,
+            seats: data.seats ?? null,
+            insurance: data.insurance ?? null,
+            bausSerialNumber,
+            pollutionTracking,
             ulId,
             createdAt: timestamp,
             updatedAt: timestamp

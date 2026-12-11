@@ -12,6 +12,11 @@ import {
     negativeMileageMessage,
 } from '@/lib/utils/mileageAnomaly';
 import type { QRVehicle } from './types';
+import CompletedMaintenanceFields, {
+    EMPTY_COMPLETED_MAINTENANCE,
+    completedMaintenancePayload,
+} from '@/components/vehicle/CompletedMaintenanceFields';
+import { MAINTENANCE_MISSION_TYPE } from '@/lib/mission-types';
 import { DEFAULT_MIN_FUEL_RETURN_PERCENT, fuelThresholdLabel } from '@/lib/maintenanceUtils';
 
 export default function CheckInForm({
@@ -29,6 +34,8 @@ export default function CheckInForm({
     const isVPSP = vehicle.type.toUpperCase().includes('VPSP');
     const isDesinf = vehicle.activeTrip?.missionType === 'Désinfection';
     const hasDesinfTracking = vehicle.desinfTracking && !isVPSP;
+    const isMaintenanceTrip = vehicle.activeTrip?.missionType === MAINTENANCE_MISSION_TYPE;
+    const pollutionTracking = !!vehicle.pollutionTracking;
 
     const [form, setForm] = useState({
         conditionIn: 'Bon état',
@@ -43,6 +50,7 @@ export default function CheckInForm({
     const [desinfResponsableId, setDesinfResponsableId] = useState('');
     const [desinfLotNumber, setDesinfLotNumber] = useState('');
     const [desinfType, setDesinfType] = useState('simple');
+    const [completedMaintenance, setCompletedMaintenance] = useState(EMPTY_COMPLETED_MAINTENANCE);
     const [users, setUsers] = useState<{ id: string; name: string | null; email: string }[]>([]);
     const [submitting, setSubmitting] = useState(false);
     const [error, setError] = useState<string | null>(null);
@@ -117,6 +125,9 @@ export default function CheckInForm({
                 desinfResponsable: isDesinf ? desinfResponsableName : undefined,
                 desinfLotNumber: isDesinf ? desinfLotNumber.trim() : (hasDesinfTracking ? desinfLotNumber.trim() : undefined),
                 desinfType: isDesinf ? undefined : (hasDesinfTracking ? desinfType : undefined),
+                completedMaintenance: isMaintenanceTrip
+                    ? completedMaintenancePayload(completedMaintenance, pollutionTracking)
+                    : undefined,
             };
 
             // For non-connected vehicles, user must provide km and fuel
@@ -262,6 +273,15 @@ export default function CheckInForm({
                 responses={checklistIn}
                 onChange={setChecklistIn}
             />
+
+            {isMaintenanceTrip && (
+                <CompletedMaintenanceFields
+                    value={completedMaintenance}
+                    onChange={setCompletedMaintenance}
+                    pollutionTracking={pollutionTracking}
+                    idPrefix="qr-checkin-maintenance"
+                />
+            )}
 
             {/* Champs Désinfection — VPSP (mission Désinfection) */}
             {isDesinf && (

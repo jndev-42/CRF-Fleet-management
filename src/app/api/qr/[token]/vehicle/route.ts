@@ -59,7 +59,7 @@ export async function GET(
                          ul.minFuelReturnPercent AS ul_minFuelReturnPercent
                   FROM Vehicle v
                   LEFT JOIN VehicleConnection vc ON vc.vehicleId = v.id
-                  LEFT JOIN UniteLocale ul ON ul.id = v.ulId
+                  LEFT JOIN UniteLocale ul ON ul.id = COALESCE(v.assignedUlId, v.ulId)
                   LEFT JOIN Trip t ON t.vehicleId = v.id AND t.checkInAt IS NULL
                   LEFT JOIN "User" u  ON u.id = t.driverId
                   LEFT JOIN "User" u2 ON u2.id = t.secondDriverId
@@ -113,6 +113,9 @@ export async function GET(
             fuelType: row.fuelType as string | null,
             hasDSA: !!row.hasDSA,
             desinfTracking: !!row.desinfTracking,
+            // Seule métadonnée d'entretien exposée au QR : elle conditionne la case
+            // « Contrôle pollution » du retour d'un trajet « Révision / Contrôle technique ».
+            pollutionTracking: !!Number(row.pollutionTracking),
             parkingSpot: row.parkingSpot as string | null,
             // QR bypass (aucun contrôle d'UL ni de rôle) : jamais `lastError` (message Gigya
             // contenant typiquement le login), ni `brand`, ni `connectedAt`, ni `credentialId`.

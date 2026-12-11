@@ -254,3 +254,43 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-photos-obligatoires-retour.md`
   summary: Corriger la ligne CLAUDE.md du script add-trip-photos-skipped-in.ts : sans la colonne, seul PATCH /api/trips/[id]/checkin répond 500 (la fiche véhicule lit `t.*` et retombe à false).
   evidence: `src/app/api/vehicles/[id]/route.ts` mappe `Number(tRow.photosSkippedIn ?? 0)` sur un `SELECT t.*`.
+- source_spec: `_bmad-output/implementation-artifacts/spec-notifications-interrogation-econome.md`
+  summary: Réduire les appels déclenchés à chaque retour sur l'onglet (session NextAuth, thèmes saisonniers, papiers, calendrier).
+  evidence: Mesuré sur /vehicles (build de production) : 7 appels par retour, même après 10 s, dont 2 /api/auth/session (`refetchOnWindowFocus` de SessionProvider), 2 /api/themes/active (`focus` + `visibilitychange` dans SeasonalThemeContext) et 2 /api/me/license-check (LicenseBanner + useBorrowEligibility).
+
+- source_spec: none
+  summary: Tableau de bord DT — véhicules propres à la DT, gestion complète des véhicules des UL de la DT, suivi technique (SPEC-dt-structure CAP-3, CAP-4, CAP-5).
+  evidence: Découpé de la spec DT (_bmad-output/specs/spec-dt-structure/SPEC.md) au build du socle DT ; livrable fusionnable séparément, dépend du socle.
+- source_spec: none
+  summary: Vue globale (ex-Vue DT) ouverte aux chauffeurs CHVL/CHVPSP avec bascule vue structure / vue globale côté UL et DT (SPEC-dt-structure CAP-6).
+  evidence: Découpé de la spec DT au build du socle DT ; livrable fusionnable séparément.
+- source_spec: none
+  summary: Stats véhicules au niveau DT, agrégées avec filtre et ventilation par UL (SPEC-dt-structure CAP-7).
+  evidence: Découpé de la spec DT au build du socle DT ; dépend du socle et des véhicules propres DT.
+- source_spec: none
+  summary: Emprunt/réservation des véhicules DT par tout chauffeur avec validation par les porteurs du rôle DT, et notifications véhicule DT adressées à la DT (SPEC-dt-structure CAP-8, CAP-9).
+  evidence: Découpé de la spec DT au build du socle DT ; dépend des véhicules propres DT.
+- source_spec: `_bmad-output/implementation-artifacts/spec-dt-socle.md`
+  summary: Documenter dans CLAUDE.md (Roles & access) la règle du rôle DT (SUPER_ADMIN ou ADMIN+DT) et la session DT active (`session.user.dtId`, UL d'appui, menu restreint).
+  evidence: Revue du socle DT : CLAUDE.md est le fichier de contexte des agents, non modifié par le build.
+- source_spec: `_bmad-output/implementation-artifacts/spec-dt-socle.md`
+  summary: Test de page `/vehicles` avec une DT active (fetch `view=dt`, bascule masquée, titre = nom de la DT, rechargement au changement de DT).
+  evidence: Aucun harnais de test pour la page /vehicles ; seul `useDtFilters(forceDtView)` est testé.
+- source_spec: `_bmad-output/implementation-artifacts/spec-dt-tableau-de-bord.md`
+  summary: Livrable 5 — notifications des véhicules propres de la DT adressées aux porteurs DT, et notifications de l'UL d'ancrage visibles quand la DT est active.
+  evidence: Revue du livrable 2 : `sendPushNotification` cible `UserUL.ulId` ; l'UL d'appui n'a jamais de `UserUL`.
+- source_spec: `_bmad-output/implementation-artifacts/spec-dt-tableau-de-bord.md`
+  summary: Livrable 5 — emprunt et réservation des véhicules propres de la DT par les chauffeurs des UL de la DT (aujourd'hui impossible hors QR).
+  evidence: Revue du livrable 2 : `isOutsideUl` refuse l'UL d'appui à un chauffeur d'UL ; `/api/vehicles/[id]/drivers` vide.
+- source_spec: `_bmad-output/implementation-artifacts/spec-dt-tableau-de-bord.md`
+  summary: CLAUDE.md — ajouter « à relancer après la bascule » pour scripts/add-dt-backing-ul.ts (DT créée entre migration et déploiement).
+  evidence: Le test de migration montre qu'une relance rattrape ce cas.
+- source_spec: `_bmad-output/implementation-artifacts/spec-dt-tableau-de-bord.md`
+  summary: Test — `selected_dt_code` d'une DT sans UL réelle (seulement son UL d'appui) refusé.
+  evidence: Aucun fixture d'UL d'appui dans les tests missions.
+- source_spec: `_bmad-output/implementation-artifacts/spec-dt-vue-globale.md`
+  summary: `GET /api/vehicles/[id]/maintenance` n'a aucun contrôle d'UL : tout compte authentifié lit l'historique de maintenance de n'importe quel véhicule.
+  evidence: Revue du livrable 3 : la route cherche le véhicule par nom et renvoie ses lignes sans `isOutsideUl` ; antérieur au chantier DT.
+- source_spec: `_bmad-output/implementation-artifacts/spec-dt-vue-globale.md`
+  summary: Mettre à jour les AGENTS.md (vehicles, reservations, desinfections, photo, documents, renault) avec `isOutsideUlForRead` et la vue globale des chauffeurs.
+  evidence: Fichiers de contexte agent non modifiés par le build.

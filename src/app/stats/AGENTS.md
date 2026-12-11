@@ -34,7 +34,7 @@ Errors are mixed by design: fetch failures set the `error` state and render an `
 
 ### Internal
 - `@/components/stats/` — `types` (`StatsData`), `MultiSelectDropdown`, `KPICards`, `DriverBreakdown`, `VehicleBreakdown`, `FunFactor`, `ExportModal`, `ExportReadyModal`, `ExpenseStatsSection`, and `ChartsSection` (dynamic)
-- `GET /api/stats?dateFrom&dateTo&vehicleId&driverId&missionType` → `{ data }`
+- `GET /api/stats?dateFrom&dateTo&vehicleId&driverId&missionType[&ulId]` → `{ data }` (`ulId` + `byUl` only with the DT active; DT active hides the Frais tab, vehicle options from `GET /api/vehicles?view=dt`, driver options accumulated from results, `UlBreakdown` shown)
 - `GET /api/vehicles`, `GET /api/users?drivers=true` — filter options
 - `POST /api/stats/csv`, `POST /api/stats/pdf`, `POST /api/stats/expenses/csv`, `POST /api/stats/expenses/pdf`
 

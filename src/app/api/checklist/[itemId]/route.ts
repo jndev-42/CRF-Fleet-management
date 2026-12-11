@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { db } from '@/lib/db';
 import { auth } from '@/auth';
 import { canManageVehicles } from '@/lib/roles';
-import { forbiddenResponse, isOutsideUl } from '@/lib/apiAuth';
+import { forbiddenResponse, isOutsideVehicleAccess } from '@/lib/apiAuth';
 import { withAudit } from '@/lib/audit/log';
 
 const patchItemSchema = z.object({
@@ -29,13 +29,13 @@ async function patchHandler(
         const { itemId } = await params;
 
         const ownerRes = await db.execute({
-            sql: `SELECT v.ulId as ulId FROM "VehicleChecklistItem" vc JOIN Vehicle v ON v.id = vc.vehicleId WHERE vc.id = ?`,
+            sql: `SELECT v.ulId as ulId, v.assignedUlId as assignedUlId FROM "VehicleChecklistItem" vc JOIN Vehicle v ON v.id = vc.vehicleId WHERE vc.id = ?`,
             args: [itemId],
         });
         if (ownerRes.rows.length === 0) {
             return NextResponse.json({ error: 'Élément non trouvé' }, { status: 404 });
         }
-        if (isOutsideUl(session?.user?.roles || [], session?.user?.ulId, ownerRes.rows[0].ulId)) {
+        if (isOutsideVehicleAccess(session?.user?.roles || [], session?.user?.ulId, ownerRes.rows[0].ulId, ownerRes.rows[0].assignedUlId, session?.user?.dtUlIds)) {
             return NextResponse.json({ error: 'Élément non trouvé' }, { status: 404 });
         }
 
@@ -108,13 +108,13 @@ async function deleteHandler(
         }
 
         const ownerRes = await db.execute({
-            sql: `SELECT v.ulId as ulId FROM "VehicleChecklistItem" vc JOIN Vehicle v ON v.id = vc.vehicleId WHERE vc.id = ?`,
+            sql: `SELECT v.ulId as ulId, v.assignedUlId as assignedUlId FROM "VehicleChecklistItem" vc JOIN Vehicle v ON v.id = vc.vehicleId WHERE vc.id = ?`,
             args: [itemId],
         });
         if (ownerRes.rows.length === 0) {
             return NextResponse.json({ error: 'Élément non trouvé' }, { status: 404 });
         }
-        if (isOutsideUl(session?.user?.roles || [], session?.user?.ulId, ownerRes.rows[0].ulId)) {
+        if (isOutsideVehicleAccess(session?.user?.roles || [], session?.user?.ulId, ownerRes.rows[0].ulId, ownerRes.rows[0].assignedUlId, session?.user?.dtUlIds)) {
             return NextResponse.json({ error: 'Élément non trouvé' }, { status: 404 });
         }
 

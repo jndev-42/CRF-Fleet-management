@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { db } from '@/lib/db';
 import { auth } from '@/auth';
 import { canManageVehicles } from '@/lib/roles';
-import { unauthorizedResponse, forbiddenResponse, isOutsideUl } from '@/lib/apiAuth';
+import { unauthorizedResponse, forbiddenResponse, isOutsideVehicleAccess } from '@/lib/apiAuth';
 import { withAudit } from '@/lib/audit/log';
 
 async function deleteHandler(
@@ -24,7 +24,7 @@ async function deleteHandler(
 
         // Resolve vehicle by name to get its UUID
         const vehicleResult = await db.execute({
-            sql: `SELECT id, ulId FROM "Vehicle" WHERE name = ?`,
+            sql: `SELECT id, ulId, assignedUlId FROM "Vehicle" WHERE name = ?`,
             args: [id],
         });
 
@@ -32,7 +32,7 @@ async function deleteHandler(
             return NextResponse.json({ error: 'Véhicule non trouvé' }, { status: 404 });
         }
 
-        if (isOutsideUl(roles, session.user.ulId, vehicleResult.rows[0].ulId)) {
+        if (isOutsideVehicleAccess(roles, session.user.ulId, vehicleResult.rows[0].ulId, vehicleResult.rows[0].assignedUlId, session.user.dtUlIds)) {
             return NextResponse.json({ error: 'Véhicule non trouvé' }, { status: 404 });
         }
 

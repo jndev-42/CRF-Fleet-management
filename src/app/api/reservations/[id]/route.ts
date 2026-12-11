@@ -6,6 +6,11 @@ import { canReserveForSelf } from '@/lib/vehicleReservationEligibility';
 import { withAudit } from '@/lib/audit/log';
 import { isUnassignedDriverName } from '@/lib/reservationDriver';
 
+/** Comparaison d'e-mails insensible à la casse (comme la lecture des réservations). */
+function sameEmail(a: unknown, b: unknown): boolean {
+    return String(a ?? '').toLowerCase() === String(b ?? '').toLowerCase() && Boolean(a);
+}
+
 async function deleteHandler(request: Request, props: { params: Promise<{ id: string }> }) {
     try {
         const session = await auth();
@@ -19,7 +24,7 @@ async function deleteHandler(request: Request, props: { params: Promise<{ id: st
         // Verify that the user owns the reservation or has manager rights
         const checkResult = await db.execute({
             sql: `
-                SELECT r.userEmail, r.userName, r.vehicleId, r.startTime, r.endTime, v.ulId AS vehicleUlId
+                SELECT r.userEmail, r.userName, r.vehicleId, r.startTime, r.endTime, v.ulId AS vehicleUlId, v.assignedUlId AS vehicleAssignedUlId
                 FROM "Reservation" r
                 LEFT JOIN "Vehicle" v ON v.id = r.vehicleId
                 WHERE r.id = ?
@@ -29,16 +34,21 @@ async function deleteHandler(request: Request, props: { params: Promise<{ id: st
 
         // Cloisonnement UL : une réservation d'un véhicule d'une autre UL est
         // indiscernable d'une réservation inconnue (SUPER_ADMIN excepté).
-        if (checkResult.rows.length === 0
-            || isOutsideUl(session.user.roles || [], session.user.ulId, checkResult.rows[0].vehicleUlId)) {
+        //
+        // Véhicule propre d'une DT : tout chauffeur éligible y garde la main sur SA réservation
+        // (CAP-8) ; les droits de gestion de son UL n'y valent rien (`scope.roles`).
+        const scope = checkResult.rows.length === 0
+            ? null
+            : await resolveDriverScope(session.user.roles || [], session.user.ulId, checkResult.rows[0].vehicleUlId, session.user.dtUlIds, checkResult.rows[0].vehicleAssignedUlId);
+        if (!scope || scope.outside || (scope.viaDtDriver && !sameEmail(checkResult.rows[0].userEmail, session.user.email))) {
             return NextResponse.json({ error: 'Reservation not found' }, { status: 404 });
         }
 
         const ownerEmail = checkResult.rows[0].userEmail as string;
-        const userRoles: string[] = session.user.roles || [];
+        const userRoles: string[] = scope.roles;
         const canManage = canManageReservations(userRoles);
 
-        if (ownerEmail !== session.user.email && !canManage) {
+        if (!sameEmail(ownerEmail, session.user.email) && !canManage) {
             return forbiddenResponse();
         }
 
@@ -96,7 +106,8 @@ async function deleteHandler(request: Request, props: { params: Promise<{ id: st
 }
 
 import { z } from 'zod';
-import { unauthorizedResponse, forbiddenResponse, isOutsideUl } from '@/lib/apiAuth';
+import { unauthorizedResponse, forbiddenResponse } from '@/lib/apiAuth';
+import { resolveDriverScope } from '@/lib/dt/driverScope';
 import { UNASSIGNED_DRIVER_NAME } from '@/lib/reservationDriver';
 
 const updateReservationSchema = z.strictObject({
@@ -121,7 +132,7 @@ async function patchHandler(request: Request, props: { params: Promise<{ id: str
         const checkResult = await db.execute({
             sql: `
                 SELECT r.id, r.userEmail, r.userName, r.vehicleId, r.startTime, r.endTime, r.reason, r.status,
-                       v.ulId AS vehicleUlId, v.type AS vehicleType
+                       v.ulId AS vehicleUlId, v.assignedUlId AS vehicleAssignedUlId, v.type AS vehicleType
                 FROM "Reservation" r
                 LEFT JOIN "Vehicle" v ON v.id = r.vehicleId
                 WHERE r.id = ?
@@ -130,14 +141,16 @@ async function patchHandler(request: Request, props: { params: Promise<{ id: str
         });
 
         // Cloisonnement UL : cf. deleteHandler.
-        if (checkResult.rows.length === 0
-            || isOutsideUl(session.user.roles || [], session.user.ulId, checkResult.rows[0].vehicleUlId)) {
+        const scope = checkResult.rows.length === 0
+            ? null
+            : await resolveDriverScope(session.user.roles || [], session.user.ulId, checkResult.rows[0].vehicleUlId, session.user.dtUlIds, checkResult.rows[0].vehicleAssignedUlId);
+        if (!scope || scope.outside || (scope.viaDtDriver && !sameEmail(checkResult.rows[0].userEmail, session.user.email))) {
             return NextResponse.json({ error: 'Reservation not found' }, { status: 404 });
         }
 
         const reservation = checkResult.rows[0];
-        const userRoles: string[] = session.user.roles || [];
-        const isOwner = session.user.email === reservation.userEmail;
+        const userRoles: string[] = scope.roles;
+        const isOwner = sameEmail(session.user.email, reservation.userEmail);
         const canManageDriver = canManageReservations(userRoles);
 
         let body: Record<string, unknown> = {};

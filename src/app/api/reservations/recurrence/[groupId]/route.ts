@@ -2,7 +2,8 @@ import { NextResponse } from 'next/server';
 import { db } from '@/lib/db';
 import { auth } from '@/auth';
 import { canManageReservations } from '@/lib/roles';
-import { unauthorizedResponse, forbiddenResponse, isOutsideUl } from '@/lib/apiAuth';
+import { unauthorizedResponse, forbiddenResponse } from '@/lib/apiAuth';
+import { resolveDriverScope } from '@/lib/dt/driverScope';
 import { withAudit } from '@/lib/audit/log';
 import { isUnassignedDriverName } from '@/lib/reservationDriver';
 
@@ -14,16 +15,25 @@ import { isUnassignedDriverName } from '@/lib/reservationDriver';
 async function isGroupOutsideUl(
     roles: string[],
     sessionUlId: string | undefined,
+    dtUlIds: readonly string[] | undefined,
     groupId: string,
-): Promise<boolean> {
+    /** Série de la session elle-même : la suppression d'une série sur un véhicule de DT lui reste ouverte (CAP-8). */
+    isOwner = false,
+): Promise<{ outside: boolean; roles: string[] }> {
     const res = await db.execute({
-        sql: `SELECT DISTINCT v.ulId AS vehicleUlId
+        sql: `SELECT DISTINCT v.ulId AS vehicleUlId, v.assignedUlId AS vehicleAssignedUlId
               FROM "Reservation" r
               LEFT JOIN "Vehicle" v ON v.id = r.vehicleId
               WHERE r.recurrenceGroupId = ?`,
         args: [groupId],
     });
-    return res.rows.some(row => isOutsideUl(roles, sessionUlId, row.vehicleUlId));
+    let effective = roles;
+    for (const row of res.rows) {
+        const scope = await resolveDriverScope(roles, sessionUlId, row.vehicleUlId, dtUlIds, row.vehicleAssignedUlId);
+        if (scope.outside || (scope.viaDtDriver && !isOwner)) return { outside: true, roles };
+        if (scope.viaDtDriver) effective = scope.roles;
+    }
+    return { outside: false, roles: effective };
 }
 
 /**
@@ -56,13 +66,15 @@ async function deleteHandler(
             args: [groupId],
         });
 
-        if (checkResult.rows.length === 0
-            || await isGroupOutsideUl(session.user.roles || [], session.user.ulId, groupId)) {
+        const ownerEmail = checkResult.rows.length > 0 ? checkResult.rows[0].userEmail as string : '';
+        const groupScope = checkResult.rows.length === 0
+            ? null
+            : await isGroupOutsideUl(session.user.roles || [], session.user.ulId, session.user.dtUlIds, groupId, String(ownerEmail).toLowerCase() === String(session.user.email ?? '').toLowerCase());
+        if (!groupScope || groupScope.outside) {
             return NextResponse.json({ error: 'Groupe de récurrence introuvable' }, { status: 404 });
         }
 
-        const ownerEmail = checkResult.rows[0].userEmail as string;
-        const userRoles: string[] = session.user.roles || [];
+        const userRoles: string[] = groupScope.roles;
         const canManage = canManageReservations(userRoles);
 
         if (ownerEmail !== session.user.email && !canManage) {
@@ -157,17 +169,23 @@ async function patchHandler(
             return unauthorizedResponse();
         }
 
-        const userRoles: string[] = session.user.roles || [];
-        const canValidate = canManageReservations(userRoles);
-        if (!canValidate) {
-            return forbiddenResponse('Seul un responsable peut valider des réservations.');
-        }
-
         const params = await props.params;
         const { groupId } = params;
 
-        if (await isGroupOutsideUl(userRoles, session.user.ulId, groupId)) {
+        // Périmètre d'abord : sur un véhicule propre d'une DT, un chauffeur n'atteint que SA série
+        // et ses droits de gestion d'UL ne valent rien (rôles réduits) ; valider reste aux porteurs DT.
+        const ownerRes = await db.execute({
+            sql: `SELECT userEmail FROM "Reservation" WHERE recurrenceGroupId = ? LIMIT 1`,
+            args: [groupId],
+        });
+        const isOwner = ownerRes.rows.length > 0 && String(ownerRes.rows[0].userEmail).toLowerCase() === String(session.user.email ?? '').toLowerCase();
+        const groupScope = await isGroupOutsideUl(session.user.roles || [], session.user.ulId, session.user.dtUlIds, groupId, isOwner);
+        const userRoles: string[] = groupScope.roles;
+        if (groupScope.outside) {
             return NextResponse.json({ error: 'Groupe de récurrence introuvable' }, { status: 404 });
+        }
+        if (!canManageReservations(userRoles)) {
+            return forbiddenResponse('Seul un responsable peut valider des réservations.');
         }
 
         const now = new Date().toISOString();

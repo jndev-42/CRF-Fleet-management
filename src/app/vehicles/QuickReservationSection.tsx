@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import ReservationFormModal from '@/components/vehicle/modals/ReservationFormModal';
 import VehiclePickerModal from '@/components/vehicle/modals/VehiclePickerModal';
 import QuickReservationCta from './QuickReservationCta';
@@ -39,10 +39,15 @@ export default function QuickReservationSection({
 }: QuickReservationSectionProps) {
     // Appelé inconditionnellement : l'early-return sur `isDtView` vient après
     // (`react-hooks/rules-of-hooks`). Le hook n'émet aucun fetch en vue DT.
+    //
+    // Vue globale : seuls les véhicules propres d'une DT se réservent (CAP-8) ; sans eux,
+    // la section reste absente comme avant.
+    const dtOwned = useMemo(() => vehicles.filter(v => v.isDtOwned), [vehicles]);
+    const dtViewOnly = isDtView && dtOwned.length === 0;
     const { eligibleVehicles, ctaState } = useReservationEligibility({
-        vehicles,
+        vehicles: isDtView ? dtOwned : vehicles,
         userRoles,
-        isDtView,
+        isDtView: dtViewOnly,
         vehiclesLoading,
     });
 
@@ -50,7 +55,7 @@ export default function QuickReservationSection({
     const [selected, setSelected] = useState<{ id: string; name: string; type: string } | null>(null);
     const [notice, setNotice] = useState<string | null>(null);
 
-    if (isDtView) return null;
+    if (dtViewOnly) return null;
 
     function handleSelect({ id, name }: { id: string; name: string }) {
         const vehicle = eligibleVehicles.find(v => v.id === id);

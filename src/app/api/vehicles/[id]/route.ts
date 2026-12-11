@@ -3,16 +3,21 @@ import { z } from 'zod';
 import { db } from '@/lib/db';
 import { auth } from '@/auth';
 import { canManageVehicles } from '@/lib/roles';
+import { getBackingDtId } from '@/lib/dt/backing';
+import { isOutsideUlForRead } from '@/lib/dt/readScope';
 import { recalcVehicleStatus } from '@/lib/vehicleStatusRecalc';
 import { withAudit } from '@/lib/audit/log';
 import { DEFAULT_MIN_FUEL_RETURN_PERCENT } from '@/lib/maintenanceUtils';
 import { listVehicleDocuments, deleteVehicleDocuments } from '@/lib/vehicleDocuments/server';
+import { vehicleTypeSchema, vehicleMetadataFields, vehicleDueFields, optionalIsoDateSchema, vinSchema } from '@/lib/vehicleMetadata';
+import { isVpspVehicleType } from '@/lib/mission-types';
+import { canonicalVehicleType } from '@/lib/vehicleTypes';
 
 export const dynamic = 'force-dynamic';
 
 const updateVehicleSchema = z.object({
     name: z.string().min(1).optional(),
-    type: z.string().min(1).optional(),
+    type: vehicleTypeSchema.optional(),
     plate: z.string().min(1).optional(),
     status: z.enum(['AVAILABLE', 'IN_USE', 'MAINTENANCE']).optional(),
     parkingSpot: z.string().optional().nullable(),
@@ -26,9 +31,12 @@ const updateVehicleSchema = z.object({
     transmission: z.enum(['Manuelle', 'Automatique']).optional().nullable(),
     maxFuelCapacity: z.number().int().min(1).optional().nullable(),
     maxBatteryCapacityKwh: z.number().int().min(1).optional().nullable(),
-    firstRegistrationDate: z.string().optional().nullable(),
+    firstRegistrationDate: optionalIsoDateSchema,
     revisionKmInterval: z.number().int().positive().optional().nullable(),
     revisionYearInterval: z.number().int().positive().optional().nullable(),
+    ...vehicleMetadataFields,
+    ...vehicleDueFields,
+    vin: vinSchema,
 });
 
 export async function GET(
@@ -60,16 +68,28 @@ export async function GET(
 
         // Pas de fuite d'existence inter-UL : un véhicule d'une autre UL renvoie
         // un 404 identique à "non trouvé" (l'accès via QR code reste séparé, cf. /api/qr/[token]/vehicle)
-        if (isOutsideUl(session.user.roles || [], session.user.ulId, row.ulId)) {
+        if (await isOutsideUlForRead(session.user.roles || [], session.user.ulId, row.ulId, session.user.dtUlIds, row.assignedUlId)) {
             return NextResponse.json(
                 { error: 'Véhicule non trouvé' },
                 { status: 404 }
             );
         }
 
-        // Seuil de carburant au retour de l'UL du véhicule (texte d'aide seulement).
-        const ulRes = row.ulId
-            ? await db.execute({ sql: `SELECT minFuelReturnPercent, checkoutPhotosRequired FROM UniteLocale WHERE id = ?`, args: [row.ulId] })
+        // Lecture d'une autre UL de la DT (vue globale) : pas d'e-mail ni de détail d'erreur
+        // des membres d'une autre UL (l'e-mail du lecteur lui-même reste visible).
+        const crossUl = isOutsideVehicleAccess(session.user.roles || [], session.user.ulId, row.ulId, row.assignedUlId, session.user.dtUlIds);
+        const ownEmail = (session.user.email ?? '').toLowerCase();
+        const visibleEmail = (email: unknown): string | null =>
+            !email ? null : (!crossUl || String(email).toLowerCase() === ownEmail ? String(email) : null);
+
+        // Règles d'emprunt de l'UL qui gère le véhicule : l'UL attributaire s'il est attribué, sinon son UL.
+        const rulesUlId = (row.assignedUlId as string | null) ?? row.ulId;
+        const ulRes = rulesUlId
+            ? await db.execute({ sql: `SELECT minFuelReturnPercent, checkoutPhotosRequired FROM UniteLocale WHERE id = ?`, args: [rulesUlId] })
+            : null;
+        // Nom de l'UL attributaire (badge, contrôle d'attribution).
+        const assignedUlName = row.assignedUlId
+            ? ((await db.execute({ sql: `SELECT name FROM UniteLocale WHERE id = ?`, args: [row.assignedUlId] })).rows[0]?.name as string | undefined) ?? null
             : null;
         const minFuelReturnPercent = (ulRes?.rows[0]?.minFuelReturnPercent as number | null | undefined)
             ?? DEFAULT_MIN_FUEL_RETURN_PERCENT;
@@ -128,6 +148,9 @@ export async function GET(
             name: row.name,
             type: row.type,
             plate: row.plate,
+            ulId: row.ulId as string | null,
+            // Véhicule propre d'une DT (UL d'appui) : réservable et empruntable par tout chauffeur éligible.
+            isDtOwned: (await getBackingDtId(row.ulId)) !== null,
             status: effectiveStatus,
             parkingSpot: row.parkingSpot,
             fuelLevel: row.fuelLevel,
@@ -142,7 +165,7 @@ export async function GET(
             connection: connectionRow ? {
                 brand: connectionRow.brand as string,
                 status: connectionRow.status as string,
-                lastError: connectionRow.lastError as string | null,
+                lastError: crossUl ? null : connectionRow.lastError as string | null,
                 connectedAt: connectionRow.connectedAt as string,
             } : null,
             fuelType: row.fuelType,
@@ -154,6 +177,19 @@ export async function GET(
             firstRegistrationDate: row.firstRegistrationDate as string | null,
             revisionKmInterval: row.revisionKmInterval as number | null,
             revisionYearInterval: row.revisionYearInterval as number | null,
+            brand: (row.brand as string | null) ?? null,
+            model: (row.model as string | null) ?? null,
+            seats: (row.seats as number | null) ?? null,
+            insurance: (row.insurance as string | null) ?? null,
+            // N° Série BAUS : propre aux VPSP.
+            bausSerialNumber: isVpspVehicleType(row.type as string | null)
+                ? (row.bausSerialNumber as string | null) ?? null
+                : null,
+            pollutionTracking: Number(row.pollutionTracking ?? 0) === 1,
+            nextCtDateOverride: (row.nextCtDateOverride as string | null) ?? null,
+            nextPollutionDateOverride: (row.nextPollutionDateOverride as string | null) ?? null,
+            assignedUlId: (row.assignedUlId as string | null) ?? null,
+            assignedUlName,
             // Documents liés — métadonnées seulement, jamais la clé R2 (servie par /documents/[documentId]).
             documents: await listVehicleDocuments(row.id as string),
             // Version de la photo — jamais la clé R2, servie par /photo.
@@ -174,9 +210,9 @@ export async function GET(
                 driverId: tRow.driverId,
                 secondDriverId: tRow.secondDriverId || null,
                 driverName: tRow.driverName || null,
-                driverEmail: tRow.driverEmail || null,
+                driverEmail: visibleEmail(tRow.driverEmail),
                 secondDriverName: tRow.secondDriverName || null,
-                secondDriverEmail: tRow.secondDriverEmail || null,
+                secondDriverEmail: visibleEmail(tRow.secondDriverEmail),
                 missionType: tRow.missionType,
                 missionName: tRow.missionName,
                 missionLeadName: (tRow.missionLeadName as string | null) || null,
@@ -239,7 +275,7 @@ async function patchHandler(
 
         // Fetch the current vehicle state (UUID, name, plate, hasDSA)
         const currentVehicleRes = await db.execute({
-            sql: `SELECT id, name, plate, hasDSA, ulId FROM Vehicle WHERE name = ?`,
+            sql: `SELECT id, name, type, plate, hasDSA, ulId, assignedUlId FROM Vehicle WHERE name = ?`,
             args: [id]
         });
         if (currentVehicleRes.rows.length === 0) {
@@ -250,12 +286,27 @@ async function patchHandler(
         }
         const currentVehicle = currentVehicleRes.rows[0];
 
-        if (isOutsideUl(session?.user?.roles || [], session?.user?.ulId, currentVehicle.ulId)) {
+        if (isOutsideVehicleAccess(session?.user?.roles || [], session?.user?.ulId, currentVehicle.ulId, currentVehicle.assignedUlId, session?.user?.dtUlIds)) {
             return NextResponse.json({ error: 'Véhicule non trouvé' }, { status: 404 });
         }
 
         const vehicleUuid = currentVehicle.id as string;
         const previousHasDSA = !!currentVehicle.hasDSA;
+
+        // VIN : saisi à la main tant qu'aucune connexion constructeur n'existe (même règle que le
+        // kilométrage, cf. metrics/route.ts). Connecté, le VIN est la clé de la connexion : refus.
+        if (data.vin !== undefined) {
+            const connection = await db.execute({
+                sql: `SELECT 1 FROM "VehicleConnection" WHERE vehicleId = ?`,
+                args: [vehicleUuid],
+            });
+            if (connection.rows.length > 0) {
+                return NextResponse.json(
+                    { error: 'Le VIN d\'un véhicule connecté est géré par sa connexion constructeur.' },
+                    { status: 400 }
+                );
+            }
+        }
 
         // Check if updating name and another vehicle already uses that name
         if (data.name !== undefined && data.name.trim().toUpperCase() !== String(currentVehicle.name).toUpperCase()) {
@@ -285,6 +336,18 @@ async function patchHandler(
             }
         }
 
+        // N° Série BAUS : propre aux VPSP. Jugé sur le type final (après ce PATCH) : pour tout
+        // autre type, une valeur fournie est ignorée et un changement de type l'efface.
+        const finalType = data.type ?? (currentVehicle.type as string | null);
+        if (!isVpspVehicleType(finalType) && (data.type !== undefined || data.bausSerialNumber !== undefined)) {
+            data.bausSerialNumber = null;
+        }
+
+        // Suivi pollution : jamais sur une remorque (type final). Même règle que le BAUS.
+        if (canonicalVehicleType(finalType) === 'Remorque' && (data.type !== undefined || data.pollutionTracking !== undefined)) {
+            data.pollutionTracking = false;
+        }
+
         const setClauses = [];
         const args = [];
         for (const [key, value] of Object.entries(data)) {
@@ -307,10 +370,28 @@ async function patchHandler(
             args.push(timestamp);
             args.push(vehicleUuid);
 
-            await db.execute({
+            const statements = [{
                 sql: `UPDATE Vehicle SET ${setClauses.join(', ')} WHERE id = ?`,
                 args
-            });
+            }];
+
+            // Renommage : l'emplacement d'inventaire du véhicule qui portait l'ancien nom
+            // le suit dans la même transaction (seulement si le module inventaire existe).
+            const previousName = String(currentVehicle.name);
+            if (data.name !== undefined && data.name !== previousName) {
+                const invTable = await db.execute({
+                    sql: `SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?`,
+                    args: ['InvLocation']
+                });
+                if (invTable.rows.length > 0) {
+                    statements.push({
+                        sql: `UPDATE "InvLocation" SET name = ? WHERE type = 'VEHICLE' AND vehicleId = ? AND name = ?`,
+                        args: [data.name, vehicleUuid, previousName]
+                    });
+                }
+            }
+
+            await db.batch(statements, 'write');
 
             vehicle = { id, ...data, updatedAt: timestamp };
         }
@@ -358,7 +439,7 @@ async function patchHandler(
 }
 
 import { deleteMediaRefIfUnshared } from '@/lib/media/server';
-import { unauthorizedResponse, forbiddenResponse, isOutsideUl } from '@/lib/apiAuth';
+import { unauthorizedResponse, forbiddenResponse, isOutsideUl, isOutsideVehicleAccess, isAssignedUlSession } from '@/lib/apiAuth';
 
 async function deleteHandler(
     _request: Request,
@@ -377,7 +458,7 @@ async function deleteHandler(
 
         // Find the vehicle by name first to get its UUID
         const vehicleResult = await db.execute({
-            sql: `SELECT id, ulId, photoR2Key FROM Vehicle WHERE name = ?`,
+            sql: `SELECT id, ulId, assignedUlId, photoR2Key FROM Vehicle WHERE name = ?`,
             args: [id]
         });
 
@@ -388,7 +469,11 @@ async function deleteHandler(
             );
         }
 
-        if (isOutsideUl(session?.user?.roles || [], session?.user?.ulId, vehicleResult.rows[0].ulId)) {
+        if (isOutsideUl(session?.user?.roles || [], session?.user?.ulId, vehicleResult.rows[0].ulId, session?.user?.dtUlIds)) {
+            // L'UL attributaire gère le véhicule au quotidien mais ne peut pas le supprimer.
+            if (isAssignedUlSession(session?.user?.ulId, vehicleResult.rows[0].assignedUlId)) {
+                return forbiddenResponse('Ce véhicule appartient à la DT : seule la DT peut le supprimer.');
+            }
             return NextResponse.json({ error: 'Véhicule non trouvé' }, { status: 404 });
         }
 

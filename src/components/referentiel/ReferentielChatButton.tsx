@@ -9,7 +9,7 @@ import styles from './ReferentielChatButton.module.css';
 
 /**
  * Bouton flottant du chatbot du référentiel secourisme, au-dessus du bouton
- * « Signaler un bug ». Réservé aux comptes actifs (jamais INACTIF).
+ * « Signaler un bug ou proposer une évolution ». Réservé aux comptes actifs (jamais INACTIF).
  */
 export default function ReferentielChatButton() {
     const { data: session, status } = useSession();

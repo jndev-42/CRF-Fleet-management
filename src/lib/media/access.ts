@@ -1,11 +1,12 @@
 import type { Session } from 'next-auth';
 import { db } from '@/lib/db';
-import { isQrBlocked, isSuperAdmin } from '@/lib/roles';
+import { canViewMissionPhotos, isQrBlocked, isSuperAdmin } from '@/lib/roles';
 import { validateMediaKey } from '@/lib/media/refs';
 import { canReadMissionReport, resolveSessionUserId, withAuthorHomeUl, type MissionReportAccessInfo } from '@/lib/missions/access';
 
 type FolderOwner =
-    | { kind: 'trip' | 'incident'; ulId: string }
+    // `assignedUlId` : UL attributaire d'un véhicule propre de DT, qui lit ses photos comme les siennes.
+    | { kind: 'trip' | 'incident'; ulId: string; assignedUlId?: string | null }
     // Plusieurs rapports peuvent partager un dossier : l'upload réutilise le
     // dossier « <nom de mission>-<date> » s'il existe déjà.
     | { kind: 'mission'; reports: MissionReportAccessInfo[] };
@@ -19,19 +20,19 @@ type FolderOwner =
  */
 export async function resolveFolderOwner(folderId: string): Promise<FolderOwner | null> {
     const tripRes = await db.execute({
-        sql: `SELECT v.ulId as ulId FROM Trip t JOIN Vehicle v ON v.id = t.vehicleId WHERE t.driveFolderId = ?`,
+        sql: `SELECT v.ulId as ulId, v.assignedUlId as assignedUlId FROM Trip t JOIN Vehicle v ON v.id = t.vehicleId WHERE t.driveFolderId = ?`,
         args: [folderId],
     });
     if (tripRes.rows[0]?.ulId) {
-        return { kind: 'trip', ulId: tripRes.rows[0].ulId as string };
+        return { kind: 'trip', ulId: tripRes.rows[0].ulId as string, assignedUlId: (tripRes.rows[0].assignedUlId as string | null) ?? null };
     }
 
     const incidentRes = await db.execute({
-        sql: `SELECT v.ulId as ulId FROM "IncidentReport" ir JOIN Vehicle v ON v.id = ir.vehicleId WHERE ir.driveFolderId = ?`,
+        sql: `SELECT v.ulId as ulId, v.assignedUlId as assignedUlId FROM "IncidentReport" ir JOIN Vehicle v ON v.id = ir.vehicleId WHERE ir.driveFolderId = ?`,
         args: [folderId],
     });
     if (incidentRes.rows[0]?.ulId) {
-        return { kind: 'incident', ulId: incidentRes.rows[0].ulId as string };
+        return { kind: 'incident', ulId: incidentRes.rows[0].ulId as string, assignedUlId: (incidentRes.rows[0].assignedUlId as string | null) ?? null };
     }
 
     const missionRes = await db.execute({
@@ -75,10 +76,21 @@ export async function canAccessFolder(session: Session, folderId: string): Promi
     if (!owner) return false;
 
     if (owner.kind === 'mission') {
+        // Écran Missions › Photos : les photos de communication (et elles seules —
+        // le rapport signé passe par `canAccessSignedReport`) d'un rapport de l'UL
+        // active, sans droit de lecture sur le compte rendu lui-même.
+        const activeUl = session.user.ulId;
+        if (canViewMissionPhotos(roles) && activeUl && activeUl !== 'default'
+            && owner.reports.some(r => r.ulId === activeUl)) {
+            return true;
+        }
         // Même règle que GET /api/missions/[id] : qui lit le rapport voit ses photos.
         return canReadAnyMissionReport(session, owner.reports);
     }
 
+    const activeUlId = session.user.ulId;
+    if (owner.assignedUlId && activeUlId && activeUlId !== 'default' && activeUlId === owner.assignedUlId) return true;
+    if (session.user.dtUlIds?.length) return typeof owner.ulId === 'string' && session.user.dtUlIds.includes(owner.ulId);
     return session.user.ulId === owner.ulId;
 }
 

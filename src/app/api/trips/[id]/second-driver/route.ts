@@ -3,7 +3,7 @@ import { db } from '@/lib/db';
 import { auth } from '@/auth';
 import { z } from 'zod';
 import { canManageVehicles } from '@/lib/roles';
-import { unauthorizedResponse, forbiddenResponse, isOutsideUl } from '@/lib/apiAuth';
+import { unauthorizedResponse, forbiddenResponse, isOutsideVehicleAccess } from '@/lib/apiAuth';
 import { withAudit } from '@/lib/audit/log';
 import { isEligibleDriver } from '@/lib/eligibleDrivers';
 import { isLicenseBlocked, OTHER_DRIVER_LICENSE_BLOCKED_MESSAGE } from '@/lib/licenseGuard';
@@ -28,7 +28,7 @@ async function patchHandler(
 
         // Verify if user is admin or is the primary driver for this trip
         const tripRes = await db.execute({
-            sql: `SELECT t.driverId, t.secondDriverId, v.ulId AS vehicleUlId, v.type AS vehicleType
+            sql: `SELECT t.driverId, t.secondDriverId, v.ulId AS vehicleUlId, v.assignedUlId AS vehicleAssignedUlId, v.type AS vehicleType
                   FROM Trip t LEFT JOIN Vehicle v ON v.id = t.vehicleId
                   WHERE t.id = ?`,
             args: [id]
@@ -44,7 +44,7 @@ async function patchHandler(
 
         // Cloisonnement UL des gestionnaires. Le conducteur principal garde la main sur
         // son propre trajet, y compris pris par QR sur un véhicule d'une autre UL.
-        if (!isPrimaryDriver && isOutsideUl(roles, session.user.ulId, tripRes.rows[0].vehicleUlId)) {
+        if (!isPrimaryDriver && isOutsideVehicleAccess(roles, session.user.ulId, tripRes.rows[0].vehicleUlId, tripRes.rows[0].vehicleAssignedUlId, session.user.dtUlIds)) {
             return NextResponse.json({ error: 'Trajet non trouvé' }, { status: 404 });
         }
 

@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { db } from '@/lib/db';
 import { getRenaultVehicleData, isConnectedInDb } from '@/lib/vehicle-connection';
 import { auth } from '@/auth';
-import { unauthorizedResponse, isOutsideUl } from '@/lib/apiAuth';
+import { unauthorizedResponse, isOutsideVehicleAccess } from '@/lib/apiAuth';
 import { withAudit } from '@/lib/audit/log';
 
 export const maxDuration = 30;
@@ -23,7 +23,7 @@ async function patchHandler(
     const { id } = await params;
 
     const tripResult = await db.execute({
-        sql: `SELECT t.*, v.ulId AS vehicleUlId
+        sql: `SELECT t.*, v.ulId AS vehicleUlId, v.assignedUlId AS vehicleAssignedUlId
               FROM Trip t LEFT JOIN Vehicle v ON v.id = t.vehicleId
               WHERE t.id = ?`,
         args: [id]
@@ -32,7 +32,7 @@ async function patchHandler(
     // Cloisonnement UL : seuls les conducteurs du trajet y échappent (emprunt QR inter-UL).
     const isTripDriver = !!trip && !!session.user.id
         && (session.user.id === trip.driverId || session.user.id === trip.secondDriverId);
-    if (!trip || (!isTripDriver && isOutsideUl(session.user.roles || [], session.user.ulId, trip.vehicleUlId))) {
+    if (!trip || (!isTripDriver && isOutsideVehicleAccess(session.user.roles || [], session.user.ulId, trip.vehicleUlId, trip.vehicleAssignedUlId, session.user.dtUlIds))) {
         return NextResponse.json({ error: 'Trip non trouvé' }, { status: 404 });
     }
 

@@ -6,13 +6,15 @@ import { useRouter } from 'next/navigation';
 import dynamic from 'next/dynamic';
 import { Download, FileText, AlertCircle } from 'lucide-react';
 
-import { canViewStatsPage } from '@/lib/roles';
+import { canViewStatsPage, canViewDtStats } from '@/lib/roles';
+import { DT_BACKING_UL_LABEL } from '@/lib/dt/statsScope';
 import { MISSION_TYPES } from '@/lib/mission-types';
 import { StatsData } from '@/components/stats/types';
 import MultiSelectDropdown from '@/components/stats/MultiSelectDropdown';
 import KPICards from '@/components/stats/KPICards';
 import DriverBreakdown from '@/components/stats/DriverBreakdown';
 import VehicleBreakdown from '@/components/stats/VehicleBreakdown';
+import UlBreakdown from '@/components/stats/UlBreakdown';
 import FunFactor from '@/components/stats/FunFactor';
 import ExportModal from '@/components/stats/ExportModal';
 import ExportReadyModal from '@/components/stats/ExportReadyModal';
@@ -22,6 +24,12 @@ import ExpenseStatsSection from '@/components/stats/ExpenseStatsSection';
 const ChartsSection = dynamic(() => import('@/components/stats/ChartsSection'), { ssr: false });
 
 interface VehicleOption {
+  id: string;
+  name: string;
+  ulId?: string;
+}
+
+interface UlOption {
   id: string;
   name: string;
 }
@@ -52,9 +60,17 @@ export default function StatsPage() {
   const router = useRouter();
 
   const userRoles = (session?.user?.roles || []) as string[];
-  const canViewExpensesStats = userRoles.includes('SUPER_ADMIN') || userRoles.includes('PRESIDENT') || userRoles.includes('TRESORIER');
+  // DT active : stats agrégées sur les UL de la DT et ses véhicules propres (jamais les frais).
+  const dtId = (session?.user?.dtId ?? null) as string | null;
+  const dtUlIds = (session?.user?.dtUlIds ?? []) as string[];
+  const backingUlId = (session?.user?.ulId ?? '') as string;
+  const dtUlKey = dtUlIds.join(',');
+  const inDt = !!dtId;
+  const canViewExpensesStats = !inDt && (userRoles.includes('SUPER_ADMIN') || userRoles.includes('PRESIDENT') || userRoles.includes('TRESORIER'));
 
-  const [activeTab, setActiveTab] = useState<'vehicles' | 'expenses'>('vehicles');
+  const [activeTabState, setActiveTab] = useState<'vehicles' | 'expenses'>('vehicles');
+  // Sans droit sur les frais (ex. DT active), l'onglet Véhicules s'impose même si Frais était ouvert.
+  const activeTab = canViewExpensesStats ? activeTabState : 'vehicles';
 
   const defaults = getDefaultDates();
   const [dateFrom, setDateFrom] = useState(defaults.from);
@@ -62,7 +78,29 @@ export default function StatsPage() {
   const [vehicleId, setVehicleId] = useState('');
   const [driverIds, setDriverIds] = useState<string[]>([]);
   const [missionType, setMissionType] = useState('');
+  const [dtDrivers, setDtDrivers] = useState<DriverOption[]>([]);
+  const [ulFilter, setUlFilter] = useState('');
+  const [ulOptions, setUlOptions] = useState<UlOption[]>([]);
   const [vehicles, setVehicles] = useState<VehicleOption[]>([]);
+  // Changement de DT : les filtres de la DT précédente n'ont plus de sens (UL hors périmètre → 400).
+  // Ajustement d'état pendant le rendu (pattern React), sans effet.
+  const [prevDtId, setPrevDtId] = useState(dtId);
+  if (prevDtId !== dtId) {
+    setPrevDtId(dtId);
+    setUlFilter('');
+    setVehicleId('');
+    setDriverIds([]);
+    setDtDrivers([]);
+    setUlOptions([]);
+    setVehicles([]);
+  }
+  // Les conducteurs proposés se recalculent à chaque changement de période ou d'UL.
+  const driversScopeKey = `${dateFrom}|${dateTo}|${ulFilter}`;
+  const [prevDriversScopeKey, setPrevDriversScopeKey] = useState(driversScopeKey);
+  if (prevDriversScopeKey !== driversScopeKey) {
+    setPrevDriversScopeKey(driversScopeKey);
+    setDtDrivers([]);
+  }
   const [drivers, setDrivers] = useState<DriverOption[]>([]);
   const [data, setData] = useState<StatsData | null>(null);
   // Liste partagée + anciennes valeurs encore présentes dans les trajets de la période,
@@ -91,38 +129,57 @@ export default function StatsPage() {
       router.push('/login');
     } else if (status === 'authenticated') {
       const roles = (session?.user?.roles || ['GUEST']) as string[];
-      if (!canViewStatsPage(roles)) {
+      if (!(inDt ? canViewDtStats(roles) : canViewStatsPage(roles))) {
         router.push('/');
       }
     }
-  }, [status, session, router]);
+  }, [status, session, router, inDt]);
 
   // Fetch vehicles and drivers for filter dropdowns
   useEffect(() => {
     if (status !== 'authenticated') return;
 
+    // DT active : véhicules de toute la DT (vue globale) ; conducteurs tirés des résultats.
+    const dtUlIds = dtUlKey ? dtUlKey.split(',') : [];
     Promise.all([
-      fetch('/api/vehicles').then((r) => r.json()),
-      fetch('/api/users?drivers=true').then((r) => r.json()),
-    ]).then(([vehiclesJson, usersJson]) => {
+      fetch(inDt ? '/api/vehicles?view=dt' : '/api/vehicles').then((r) => r.json()),
+      inDt ? Promise.resolve({}) : fetch('/api/users?drivers=true').then((r) => r.json()),
+      inDt ? fetch('/api/ul').then((r) => r.json()) : Promise.resolve({}),
+    ]).then(([vehiclesJson, usersJson, ulJson]) => {
+      if (inDt) {
+        const uls = ((ulJson as { uls?: Array<{ id: string; name: string }> }).uls ?? [])
+          .filter((u) => dtUlIds.includes(u.id));
+        setUlOptions([
+          ...(dtUlIds.includes(backingUlId) ? [{ id: backingUlId, name: DT_BACKING_UL_LABEL }] : []),
+          ...uls.map((u) => ({ id: u.id, name: u.name })),
+        ]);
+      }
       if (Array.isArray(vehiclesJson)) {
         setVehicles(
-          (vehiclesJson as Array<{ id: string; name: string }>).map((v) => ({
+          (vehiclesJson as Array<{ id: string; name: string; ulId?: string }>).map((v) => ({
             id: v.id,
             name: v.name,
+            ulId: v.ulId,
           }))
         );
       }
-      if (usersJson.users) {
+      if ((usersJson as { users?: unknown }).users) {
         setDrivers(
-          (usersJson.users as Array<{ id: string; name: string }>).map((u) => ({
+          ((usersJson as { users: unknown }).users as Array<{ id: string; name: string }>).map((u) => ({
             id: u.id,
             name: u.name,
           }))
         );
       }
     }).catch((err) => console.error('Failed to load filter options', err));
-  }, [status]);
+  }, [status, inDt, dtId, dtUlKey, backingUlId]);
+
+  // DT active : conducteurs présents dans les résultats (la liste d'une UL n'a pas de sens ici).
+  // Cumulées : filtrer un conducteur ne doit pas retirer les autres de la liste.
+  const driverOptions = inDt ? dtDrivers : drivers;
+
+  // DT active avec une UL choisie : seuls ses véhicules sont proposés.
+  const vehicleOptions = inDt && ulFilter ? vehicles.filter((v) => v.ulId === ulFilter) : vehicles;
 
   const fetchStatsAbortRef = useRef<AbortController | null>(null);
 
@@ -141,6 +198,7 @@ export default function StatsPage() {
       if (vehicleId) params.set('vehicleId', vehicleId);
       if (driverIds.length > 0) params.set('driverId', driverIds.join(','));
       if (missionType) params.set('missionType', missionType);
+      if (inDt && ulFilter) params.set('ulId', ulFilter);
 
       const res = await fetch(`/api/stats?${params.toString()}`, { signal: controller.signal });
       const json = await res.json();
@@ -149,6 +207,15 @@ export default function StatsPage() {
         setData(null);
       } else {
         setData(json.data);
+        if (inDt && json.data?.byDriver) {
+          setDtDrivers((prev) => {
+            const known = new Map(prev.map((d) => [d.id, d]));
+            for (const d of json.data.byDriver as Array<{ driverId: string; driverName: string }>) {
+              known.set(d.driverId, { id: d.driverId, name: d.driverName });
+            }
+            return [...known.values()].sort((a, b) => a.name.localeCompare(b.name, 'fr'));
+          });
+        }
       }
     } catch (err) {
       if (err instanceof Error && err.name === 'AbortError') return;
@@ -158,7 +225,7 @@ export default function StatsPage() {
     } finally {
       if (fetchStatsAbortRef.current === controller) setLoading(false);
     }
-  }, [dateFrom, dateTo, vehicleId, driverIds, missionType, rangeError]);
+  }, [dateFrom, dateTo, vehicleId, driverIds, missionType, ulFilter, inDt, rangeError]);
 
   useEffect(() => {
     if (status === 'authenticated' && activeTab === 'vehicles') {
@@ -187,7 +254,7 @@ export default function StatsPage() {
       const res = await fetch(endpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ dateFrom: from, dateTo: to }),
+        body: JSON.stringify({ dateFrom: from, dateTo: to, ...(inDt && ulFilter ? { ulId: ulFilter } : {}) }),
       });
       if (!res.ok) {
         const json = await res.json().catch(() => ({}));
@@ -218,7 +285,7 @@ export default function StatsPage() {
       const res = await fetch(endpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ dateFrom: from, dateTo: to }),
+        body: JSON.stringify({ dateFrom: from, dateTo: to, ...(inDt && ulFilter ? { ulId: ulFilter } : {}) }),
       });
       if (!res.ok) {
         const json = await res.json().catch(() => ({}));
@@ -344,6 +411,20 @@ export default function StatsPage() {
               />
             </div>
 
+            {inDt && (
+              <select
+                className="stats-date-input"
+                value={ulFilter}
+                onChange={(e) => { setUlFilter(e.target.value); setVehicleId(''); }}
+                aria-label="Filtrer par unité locale"
+              >
+                <option value="">Toutes les unités locales</option>
+                {ulOptions.map((u) => (
+                  <option key={u.id} value={u.id}>{u.name}</option>
+                ))}
+              </select>
+            )}
+
             <select
               className="stats-date-input"
               value={vehicleId}
@@ -351,13 +432,13 @@ export default function StatsPage() {
               aria-label="Filtrer par véhicule"
             >
               <option value="">Tous les véhicules</option>
-              {vehicles.map((v) => (
+              {vehicleOptions.map((v) => (
                 <option key={v.id} value={v.id}>{v.name}</option>
               ))}
             </select>
 
             <MultiSelectDropdown
-              options={drivers.map((d) => ({ id: d.id, label: d.name }))}
+              options={driverOptions.map((d) => ({ id: d.id, label: d.name }))}
               value={driverIds}
               onChange={setDriverIds}
               placeholder="Tous les chauffeurs"
@@ -445,6 +526,8 @@ export default function StatsPage() {
                 <DriverBreakdown byDriver={data.byDriver} />
                 <VehicleBreakdown byVehicle={data.byVehicle} />
               </div>
+
+              {data.byUl && <UlBreakdown byUl={data.byUl} />}
 
               <FunFactor byDriver={data.byDriver} />
             </>

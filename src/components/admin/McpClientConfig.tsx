@@ -33,13 +33,23 @@ export default function McpClientConfig() {
         },
     }, null, 2);
 
+    // Agents généralistes (OpenClaw…) : bloc `mcp.servers`. Le transport doit être indiqué :
+    // sans lui, OpenClaw tente l'ancien transport SSE, que ce serveur sans état ne propose pas.
+    const agentJson = JSON.stringify({
+        mcp: {
+            servers: {
+                'crf-fleet': { url, transport: 'streamable-http', headers: { Authorization: 'Bearer ${CRF_MCP_TOKEN}' } },
+            },
+        },
+    }, null, 2);
+
     return (
         <div className={styles.card}>
             <h3 className={styles.cardTitle}>Connecter une IA</h3>
             <p className={styles.meta}>
                 URL du serveur : <code className={styles.prefix}>{url}</code> — transport « Streamable HTTP »,
                 jeton dans l&apos;en-tête <code className={styles.prefix}>Authorization: Bearer …</code>. Fonctionne avec les
-                clients qui acceptent cet en-tête (Claude Code, Claude Desktop, Cursor…) ; les connecteurs web qui exigent
+                clients qui acceptent cet en-tête (Claude Code, Claude Desktop, Cursor, agents comme OpenClaw…) ; les connecteurs web qui exigent
                 OAuth (claude.ai, ChatGPT) ne sont pas pris en charge.
             </p>
             <p className={styles.meta}>1. Placez le jeton dans une variable d&apos;environnement :</p>
@@ -53,6 +63,18 @@ export default function McpClientConfig() {
                 <code className={styles.prefix}>crf_mcp_…</code> par le jeton, puis quittez et relancez Claude Desktop :
             </p>
             <pre className={styles.code}>{desktopJson}</pre>
+            <p className={styles.meta}>
+                4. Agent généraliste (OpenClaw et autres) — déclarez un serveur MCP distant avec cette URL, le transport{' '}
+                <code className={styles.prefix}>streamable-http</code> (pas « sse ») et l&apos;en-tête Authorization. Exemple OpenClaw :
+            </p>
+            <pre className={styles.code}>{agentJson}</pre>
+            <p className={styles.meta}>
+                Si l&apos;agent ne remplace pas <code className={styles.prefix}>{'${CRF_MCP_TOKEN}'}</code> par la variable d&apos;environnement
+                (réponse 401), collez le jeton à la place, dans un fichier de configuration local jamais versionné.
+            </p>
+            <p className={styles.meta}>
+                Les clients qui n&apos;envoient pas d&apos;en-tête Accept, ou qui ne lisent pas le flux SSE, reçoivent une réponse JSON simple.
+            </p>
             <p className={styles.warning}>Ne versionnez jamais le jeton : gardez-le hors de tout fichier commité.</p>
         </div>
     );

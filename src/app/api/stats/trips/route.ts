@@ -3,11 +3,13 @@ import { auth } from '@/auth';
 import { db } from '@/lib/db';
 import { z } from 'zod';
 import { isInactive } from '@/lib/roles';
+import { resolveStatsScope, DT_BACKING_UL_LABEL } from '@/lib/dt/statsScope';
 import { unauthorizedResponse, forbiddenResponse } from '@/lib/apiAuth';
 
 const querySchema = z.object({
     dateFrom: z.string().min(1),
     dateTo: z.string().min(1),
+    ulId: z.string().optional(),
 });
 
 export async function GET(request: Request) {
@@ -27,13 +29,14 @@ export async function GET(request: Request) {
         const parsed = querySchema.safeParse({
             dateFrom: searchParams.get('dateFrom'),
             dateTo: searchParams.get('dateTo'),
+            ulId: searchParams.get('ulId') ?? undefined,
         });
 
         if (!parsed.success) {
             return NextResponse.json({ error: 'Paramètres manquants' }, { status: 400 });
         }
 
-        const { dateFrom, dateTo } = parsed.data;
+        const { dateFrom, dateTo, ulId: requestedUlId } = parsed.data;
 
         // Validate date range (max 62 days, consistent with /api/stats)
         const fromDate = new Date(dateFrom);
@@ -47,10 +50,13 @@ export async function GET(request: Request) {
             return NextResponse.json({ error: 'La plage de dates est limitée à 62 jours.' }, { status: 400 });
         }
 
-        const ulId = session.user.ulId as string | undefined;
-        if (!ulId || ulId === 'default') {
-            return NextResponse.json({ trips: [] });
+        const scope = resolveStatsScope(session.user, requestedUlId);
+        if (!scope.ok) {
+            if ('empty' in scope) return NextResponse.json({ trips: [] });
+            return NextResponse.json({ error: scope.error }, { status: scope.status });
         }
+        const ulIds = scope.dt ? scope.ulIds : [scope.ulId];
+        const ulPlaceholders = ulIds.map(() => '?').join(', ');
 
         const result = await db.execute({
             sql: `SELECT
@@ -79,15 +85,16 @@ export async function GET(request: Request) {
                     t.dsaChecked,
                     t.incident,
                     t.commentsOut,
-                    t.commentsIn
+                    t.commentsIn${scope.dt ? ',\n                    CASE WHEN ul.isDtStructure = 1 THEN ? ELSE ul.name END AS ulName' : ''}
                   FROM Trip t
                   JOIN Vehicle v ON v.id = t.vehicleId
+                  ${scope.dt ? 'LEFT JOIN "UniteLocale" ul ON ul.id = v.ulId' : ''}
                   JOIN "User" u ON u.id = t.driverId
                   LEFT JOIN "User" u2 ON u2.id = t.secondDriverId
                   WHERE DATE(t.checkOutAt) >= ? AND DATE(t.checkOutAt) <= ?
-                    AND v.ulId = ?
+                    AND v.ulId IN (${ulPlaceholders})
                   ORDER BY t.checkOutAt DESC`,
-            args: [dateFrom, dateTo, ulId],
+            args: [...(scope.dt ? [DT_BACKING_UL_LABEL] : []), dateFrom, dateTo, ...ulIds],
         });
 
         return NextResponse.json({ trips: result.rows });

@@ -16,7 +16,8 @@ interface VehicleDetailHeaderProps {
     canCheckIn: boolean;
     onShowQR: () => void;
     onToggleDSA: () => void;
-    onDelete: () => void;
+    /** Absent : pas de suppression (ex. UL attributaire d'un véhicule de DT). */
+    onDelete?: () => void;
     onCheckOut: () => void;
     onCheckIn: () => void;
     onDeclareIncident: () => void;

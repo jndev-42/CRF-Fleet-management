@@ -5,6 +5,8 @@ let mockPathname = '/vehicles';
 const mockSignOut = vi.fn();
 const mockDetachDevice = vi.fn();
 const mockSwitchUL = vi.fn();
+const mockSwitchDT = vi.fn();
+let mockDTs: { availableDTs: { id: string; name: string; slug: string; ulId: string }[]; activeDT: { id: string; name: string; slug: string; ulId: string } | null } = { availableDTs: [], activeDT: null };
 type Visibility = 'available' | 'admin_only' | 'super_admin_only' | 'disabled';
 let mockGetVisibility = vi.fn<(key: string) => Visibility>(() => 'available');
 let mockUL: {
@@ -50,7 +52,7 @@ vi.mock('@/lib/contexts/SeasonalThemeContext', () => ({
 }));
 
 vi.mock('@/lib/contexts/ULContext', () => ({
-    useUL: () => mockUL,
+    useUL: () => ({ ...mockDTs, switchDT: mockSwitchDT, ...mockUL }),
 }));
 
 vi.mock('@/components/NotificationBell', () => ({
@@ -70,6 +72,7 @@ beforeEach(() => {
         isMultiUL: false,
         switchUL: mockSwitchUL,
     };
+    mockDTs = { availableDTs: [], activeDT: null };
 });
 
 describe('Navbar', () => {
@@ -98,11 +101,14 @@ describe('Navbar', () => {
         expect(screen.getByText('Frais')).toBeTruthy();
     });
 
-    it('masque Statistiques/Inventaire/Missions/Administration pour un rôle CHVL basique', () => {
+    it('masque Missions/Administration et l\'entrée Stock pour un rôle CHVL basique (seul Uniforme est dans Inventaire)', () => {
         render(<Navbar user={{ email: 'user@test.com', roles: ['CHVL'] }} />);
-        expect(screen.queryByText('Inventaire')).toBeNull();
+        expect(screen.queryByText('Uniformes')).toBeNull();
         expect(screen.queryByText('Missions')).toBeNull();
         expect(screen.queryByText('Administration')).toBeNull();
+        fireEvent.click(screen.getByRole('button', { name: /Inventaire/, hidden: true }));
+        expect(screen.getByRole('link', { name: 'Uniforme', hidden: true }).getAttribute('href')).toBe('/uniforms');
+        expect(screen.queryByRole('link', { name: 'Stock', hidden: true })).toBeNull();
     });
 
     it('affiche Administration pour un admin', () => {
@@ -133,22 +139,156 @@ describe('Navbar', () => {
         expect(screen.getByText('Statistiques')).toBeTruthy();
     });
 
-    it('menu Uniformes admin_only : visible pour RESP_UNIFORME, masqué pour un CADRE', () => {
+    it('menu Uniformes admin_only : sous-entrée Uniforme visible pour RESP_UNIFORME, masquée pour un CADRE (qui garde Stock)', () => {
         mockGetVisibility = vi.fn((key: string) => (key === 'uniforms' ? 'admin_only' : 'available'));
         const { unmount } = render(<Navbar user={{ email: 'ru@test.com', roles: ['RESP_UNIFORME'] }} />);
-        expect(screen.getByText('Uniformes')).toBeTruthy();
+        fireEvent.click(screen.getByRole('button', { name: /Inventaire/, hidden: true }));
+        expect(screen.getByRole('link', { name: 'Uniforme', hidden: true })).toBeTruthy();
+        expect(screen.queryByRole('link', { name: 'Stock', hidden: true })).toBeNull();
         unmount();
         render(<Navbar user={{ email: 'cadre@test.com', roles: ['CADRE'] }} />);
-        expect(screen.queryByText('Uniformes')).toBeNull();
+        fireEvent.click(screen.getByRole('button', { name: /Inventaire/, hidden: true }));
+        expect(screen.getByRole('link', { name: 'Stock', hidden: true })).toBeTruthy();
+        expect(screen.queryByRole('link', { name: 'Uniforme', hidden: true })).toBeNull();
     });
 
-    it('menu Inventaire admin_only : visible pour RESP_INVENTAIRE, masqué pour un RESP_UNIFORME', () => {
+    it('menu Inventaire admin_only : sous-entrée Stock visible pour RESP_INVENTAIRE, masquée pour un RESP_UNIFORME', () => {
         mockGetVisibility = vi.fn((key: string) => (key === 'inventory' ? 'admin_only' : 'available'));
         const { unmount } = render(<Navbar user={{ email: 'ri@test.com', roles: ['RESP_INVENTAIRE'] }} />);
-        expect(screen.getByText('Inventaire')).toBeTruthy();
+        fireEvent.click(screen.getByRole('button', { name: /Inventaire/, hidden: true }));
+        expect(screen.getByRole('link', { name: 'Stock', hidden: true })).toBeTruthy();
         unmount();
         render(<Navbar user={{ email: 'ru@test.com', roles: ['RESP_UNIFORME'] }} />);
-        expect(screen.queryByText('Inventaire')).toBeNull();
+        fireEvent.click(screen.getByRole('button', { name: /Inventaire/, hidden: true }));
+        expect(screen.queryByRole('link', { name: 'Stock', hidden: true })).toBeNull();
+        expect(screen.getByRole('link', { name: 'Uniforme', hidden: true })).toBeTruthy();
+    });
+
+    describe('Sous-menu Inventaire', () => {
+        it('affiche Stock (/inventory) et Uniforme (/uniforms) sans lien Uniformes de premier niveau pour ADMIN et RESP_INVENTAIRE', () => {
+            for (const roles of [['ADMIN'], ['SUPER_ADMIN'], ['RESP_INVENTAIRE']]) {
+                const { unmount } = render(<Navbar user={{ email: 'u@test.com', roles }} />);
+                expect(screen.queryByText('Uniformes')).toBeNull();
+                const toggle = screen.getByRole('button', { name: /Inventaire/, hidden: true });
+                expect(toggle.getAttribute('data-tour')).toBe('nav-inventory');
+                expect(toggle.getAttribute('aria-haspopup')).toBe('true');
+                expect(toggle.getAttribute('aria-expanded')).toBe('false');
+                expect(toggle.getAttribute('aria-controls')).toBe('nav-inventory-menu');
+                fireEvent.click(toggle);
+                expect(toggle.getAttribute('aria-expanded')).toBe('true');
+                expect(screen.getByRole('link', { name: 'Stock', hidden: true }).getAttribute('href')).toBe('/inventory');
+                expect(screen.getByRole('link', { name: 'Uniforme', hidden: true }).getAttribute('href')).toBe('/uniforms');
+                unmount();
+            }
+        });
+
+        it('n\'affiche que Stock pour un RESP_INVENTAIRE quand uniforms est en admin_only', () => {
+            mockGetVisibility = vi.fn((key: string) => (key === 'uniforms' ? 'admin_only' : 'available'));
+            render(<Navbar user={{ email: 'ri@test.com', roles: ['RESP_INVENTAIRE'] }} />);
+            fireEvent.click(screen.getByRole('button', { name: /Inventaire/, hidden: true }));
+            expect(screen.getByRole('link', { name: 'Stock', hidden: true })).toBeTruthy();
+            expect(screen.queryByRole('link', { name: 'Uniforme', hidden: true })).toBeNull();
+        });
+
+        it('masque entièrement le menu Inventaire pour INACTIF ou lorsque les deux sous-menus sont désactivés', () => {
+            const { unmount: unmountInactive } = render(<Navbar user={{ email: 'inactif@test.com', roles: ['INACTIF', 'ADMIN'] }} />);
+            expect(screen.queryByRole('button', { name: /Inventaire/, hidden: true })).toBeNull();
+            expect(screen.queryByText('Stock')).toBeNull();
+            expect(screen.queryByText('Uniforme')).toBeNull();
+            unmountInactive();
+
+            mockGetVisibility = vi.fn((key: string) => (key === 'inventory' || key === 'uniforms' ? 'disabled' : 'available'));
+            render(<Navbar user={{ email: 'admin@test.com', roles: ['ADMIN'] }} />);
+            expect(screen.queryByRole('button', { name: /Inventaire/, hidden: true })).toBeNull();
+            expect(screen.queryByText('Stock')).toBeNull();
+            expect(screen.queryByText('Uniforme')).toBeNull();
+        });
+
+        it('marque Inventaire et Stock actifs sur /inventory et ses sous-routes', () => {
+            for (const path of ['/inventory', '/inventory/lots']) {
+                mockPathname = path;
+                const { unmount } = render(<Navbar user={{ email: 'admin@test.com', roles: ['ADMIN'] }} />);
+                const toggle = screen.getByRole('button', { name: /Inventaire/, hidden: true });
+                expect(toggle.className).toContain('active');
+                fireEvent.click(toggle);
+                const stockLink = screen.getByRole('link', { name: 'Stock', hidden: true });
+                const uniformLink = screen.getByRole('link', { name: 'Uniforme', hidden: true });
+                expect(stockLink.className).toContain('active');
+                expect(stockLink.getAttribute('aria-current')).toBe('page');
+                expect(uniformLink.className).not.toContain('active');
+                expect(uniformLink.getAttribute('aria-current')).toBeNull();
+                unmount();
+            }
+        });
+
+        it('marque Inventaire et Uniforme actifs sur /uniforms et ses sous-routes', () => {
+            for (const path of ['/uniforms', '/uniforms/loans']) {
+                mockPathname = path;
+                const { unmount } = render(<Navbar user={{ email: 'admin@test.com', roles: ['ADMIN'] }} />);
+                const toggle = screen.getByRole('button', { name: /Inventaire/, hidden: true });
+                expect(toggle.className).toContain('active');
+                fireEvent.click(toggle);
+                const stockLink = screen.getByRole('link', { name: 'Stock', hidden: true });
+                const uniformLink = screen.getByRole('link', { name: 'Uniforme', hidden: true });
+                expect(uniformLink.className).toContain('active');
+                expect(uniformLink.getAttribute('aria-current')).toBe('page');
+                expect(stockLink.className).not.toContain('active');
+                expect(stockLink.getAttribute('aria-current')).toBeNull();
+                unmount();
+            }
+        });
+
+        it('se ferme sur Escape, clic extérieur et clic sur un sous-lien (en fermant aussi le tiroir mobile)', () => {
+            render(<Navbar user={{ email: 'admin@test.com', roles: ['ADMIN'] }} />);
+            const toggle = screen.getByRole('button', { name: /Inventaire/, hidden: true });
+
+            // Escape
+            fireEvent.click(toggle);
+            expect(toggle.getAttribute('aria-expanded')).toBe('true');
+            fireEvent.keyDown(document, { key: 'Escape' });
+            expect(toggle.getAttribute('aria-expanded')).toBe('false');
+            expect(screen.queryByRole('link', { name: 'Stock', hidden: true })).toBeNull();
+
+            // Clic extérieur
+            fireEvent.click(toggle);
+            expect(toggle.getAttribute('aria-expanded')).toBe('true');
+            fireEvent.mouseDown(document.body);
+            expect(toggle.getAttribute('aria-expanded')).toBe('false');
+
+            // Clic sur un sous-lien avec tiroir mobile ouvert
+            const burger = screen.getByLabelText('Ouvrir le menu de navigation');
+            fireEvent.click(burger);
+            expect(burger.getAttribute('aria-expanded')).toBe('true');
+            fireEvent.click(toggle);
+            fireEvent.click(screen.getByRole('link', { name: 'Uniforme', hidden: true }));
+            expect(toggle.getAttribute('aria-expanded')).toBe('false');
+            expect(burger.getAttribute('aria-expanded')).toBe('false');
+        });
+
+        it('se démonte et reste fermé après masquage (bascule DT) puis réaffichage', () => {
+            const dt = { id: 'dt-75', name: 'DT 75', slug: 'dt-75', ulId: 'ul-1' };
+            mockDTs = { availableDTs: [dt], activeDT: null };
+            const user = { email: 'admin@test.com', roles: ['DT', 'ADMIN'] };
+            const { rerender } = render(<Navbar user={user} />);
+
+            const toggle = screen.getByRole('button', { name: /Inventaire/, hidden: true });
+            fireEvent.click(toggle);
+            expect(toggle.getAttribute('aria-expanded')).toBe('true');
+            expect(screen.getByRole('link', { name: 'Stock', hidden: true })).toBeTruthy();
+
+            // Bascule vers une DT sans clic extérieur : le sous-menu est masqué et démonté
+            mockDTs = { availableDTs: [dt], activeDT: dt };
+            rerender(<Navbar user={user} />);
+            expect(screen.queryByRole('button', { name: /Inventaire/, hidden: true })).toBeNull();
+            expect(screen.queryByRole('link', { name: 'Stock', hidden: true })).toBeNull();
+
+            // Retour à l'UL : le sous-menu réapparaît fermé
+            mockDTs = { availableDTs: [dt], activeDT: null };
+            rerender(<Navbar user={user} />);
+            const reopenedToggle = screen.getByRole('button', { name: /Inventaire/, hidden: true });
+            expect(reopenedToggle.getAttribute('aria-expanded')).toBe('false');
+            expect(screen.queryByRole('link', { name: 'Stock', hidden: true })).toBeNull();
+        });
     });
 
     it('RESP_MISSION : menu Missions visible (même en admin_only), pas d\'Administration', () => {
@@ -159,6 +299,48 @@ describe('Navbar', () => {
         unmount();
         render(<Navbar user={{ email: 'cadre@test.com', roles: ['CADRE'] }} />);
         expect(screen.queryByText('Missions')).toBeNull();
+    });
+
+    it('Missions : sous-menu Rapports et Photos pour un ADMIN', () => {
+        render(<Navbar user={{ email: 'admin@test.com', roles: ['ADMIN'] }} />);
+        const toggle = screen.getByRole('button', { name: /Missions/, hidden: true });
+        expect(toggle.getAttribute('aria-expanded')).toBe('false');
+        fireEvent.click(toggle);
+        expect(screen.getByRole('link', { name: 'Rapports', hidden: true }).getAttribute('href')).toBe('/missions');
+        expect(screen.getByRole('link', { name: 'Photos', hidden: true }).getAttribute('href')).toBe('/missions/photos');
+    });
+
+    it('Missions : RESP_COMMUNICATION ne voit que Photos', () => {
+        render(<Navbar user={{ email: 'com@test.com', roles: ['RESP_COMMUNICATION'] }} />);
+        fireEvent.click(screen.getByRole('button', { name: /Missions/, hidden: true }));
+        expect(screen.getByRole('link', { name: 'Photos', hidden: true })).toBeTruthy();
+        expect(screen.queryByRole('link', { name: 'Rapports', hidden: true })).toBeNull();
+        expect(screen.queryByText('Administration')).toBeNull();
+    });
+
+    it('Missions : CI/RPAPS ne voit que Rapports', () => {
+        render(<Navbar user={{ email: 'ci@test.com', roles: ['CI/RPAPS'] }} />);
+        fireEvent.click(screen.getByRole('button', { name: /Missions/, hidden: true }));
+        expect(screen.getByRole('link', { name: 'Rapports', hidden: true })).toBeTruthy();
+        expect(screen.queryByRole('link', { name: 'Photos', hidden: true })).toBeNull();
+    });
+
+    it('Missions : admin_only masque Photos au RESP_COMMUNICATION, menu désactivé le masque à tous', () => {
+        mockGetVisibility = vi.fn((key: string) => (key === 'missions' ? 'admin_only' : 'available'));
+        const { unmount } = render(<Navbar user={{ email: 'com@test.com', roles: ['RESP_COMMUNICATION'] }} />);
+        expect(screen.queryByText('Missions')).toBeNull();
+        unmount();
+        mockGetVisibility = vi.fn((key: string) => (key === 'missions' ? 'disabled' : 'available'));
+        render(<Navbar user={{ email: 'admin@test.com', roles: ['ADMIN'] }} />);
+        expect(screen.queryByText('Missions')).toBeNull();
+    });
+
+    it('Missions : marque Photos comme page active sur /missions/photos', () => {
+        mockPathname = '/missions/photos';
+        render(<Navbar user={{ email: 'admin@test.com', roles: ['ADMIN'] }} />);
+        fireEvent.click(screen.getByRole('button', { name: /Missions/, hidden: true }));
+        expect(screen.getByRole('link', { name: 'Photos', hidden: true }).getAttribute('aria-current')).toBe('page');
+        expect(screen.getByRole('link', { name: 'Rapports', hidden: true }).getAttribute('aria-current')).toBeNull();
     });
 
     it('super_admin_only : masqué pour un ADMIN, visible pour un SUPER_ADMIN', () => {
@@ -230,7 +412,47 @@ describe('Navbar', () => {
             switchUL: mockSwitchUL,
         };
         render(<Navbar user={{ email: 'user@test.com', roles: ['CHVL'] }} />);
-        fireEvent.change(screen.getByLabelText('Changer d\'Unité Locale'), { target: { value: 'ul-2' } });
+        fireEvent.change(screen.getByLabelText('Changer d\'Unité Locale'), { target: { value: 'ul:ul-2' } });
         expect(mockSwitchUL).toHaveBeenCalledWith('ul-2');
+    });
+
+    describe('Directions territoriales', () => {
+        const dt = { id: 'dt-dt-75', name: 'DT 75', slug: 'dt-75', ulId: 'ul-1' };
+
+        it('propose la DT dans le sélecteur même avec une seule UL, et bascule dessus', () => {
+            mockDTs = { availableDTs: [dt], activeDT: null };
+            render(<Navbar user={{ email: 'dt@test.com', roles: ['DT'] }} />);
+            const select = screen.getByLabelText('Changer d\'Unité Locale ou de Direction Territoriale');
+            expect(screen.getByRole('option', { name: 'DT 75' })).toBeTruthy();
+            fireEvent.change(select, { target: { value: 'dt:dt-dt-75' } });
+            expect(mockSwitchDT).toHaveBeenCalledWith('dt-dt-75');
+            expect(mockSwitchUL).not.toHaveBeenCalled();
+        });
+
+        it('DT active : le menu se limite à Véhicules et Statistiques', () => {
+            mockDTs = { availableDTs: [dt], activeDT: dt };
+            render(<Navbar user={{ email: 'dt@test.com', roles: ['DT', 'ADMIN', 'CHVL'] }} />);
+            expect(screen.getByText('Véhicules')).toBeTruthy();
+            expect(screen.getByText('Statistiques')).toBeTruthy();
+            for (const label of ['Frais', 'Inventaire', 'Missions', 'Uniformes', 'Administration']) {
+                expect(screen.queryByText(label)).toBeNull();
+            }
+        });
+
+        it('DT active : Statistiques masqué quand le menu est désactivé par l\'administration', () => {
+            mockDTs = { availableDTs: [dt], activeDT: dt };
+            mockGetVisibility = vi.fn((key: string) => (key === 'stats' ? 'disabled' : 'available'));
+            render(<Navbar user={{ email: 'dt@test.com', roles: ['DT'] }} />);
+            expect(screen.queryByText('Statistiques')).toBeNull();
+        });
+
+        it('DT active : Statistiques masqué sans rôle DT ou pour un compte INACTIF', () => {
+            mockDTs = { availableDTs: [dt], activeDT: dt };
+            const { unmount } = render(<Navbar user={{ email: 'x@test.com', roles: ['CHVL'] }} />);
+            expect(screen.queryByText('Statistiques')).toBeNull();
+            unmount();
+            render(<Navbar user={{ email: 'x@test.com', roles: ['DT', 'INACTIF'] }} />);
+            expect(screen.queryByText('Statistiques')).toBeNull();
+        });
     });
 });

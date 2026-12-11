@@ -2,7 +2,8 @@ import { NextResponse } from 'next/server';
 import { db } from '@/lib/db';
 import { auth } from '@/auth';
 import type { DesinfectionRecord } from '@/app/vehicles/[id]/types';
-import { unauthorizedResponse, isOutsideUl } from '@/lib/apiAuth';
+import { unauthorizedResponse } from '@/lib/apiAuth';
+import { isOutsideUlForRead } from '@/lib/dt/readScope';
 
 /**
  * GET /api/vehicles/[id]/desinfections
@@ -26,7 +27,7 @@ export async function GET(
 
         // Résoudre l'UUID du véhicule à partir de son nom et récupérer son type
         const vehicleResult = await db.execute({
-            sql: `SELECT id, type, desinfTracking, ulId FROM "Vehicle" WHERE name = ?`,
+            sql: `SELECT id, type, desinfTracking, ulId, assignedUlId FROM "Vehicle" WHERE name = ?`,
             args: [id],
         });
 
@@ -34,7 +35,7 @@ export async function GET(
             return NextResponse.json({ error: 'Véhicule non trouvé' }, { status: 404 });
         }
 
-        if (isOutsideUl(session.user.roles || [], session.user.ulId, vehicleResult.rows[0].ulId)) {
+        if (await isOutsideUlForRead(session.user.roles || [], session.user.ulId, vehicleResult.rows[0].ulId, session.user.dtUlIds, vehicleResult.rows[0].assignedUlId)) {
             return NextResponse.json({ error: 'Véhicule non trouvé' }, { status: 404 });
         }
 

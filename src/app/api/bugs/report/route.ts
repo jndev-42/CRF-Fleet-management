@@ -6,6 +6,8 @@ import { unauthorizedResponse, forbiddenResponse } from '@/lib/apiAuth';
 import { withAudit } from '@/lib/audit/log';
 
 const reportSchema = z.object({
+  /** `bug` (défaut) : traces jointes ; `feature` : demande d'évolution, sans aucune trace. */
+  type: z.enum(['bug', 'feature']).default('bug'),
   title: z.string().min(1).max(200),
   description: z.string().max(5000).optional(),
   logs: z.string().max(20000).optional(),
@@ -35,22 +37,29 @@ async function postHandler(request: Request) {
     return NextResponse.json({ error: 'Corps invalide' }, { status: 400 });
   }
 
-  const { title, description, logs, networkLogs, userAgent, pageUrl } = data;
+  const { type, title, description, logs, networkLogs, userAgent, pageUrl } = data;
+  const isFeature = type === 'feature';
   const userName = session.user.name || 'Inconnu';
   const userEmail = session.user.email || 'inconnu@example.com';
   const userRoles = roles.join(', ');
   const date = new Date().toISOString();
 
-  const body = [
-    '## Bug Report',
+  const header = [
+    isFeature ? "## Demande d'évolution" : '## Bug Report',
     '',
-    `**Reporter:** ${userName} (${userEmail})  **Rôle:** ${userRoles}  **Date:** ${date}  **Page:** ${pageUrl || 'N/A'}  **UA:** ${userAgent || 'N/A'}`,
+    // Une demande d'évolution ne porte aucune trace technique (ni UA, ni logs).
+    isFeature
+      ? `**Demandeur:** ${userName} (${userEmail})  **Rôle:** ${userRoles}  **Date:** ${date}  **Page:** ${pageUrl || 'N/A'}`
+      : `**Reporter:** ${userName} (${userEmail})  **Rôle:** ${userRoles}  **Date:** ${date}  **Page:** ${pageUrl || 'N/A'}  **UA:** ${userAgent || 'N/A'}`,
     '',
     '---',
     '',
     '## Description',
     '',
     description || '_Aucune description fournie._',
+  ];
+
+  const traces = isFeature ? [] : [
     '',
     '---',
     '',
@@ -69,7 +78,10 @@ async function postHandler(request: Request) {
     '```',
     '',
     '</details>',
-  ].join('\n');
+  ];
+
+  const body = [...header, ...traces].join('\n');
+  const labels = isFeature ? ['feature request', 'user-report'] : ['bug', 'user-report'];
 
   const githubToken = process.env.GITHUB_TOKEN;
   if (!githubToken) {
@@ -84,7 +96,7 @@ async function postHandler(request: Request) {
       'X-GitHub-Api-Version': '2022-11-28',
       'Content-Type': 'application/json',
     },
-    body: JSON.stringify({ title, body, labels: ['bug', 'user-report'] }),
+    body: JSON.stringify({ title, body, labels }),
   });
 
   if (!ghRes.ok) {
@@ -97,4 +109,4 @@ async function postHandler(request: Request) {
   return NextResponse.json({ issueUrl: issue.html_url }, { status: 201 });
 }
 
-export const POST = withAudit(postHandler, { action: "Signalement d'un bug", entityType: 'bug' });
+export const POST = withAudit(postHandler, { action: "Signalement d'un bug ou d'une demande d'évolution", entityType: 'bug' });

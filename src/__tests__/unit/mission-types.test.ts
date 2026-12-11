@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import {
     MISSION_TYPES,
     DESINFECTION_MISSION_TYPE,
+    MAINTENANCE_MISSION_TYPE,
     isMissionType,
     isVpspVehicleType,
     missionTypesForVehicle,
@@ -13,6 +14,11 @@ describe('MISSION_TYPES', () => {
     it('contient « Entraînement » et aucun doublon', () => {
         expect(MISSION_TYPES).toContain('Entraînement');
         expect(new Set(MISSION_TYPES).size).toBe(MISSION_TYPES.length);
+    });
+
+    it('place « Révision / Contrôle technique » juste avant « Autre »', () => {
+        expect(MAINTENANCE_MISSION_TYPE).toBe('Révision / Contrôle technique');
+        expect(MISSION_TYPES.slice(-2)).toEqual(['Révision / Contrôle technique', 'Autre']);
     });
 });
 
@@ -45,6 +51,11 @@ describe('missionTypesForVehicle', () => {
         expect(types).toHaveLength(MISSION_TYPES.length - 1);
         expect(types).toContain('Entraînement');
     });
+
+    it.each(['VL', 'VPSP', 'Utilitaire', 'Moto', 'Minibus', 'Remorque', 'PCM', 'Quad'])(
+        'propose « Révision / Contrôle technique » pour un %s',
+        (type) => expect(missionTypesForVehicle(type)).toContain(MAINTENANCE_MISSION_TYPE),
+    );
 });
 
 describe('missionTypeLabel', () => {
@@ -60,6 +71,7 @@ describe('missionTypeLabel', () => {
 describe('missionTypeSchema', () => {
     it('accepte une valeur de la liste', () => {
         expect(missionTypeSchema.safeParse('Entraînement').success).toBe(true);
+        expect(missionTypeSchema.safeParse(MAINTENANCE_MISSION_TYPE).success).toBe(true);
     });
 
     it('signale un type inconnu', () => {

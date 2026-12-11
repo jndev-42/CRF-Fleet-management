@@ -1,0 +1,20 @@
+.list {
+    display: grid;
+    /* Libellé plafonné à 55 % : sans plafond, le plus long (« Date de MEC… ») prenait toute
+       la largeur et la valeur tombait à une lettre par ligne, étirant toute la rangée de cartes. */
+    grid-template-columns: fit-content(55%) minmax(0, 1fr);
+    gap: 6px 12px;
+    margin: 12px 0 0;
+    font-size: 14px;
+}
+
+.list dt {
+    color: var(--text-secondary);
+}
+
+.list dd {
+    margin: 0;
+    font-weight: 500;
+    text-align: right;
+    overflow-wrap: anywhere;
+}

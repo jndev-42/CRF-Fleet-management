@@ -1,8 +1,8 @@
 import { NextResponse } from 'next/server';
 import { db } from '@/lib/db';
 import { auth } from '@/auth';
-import { hasDTRole } from '@/lib/roles';
-import { unauthorizedResponse, forbiddenResponse } from '@/lib/apiAuth';
+import { canViewGlobalFleet } from '@/lib/roles';
+import { unauthorizedResponse, forbiddenResponse, vehicleUlScope } from '@/lib/apiAuth';
 
 export async function GET(request: Request) {
   try {
@@ -24,17 +24,17 @@ export async function GET(request: Request) {
 
     const userRoles = session.user.roles || [];
 
-    let dtCode: string | null = null;
+    let dtId: string | null = null;
     if (isDtView) {
-      if (!hasDTRole(userRoles)) {
-        return forbiddenResponse('Accès réservé au rôle DT');
+      if (!canViewGlobalFleet(userRoles)) {
+        return forbiddenResponse('Accès réservé aux chauffeurs et au rôle DT');
       }
       const ulRes = await db.execute({
-        sql: `SELECT dtCode FROM "UniteLocale" WHERE id = ?`,
+        sql: `SELECT dtId FROM "UniteLocale" WHERE id = ?`,
         args: [ulId],
       });
-      dtCode = (ulRes.rows[0]?.dtCode as string) || null;
-      if (!dtCode) {
+      dtId = (ulRes.rows[0]?.dtId as string) || null;
+      if (!dtId) {
         return NextResponse.json({ error: 'Aucune DT de rattachement configurée pour cette UL' }, { status: 400 });
       }
     }
@@ -64,14 +64,16 @@ export async function GET(request: Request) {
     const windowStartISO = windowStart.toISOString();
     const windowEndISO = windowEnd.toISOString();
 
-    const ulWhereClause = isDtView && dtCode
-      ? `v.ulId IN (SELECT id FROM "UniteLocale" WHERE dtCode = ?)`
-      : `v.ulId = ?`;
-    const ulWhereArg = isDtView && dtCode ? dtCode : ulId;
+    // Vue UL : véhicules de l'UL + véhicules de DT attribués à l'UL ; vue DT : UL propriétaire seule.
+    const ulScope = vehicleUlScope('v', ulId);
+    const ulWhereClause = isDtView && dtId
+      ? `v.ulId IN (SELECT id FROM "UniteLocale" WHERE dtId = ?)`
+      : ulScope.sql;
+    const ulWhereArgs: string[] = isDtView && dtId ? [dtId] : ulScope.args;
 
     // 1. Fetch vehicles
     let vehiclesSql = `SELECT v.id, v.name, v.plate, v.type, v.status, ul.name as ulName FROM Vehicle v LEFT JOIN "UniteLocale" ul ON ul.id = v.ulId WHERE ${ulWhereClause}`;
-    const vehiclesArgs: (string | null)[] = [ulWhereArg];
+    const vehiclesArgs: (string | null)[] = [...ulWhereArgs];
     if (vehicleIdParam) {
       vehiclesSql += ` AND v.id = ?`;
       vehiclesArgs.push(vehicleIdParam);
@@ -109,8 +111,8 @@ export async function GET(request: Request) {
     `;
 
     const reservationsArgs = vehicleIdParam
-      ? [ulWhereArg, vehicleIdParam, windowEndISO, windowStartISO]
-      : [ulWhereArg, windowEndISO, windowStartISO];
+      ? [...ulWhereArgs, vehicleIdParam, windowEndISO, windowStartISO]
+      : [...ulWhereArgs, windowEndISO, windowStartISO];
 
     const reservationsResult = await db.execute({
       sql: reservationsSql,
@@ -148,8 +150,8 @@ export async function GET(request: Request) {
     `;
 
     const tripsArgs = vehicleIdParam
-      ? [ulWhereArg, vehicleIdParam, windowEndISO, windowStartISO]
-      : [ulWhereArg, windowEndISO, windowStartISO];
+      ? [...ulWhereArgs, vehicleIdParam, windowEndISO, windowStartISO]
+      : [...ulWhereArgs, windowEndISO, windowStartISO];
 
     const tripsResult = await db.execute({
       sql: tripsSql,
@@ -188,8 +190,8 @@ export async function GET(request: Request) {
     `;
 
     const maintenanceArgs = vehicleIdParam
-      ? [ulWhereArg, vehicleIdParam, windowEndDay, windowStartDay]
-      : [ulWhereArg, windowEndDay, windowStartDay];
+      ? [...ulWhereArgs, vehicleIdParam, windowEndDay, windowStartDay]
+      : [...ulWhereArgs, windowEndDay, windowStartDay];
 
     const maintenanceResult = await db.execute({
       sql: maintenanceSql,

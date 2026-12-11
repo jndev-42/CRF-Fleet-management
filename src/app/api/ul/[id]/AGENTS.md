@@ -4,7 +4,7 @@
 # [id]
 
 ## Purpose
-Update or delete individual ULs. PATCH modifies UL metadata (name, slug, contacts, parking, stamp image, DT code); DELETE removes the UL. Permissions: SuperAdmin can edit/delete any UL; local admins (`isAdminOrAbove`, i.e. ADMIN, whose active UL is the target) can only PATCH their own UL; DELETE is SUPER_ADMIN only. Touches `UniteLocale` table.
+Update or delete individual ULs. PATCH modifies UL metadata (name, slug, contacts, parking, stamp image, DT (`dtId`)); DELETE removes the UL. Permissions: SuperAdmin can edit/delete any UL; local admins (`isAdminOrAbove`, i.e. ADMIN, whose active UL is the target) can only PATCH their own UL; DELETE is SUPER_ADMIN only. Touches `UniteLocale` table.
 
 ## Key Files
 | File | Description |
@@ -21,7 +21,7 @@ Update or delete individual ULs. PATCH modifies UL metadata (name, slug, contact
 - Local admin (checked via `isAdminOrAbove(roles) && id === session?.user?.ulId`) can only edit their own.
 - Non-admin users get 403.
 
-Body accepts optional fields: `name`, `slug`, `phoneNumbers` (array), `defaultParkingSpots` (array), `stampImage` (string, auto-compressed), `dtCode` (string). Each field is updated separately via direct SQL UPDATE if provided. No fields = 400.
+Body accepts optional fields: `name`, `slug`, `phoneNumbers` (array), `defaultParkingSpots` (array), `stampImage` (string, auto-compressed), `dtId` (id de DT ou null ; **SUPER_ADMIN uniquement**, 403 pour un ADMIN local ; 400 si la DT n'existe pas). Each field is updated separately via direct SQL UPDATE if provided. No fields = 400.
 
 Stamp image compression via `compressStampImage()` if provided.
 
