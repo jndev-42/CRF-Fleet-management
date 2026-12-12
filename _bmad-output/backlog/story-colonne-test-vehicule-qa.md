@@ -5,7 +5,7 @@
 - **Story** : `_bmad-output/backlog/story-colonne-test-vehicule.md`
 - **Commande de test** : `ob-verdict -- npm test`
 - **Verdict** :
-VERDICT: ERROR (exit 127 : commande introuvable ou non exécutable, pas un échec de test)
+VERDICT: FAIL (exit 1)
 
 ## Couverture des critères de la story (tests existants ajoutés par Dev)
 
@@ -21,5 +21,16 @@ VERDICT: ERROR (exit 127 : commande introuvable ou non exécutable, pas un éche
 
 ## Notes d'exécution
 
-- `npm` / `node` / `npx` sont absents de l'environnement d'exécution local (`exit 127`), empêchant l'exécution de `npm test` et `npm run test:e2e`.
+- `npm ci` (avec `PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 CYPRESS_INSTALL_BINARY=0`) a réussi.
+- `ob-verdict -- npm test` (`vitest run`) a exécuté 441 fichiers de test : 432 ont réussi (6321 tests), 9 ont échoué (162 tests) :
+  - `src/__tests__/components/GuidedTour.test.tsx`
+  - `src/__tests__/components/MissionWizard.test.tsx`
+  - `src/__tests__/components/PdfReader.test.tsx`
+  - `src/__tests__/components/PushProvider.test.tsx`
+  - `src/__tests__/components/SeasonalThemeContext.test.tsx`
+  - `src/__tests__/components/VehicleCalendar.test.tsx`
+  - `src/__tests__/unit/DemoContext.test.tsx`
+  - `src/__tests__/unit/fetchInterceptor.test.ts` (`TypeError: Cannot read properties of undefined (reading 'clear')` sur `localStorage.clear()`)
+  - `src/__tests__/unit/missionDraft.test.ts` (`TypeError: Cannot read properties of undefined (reading 'clear')` sur `window.localStorage.clear()`)
+- Les tests liés à la story (`vehicles.test.ts`, `AddVehicleModal.test.tsx`, `EditIdentityModal.test.tsx`, `EditVehicleModal.test.tsx`) ne figurent pas parmi les fichiers en échec.
 - Aucun test E2E Playwright supplémentaire n'a été ajouté ni exécuté dans cet environnement.
