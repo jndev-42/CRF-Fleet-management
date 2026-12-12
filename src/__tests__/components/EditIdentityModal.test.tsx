@@ -30,12 +30,18 @@ describe('VehicleIdentityCard', () => {
         expect(screen.getByText('Contrôle OK')).toBeTruthy();
     });
 
-    it('affiche la ligne Test avec « — » lorsqu\'elle est absente ou nulle', () => {
+    it('affiche la ligne Test avec « — » lorsqu\'elle est absente, nulle, vide ou composée d\'espaces', () => {
         const { rerender } = render(<VehicleIdentityCard vehicle={{ ...vpsp, test: null }} />);
         const dt = screen.getByText('Test');
         expect(dt.nextElementSibling?.textContent).toBe('—');
 
         rerender(<VehicleIdentityCard vehicle={{ ...vpsp, test: undefined }} />);
+        expect(screen.getByText('Test').nextElementSibling?.textContent).toBe('—');
+
+        rerender(<VehicleIdentityCard vehicle={{ ...vpsp, test: '' }} />);
+        expect(screen.getByText('Test').nextElementSibling?.textContent).toBe('—');
+
+        rerender(<VehicleIdentityCard vehicle={{ ...vpsp, test: '   ' }} />);
         expect(screen.getByText('Test').nextElementSibling?.textContent).toBe('—');
     });
 

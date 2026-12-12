@@ -914,14 +914,24 @@ describe('Champ facultatif « test » sur Vehicle', () => {
     const rowAfter400 = await db.execute({ sql: `SELECT test FROM "Vehicle" WHERE name = 'VL186'`, args: [] });
     expect(rowAfter400.rows[0].test).toBe('Première note');
 
-    // POST > 255 caractères : 400
+    // POST > 255 caractères : 400 + message explicite + non inséré
     const rPostTooLong = await POST(makePostRequest({ ...validVehicleBody, name: 'VL LONG', plate: 'TT-256-TT', test: 'y'.repeat(256) }));
     expect(rPostTooLong.status).toBe(400);
+    const postErrBody = (await rPostTooLong.json()) as { details?: Array<{ message: string }> };
+    expect(postErrBody.details?.some((d) => d.message.includes('Test : 255 caractères maximum'))).toBe(true);
+    const rowNotInserted = await db.execute({ sql: `SELECT id FROM "Vehicle" WHERE name = 'VL LONG'`, args: [] });
+    expect(rowNotInserted.rows).toHaveLength(0);
 
-    // Utilisateur sans droit canManageVehicles : 403 + base inchangée
+    // Valeur non-chaîne : 400
+    const rNonString = await patchVL({ test: 123 as unknown as string });
+    expect(rNonString.status).toBe(400);
+
+    // Utilisateur sans droit canManageVehicles : 403 sur PATCH et POST + base inchangée
     mockedAuth.mockResolvedValue({ user: { email: 'chvl@dev.local', roles: ['CHVL'], ulId: 'ul-paris-18' } } as never);
     const rForbidden = await patchVL({ test: 'Tentative' });
     expect(rForbidden.status).toBe(403);
+    const rPostForbidden = await POST(makePostRequest({ ...validVehicleBody, name: 'VL FORBIDDEN', plate: 'TT-403-TT', test: 'Interdit' }));
+    expect(rPostForbidden.status).toBe(403);
     const rowAfter403 = await db.execute({ sql: `SELECT test FROM "Vehicle" WHERE name = 'VL186'`, args: [] });
     expect(rowAfter403.rows[0].test).toBe('Première note');
 

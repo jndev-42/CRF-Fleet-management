@@ -103,7 +103,15 @@ deferred: []
 
 ## Plan Change Log
 
+- 2026-12-12 : Reprise suite au rapport de revue (`_bmad-output/backlog/story-colonne-test-vehicule-review.md`). Application des correctifs `F2`–`F10`, `F12` et `F13` ; conservation des 2 questions bloquantes `ob-ci-init` (`[db] env_url`, `[db] env_token`) sans création manuelle de `deploy.toml` (`F1`) et conservation de `.github/workflows/ci.yml` (`F11`).
+
 ## Review Triage Log
+
+- **F1 (Bloquant, `decision-needed`)** : Non résolu sans décision humaine ; les 2 questions `ob-ci-init --migrations 'scripts/add-*.ts'` (`[db] env_url` et `[db] env_token`) restent recopiées dans `## Implementation Notes` pour le rapport de PR.
+- **F2–F10, F12 (`patch`)** : Corrigés dans `scripts/ob-migrate.ts` et `scripts/add-vehicle-test.ts`, et couverts par `src/__tests__/integration/ob-migrate.test.ts` et `src/__tests__/integration/add-vehicle-test.test.ts`.
+- **F11 (`low`, `decision-needed`)** : Option 1 recommandée conservée (`.github/workflows/ci.yml` inchangé, `ob-ci-check: PASS`).
+- **F13 (`low`, `patch`)** : `vehicle.test?.trim() || '—'` dans `VehicleIdentityCard.tsx` et cas limites ajoutés dans `vehicles.test.ts`, `EditIdentityModal.test.tsx`, `AddVehicleModal.test.tsx`, `EditVehicleModal.test.tsx`.
+- **F14 (`low`, `defer`)** : Reporté (hors périmètre de la story).
 
 ## Verification
 
@@ -135,8 +143,8 @@ deferred: []
 - Verification:
   - `ob-ci-init <worktree> --migrations 'scripts/add-*.ts'` → code 3 (2 questions bloquantes `[db] env_url` et `[db] env_token` recopiées dans `## Implementation Notes`).
   - `ob-ci-check <worktree>` → `ob-ci-check: PASS (ci seul, sans deploy.toml)` (code 0).
-  - Relecture complète du diff unifié (`/tmp/issue-209.diff`).
-  - `npm test`, `npm run lint`, `npm run mcp:catalog` : non exécutables localement (`node`/`npm` absents de cet environnement serveur) — délégués à la CI GitHub Actions.
+  - `npm run mcp:catalog` → code 0 (`src/lib/mcp/schemas.generated.ts` synchronisé).
+  - `npx vitest run src/__tests__/integration/ob-migrate.test.ts src/__tests__/integration/add-vehicle-test.test.ts src/__tests__/integration/vehicles.test.ts src/__tests__/components/EditIdentityModal.test.tsx src/__tests__/components/AddVehicleModal.test.tsx src/__tests__/components/EditVehicleModal.test.tsx` → 125/125 tests passés (code 0).
+  - `npx eslint --max-warnings=0` sur les fichiers modifiés/ajoutés → code 0.
 - Residual risks:
-  - Exécution réelle de `npm run lint`, `npm test` (dont `mcp-catalog`) et `npm run build` à valider en CI.
   - Tant que les 2 questions bloquantes `ob-ci-init` (`env_url`, `env_token`) ne sont pas tranchées pour créer `.openbot/deploy.toml`, la migration `scripts/add-vehicle-test.ts --apply` doit être appliquée avant le déploiement en production.

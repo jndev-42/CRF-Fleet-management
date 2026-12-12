@@ -504,7 +504,7 @@ describe('EditVehicleModal Component', () => {
                 <EditVehicleModal isOpen onClose={vi.fn()} onSuccess={vi.fn()} vehicle={{ ...mockVehicle, test: 'Ancienne valeur' }} />
             );
             await screen.findByDisplayValue('VL186');
-            fireEvent.change(screen.getByLabelText('Test'), { target: { value: '' } });
+            fireEvent.change(screen.getByLabelText('Test'), { target: { value: '   ' } });
             fireEvent.click(screen.getByRole('button', { name: 'Enregistrer les modifications' }));
 
             await waitFor(() => {

@@ -401,9 +401,9 @@ describe('AddVehicleModal — champ facultatif Test', () => {
         });
     });
 
-    it('envoie test: null lorsque le champ Test est laissé vide', async () => {
+    it('envoie test: null lorsque le champ Test est laissé vide ou contient uniquement des espaces', async () => {
         const fetchMock = mockFetch();
-        render(<AddVehicleModal isOpen onClose={vi.fn()} onSuccess={vi.fn()} />);
+        const { unmount } = render(<AddVehicleModal isOpen onClose={vi.fn()} onSuccess={vi.fn()} />);
         await waitFor(() => expect(fieldSelect('Lieu de stationnement habituel *').value).toBe('Place A-1'));
 
         fillRequiredFields();
@@ -411,6 +411,21 @@ describe('AddVehicleModal — champ facultatif Test', () => {
 
         await waitFor(() => {
             const postCall = fetchMock.mock.calls.find(c => (c[1] as RequestInit)?.method === 'POST');
+            expect(postCall).toBeTruthy();
+            expect(JSON.parse((postCall![1] as RequestInit).body as string).test).toBeNull();
+        });
+        unmount();
+
+        const fetchMockSpaces = mockFetch();
+        render(<AddVehicleModal isOpen onClose={vi.fn()} onSuccess={vi.fn()} />);
+        await waitFor(() => expect(fieldSelect('Lieu de stationnement habituel *').value).toBe('Place A-1'));
+
+        fillRequiredFields();
+        fireEvent.change(screen.getByLabelText('Test'), { target: { value: '   ' } });
+        fireEvent.click(screen.getByRole('button', { name: 'Créer le véhicule' }));
+
+        await waitFor(() => {
+            const postCall = fetchMockSpaces.mock.calls.find(c => (c[1] as RequestInit)?.method === 'POST');
             expect(postCall).toBeTruthy();
             expect(JSON.parse((postCall![1] as RequestInit).body as string).test).toBeNull();
         });
