@@ -337,6 +337,7 @@ async function main() {
         ['seats', 'INTEGER'],
         ['insurance', 'TEXT'],
         ['bausSerialNumber', 'TEXT'],
+        ['test', 'TEXT'],
         ['pollutionTracking', 'INTEGER NOT NULL DEFAULT 0'],
         ['nextCtDateOverride', 'TEXT'],
         ['nextPollutionDateOverride', 'TEXT'],

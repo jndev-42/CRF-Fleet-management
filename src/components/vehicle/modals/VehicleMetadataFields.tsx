@@ -7,6 +7,7 @@ export interface VehicleMetadataValues {
     seats: string;
     insurance: string;
     bausSerialNumber: string;
+    test: string;
 }
 
 export const EMPTY_VEHICLE_METADATA: VehicleMetadataValues = {
@@ -15,6 +16,7 @@ export const EMPTY_VEHICLE_METADATA: VehicleMetadataValues = {
     seats: '',
     insurance: '',
     bausSerialNumber: '',
+    test: '',
 };
 
 interface VehicleMetadataFieldsProps {
@@ -33,6 +35,7 @@ export function metadataPayload(values: VehicleMetadataValues, isVpsp: boolean) 
         seats: seats === null || Number.isNaN(seats) ? null : seats,
         insurance: values.insurance || null,
         bausSerialNumber: isVpsp ? values.bausSerialNumber.trim() || null : null,
+        test: values.test.trim() || null,
     };
 }
 
@@ -107,6 +110,18 @@ export default function VehicleMetadataFields({ values, onChange, isVpsp }: Vehi
                     </div>
                 </div>
             )}
+            <div className="form-row">
+                <div className="form-group">
+                    <label className="form-label" htmlFor="vehicle-test">Test</label>
+                    <input
+                        id="vehicle-test"
+                        className="form-input"
+                        maxLength={255}
+                        value={values.test}
+                        onChange={(e) => onChange({ test: e.target.value })}
+                    />
+                </div>
+            </div>
         </>
     );
 }

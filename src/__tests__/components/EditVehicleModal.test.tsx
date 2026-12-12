@@ -481,5 +481,37 @@ describe('EditVehicleModal Component', () => {
                 expect(body.bausSerialNumber).toBeNull();
             });
         });
+
+        it('pré-remplit, modifie et efface le champ Test dans le PATCH', async () => {
+            const fetchMock = mockUlAndPatch();
+            const { unmount } = render(
+                <EditVehicleModal isOpen onClose={vi.fn()} onSuccess={vi.fn()} vehicle={{ ...mockVehicle, test: 'Ancienne valeur' }} />
+            );
+            await screen.findByDisplayValue('VL186');
+            expect((screen.getByLabelText('Test') as HTMLInputElement).value).toBe('Ancienne valeur');
+            fireEvent.change(screen.getByLabelText('Test'), { target: { value: '  Nouvelle valeur  ' } });
+            fireEvent.click(screen.getByRole('button', { name: 'Enregistrer les modifications' }));
+
+            await waitFor(() => {
+                const patch = fetchMock.mock.calls.find(c => (c[1] as RequestInit)?.method === 'PATCH');
+                expect(patch).toBeTruthy();
+                expect(JSON.parse((patch![1] as RequestInit).body as string).test).toBe('Nouvelle valeur');
+            });
+            unmount();
+
+            const fetchMockClear = mockUlAndPatch();
+            render(
+                <EditVehicleModal isOpen onClose={vi.fn()} onSuccess={vi.fn()} vehicle={{ ...mockVehicle, test: 'Ancienne valeur' }} />
+            );
+            await screen.findByDisplayValue('VL186');
+            fireEvent.change(screen.getByLabelText('Test'), { target: { value: '' } });
+            fireEvent.click(screen.getByRole('button', { name: 'Enregistrer les modifications' }));
+
+            await waitFor(() => {
+                const patch = fetchMockClear.mock.calls.find(c => (c[1] as RequestInit)?.method === 'PATCH');
+                expect(patch).toBeTruthy();
+                expect(JSON.parse((patch![1] as RequestInit).body as string).test).toBeNull();
+            });
+        });
     });
 });

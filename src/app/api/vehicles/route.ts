@@ -437,8 +437,8 @@ async function postHandler(request: Request) {
         const ulId = userUlId && userUlId !== 'default' ? userUlId : null;
 
         await db.execute({
-            sql: `INSERT INTO Vehicle (id, name, type, plate, status, parkingSpot, fuelLevel, mileage, hasDSA, desinfTracking, desinfIntervalMonths, notes, vin, fuelType, transmission, maxFuelCapacity, maxBatteryCapacityKwh, firstRegistrationDate, revisionKmInterval, revisionYearInterval, brand, model, seats, insurance, bausSerialNumber, pollutionTracking, ulId, createdAt, updatedAt)
-                  VALUES (?, ?, ?, ?, 'AVAILABLE', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            sql: `INSERT INTO Vehicle (id, name, type, plate, status, parkingSpot, fuelLevel, mileage, hasDSA, desinfTracking, desinfIntervalMonths, notes, vin, fuelType, transmission, maxFuelCapacity, maxBatteryCapacityKwh, firstRegistrationDate, revisionKmInterval, revisionYearInterval, brand, model, seats, insurance, bausSerialNumber, test, pollutionTracking, ulId, createdAt, updatedAt)
+                  VALUES (?, ?, ?, ?, 'AVAILABLE', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
             args: [
                 id,
                 data.name,
@@ -464,6 +464,7 @@ async function postHandler(request: Request) {
                 data.seats ?? null,
                 data.insurance ?? null,
                 bausSerialNumber,
+                data.test ?? null,
                 pollutionTracking ? 1 : 0,
                 ulId,
                 timestamp,
@@ -495,6 +496,7 @@ async function postHandler(request: Request) {
             seats: data.seats ?? null,
             insurance: data.insurance ?? null,
             bausSerialNumber,
+            test: data.test ?? null,
             pollutionTracking,
             ulId,
             createdAt: timestamp,

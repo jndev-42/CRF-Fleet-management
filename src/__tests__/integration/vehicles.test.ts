@@ -32,11 +32,14 @@ vi.mock('@/lib/db', async () => {
 });
 vi.mock('@/auth', () => ({ auth: vi.fn() }));
 
-import { POST } from '@/app/api/vehicles/route';
+import { createClient } from '@libsql/client';
+import { GET as GETList, POST } from '@/app/api/vehicles/route';
 import { GET, PATCH } from '@/app/api/vehicles/[id]/route';
+import { vehicleMetadataFields } from '@/lib/vehicleMetadata';
 import { auth } from '@/auth';
 import { db } from './setup';
 import { seedVehicle } from './setup';
+import { migrateVehicleTest } from '../../../scripts/add-vehicle-test';
 
 const mockedAuth = vi.mocked(auth);
 
@@ -831,5 +834,133 @@ describe('Story 2 — suivi pollution et surcharges d\'échéance', () => {
 
     expect((await patchVL({ nextCtDateOverride: null, nextPollutionDateOverride: null })).status).toBe(200);
     expect(await dueColumns()).toMatchObject({ pollutionTracking: 1, nextCtDateOverride: null, nextPollutionDateOverride: null });
+  });
+});
+
+describe('Champ facultatif « test » sur Vehicle', () => {
+  function asManager() {
+    mockedAuth.mockResolvedValue({
+      user: { email: 'admin@dev.local', roles: ['ADMIN'], ulId: 'ul-paris-18' },
+    } as never);
+  }
+
+  async function patchVL(body: Record<string, unknown>) {
+    return PATCH(makePatchRequest(body), { params: Promise.resolve({ id: 'VL186' }) });
+  }
+
+  it('validation Zod : trim, 255 caractères acceptés, vide/espaces → null, > 255 rejeté', () => {
+    expect(vehicleMetadataFields.test.parse('  info libre  ')).toBe('info libre');
+    expect(vehicleMetadataFields.test.parse('a'.repeat(255))).toBe('a'.repeat(255));
+    expect(vehicleMetadataFields.test.parse('   ')).toBeNull();
+    expect(vehicleMetadataFields.test.parse('')).toBeNull();
+    expect(vehicleMetadataFields.test.parse(null)).toBeNull();
+    expect(vehicleMetadataFields.test.parse(undefined)).toBeUndefined();
+
+    const over = vehicleMetadataFields.test.safeParse('a'.repeat(256));
+    expect(over.success).toBe(false);
+    if (!over.success) {
+      expect(over.error.issues[0]?.message).toBe('Test : 255 caractères maximum');
+    }
+  });
+
+  it('POST avec test renseigné (trimmé) et sans test / espaces → null, exposé sur GET /[id] mais pas sur la liste GET /api/vehicles', async () => {
+    asManager();
+    const res1 = await POST(makePostRequest({ ...validVehicleBody, name: 'VL TEST 1', plate: 'TT-101-TT', test: '  Info libre  ' }));
+    expect(res1.status).toBe(201);
+    expect((await res1.json()).test).toBe('Info libre');
+
+    const get1 = await GET(new Request('http://localhost/api/vehicles/VL%20TEST%201'), {
+      params: Promise.resolve({ id: 'VL TEST 1' }),
+    });
+    expect(get1.status).toBe(200);
+    expect((await get1.json()).test).toBe('Info libre');
+
+    const res2 = await POST(makePostRequest({ ...validVehicleBody, name: 'VL TEST 2', plate: 'TT-102-TT', test: '   ' }));
+    expect(res2.status).toBe(201);
+    expect((await res2.json()).test).toBeNull();
+
+    const res3 = await POST(makePostRequest({ ...validVehicleBody, name: 'VL TEST 3', plate: 'TT-103-TT' }));
+    expect(res3.status).toBe(201);
+    expect((await res3.json()).test).toBeNull();
+
+    const listRes = await GETList(new Request('http://localhost/api/vehicles'));
+    expect(listRes.status).toBe(200);
+    const listBody = (await listRes.json()) as Array<Record<string, unknown>>;
+    const listed = listBody.find((v) => v.name === 'VL TEST 1');
+    expect(listed).toBeTruthy();
+    expect(listed).not.toHaveProperty('test');
+  });
+
+  it('PATCH : modification, effacement ("" et null), préservation si omis, 400 si > 255 et 403 sans droit', async () => {
+    asManager();
+    await seedVehicle({ ulId: 'ul-paris-18' });
+
+    const r1 = await patchVL({ test: '  Première note  ' });
+    expect(r1.status).toBe(200);
+    const g1 = await GET(new Request('http://localhost/api/vehicles/VL186'), { params: Promise.resolve({ id: 'VL186' }) });
+    expect((await g1.json()).test).toBe('Première note');
+
+    // Omettre test ne l'écrase pas
+    const rOmit = await patchVL({ brand: 'Renault' });
+    expect(rOmit.status).toBe(200);
+    const rowAfterOmit = await db.execute({ sql: `SELECT test FROM "Vehicle" WHERE name = 'VL186'`, args: [] });
+    expect(rowAfterOmit.rows[0].test).toBe('Première note');
+
+    // > 255 caractères : 400 + base inchangée
+    const rTooLong = await patchVL({ test: 'x'.repeat(256) });
+    expect(rTooLong.status).toBe(400);
+    const errBody = (await rTooLong.json()) as { details?: Array<{ message: string }> };
+    expect(errBody.details?.some((d) => d.message.includes('Test : 255 caractères maximum'))).toBe(true);
+    const rowAfter400 = await db.execute({ sql: `SELECT test FROM "Vehicle" WHERE name = 'VL186'`, args: [] });
+    expect(rowAfter400.rows[0].test).toBe('Première note');
+
+    // POST > 255 caractères : 400
+    const rPostTooLong = await POST(makePostRequest({ ...validVehicleBody, name: 'VL LONG', plate: 'TT-256-TT', test: 'y'.repeat(256) }));
+    expect(rPostTooLong.status).toBe(400);
+
+    // Utilisateur sans droit canManageVehicles : 403 + base inchangée
+    mockedAuth.mockResolvedValue({ user: { email: 'chvl@dev.local', roles: ['CHVL'], ulId: 'ul-paris-18' } } as never);
+    const rForbidden = await patchVL({ test: 'Tentative' });
+    expect(rForbidden.status).toBe(403);
+    const rowAfter403 = await db.execute({ sql: `SELECT test FROM "Vehicle" WHERE name = 'VL186'`, args: [] });
+    expect(rowAfter403.rows[0].test).toBe('Première note');
+
+    // Effacement par "" puis par null
+    asManager();
+    expect((await patchVL({ test: '' })).status).toBe(200);
+    const rowAfterEmpty = await db.execute({ sql: `SELECT test FROM "Vehicle" WHERE name = 'VL186'`, args: [] });
+    expect(rowAfterEmpty.rows[0].test).toBeNull();
+
+    expect((await patchVL({ test: 'Temporaire' })).status).toBe(200);
+    expect((await patchVL({ test: null })).status).toBe(200);
+    const rowAfterNull = await db.execute({ sql: `SELECT test FROM "Vehicle" WHERE name = 'VL186'`, args: [] });
+    expect(rowAfterNull.rows[0].test).toBeNull();
+  });
+
+  it('migration scripts/add-vehicle-test.ts : dry-run sans écriture, ajout idempotent sans perte de données', async () => {
+    const memDb = createClient({ url: ':memory:' });
+    try {
+      await memDb.execute(`CREATE TABLE "Vehicle" (id TEXT PRIMARY KEY, name TEXT NOT NULL, plate TEXT NOT NULL)`);
+      await memDb.execute({ sql: `INSERT INTO "Vehicle" (id, name, plate) VALUES (?, ?, ?)`, args: ['v-old', 'VL OLD', 'AA-000-AA'] });
+
+      // Dry-run : n'ajoute pas la colonne
+      const dry = await migrateVehicleTest(memDb, false);
+      expect(dry.added).toEqual([]);
+      const colsAfterDry = await memDb.execute(`PRAGMA table_info("Vehicle")`);
+      expect(colsAfterDry.rows.some((r) => r.name === 'test')).toBe(false);
+
+      // 1re exécution --apply : ajoute la colonne, préserve les données existantes avec test = NULL
+      const first = await migrateVehicleTest(memDb, true);
+      expect(first.added).toEqual(['test']);
+      const existingRow = await memDb.execute(`SELECT id, name, test FROM "Vehicle" WHERE id = 'v-old'`);
+      expect(existingRow.rows[0]).toMatchObject({ id: 'v-old', name: 'VL OLD', test: null });
+
+      // 2e exécution --apply : no-op idempotent
+      const second = await migrateVehicleTest(memDb, true);
+      expect(second.added).toEqual([]);
+      expect(second.alreadyPresent).toEqual(['test']);
+    } finally {
+      memDb.close();
+    }
   });
 });

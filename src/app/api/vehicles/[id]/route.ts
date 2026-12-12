@@ -185,6 +185,7 @@ export async function GET(
             bausSerialNumber: isVpspVehicleType(row.type as string | null)
                 ? (row.bausSerialNumber as string | null) ?? null
                 : null,
+            test: (row.test as string | null) ?? null,
             pollutionTracking: Number(row.pollutionTracking ?? 0) === 1,
             nextCtDateOverride: (row.nextCtDateOverride as string | null) ?? null,
             nextPollutionDateOverride: (row.nextPollutionDateOverride as string | null) ?? null,

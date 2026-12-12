@@ -24,6 +24,21 @@ describe('VehicleIdentityCard', () => {
         expect(screen.getByText('VF3YCCNFB12N79181')).toBeTruthy();
     });
 
+    it('affiche la ligne Test avec sa valeur lorsqu\'elle est renseignée', () => {
+        render(<VehicleIdentityCard vehicle={{ ...vpsp, test: 'Contrôle OK' }} />);
+        expect(screen.getByText('Test')).toBeTruthy();
+        expect(screen.getByText('Contrôle OK')).toBeTruthy();
+    });
+
+    it('affiche la ligne Test avec « — » lorsqu\'elle est absente ou nulle', () => {
+        const { rerender } = render(<VehicleIdentityCard vehicle={{ ...vpsp, test: null }} />);
+        const dt = screen.getByText('Test');
+        expect(dt.nextElementSibling?.textContent).toBe('—');
+
+        rerender(<VehicleIdentityCard vehicle={{ ...vpsp, test: undefined }} />);
+        expect(screen.getByText('Test').nextElementSibling?.textContent).toBe('—');
+    });
+
     it('affiche le crayon seulement quand onEdit est fourni', () => {
         const { rerender, container } = render(<VehicleIdentityCard vehicle={vpsp} />);
         const before = container.querySelectorAll('button').length;
@@ -82,5 +97,26 @@ describe('EditIdentityModal', () => {
         expect(await screen.findByRole('alert')).toBeTruthy();
         expect(screen.getByText('Données invalides')).toBeTruthy();
         expect(onSuccess).not.toHaveBeenCalled();
+    });
+
+    it('pré-remplit, modifie (trimmé) et efface le champ Test', async () => {
+        const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({ success: true }), { status: 200 }));
+        vi.spyOn(global, 'fetch').mockImplementation(fetchMock as typeof fetch);
+        const onSuccess = vi.fn();
+        const { unmount } = render(
+            <EditIdentityModal vehicle={{ ...vpsp, test: 'Initial' }} onClose={vi.fn()} onSuccess={onSuccess} />
+        );
+        expect((screen.getByLabelText('Test') as HTMLInputElement).value).toBe('Initial');
+        fireEvent.change(screen.getByLabelText('Test'), { target: { value: '  Modifié  ' } });
+        fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
+        await waitFor(() => expect(onSuccess).toHaveBeenCalledTimes(1));
+        expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toMatchObject({ test: 'Modifié' });
+        unmount();
+
+        render(<EditIdentityModal vehicle={{ ...vpsp, test: 'Initial' }} onClose={vi.fn()} onSuccess={onSuccess} />);
+        fireEvent.change(screen.getByLabelText('Test'), { target: { value: '   ' } });
+        fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
+        await waitFor(() => expect(onSuccess).toHaveBeenCalledTimes(2));
+        expect(JSON.parse(fetchMock.mock.calls[1][1].body)).toMatchObject({ test: null });
     });
 });

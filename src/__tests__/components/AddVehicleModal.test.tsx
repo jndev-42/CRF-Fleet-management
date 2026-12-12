@@ -383,3 +383,36 @@ describe('AddVehicleModal — suivi pollution : remorque et réouverture', () =>
         await waitFor(() => expect(pollutionBox().checked).toBe(false));
     });
 });
+
+describe('AddVehicleModal — champ facultatif Test', () => {
+    it('envoie la valeur trimmée de Test dans POST /api/vehicles', async () => {
+        const fetchMock = mockFetch();
+        render(<AddVehicleModal isOpen onClose={vi.fn()} onSuccess={vi.fn()} />);
+        await waitFor(() => expect(fieldSelect('Lieu de stationnement habituel *').value).toBe('Place A-1'));
+
+        fillRequiredFields();
+        fireEvent.change(screen.getByLabelText('Test'), { target: { value: '  Note véhicule  ' } });
+        fireEvent.click(screen.getByRole('button', { name: 'Créer le véhicule' }));
+
+        await waitFor(() => {
+            const postCall = fetchMock.mock.calls.find(c => (c[1] as RequestInit)?.method === 'POST');
+            expect(postCall).toBeTruthy();
+            expect(JSON.parse((postCall![1] as RequestInit).body as string).test).toBe('Note véhicule');
+        });
+    });
+
+    it('envoie test: null lorsque le champ Test est laissé vide', async () => {
+        const fetchMock = mockFetch();
+        render(<AddVehicleModal isOpen onClose={vi.fn()} onSuccess={vi.fn()} />);
+        await waitFor(() => expect(fieldSelect('Lieu de stationnement habituel *').value).toBe('Place A-1'));
+
+        fillRequiredFields();
+        fireEvent.click(screen.getByRole('button', { name: 'Créer le véhicule' }));
+
+        await waitFor(() => {
+            const postCall = fetchMock.mock.calls.find(c => (c[1] as RequestInit)?.method === 'POST');
+            expect(postCall).toBeTruthy();
+            expect(JSON.parse((postCall![1] as RequestInit).body as string).test).toBeNull();
+        });
+    });
+});
