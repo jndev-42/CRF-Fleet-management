@@ -96,7 +96,7 @@ describe('scripts/add-vehicle-test.ts (CLI)', () => {
     }, 60_000);
 
     it('échoue si TURSO_DATABASE_URL est absente', async () => {
-        const env = { ...process.env, OB_NO_DOTENV: '1' };
+        const env: NodeJS.ProcessEnv = { ...process.env, OB_NO_DOTENV: '1' };
         delete env.TURSO_DATABASE_URL;
         await expect(
             run('npx', ['--no-install', 'tsx', SCRIPT, '--apply'], { cwd: REPO_ROOT, env })
