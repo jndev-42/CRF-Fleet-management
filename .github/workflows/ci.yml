@@ -72,7 +72,6 @@ jobs:
           NEXT_TELEMETRY_DISABLED: '1'
 
   ci:
-    name: CI
     needs: [lint, test, build]
     runs-on: ubuntu-latest
     steps:
