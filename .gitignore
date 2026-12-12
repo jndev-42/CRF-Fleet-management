@@ -67,3 +67,5 @@ graphify-out/.graphify_python
 graphify-out/.graphify_root
 graphify-out/manifest.json
 graphify-out/.graphify_build_state.json
+graphify-out/*
+!graphify-out/graph.json
