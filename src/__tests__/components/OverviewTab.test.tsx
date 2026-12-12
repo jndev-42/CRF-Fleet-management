@@ -128,7 +128,7 @@ describe('OverviewTab', () => {
         fireEvent.click(screen.getByRole('checkbox', { name: 'Terminer « Confirmer le devis auprès du garage »' }));
         const toast = await screen.findByText('Tâche « Confirmer le devis auprès du garage » terminée');
         // Le focus passe sur « Annuler » (la ligne cochée a disparu).
-        expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Annuler' }));
+        await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Annuler' })));
         expect(fetchMock).toHaveBeenCalledWith('/api/fleet-tracking/tasks/t-1', expect.objectContaining({
             method: 'PATCH', body: JSON.stringify({ status: 'DONE' }),
         }));
