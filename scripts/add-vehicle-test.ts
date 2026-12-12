@@ -10,9 +10,9 @@
  *   npx tsx scripts/add-vehicle-test.ts            # dry-run, n'écrit rien
  *   npx tsx scripts/add-vehicle-test.ts --apply    # applique, puis vérifie
  */
+import { existsSync, realpathSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { createClient, type Client } from '@libsql/client';
-import { pathToFileURL } from 'node:url';
-import "dotenv/config";
 
 const COLUMNS: Array<[string, string]> = [
     ['test', 'TEXT'],
@@ -20,6 +20,9 @@ const COLUMNS: Array<[string, string]> = [
 
 export async function migrateVehicleTest(db: Client, apply: boolean): Promise<{ added: string[]; alreadyPresent: string[] }> {
     const cols = await db.execute(`PRAGMA table_info("Vehicle")`);
+    if (cols.rows.length === 0) {
+        throw new Error('Table "Vehicle" introuvable');
+    }
     const existing = new Set(cols.rows.map(r => r.name as string));
     const missing = COLUMNS.filter(([name]) => !existing.has(name));
     const alreadyPresent = COLUMNS.filter(([name]) => existing.has(name)).map(([name]) => name);
@@ -61,6 +64,10 @@ export async function migrateVehicleTest(db: Client, apply: boolean): Promise<{ 
 }
 
 async function main() {
+    if (!process.env.TURSO_DATABASE_URL && !process.env.OB_NO_DOTENV) {
+        await import('dotenv/config');
+    }
+
     const apply = process.argv.includes('--apply');
     console.log(`Migration : colonne test sur Vehicle ${apply ? '(--apply)' : '(dry-run)'}`);
 
@@ -74,11 +81,31 @@ async function main() {
         authToken: process.env.TURSO_AUTH_TOKEN,
     });
 
-    await migrateVehicleTest(db, apply);
+    try {
+        await migrateVehicleTest(db, apply);
+    } finally {
+        db.close();
+    }
 }
 
-const isDirectRun = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href;
-if (isDirectRun) {
+function isDirectRun(): boolean {
+    const entry = process.argv[1];
+    if (!entry) return false;
+    try {
+        const selfPath = realpathSync(fileURLToPath(import.meta.url));
+        const candidates = [entry, `${entry}.ts`, `${entry}.mts`, `${entry}.js`];
+        for (const candidate of candidates) {
+            if (existsSync(candidate) && realpathSync(candidate) === selfPath) {
+                return true;
+            }
+        }
+    } catch {
+        return false;
+    }
+    return false;
+}
+
+if (isDirectRun()) {
     main().catch((error: unknown) => {
         console.error("❌ Migration échouée :", error instanceof Error ? error.message : String(error));
         process.exit(1);
