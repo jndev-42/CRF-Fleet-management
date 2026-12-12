@@ -52,7 +52,7 @@ export function resolveFiles(
     return normalized;
 }
 
-export function resolveDbConfig(env: NodeJS.ProcessEnv = process.env): { url: string; authToken?: string } {
+export function resolveDbConfig(env: Record<string, string | undefined> = process.env): { url: string; authToken?: string } {
     const urlVar = env.OB_ENV_MIGRATE_URL?.trim();
     const tokenVar = env.OB_ENV_TOKEN?.trim();
 

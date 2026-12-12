@@ -102,7 +102,7 @@ run().catch((e) => { console.error(e); process.exit(1); });
         );
         const relM1 = path.relative(REPO_ROOT, m1);
 
-        const env = {
+        const env: NodeJS.ProcessEnv = {
             ...process.env,
             DATABASE_URL: dbUrl,
             TURSO_AUTH_TOKEN: 'leaked-ambient-token',
@@ -168,7 +168,7 @@ run().catch((e) => { console.error(e); process.exit(1); });
         );
         const relM1 = path.relative(REPO_ROOT, m1);
         const relM2 = path.relative(REPO_ROOT, m2);
-        const env = { ...process.env, DATABASE_URL: dbUrl };
+        const env: NodeJS.ProcessEnv = { ...process.env, DATABASE_URL: dbUrl };
         delete env.OB_ENV_MIGRATE_URL;
         delete env.OB_ENV_TOKEN;
 
