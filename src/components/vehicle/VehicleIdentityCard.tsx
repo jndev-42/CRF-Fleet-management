@@ -32,6 +32,7 @@ export default function VehicleIdentityCard({ vehicle, onEdit }: VehicleIdentity
     ];
     if (isVpsp) rows.push(['N° Série BAUS', vehicle.bausSerialNumber || '—']);
     rows.push(['VIN', vehicle.vin || '—']);
+    rows.push(['Test', vehicle.test || '—']);
 
     return (
         <DetailCard title="Identification" value={title} valueStyle={{ fontSize: 18 }} onEdit={onEdit}>

@@ -25,6 +25,7 @@ function metadataFromVehicle(vehicle: Vehicle): VehicleMetadataValues {
         seats: vehicle.seats !== null && vehicle.seats !== undefined ? String(vehicle.seats) : '',
         insurance: vehicle.insurance ?? '',
         bausSerialNumber: vehicle.bausSerialNumber ?? '',
+        test: vehicle.test ?? '',
     };
 }
 

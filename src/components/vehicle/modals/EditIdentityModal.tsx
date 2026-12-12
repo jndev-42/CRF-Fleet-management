@@ -30,6 +30,7 @@ export default function EditIdentityModal({ vehicle, onClose, onSuccess }: EditI
         seats: vehicle.seats !== null && vehicle.seats !== undefined ? String(vehicle.seats) : '',
         insurance: vehicle.insurance ?? '',
         bausSerialNumber: vehicle.bausSerialNumber ?? '',
+        test: vehicle.test ?? '',
     });
     const [firstRegistrationDate, setFirstRegistrationDate] = useState(toDateInput(vehicle.firstRegistrationDate));
     const [vin, setVin] = useState(vehicle.vin ?? '');

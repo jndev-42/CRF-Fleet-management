@@ -46,6 +46,8 @@ export const vehicleMetadataFields = {
     insurance: z.enum(INSURANCE_OPTIONS, { message: `Assurance : ${INSURANCE_OPTIONS.join(' ou ')}` }).nullable().optional(),
     /** Enregistré uniquement pour un VPSP, forcé à `null` pour les autres types. */
     bausSerialNumber: optionalText(64, 'N° Série BAUS'),
+    /** Information libre facultative affichée sur la fiche véhicule. */
+    test: optionalText(255, 'Test'),
 };
 
 /**

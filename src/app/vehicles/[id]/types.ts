@@ -111,6 +111,8 @@ export interface Vehicle {
     insurance?: string | null;
     /** N° Série BAUS — VPSP uniquement, `null` pour les autres types */
     bausSerialNumber?: string | null;
+    /** Information libre facultative affichée sur la fiche véhicule */
+    test?: string | null;
     /** Suivi du contrôle pollution activé */
     pollutionTracking?: boolean;
     /** Date (YYYY-MM-DD) du prochain CT saisie manuellement, prioritaire sur le calcul */
