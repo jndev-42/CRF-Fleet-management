@@ -1,5 +1,12 @@
 # Changelog
 
+## [5.73.0] — 21 décembre 2026
+
+### ✨ Ajouté
+
+- Sur une version de test (preview) qui tourne sur une copie de la base réelle, l'écran de connexion propose désormais « Se connecter avec un compte de la base » : on cherche un compte @croix-rouge.fr par son nom ou son email, puis on entre en un clic à sa place, sans mot de passe ni compte Google. On retrouve exactement ses droits, ses unités locales et sa DT ; un compte inactif reste bloqué. Pour changer de compte, il suffit de se déconnecter. Les boutons des comptes de test restent disponibles juste en dessous.
+- Cette connexion n'existe jamais sur le site officiel, ni sur une version de test qui serait branchée sur la base réelle elle-même.
+
 ## [5.72.0] — 21 décembre 2026
 
 ### ✨ Ajouté

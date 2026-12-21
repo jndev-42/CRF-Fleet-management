@@ -4,6 +4,7 @@ import Credentials from "next-auth/providers/credentials";
 // Identité, rôles et UL de session : toujours la prod, même en mode démo.
 import { prodDb as db } from "@/lib/db";
 import { isPreview, isDev as isDevEnv } from "@/lib/env";
+import { isPreviewLoginEnabled, findPreviewAccount } from "@/lib/previewLogin";
 import { PREVIEW_ACCOUNTS } from "@/lib/preview-accounts";
 import { resolveSessionRoles } from "@/lib/session-roles";
 import { isSuperAdmin } from "@/lib/roles";
@@ -130,6 +131,26 @@ const providers = [
             },
         }),
     ] : []),
+
+    // Preview sur copie de la prod : connexion sous n'importe quel compte @croix-rouge.fr de la base,
+    // sans mot de passe. Garde côté serveur (deux signaux preview, base ≠ prod), revérifiée à chaque
+    // appel ; les rôles, UL et DT sont ensuite lus en base comme après une connexion Google.
+    ...(isPreviewLoginEnabled() ? [
+        Credentials({
+            id: 'preview-user',
+            name: 'Preview — compte existant',
+            credentials: {
+                email: { label: 'Email', type: 'email' },
+            },
+            async authorize(credentials) {
+                if (!isPreviewLoginEnabled()) return null;
+                const email = typeof credentials?.email === 'string' ? credentials.email : '';
+                const account = await findPreviewAccount(db, email);
+                if (!account) return null;
+                return { id: account.email, email: account.email, name: account.name };
+            },
+        }),
+    ] : []),
 ];
 
 /** UL dont les rôles font la session : l'UL porteuse du rôle DT quand une DT est active, sinon l'UL active. */
@@ -184,6 +205,10 @@ export const authCallbacks: NonNullable<NextAuthConfig["callbacks"]> = {
     async signIn({ user, profile, account }) {
         // Dev & preview credentials : pas de vérification de domaine
         if (account?.provider === 'dev-credentials') return true;
+        // Preview : le compte a été vérifié par `authorize` ; la garde est rejouée ici.
+        if (account?.provider === 'preview-user') {
+            return isPreviewLoginEnabled() ? true : "/login?error=AccessDenied";
+        }
 
         const email = user?.email || profile?.email;
         if (!email) return "/login?error=AccessDenied";

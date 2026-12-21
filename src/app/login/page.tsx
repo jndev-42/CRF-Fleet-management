@@ -5,6 +5,7 @@ import { isPreview, isDev } from "@/lib/env";
 import { resolveCallbackUrl } from "@/lib/auth-callback-url";
 import { PREVIEW_ACCOUNTS } from "@/lib/preview-accounts";
 import Link from "next/link";
+import PreviewAccountPicker from "./PreviewAccountPicker";
 
 const DEV_ROLES = [
     { key: 'superadmin', label: 'Super Admin',  badge: 'S.ADMIN',   color: '#dc2626' },
@@ -24,7 +25,7 @@ const DEV_ROLES = [
     { key: 'jeannoel',   label: 'Jean-Noël',     badge: 'JN',        color: '#c70000' },
 ] as const;
 
-export default async function LoginPage(props: { searchParams: Promise<{ error?: string, callbackUrl?: string }> }) {
+export default async function LoginPage(props: { searchParams: Promise<{ error?: string, callbackUrl?: string, q?: string }> }) {
     const session = await auth();
     if (session?.user) redirect("/");
 
@@ -82,6 +83,15 @@ export default async function LoginPage(props: { searchParams: Promise<{ error?:
                 </div>
             )}
 
+            {/* Preview sur copie de la prod : choix d'un compte existant (rendu nul hors preview active) */}
+            {isPreview && (
+                <PreviewAccountPicker
+                    query={searchParams?.q ?? ''}
+                    callbackUrl={callbackUrl}
+                    rawCallbackUrl={searchParams?.callbackUrl}
+                />
+            )}
+
             {/* Connexions one-click (dev ou preview) */}
             {oneClickRoles && (
                 <div style={{
@@ -95,7 +105,7 @@ export default async function LoginPage(props: { searchParams: Promise<{ error?:
                 }}>
                     <p style={{ fontSize: 13, color: 'var(--text-secondary)', margin: '0 0 16px 0' }}>
                         {isPreview
-                            ? 'Connexion directe — sélectionne un compte :'
+                            ? 'Comptes de test — sélectionne un rôle :'
                             : 'Connexion rapide sans OAuth — sélectionne un rôle à simuler :'}
                     </p>
                     <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
