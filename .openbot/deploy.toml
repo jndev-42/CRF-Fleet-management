@@ -11,6 +11,8 @@ test = "npm test"
 provider = "turso"
 migrate = "npm run --silent ob:migrate --"
 prod = "cr-chauffeur"
+# données de test de la preview, rejouées après chaque migration de la base de preview (commande idempotente)
+seed = "npx tsx scripts/seed-preview-users.ts"
 # la CI n'applique que les fichiers de ce glob ajoutés ou modifiés par le changement (.openbot/migrate.sh)
 migrations = "scripts/add-*.ts"
 tool = "files"

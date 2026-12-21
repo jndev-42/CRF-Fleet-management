@@ -103,6 +103,14 @@ jobs:
               die(f"{path} : [db] env_token = \"{out['env_token']}\" : le nom du jeton doit différer de ceux de l'URL "
                   f"(env_url = \"{out['env_url']}\", env_migrate_url = \"{out['env_migrate_url']}\", DATABASE_URL), "
                   "et l'URL ne peut pas s'appeler DATABASE_AUTH_TOKEN")
+          # [db] seed (facultatif) : commande à rejouer après chaque migration de preview (idempotente, rejouée à chaque push sur la PR)
+          seed_v = db.get("seed")
+          if seed_v is not None:
+              if not (isinstance(seed_v, str) and seed_v.strip()):
+                  die(f"{path} : [db] seed = {seed_v!r} : chaîne non vide attendue")
+              if out["provider"] == "none":
+                  die(f"{path} : [db] seed : interdit avec provider = \"none\" (aucune base de preview)")
+          out["seed"] = str(seed_v or "")
           out["slug"] = re.sub(r"[^a-z0-9-]", "-", os.environ["GITHUB_REPOSITORY"].split("/")[-1].lower())
           with open(os.environ["GITHUB_OUTPUT"], "a") as f:
               for key, value in out.items():
@@ -204,6 +212,14 @@ jobs:
               die(f"{path} : [db] env_token = \"{out['env_token']}\" : le nom du jeton doit différer de ceux de l'URL "
                   f"(env_url = \"{out['env_url']}\", env_migrate_url = \"{out['env_migrate_url']}\", DATABASE_URL), "
                   "et l'URL ne peut pas s'appeler DATABASE_AUTH_TOKEN")
+          # [db] seed (facultatif) : commande à rejouer après chaque migration de preview (idempotente, rejouée à chaque push sur la PR)
+          seed_v = db.get("seed")
+          if seed_v is not None:
+              if not (isinstance(seed_v, str) and seed_v.strip()):
+                  die(f"{path} : [db] seed = {seed_v!r} : chaîne non vide attendue")
+              if out["provider"] == "none":
+                  die(f"{path} : [db] seed : interdit avec provider = \"none\" (aucune base de preview)")
+          out["seed"] = str(seed_v or "")
           out["slug"] = re.sub(r"[^a-z0-9-]", "-", os.environ["GITHUB_REPOSITORY"].split("/")[-1].lower())
           with open(os.environ["GITHUB_OUTPUT"], "a") as f:
               for key, value in out.items():
@@ -431,6 +447,14 @@ jobs:
               die(f"{path} : [db] env_token = \"{out['env_token']}\" : le nom du jeton doit différer de ceux de l'URL "
                   f"(env_url = \"{out['env_url']}\", env_migrate_url = \"{out['env_migrate_url']}\", DATABASE_URL), "
                   "et l'URL ne peut pas s'appeler DATABASE_AUTH_TOKEN")
+          # [db] seed (facultatif) : commande à rejouer après chaque migration de preview (idempotente, rejouée à chaque push sur la PR)
+          seed_v = db.get("seed")
+          if seed_v is not None:
+              if not (isinstance(seed_v, str) and seed_v.strip()):
+                  die(f"{path} : [db] seed = {seed_v!r} : chaîne non vide attendue")
+              if out["provider"] == "none":
+                  die(f"{path} : [db] seed : interdit avec provider = \"none\" (aucune base de preview)")
+          out["seed"] = str(seed_v or "")
           out["slug"] = re.sub(r"[^a-z0-9-]", "-", os.environ["GITHUB_REPOSITORY"].split("/")[-1].lower())
           with open(os.environ["GITHUB_OUTPUT"], "a") as f:
               for key, value in out.items():

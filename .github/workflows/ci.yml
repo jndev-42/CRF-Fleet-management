@@ -7,7 +7,7 @@
 #   ci              tests (verdict, check requis de main) ; aucun secret, aucun environnement
 #   preview-db      PR ouverte : base de preview recréée depuis la prod, puis seules les migrations de la PR
 #                   appliquées par .openbot/migrate.sh (Turso : base <dépôt>-pr-<n> ; Neon : branche pr-<n>,
-#                   avec une date d'expiration)
+#                   avec une date d'expiration) ; puis [db] seed si déclaré (idempotente, rejouée à chaque push)
 #   preview         PR ouverte : vercel build + deploy --prebuilt sur cette base, URL commentée
 #   preview-cleanup PR fermée, chaque jour, ou à la main : suppression des bases (ou branches) pr-<n> fermées
 name: ci
@@ -99,6 +99,14 @@ jobs:
               die(f"{path} : [db] env_token = \"{out['env_token']}\" : le nom du jeton doit différer de ceux de l'URL "
                   f"(env_url = \"{out['env_url']}\", env_migrate_url = \"{out['env_migrate_url']}\", DATABASE_URL), "
                   "et l'URL ne peut pas s'appeler DATABASE_AUTH_TOKEN")
+          # [db] seed (facultatif) : commande à rejouer après chaque migration de preview (idempotente, rejouée à chaque push sur la PR)
+          seed_v = db.get("seed")
+          if seed_v is not None:
+              if not (isinstance(seed_v, str) and seed_v.strip()):
+                  die(f"{path} : [db] seed = {seed_v!r} : chaîne non vide attendue")
+              if out["provider"] == "none":
+                  die(f"{path} : [db] seed : interdit avec provider = \"none\" (aucune base de preview)")
+          out["seed"] = str(seed_v or "")
           out["slug"] = re.sub(r"[^a-z0-9-]", "-", os.environ["GITHUB_REPOSITORY"].split("/")[-1].lower())
           with open(os.environ["GITHUB_OUTPUT"], "a") as f:
               for key, value in out.items():
@@ -194,6 +202,14 @@ jobs:
               die(f"{path} : [db] env_token = \"{out['env_token']}\" : le nom du jeton doit différer de ceux de l'URL "
                   f"(env_url = \"{out['env_url']}\", env_migrate_url = \"{out['env_migrate_url']}\", DATABASE_URL), "
                   "et l'URL ne peut pas s'appeler DATABASE_AUTH_TOKEN")
+          # [db] seed (facultatif) : commande à rejouer après chaque migration de preview (idempotente, rejouée à chaque push sur la PR)
+          seed_v = db.get("seed")
+          if seed_v is not None:
+              if not (isinstance(seed_v, str) and seed_v.strip()):
+                  die(f"{path} : [db] seed = {seed_v!r} : chaîne non vide attendue")
+              if out["provider"] == "none":
+                  die(f"{path} : [db] seed : interdit avec provider = \"none\" (aucune base de preview)")
+          out["seed"] = str(seed_v or "")
           out["slug"] = re.sub(r"[^a-z0-9-]", "-", os.environ["GITHUB_REPOSITORY"].split("/")[-1].lower())
           with open(os.environ["GITHUB_OUTPUT"], "a") as f:
               for key, value in out.items():
@@ -227,6 +243,7 @@ jobs:
           OB_ENV_URL: ${{ steps.cfg.outputs.env_url }}
           OB_ENV_MIGRATE_URL: ${{ steps.cfg.outputs.env_migrate_url }}
           OB_ENV_TOKEN: ${{ steps.cfg.outputs.env_token }}
+          OB_SEED: ${{ steps.cfg.outputs.seed }}
           OB_BASE_SHA: ${{ github.event.pull_request.base.sha }}
           OB_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
@@ -265,7 +282,15 @@ jobs:
           # seulement les migrations de la PR (merge-base..head), jamais les autres du dépôt : migrate.sh
           for i in 1 2 3; do
             rc=0; env "${dbenv[@]}" bash .openbot/migrate.sh pr "$OB_BASE_SHA" "$OB_HEAD_SHA" || rc=$?
-            [ $rc != 0 ] || { echo "base $OB_DB : copiée de $OB_PROD, migrations de la PR traitées"; exit 0; }
+            [ $rc != 0 ] || {
+              echo "base $OB_DB : copiée de $OB_PROD, migrations de la PR traitées"
+              # seed : données de test de la preview ([db] seed de deploy.toml, idempotente, rejouée à chaque push sur la PR)
+              if [ -n "${OB_SEED:-}" ]; then
+                [ "$OB_DB" != "$OB_PROD" ] || { echo "::error::refus : seed ne tourne pas sur la base de prod ($OB_PROD)"; exit 1; }
+                env "${dbenv[@]}" bash -euo pipefail -c "$OB_SEED" || { echo "::error::seed sur $OB_DB en échec"; exit 1; }
+                echo "seed sur $OB_DB : fait"
+              fi
+              exit 0; }
             [ $rc != 3 ] || { echo "::error::migrate.sh refuse (rien appliqué sur $OB_DB) : pas de nouvel essai"; exit 1; }
             echo "::warning::migrate.sh sur $OB_DB en échec (essai $i)"; [ $i = 3 ] || sleep 15
           done
@@ -285,6 +310,7 @@ jobs:
           OB_ENV_URL: ${{ steps.cfg.outputs.env_url }}
           OB_ENV_MIGRATE_URL: ${{ steps.cfg.outputs.env_migrate_url }}
           OB_ENV_TOKEN: ${{ steps.cfg.outputs.env_token }}
+          OB_SEED: ${{ steps.cfg.outputs.seed }}
           OB_BASE_SHA: ${{ github.event.pull_request.base.sha }}
           OB_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
@@ -343,7 +369,15 @@ jobs:
           # seulement les migrations de la PR (merge-base..head), jamais les autres du dépôt : migrate.sh
           for i in 1 2 3; do
             rc=0; env "${dbenv[@]}" bash .openbot/migrate.sh pr "$OB_BASE_SHA" "$OB_HEAD_SHA" || rc=$?
-            [ $rc != 0 ] || { echo "branche $OB_BRANCH : copiée de $OB_PROD (expire le $exp), migrations de la PR traitées"; exit 0; }
+            [ $rc != 0 ] || {
+              echo "branche $OB_BRANCH : copiée de $OB_PROD (expire le $exp), migrations de la PR traitées"
+              # seed : données de test de la preview ([db] seed de deploy.toml, idempotente, rejouée à chaque push sur la PR)
+              if [ -n "${OB_SEED:-}" ]; then
+                [ "$OB_BRANCH" != "$OB_PROD" ] || { echo "::error::refus : seed ne tourne pas sur la branche de prod ($OB_PROD)"; exit 1; }
+                env "${dbenv[@]}" bash -euo pipefail -c "$OB_SEED" || { echo "::error::seed sur $OB_BRANCH en échec"; exit 1; }
+                echo "seed sur $OB_BRANCH : fait"
+              fi
+              exit 0; }
             [ $rc != 3 ] || { echo "::error::migrate.sh refuse (rien appliqué sur $OB_BRANCH) : pas de nouvel essai"; exit 1; }
             echo "::warning::migrate.sh sur $OB_BRANCH en échec (essai $i)"; [ $i = 3 ] || sleep 15
           done
@@ -424,6 +458,14 @@ jobs:
               die(f"{path} : [db] env_token = \"{out['env_token']}\" : le nom du jeton doit différer de ceux de l'URL "
                   f"(env_url = \"{out['env_url']}\", env_migrate_url = \"{out['env_migrate_url']}\", DATABASE_URL), "
                   "et l'URL ne peut pas s'appeler DATABASE_AUTH_TOKEN")
+          # [db] seed (facultatif) : commande à rejouer après chaque migration de preview (idempotente, rejouée à chaque push sur la PR)
+          seed_v = db.get("seed")
+          if seed_v is not None:
+              if not (isinstance(seed_v, str) and seed_v.strip()):
+                  die(f"{path} : [db] seed = {seed_v!r} : chaîne non vide attendue")
+              if out["provider"] == "none":
+                  die(f"{path} : [db] seed : interdit avec provider = \"none\" (aucune base de preview)")
+          out["seed"] = str(seed_v or "")
           out["slug"] = re.sub(r"[^a-z0-9-]", "-", os.environ["GITHUB_REPOSITORY"].split("/")[-1].lower())
           with open(os.environ["GITHUB_OUTPUT"], "a") as f:
               for key, value in out.items():
@@ -622,6 +664,14 @@ jobs:
               die(f"{path} : [db] env_token = \"{out['env_token']}\" : le nom du jeton doit différer de ceux de l'URL "
                   f"(env_url = \"{out['env_url']}\", env_migrate_url = \"{out['env_migrate_url']}\", DATABASE_URL), "
                   "et l'URL ne peut pas s'appeler DATABASE_AUTH_TOKEN")
+          # [db] seed (facultatif) : commande à rejouer après chaque migration de preview (idempotente, rejouée à chaque push sur la PR)
+          seed_v = db.get("seed")
+          if seed_v is not None:
+              if not (isinstance(seed_v, str) and seed_v.strip()):
+                  die(f"{path} : [db] seed = {seed_v!r} : chaîne non vide attendue")
+              if out["provider"] == "none":
+                  die(f"{path} : [db] seed : interdit avec provider = \"none\" (aucune base de preview)")
+          out["seed"] = str(seed_v or "")
           out["slug"] = re.sub(r"[^a-z0-9-]", "-", os.environ["GITHUB_REPOSITORY"].split("/")[-1].lower())
           with open(os.environ["GITHUB_OUTPUT"], "a") as f:
               for key, value in out.items():
