@@ -58,6 +58,8 @@ export interface DesinfectionRecord {
     desinfLotNumber: string | null;
     /** Type de désinfection : 'simple' ou 'complète' */
     desinfType: string | null;
+    /** Type de mission du trajet : « Désinfection » = désinfection périodique (affichée « Trimestrielle ») */
+    missionType?: string | null;
     driverName: string | null;
 }
 

@@ -618,6 +618,7 @@ describe('Désinfection à chaque retour sur un VPSP (desinfOnReturn)', () => {
     expect(res.status).toBe(200);
     const body = await res.json();
     expect(body.desinfections.map((d: { id: string }) => d.id)).toEqual(['trip-return', 'trip-periodic']);
+    expect(body.desinfections.map((d: { missionType: string }) => d.missionType)).toEqual(['DPS', 'Désinfection']);
   });
 
   it('historique, option inactive : missions Désinfection seules', async () => {

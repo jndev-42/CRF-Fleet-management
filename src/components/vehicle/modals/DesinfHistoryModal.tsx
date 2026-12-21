@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react';
 import type { DesinfectionRecord } from '@/app/vehicles/[id]/types';
 import { useEscapeKey } from '@/lib/hooks/useEscapeKey';
+import { DESINFECTION_MISSION_TYPE } from '@/lib/mission-types';
 
 interface DesinfHistoryModalProps {
     vehicleId: string;
@@ -102,7 +103,19 @@ export default function DesinfHistoryModal({ vehicleId, vehicleName, onClose }: 
                                         >
                                             <td style={{ padding: '10px 12px' }}>{formatDate(d.checkInAt)}</td>
                                             <td style={{ padding: '10px 12px' }}>
-                                                {d.desinfType ? (
+                                                {d.missionType === DESINFECTION_MISSION_TYPE ? (
+                                                    // Désinfection périodique (mission « Désinfection ») : pas de type simple / complète saisi.
+                                                    <span style={{
+                                                        fontSize: 12,
+                                                        fontWeight: 600,
+                                                        padding: '2px 8px',
+                                                        borderRadius: 99,
+                                                        background: 'rgba(168, 85, 247, 0.12)',
+                                                        color: '#A855F7',
+                                                    }}>
+                                                        📅 Trimestrielle
+                                                    </span>
+                                                ) : d.desinfType ? (
                                                     <span style={{
                                                         fontSize: 12,
                                                         fontWeight: 600,

@@ -26,6 +26,20 @@ describe('DesinfHistoryModal', () => {
         expect(screen.getByText('Marie')).toBeTruthy();
     });
 
+    it('affiche « Trimestrielle » pour une mission Désinfection et le type saisi pour un rendu', async () => {
+        vi.spyOn(global, 'fetch').mockResolvedValue(new Response(JSON.stringify({
+            desinfections: [
+                { id: 'd1', checkInAt: '2026-12-21T10:00:00.000Z', desinfType: 'simple', missionType: 'DPS', desinfResponsable: 'Admin', desinfLotNumber: 'LOT-R', driverName: 'Admin' },
+                { id: 'd2', checkInAt: '2026-06-17T10:00:00.000Z', desinfType: null, missionType: 'Désinfection', desinfResponsable: 'Martin', desinfLotNumber: 'LOT-P', driverName: 'Martin' },
+            ],
+        }), { status: 200 }));
+
+        render(<DesinfHistoryModal vehicleId="VPSP01" vehicleName="75 182" onClose={vi.fn()} />);
+        expect(await screen.findByText('📅 Trimestrielle')).toBeTruthy();
+        expect(screen.getByText('🧼 Simple')).toBeTruthy();
+        expect(screen.getAllByText('📅 Trimestrielle')).toHaveLength(1);
+    });
+
     it('affiche un état vide sans désinfection', async () => {
         vi.spyOn(global, 'fetch').mockResolvedValue(new Response(JSON.stringify({ desinfections: [] }), { status: 200 }));
         render(<DesinfHistoryModal vehicleId="VL001" vehicleName="VL186" onClose={vi.fn()} />);

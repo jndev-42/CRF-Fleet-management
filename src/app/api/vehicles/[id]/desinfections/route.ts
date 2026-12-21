@@ -51,7 +51,7 @@ export async function GET(
         if (isVPSP) {
             // VPSP : trips de type Désinfection, et retours avec lot si l'option « à chaque retour » est active
             result = await db.execute({
-                sql: `SELECT t.id, t.checkOutAt, t.checkInAt, t.desinfResponsable, t.desinfLotNumber, t.desinfType,
+                sql: `SELECT t.id, t.checkOutAt, t.checkInAt, t.desinfResponsable, t.desinfLotNumber, t.desinfType, t.missionType,
                              u.name AS driverName
                       FROM "Trip" t
                       JOIN "User" u ON u.id = t.driverId
@@ -65,7 +65,7 @@ export async function GET(
         } else if (hasDesinfTracking) {
             // Non-VPSP avec suivi activé : tous les trips rendus avec un numéro de lot
             result = await db.execute({
-                sql: `SELECT t.id, t.checkOutAt, t.checkInAt, t.desinfResponsable, t.desinfLotNumber, t.desinfType,
+                sql: `SELECT t.id, t.checkOutAt, t.checkInAt, t.desinfResponsable, t.desinfLotNumber, t.desinfType, t.missionType,
                              u.name AS driverName
                       FROM "Trip" t
                       JOIN "User" u ON u.id = t.driverId
@@ -88,6 +88,7 @@ export async function GET(
             desinfResponsable: row.desinfResponsable as string | null,
             desinfLotNumber: row.desinfLotNumber as string | null,
             desinfType: row.desinfType as string | null,
+            missionType: (row.missionType as string | null) ?? null,
             driverName: row.driverName as string | null,
         }));
 

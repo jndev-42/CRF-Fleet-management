@@ -6,6 +6,7 @@
 
 - Un VPSP peut désormais, lui aussi, demander le suivi de la désinfection à chaque retour : dans la création et la modification d'un VPSP, la case « 🧴 Activer le suivi de la désinfection » apparaît sous le choix de la périodicité (« Désinfection tous les… »). Une fois cochée, chaque retour du véhicule (depuis la fiche ou par QR code) demande le numéro de lot et le type de désinfection (simple ou complète), comme pour les autres véhicules. Ces retours apparaissent dans l'historique des désinfections du VPSP, à côté des missions « Désinfection », et le badge « 🧴 Suivi désinf. » s'affiche sur sa fiche.
 - Lors d'une désinfection faite au rendu d'un véhicule (VPSP ou autre véhicule avec le suivi activé), le responsable est désormais renseigné automatiquement : c'est la personne qui rend le véhicule. Il apparaît dans la colonne « Responsable » de l'historique des désinfections.
+- Dans l'historique des désinfections, les désinfections issues d'une mission « Désinfection » affichent désormais le type « 📅 Trimestrielle », pour les distinguer des désinfections faites au rendu (simple ou complète).
 - La désinfection périodique des VPSP ne change pas : seule une mission « Désinfection » repousse la prochaine échéance, et son retour ne demande pas en plus le type de désinfection.
 
 > Cette version nécessite une mise à jour de la base de données avant sa mise en ligne.
