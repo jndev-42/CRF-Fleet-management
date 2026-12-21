@@ -4,9 +4,9 @@
 - **Branche** : `feature/issue-210`
 - **Story** : `_bmad-output/backlog/story-vin-creation-vehicule.md`
 - **Plan** : `_bmad-output/backlog/story-vin-creation-vehicule-plan.md`
-- **Commit relu** : `25306372fcf8df0e9bde4b11aa1c5a26528d4ebf`
+- **Commit relu** : `b80da13e86490c0090106ddc3250b0ea5cf59fed`
 - **Base comparée (`origin/main`)** : `4c19f0aa1629a53c06a318387d0404dabe20ed32`
-- **Mode de revue** : `bmad-code-review` (`quick`, `no-code`, non interactif ; inspection statique seule sur les 17 fichiers applicatifs, de tests, de documentation et de CI/CD, hors mise à jour automatisée BMAD `b2e5b77`)
+- **Mode de revue** : `bmad-code-review` (`quick`, `no-code`, non interactif ; inspection statique seule sur les 18 fichiers applicatifs, de tests, de documentation et de CI/CD, hors mise à jour automatisée BMAD `b2e5b77`)
 
 ## Constats bloquants
 
@@ -14,14 +14,14 @@ Aucun constat bloquant.
 
 ## Critères de la story non couverts
 
-Aucun. Tous les critères (1 à 6), contraintes et limites de `story-vin-creation-vehicule.md` sont respectés :
+Aucun. Tous les critères (1 à 6), contraintes et limites de `story-vin-creation-vehicule.md` sont respectés après la fusion d'`origin/main` (`b80da13`) et la régénération des schémas MCP :
 
-1. **Champ VIN facultatif dans « Ajouter un véhicule »** : présent dans `src/components/vehicle/modals/AddVehicleModal.tsx:185-196` (`htmlFor="add-vehicle-vin"`, libellé `VIN`, `maxLength={32}`, vide par défaut, normalisé en majuscules via `.toUpperCase()`, dans la zone d'identification juste après `<VehicleMetadataFields />`).
-2. **Création avec VIN renseigné** : `createVehicleSchema` réutilise `vinSchema` (`optionalText(32, 'VIN')`), `postHandler` persiste `data.vin ?? null` et renvoie `vin` en `201` (`src/app/api/vehicles/route.ts:36,455,489`). `VehicleIdentityCard` et `fleetTableColumns` affichent déjà `vehicle.vin`.
-3. **Création sans VIN ou espaces uniquement** : `AddVehicleModal.tsx:118` envoie `vin: vin.trim() || null`, `vinSchema` convertit la chaîne vide en `null`, et `VehicleIdentityCard` affiche `—` quand `vehicle.vin` est absent.
+1. **Champ VIN facultatif dans « Ajouter un véhicule »** : présent dans `src/components/vehicle/modals/AddVehicleModal.tsx:189-200` (`htmlFor="add-vehicle-vin"`, libellé `VIN`, `maxLength={32}`, vide par défaut, normalisé en majuscules via `.toUpperCase()`, dans la zone d'identification juste après `<VehicleMetadataFields />`).
+2. **Création avec VIN renseigné** : `createVehicleSchema` réutilise `vinSchema` (`optionalText(32, 'VIN')`), `postHandler` persiste `data.vin ?? null` et renvoie `vin` en `201` (`src/app/api/vehicles/route.ts:38,462,497`). `src/lib/mcp/schemas.generated.ts` reflète `vin: vinSchema` sur `/api/vehicles` ainsi que les ajouts d'`origin/main` (`desinfOnReturn`).
+3. **Création sans VIN ou espaces uniquement** : `AddVehicleModal.tsx:122` envoie `vin: vin.trim() || null`, `vinSchema` convertit la chaîne vide en `null`, et `VehicleIdentityCard` affiche `—` quand `vehicle.vin` est absent.
 4. **Validation du VIN à la création** : `vinSchema` applique `.trim()` et `.max(32, 'VIN : 32 caractères maximum')` sans checksum strict ni contrainte d'unicité ; un dépassement retourne HTTP 400.
-5. **Réinitialisation entre deux créations** : `setVin('')` est exécuté dans le `useEffect` à chaque ouverture (`AddVehicleModal.tsx:60`).
-6. **Éditabilité ultérieure et absence de connexion constructeur** : `EditIdentityModal`, `PATCH /api/vehicles/[id]` et les gardes de télémétrie constructeur (`connection`) sont inchangés ; `VehicleMetadataFields` et `EditVehicleModal` ne sont pas modifiés.
+5. **Réinitialisation entre deux créations** : `setVin('')` est exécuté dans le `useEffect` à chaque ouverture (`AddVehicleModal.tsx:63`).
+6. **Éditabilité ultérieure et absence de connexion constructeur** : `EditIdentityModal`, `PATCH /api/vehicles/[id]` et les gardes de télémétrie constructeur (`connection`) sont inchangés ; `VehicleMetadataFields` et `EditVehicleModal` ne sont pas modifiés par la branche.
 
 ## Tests unitaires (plan de Dev)
 
