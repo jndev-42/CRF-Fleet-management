@@ -917,13 +917,26 @@ describe('QR — désinfection à chaque retour (desinfOnReturn / desinfTracking
 
   it('VPSP option active : 200 avec lot et type, échéance inchangée', async () => {
     await seedReturn({ desinfOnReturn: true, lastDesinfDate: '2026-01-15', nextDesinfMaxDate: '2026-04-15' });
-    const res = await checkin({ desinfLotNumber: 'LOT-QR-1', desinfType: 'Complète' });
+    const res = await checkin({ desinfLotNumber: 'LOT-QR-1', desinfType: 'Complète', desinfResponsable: 'Quelqu\'un d\'autre' });
     expect(res.status).toBe(200);
-    const trip = (await db.execute({ sql: `SELECT desinfLotNumber, desinfType FROM Trip WHERE id = 'trip-ret-1'`, args: [] })).rows[0];
+    const trip = (await db.execute({ sql: `SELECT desinfLotNumber, desinfType, desinfResponsable FROM Trip WHERE id = 'trip-ret-1'`, args: [] })).rows[0];
+    // Responsable = l'utilisateur qui fait le rendu (session), jamais la valeur envoyée.
+    expect(trip.desinfResponsable).toBe('Conducteur Un');
     expect(trip.desinfLotNumber).toBe('LOT-QR-1');
     expect(trip.desinfType).toBe('Complète');
     const v = (await db.execute({ sql: `SELECT nextDesinfMaxDate FROM Vehicle WHERE id = 'VPSPR1'`, args: [] })).rows[0];
     expect(v.nextDesinfMaxDate).toBe('2026-04-15');
+  });
+
+  it('responsable sans nom : e-mail de l\'utilisateur qui fait le rendu', async () => {
+    mockedAuth.mockResolvedValue({
+      user: { id: 'usr-driver-1', email: 'driver1@croix-rouge.fr', roles: ['CHVPSP'], ulId: 'ul-paris-18' },
+      expires: '2026-01-01',
+    } as never);
+    await seedReturn({ desinfOnReturn: true });
+    expect((await checkin({ desinfLotNumber: 'LOT-QR-2', desinfType: 'Simple' })).status).toBe(200);
+    const trip = (await db.execute({ sql: `SELECT desinfResponsable FROM Trip WHERE id = 'trip-ret-1'`, args: [] })).rows[0];
+    expect(trip.desinfResponsable).toBe('driver1@croix-rouge.fr');
   });
 
   it('VPSP option inactive : 200 sans lot', async () => {

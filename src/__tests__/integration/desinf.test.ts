@@ -515,7 +515,7 @@ describe('Désinfection — historique (GET /api/vehicles/[id]/desinfections)', 
 
 describe('Désinfection à chaque retour sur un VPSP (desinfOnReturn)', () => {
   const driverSession = {
-    user: { id: 'user-driver', email: 'driver@test.com', roles: ['CHVPSP'], ulId: 'ul-paris-18' },
+    user: { id: 'user-driver', email: 'driver@test.com', name: 'Driver', roles: ['CHVPSP'], ulId: 'ul-paris-18' },
   };
 
   beforeEach(async () => {
@@ -536,11 +536,13 @@ describe('Désinfection à chaque retour sur un VPSP (desinfOnReturn)', () => {
   it('option active, retour normal avec lot et type : 200, lot/type enregistrés, échéance inchangée', async () => {
     await seedVpspTrip(true, 'DPS');
     const res = await PATCH(
-      makeCheckInRequest({ ...validCheckInBody, desinfLotNumber: 'LOT-R-1', desinfType: 'Simple' }),
+      // Un responsable envoyé par le client est ignoré : c'est l'utilisateur qui rend le véhicule.
+      makeCheckInRequest({ ...validCheckInBody, desinfLotNumber: 'LOT-R-1', desinfType: 'Simple', desinfResponsable: 'Quelqu\'un d\'autre' }),
       { params: Promise.resolve({ id: 'trip-1' }) }
     );
     expect(res.status).toBe(200);
-    const trip = (await db.execute({ sql: `SELECT desinfLotNumber, desinfType FROM "Trip" WHERE id = 'trip-1'`, args: [] })).rows[0];
+    const trip = (await db.execute({ sql: `SELECT desinfLotNumber, desinfType, desinfResponsable FROM "Trip" WHERE id = 'trip-1'`, args: [] })).rows[0];
+    expect(trip.desinfResponsable).toBe('Driver');
     expect(trip.desinfLotNumber).toBe('LOT-R-1');
     expect(trip.desinfType).toBe('Simple');
     const v = (await db.execute({ sql: `SELECT lastDesinfDate, nextDesinfMaxDate FROM "Vehicle" WHERE id = 'VPSP001'`, args: [] })).rows[0];
