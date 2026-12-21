@@ -101,6 +101,34 @@ describe('NextAuth Callbacks — Impersonation', () => {
             expect(sqls.some((sql) => sql.includes('UserRole'))).toBe(true);
         });
 
+        it('connexion sans UL : pose ulLookupPending ; avec UL : pas de drapeau', async () => {
+            mockExecute.mockResolvedValueOnce({ rows: [{ id: 'u1' }] }).mockResolvedValueOnce({ rows: [] }).mockResolvedValueOnce({ rows: [] });
+            const noUl = await callJwt({ token: {}, user: { email: 'new@croix-rouge.fr' } });
+            expect(noUl.ulLookupPending).toBe(true);
+
+            mockExecute.mockReset();
+            mockExecute
+                .mockResolvedValueOnce({ rows: [{ id: 'u1' }] })
+                .mockResolvedValueOnce({ rows: [{ id: 'ul-1', name: 'UL', slug: 'ul', dtId: null, dtName: null, is_home: 1, roles: null }] })
+                .mockResolvedValue({ rows: [] });
+            const withUl = await callJwt({ token: {}, user: { email: 'old@croix-rouge.fr' } });
+            expect(withUl.ulLookupPending).toBeUndefined();
+        });
+
+        it('ulLookupPending : conservé hors connexion, levé par update({ ulLookupDone })', async () => {
+            const base = { originalEmail: 'new@croix-rouge.fr', email: 'new@croix-rouge.fr', ulLookupPending: true };
+            mockExecute.mockResolvedValue({ rows: [] });
+            mockExecute.mockResolvedValueOnce({ rows: [{ id: 'u1' }] });
+            const kept = await callJwt({ token: { ...base } });
+            expect(kept.ulLookupPending).toBe(true);
+
+            mockExecute.mockReset();
+            mockExecute.mockResolvedValue({ rows: [] });
+            mockExecute.mockResolvedValueOnce({ rows: [{ id: 'u1' }] });
+            const cleared = await callJwt({ token: { ...base }, trigger: 'update', session: { ulLookupDone: true } });
+            expect(cleared.ulLookupPending).toBeUndefined();
+        });
+
         it('compte dev : id utilisateur et UL lus via prodDb, rôles depuis le JWT', async () => {
             mockExecute
                 .mockResolvedValueOnce({ rows: [{ id: 'dev-user-1' }] })

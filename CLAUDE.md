@@ -86,6 +86,10 @@ npx tsx scripts/rewrap-credentials.ts           # Rotation de CREDENTIALS_ENCRYP
 
 **Deployment:** Vercel (auto-deploy on `main`). DB: Turso cloud. Uses `--webpack` (not Turbopack).
 
+## Rattachement automatique à l'UL
+
+À la connexion d'un compte `@croix-rouge.fr` sans aucune `UserUL`, `src/auth.ts` pose `token.ulLookupPending` ; `UlAutoAssign` (layout) appelle `POST /api/me/ul-lookup`, qui interroge l'annuaire Apps Script (URL par défaut dans `DEFAULT_UL_DIRECTORY_URL`, remplaçable par `UL_DIRECTORY_URL` ; script publié en accès « Tout le monde » sinon Google renvoie une page de connexion, journalisée en échec 502 ; `?email=<email>` → `{"email","buildingId"}`), traduit le `buildingId` (`BUILDING_ID_TO_UL_KEY`, `src/lib/ulDirectory.ts`) en UL de la DT de Paris (création `ul-paris-<n>` si absente) et rattache le compte (UL principale, aucun rôle). Échecs journalisés dans l'audit.
+
 ## Notifications push (Web Push natif)
 
 Standard W3C (Push API + Notifications API), authentification VAPID (RFC 8292), chiffrement RFC 8291 via la bibliothèque `web-push` — aucun service ni SDK tiers. Service worker : `public/sw.js` (push uniquement, pas de cache). Abonnements : table `PushSubscription` (un par appareil, `endpoint` unique). Envoi : `sendPushNotification({ roles, headings, contents, url, ulId })` dans `src/lib/push.ts` (crée aussi la notification in-app). Variables d'environnement : `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` (`mailto:…`) ; sans elles, l'in-app fonctionne mais aucun push n'est envoyé. iOS : push uniquement en PWA installée (iOS ≥ 16.4). Les abonnés de l'ancien fournisseur ne sont pas migrés : leur navigateur se réabonne automatiquement au prochain chargement si l'autorisation est déjà accordée.
