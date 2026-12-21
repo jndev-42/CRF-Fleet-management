@@ -10,7 +10,7 @@ test = "npm test"
 [db]
 provider = "turso"
 migrate = "npm run --silent ob:migrate --"
-prod = "crf-fleet-management-prod"   # hypothèse : convention <dépôt>-prod
+prod = "cr-chauffeur"
 # la CI n'applique que les fichiers de ce glob ajoutés ou modifiés par le changement (.openbot/migrate.sh)
 migrations = "scripts/add-*.ts"
 tool = "files"

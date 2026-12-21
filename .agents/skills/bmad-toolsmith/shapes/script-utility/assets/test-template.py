@@ -11,9 +11,7 @@ SCRIPT = ROOT / "{skill_path}" / "scripts" / "{script}.py"
 
 def run(*args: str) -> subprocess.CompletedProcess[str]:
     """Run the script as a subprocess, the way the agent does."""
-    return subprocess.run(
-        [sys.executable, str(SCRIPT), *args], capture_output=True, text=True, encoding="utf-8", check=False
-    )
+    return subprocess.run([sys.executable, str(SCRIPT), *args], capture_output=True, text=True, check=False)
 
 
 class ScriptTest(unittest.TestCase):
@@ -24,7 +22,7 @@ class ScriptTest(unittest.TestCase):
 
     def test_reports_the_result(self) -> None:
         fixture = self.root / "input.txt"
-        fixture.write_text("{fixture contents}\n", encoding="utf-8", newline="\n")
+        fixture.write_text("{fixture contents}\n", encoding="utf-8")
         result = run(str(fixture))
         self.assertEqual(result.returncode, 0, result.stderr)
         data = json.loads(result.stdout)

@@ -106,8 +106,9 @@ def read_frontmatter_description(skill_md: Path) -> str:
 def load_customize(toml_path: Path) -> dict | None:
     """Return the parsed TOML, or None if unreadable."""
     try:
-        return tomllib.loads(toml_path.read_text(encoding="utf-8-sig"))
-    except (OSError, UnicodeError, tomllib.TOMLDecodeError):
+        with toml_path.open("rb") as f:
+            return tomllib.load(f)
+    except (OSError, tomllib.TOMLDecodeError):
         return None
 
 
