@@ -28,7 +28,7 @@ import { POST as POST_INCIDENT } from '@/app/api/incidents/route';
 import { auth } from '@/auth';
 import { sendPushNotification } from '@/lib/push';
 import { getRenaultVehicleData, isConnectedInDb } from '@/lib/vehicle-connection';
-import { db, seedVehicle, seedUser } from './setup';
+import { db, seedVehicle, seedUser, seedTrip } from './setup';
 
 const mockedAuth = vi.mocked(auth);
 
@@ -872,5 +872,73 @@ describe('QR Code API Flow', () => {
       expect(res.status).toBe(201);
       expect(await tripCount('VLMNT5')).toBe(1);
     });
+  });
+});
+
+describe('QR — désinfection à chaque retour (desinfOnReturn / desinfTracking)', () => {
+  beforeEach(async () => {
+    vi.mocked(isConnectedInDb).mockResolvedValue(false);
+    mockedAuth.mockReset();
+    mockedAuth.mockResolvedValue({
+      user: { id: 'usr-driver-1', name: 'Conducteur Un', email: 'driver1@croix-rouge.fr', roles: ['CHVPSP'], ulId: 'ul-paris-18' },
+      expires: '2026-01-01',
+    } as never);
+    await seedUser({ id: 'usr-driver-1', email: 'driver1@croix-rouge.fr' });
+  });
+
+  async function seedReturn(vehicle: Record<string, unknown>, missionType = 'DPS') {
+    await seedVehicle({ id: 'VPSPR1', name: 'VPSP R1', type: 'VPSP', status: 'IN_USE', qrToken: 'token-desinf-ret', ...vehicle } as never);
+    await seedTrip({ id: 'trip-ret-1', vehicleId: 'VPSPR1', driverId: 'usr-driver-1', missionType, mileageOut: 10000, fuelOut: 70 });
+  }
+
+  const checkin = (body: Record<string, unknown>) => POST_QR_CHECKIN(
+    new Request('http://localhost/api/qr/token-desinf-ret/checkin', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ conditionIn: 'Bon état', cleanlinessIn: 'Propre', mileageIn: 10050, fuelIn: 60, ...body }),
+    }),
+    { params: Promise.resolve({ token: 'token-desinf-ret' }) },
+  );
+
+  it('GET vehicle expose desinfOnReturn', async () => {
+    await seedReturn({ desinfOnReturn: true });
+    const res = await GET_QR_VEHICLE(new Request('http://localhost/api/qr/token-desinf-ret/vehicle'), { params: Promise.resolve({ token: 'token-desinf-ret' }) });
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body.desinfOnReturn).toBe(true);
+  });
+
+  it('VPSP option active : 400 sans lot', async () => {
+    await seedReturn({ desinfOnReturn: true });
+    const res = await checkin({ desinfType: 'Simple' });
+    expect(res.status).toBe(400);
+    expect((await res.json()).error).toMatch(/lot.*type/i);
+  });
+
+  it('VPSP option active : 200 avec lot et type, échéance inchangée', async () => {
+    await seedReturn({ desinfOnReturn: true, lastDesinfDate: '2026-01-15', nextDesinfMaxDate: '2026-04-15' });
+    const res = await checkin({ desinfLotNumber: 'LOT-QR-1', desinfType: 'Complète' });
+    expect(res.status).toBe(200);
+    const trip = (await db.execute({ sql: `SELECT desinfLotNumber, desinfType FROM Trip WHERE id = 'trip-ret-1'`, args: [] })).rows[0];
+    expect(trip.desinfLotNumber).toBe('LOT-QR-1');
+    expect(trip.desinfType).toBe('Complète');
+    const v = (await db.execute({ sql: `SELECT nextDesinfMaxDate FROM Vehicle WHERE id = 'VPSPR1'`, args: [] })).rows[0];
+    expect(v.nextDesinfMaxDate).toBe('2026-04-15');
+  });
+
+  it('VPSP option inactive : 200 sans lot', async () => {
+    await seedReturn({});
+    expect((await checkin({})).status).toBe(200);
+  });
+
+  it('mission Désinfection : type non exigé', async () => {
+    await seedReturn({ desinfOnReturn: true }, 'Désinfection');
+    const res = await checkin({ desinfResponsable: 'Conducteur Un', desinfLotNumber: 'LOT-P' });
+    expect(res.status).toBe(200);
+  });
+
+  it('non-VPSP avec desinfTracking : 400 sans lot', async () => {
+    await seedReturn({ type: 'VL', desinfTracking: true });
+    expect((await checkin({})).status).toBe(400);
   });
 });

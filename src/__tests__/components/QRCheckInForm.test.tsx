@@ -125,3 +125,29 @@ describe('CheckInForm (QR) — opérations effectuées (Révision / Contrôle te
         expect(checkinBody().completedMaintenance).toEqual({ ct: true, revision: true, pollution: true });
     });
 });
+
+describe('CheckInForm (QR) — désinfection à chaque retour d\'un VPSP (desinfOnReturn)', () => {
+    const lotInput = () => screen.getByText('Numéro de lot du produit *').parentElement!.querySelector('input') as HTMLInputElement;
+
+    it('VPSP avec desinfOnReturn : affiche lot + type et bloque la validation sans lot', async () => {
+        render(<CheckInForm vehicle={{ ...vehicle, desinfOnReturn: true, activeTrip: { ...trip, missionType: 'DPS' } }} token="tok-1" onSuccess={vi.fn()} />);
+        expect(await screen.findByText('Type de désinfection *')).toBeTruthy();
+        // Lot blanc : passe le `required` natif, refusé par la validation du formulaire.
+        fireEvent.change(lotInput(), { target: { value: '   ' } });
+        fireEvent.click(screen.getByRole('button', { name: /Confirmer le retour/ }));
+        expect(await screen.findByText('Le numéro de lot et le type de désinfection sont obligatoires.')).toBeTruthy();
+        expect(fetchMock.mock.calls.some(([u]) => String(u).includes('/checkin'))).toBe(false);
+    });
+
+    it('VPSP sans l\'option : champs absents', async () => {
+        render(<CheckInForm vehicle={{ ...vehicle, desinfOnReturn: false, activeTrip: { ...trip, missionType: 'DPS' } }} token="tok-1" onSuccess={vi.fn()} />);
+        await screen.findByRole('button', { name: /Confirmer le retour/ });
+        expect(screen.queryByText('Numéro de lot du produit *')).toBeNull();
+    });
+
+    it('mission Désinfection : pas de champs « à chaque retour »', async () => {
+        render(<CheckInForm vehicle={{ ...vehicle, desinfOnReturn: true }} token="tok-1" onSuccess={vi.fn()} />);
+        await screen.findByRole('button', { name: /Confirmer le retour/ });
+        expect(screen.queryByText('Type de désinfection *')).toBeNull();
+    });
+});

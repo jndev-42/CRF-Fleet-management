@@ -14,6 +14,7 @@ import {
 } from '@/lib/utils/mileageAnomaly';
 import { withAudit } from '@/lib/audit/log';
 import { MAINTENANCE_MISSION_TYPE } from '@/lib/mission-types';
+import { requiresDesinfOnReturn } from '@/lib/desinfOnReturn';
 import { completedMaintenanceSchema, insertCompletedMaintenance } from '@/lib/maintenanceRecords';
 import { parisDay } from '@/lib/maintenanceUtils';
 
@@ -161,6 +162,21 @@ async function postHandler(
                     maxKm: MAX_KM_PER_DAY * elapsedDays(checkOutAt),
                     durationLabel: formatElapsed(checkOutAt),
                 }, { status: 400 });
+            }
+        }
+
+        // Désinfection à chaque retour (non-VPSP : desinfTracking ; VPSP : desinfOnReturn) : même
+        // garde que PATCH /api/trips/[id]/checkin, hors mission Désinfection.
+        if (requiresDesinfOnReturn({
+            type: vehicle.type as string | null,
+            desinfTracking: vehicle.desinfTracking as number | null,
+            desinfOnReturn: vehicle.desinfOnReturn as number | null,
+        }, trip.missionType as string | null)) {
+            if (!data.desinfLotNumber || !data.desinfType) {
+                return NextResponse.json(
+                    { error: 'Le numéro de lot et le type de désinfection sont requis pour ce véhicule (suivi activé)' },
+                    { status: 400 }
+                );
             }
         }
 

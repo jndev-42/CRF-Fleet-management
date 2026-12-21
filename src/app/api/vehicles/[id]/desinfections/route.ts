@@ -9,7 +9,8 @@ import { isOutsideUlForRead } from '@/lib/dt/readScope';
  * GET /api/vehicles/[id]/desinfections
  *
  * Retourne la main courante des désinfections pour un véhicule.
- * - Pour les VPSP : trips de type "Désinfection" avec checkInAt renseigné.
+ * - Pour les VPSP : trips de type "Désinfection" avec checkInAt renseigné, plus — si l'option
+ *   « désinfection à chaque retour » (desinfOnReturn) est active — les trips rendus avec un desinfLotNumber.
  * - Pour les non-VPSP avec desinfTracking actif : tous les trips avec un desinfLotNumber renseigné.
  * [id] est le nom du véhicule (même convention que les autres routes vehicles/[id]).
  */
@@ -27,7 +28,7 @@ export async function GET(
 
         // Résoudre l'UUID du véhicule à partir de son nom et récupérer son type
         const vehicleResult = await db.execute({
-            sql: `SELECT id, type, desinfTracking, ulId, assignedUlId FROM "Vehicle" WHERE name = ?`,
+            sql: `SELECT id, type, desinfTracking, desinfOnReturn, ulId, assignedUlId FROM "Vehicle" WHERE name = ?`,
             args: [id],
         });
 
@@ -43,21 +44,23 @@ export async function GET(
         const vehicleType = (vehicleResult.rows[0].type as string) || '';
         const isVPSP = vehicleType.toUpperCase().includes('VPSP');
         const hasDesinfTracking = !!vehicleResult.rows[0].desinfTracking;
+        const hasDesinfOnReturn = !!Number(vehicleResult.rows[0].desinfOnReturn ?? 0);
 
         let result;
 
         if (isVPSP) {
-            // VPSP : trips de type Désinfection uniquement
+            // VPSP : trips de type Désinfection, et retours avec lot si l'option « à chaque retour » est active
             result = await db.execute({
                 sql: `SELECT t.id, t.checkOutAt, t.checkInAt, t.desinfResponsable, t.desinfLotNumber, t.desinfType,
                              u.name AS driverName
                       FROM "Trip" t
                       JOIN "User" u ON u.id = t.driverId
                       WHERE t.vehicleId = ?
-                        AND t.missionType = 'Désinfection'
+                        AND (t.missionType = 'Désinfection'
+                             OR (? = 1 AND t.desinfLotNumber IS NOT NULL AND t.desinfLotNumber != ''))
                         AND t.checkInAt IS NOT NULL
                       ORDER BY t.checkInAt DESC`,
-                args: [vehicleId],
+                args: [vehicleId, hasDesinfOnReturn ? 1 : 0],
             });
         } else if (hasDesinfTracking) {
             // Non-VPSP avec suivi activé : tous les trips rendus avec un numéro de lot

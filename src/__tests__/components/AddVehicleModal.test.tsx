@@ -106,6 +106,46 @@ describe('AddVehicleModal', () => {
         });
     });
 
+    it('VPSP : affiche la périodicité et la case de désinfection à chaque retour, cochée → desinfOnReturn: true', async () => {
+        const fetchMock = mockFetch();
+        render(<AddVehicleModal isOpen onClose={vi.fn()} onSuccess={vi.fn()} />);
+        await waitFor(() => expect(fieldSelect('Lieu de stationnement habituel *').value).toBe('Place A-1'));
+
+        fireEvent.change(fieldSelect('Type *'), { target: { value: 'VPSP' } });
+        expect(screen.getByText('Désinfection tous les…')).toBeTruthy();
+        expect(screen.getByText(/en plus de la désinfection périodique/)).toBeTruthy();
+        fireEvent.click(screen.getByLabelText(/Activer le suivi de la désinfection/));
+        fillRequiredFields();
+        fireEvent.click(screen.getByRole('button', { name: 'Créer le véhicule' }));
+
+        await waitFor(() => {
+            const postCall = fetchMock.mock.calls.find(c => (c[1] as RequestInit)?.method === 'POST');
+            expect(postCall).toBeTruthy();
+            const body = JSON.parse((postCall![1] as RequestInit).body as string);
+            expect(body.desinfOnReturn).toBe(true);
+            expect(body.desinfTracking).toBe(false);
+        });
+    });
+
+    it('non-VPSP : la case pilote desinfTracking, desinfOnReturn reste false', async () => {
+        const fetchMock = mockFetch();
+        render(<AddVehicleModal isOpen onClose={vi.fn()} onSuccess={vi.fn()} />);
+        await waitFor(() => expect(fieldSelect('Lieu de stationnement habituel *').value).toBe('Place A-1'));
+
+        expect(screen.queryByText(/en plus de la désinfection périodique/)).toBeNull();
+        fireEvent.click(screen.getByLabelText(/Activer le suivi de la désinfection/));
+        fillRequiredFields();
+        fireEvent.click(screen.getByRole('button', { name: 'Créer le véhicule' }));
+
+        await waitFor(() => {
+            const postCall = fetchMock.mock.calls.find(c => (c[1] as RequestInit)?.method === 'POST');
+            expect(postCall).toBeTruthy();
+            const body = JSON.parse((postCall![1] as RequestInit).body as string);
+            expect(body.desinfTracking).toBe(true);
+            expect(body.desinfOnReturn).toBe(false);
+        });
+    });
+
     it('utilise l\'emplacement personnalisé quand "Autre" est sélectionné', async () => {
         const fetchMock = mockFetch();
         render(<AddVehicleModal isOpen onClose={vi.fn()} onSuccess={vi.fn()} />);

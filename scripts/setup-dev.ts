@@ -239,6 +239,7 @@ async function main() {
             "lastDesinfDate"        TEXT,
             "nextDesinfMaxDate"     TEXT,
             "desinfIntervalMonths"  INTEGER NOT NULL DEFAULT 3,
+            "desinfOnReturn"        INTEGER NOT NULL DEFAULT 0,
             "createdAt"             DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
             "updatedAt"   DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
         )
@@ -307,6 +308,10 @@ async function main() {
     if (!vehicleCols.rows.some(r => r.name === 'desinfIntervalMonths')) {
         await db.execute(`ALTER TABLE "Vehicle" ADD COLUMN "desinfIntervalMonths" INTEGER NOT NULL DEFAULT 3`);
         console.log('  ↳ Migration : colonne Vehicle.desinfIntervalMonths ajoutée');
+    }
+    if (!vehicleCols.rows.some(r => r.name === 'desinfOnReturn')) {
+        await db.execute(`ALTER TABLE "Vehicle" ADD COLUMN "desinfOnReturn" INTEGER NOT NULL DEFAULT 0`);
+        console.log('  ↳ Migration : colonne Vehicle.desinfOnReturn ajoutée');
     }
     if (!vehicleCols.rows.some(r => r.name === 'firstRegistrationDate')) {
         await db.execute(`ALTER TABLE "Vehicle" ADD COLUMN "firstRegistrationDate" TEXT`);

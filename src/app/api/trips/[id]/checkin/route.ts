@@ -15,6 +15,7 @@ import {
 } from '@/lib/utils/mileageAnomaly';
 import { withAudit } from '@/lib/audit/log';
 import { MAINTENANCE_MISSION_TYPE } from '@/lib/mission-types';
+import { requiresDesinfOnReturn } from '@/lib/desinfOnReturn';
 import { insertCompletedMaintenance } from '@/lib/maintenanceRecords';
 import { parisDay } from '@/lib/maintenanceUtils';
 import { omitVehicleR2Keys } from '@/lib/vehiclePhoto';
@@ -178,8 +179,14 @@ async function patchHandler(
             }
         }
 
-        // Pour les véhicules non-VPSP avec suivi de désinfection activé, lot et type sont obligatoires
-        if (vehicle.desinfTracking && !(String(vehicle.type || '')).toUpperCase().includes('VPSP')) {
+        // Désinfection à chaque retour (non-VPSP : desinfTracking ; VPSP : desinfOnReturn) : lot et type
+        // obligatoires, sauf au retour d'une mission Désinfection (qui saisit déjà le lot). N'avance
+        // jamais l'échéance périodique : seule la mission Désinfection recalcule nextDesinfMaxDate.
+        if (requiresDesinfOnReturn({
+            type: vehicle.type as string | null,
+            desinfTracking: vehicle.desinfTracking as number | null,
+            desinfOnReturn: vehicle.desinfOnReturn as number | null,
+        }, trip.missionType as string | null)) {
             if (!data.desinfLotNumber || !data.desinfType) {
                 return NextResponse.json(
                     { error: 'Le numéro de lot et le type de désinfection sont requis pour ce véhicule (suivi activé)' },

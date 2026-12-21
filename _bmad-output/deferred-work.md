@@ -4,3 +4,6 @@
 - source_plan: `_bmad-output/plan-4-dt-ul-assignment.md`
   summary: Corriger `src/app/api/vehicles/AGENTS.md:38` (portée `isOutsideUl` devenue `isOutsideVehicleAccess`) et `src/app/api/fleet-tracking/AGENTS.md:30` (`link-targets` via `ulId OR assignedUlId`).
   evidence: Revue rapide de la story 4 — les deux fichiers décrivent encore l'ancienne portée.
+- source_plan: `_bmad-output/plan-vpsp-desinf-on-return.md`
+  summary: Mettre à jour `src/app/api/vehicles/[id]/desinfections/AGENTS.md` — pour un VPSP avec `desinfOnReturn`, l'historique inclut aussi les retours portant un n° de lot.
+  evidence: AGENTS.md l.7 et l.18 décrivent encore « missions Désinfection seules » pour les VPSP ; la route renvoie désormais aussi les retours avec lot quand l'option est active.
