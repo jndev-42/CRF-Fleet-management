@@ -5,7 +5,7 @@
  * type de désinfection demandés à chaque retour, en plus de la désinfection périodique.
  * Les non-VPSP gardent leur option `desinfTracking` (la colonne reste à 0 pour eux).
  *
- * À exécuter AVANT le déploiement de la v5.71.0 : sans la colonne, les fiches
+ * À exécuter AVANT le déploiement de la v5.72.0 : sans la colonne, les fiches
  * véhicule, la lecture QR, la création / modification d'un véhicule, le retour d'un véhicule
  * et l'historique des désinfections répondent 500.
  *

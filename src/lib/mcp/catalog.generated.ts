@@ -59,6 +59,7 @@ export const MCP_API_CATALOG: readonly CatalogRoute[] = [
     { path: "/api/inventory/stocks/import", methods: ['POST'] },
     { path: "/api/me/fleet-view", methods: ['GET', 'PATCH'] },
     { path: "/api/me/license-check", methods: ['GET'] },
+    { path: "/api/me/ul-lookup", methods: ['POST'] },
     { path: "/api/media/file", methods: ['GET'] },
     { path: "/api/media/photos", methods: ['GET'] },
     { path: "/api/media/upload", methods: ['POST'] },
