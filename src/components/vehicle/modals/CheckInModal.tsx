@@ -17,8 +17,8 @@ import CompletedMaintenanceFields, {
     EMPTY_COMPLETED_MAINTENANCE,
     completedMaintenancePayload,
 } from '../CompletedMaintenanceFields';
-import { MAINTENANCE_MISSION_TYPE } from '@/lib/mission-types';
-import { requiresDesinfOnReturn } from '@/lib/desinfOnReturn';
+import { MAINTENANCE_MISSION_TYPE, isVpspVehicleType } from '@/lib/mission-types';
+import { requiresDesinfOnReturn, allowedDesinfChoicesAtReturn, DESINF_RETURN_CHOICE_LABELS, NO_DESINF } from '@/lib/desinfOnReturn';
 import {
     MAX_KM_PER_DAY,
     checkMileageAnomaly,
@@ -150,6 +150,9 @@ export default function CheckInModal({ vehicle, trip, onClose, onSuccess, onRefe
     const [completedMaintenance, setCompletedMaintenance] = useState(EMPTY_COMPLETED_MAINTENANCE);
     // Lot + type à chaque retour : non-VPSP avec desinfTracking, VPSP avec desinfOnReturn (jamais sur une mission Désinfection).
     const hasDesinfTracking = requiresDesinfOnReturn(vehicle, trip.missionType);
+    const desinfChoices = allowedDesinfChoicesAtReturn(vehicle.type);
+    // « Pas de désinf » : ni lot ni responsable, rien dans l'historique des désinfections.
+    const noDesinf = desinfType === NO_DESINF;
 
     useEffect(() => {
         if (!isDesinf && !hasDesinfTracking) return;
@@ -197,7 +200,7 @@ export default function CheckInModal({ vehicle, trip, onClose, onSuccess, onRefe
             return;
         }
 
-        if (hasDesinfTracking && (!desinfLotNumber.trim() || !desinfType)) {
+        if (hasDesinfTracking && (!desinfType || (!noDesinf && !desinfLotNumber.trim()))) {
             alert('Le numéro de lot et le type de désinfection sont obligatoires.');
             return;
         }
@@ -290,7 +293,7 @@ export default function CheckInModal({ vehicle, trip, onClose, onSuccess, onRefe
                     // UL à photos obligatoires : un retour sans dossier de photos (aucune, ou envoi sans résultat) reste tracé.
                     photosSkipped: (photosSkippedRef.current || (photosRequired && !driveFolderId)) || undefined,
                     desinfResponsable: isDesinf ? desinfResponsableName : undefined,
-                    desinfLotNumber: isDesinf ? desinfLotNumber.trim() : (hasDesinfTracking ? desinfLotNumber.trim() : undefined),
+                    desinfLotNumber: isDesinf ? desinfLotNumber.trim() : (hasDesinfTracking && !noDesinf ? desinfLotNumber.trim() : undefined),
                     desinfType: isDesinf ? undefined : (hasDesinfTracking ? desinfType : undefined),
                     completedMaintenance: isMaintenanceTrip
                         ? completedMaintenancePayload(completedMaintenance, pollutionTracking)
@@ -587,10 +590,17 @@ export default function CheckInModal({ vehicle, trip, onClose, onSuccess, onRefe
                                         onChange={e => setDesinfType(e.target.value)}
                                         required
                                     >
-                                        <option value="simple">🧼 Simple</option>
-                                        <option value="complète">✨ Complète</option>
+                                        {desinfChoices.map(c => (
+                                            <option key={c} value={c}>{DESINF_RETURN_CHOICE_LABELS[c]}</option>
+                                        ))}
                                     </select>
+                                    {isVpspVehicleType(vehicle.type) && (
+                                        <p style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 6 }}>
+                                            La désinfection complète se fait par la mission 🧴 Désinfection.
+                                        </p>
+                                    )}
                                 </div>
+                                {!noDesinf && (
                                 <div className="form-group">
                                     <label className="form-label" htmlFor="checkin-desinf-lot-nonvpsp">
                                         Numéro de lot utilisé *
@@ -605,6 +615,7 @@ export default function CheckInModal({ vehicle, trip, onClose, onSuccess, onRefe
                                         required
                                     />
                                 </div>
+                                )}
                             </div>
                         )}
 

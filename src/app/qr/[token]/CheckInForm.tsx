@@ -16,8 +16,8 @@ import CompletedMaintenanceFields, {
     EMPTY_COMPLETED_MAINTENANCE,
     completedMaintenancePayload,
 } from '@/components/vehicle/CompletedMaintenanceFields';
-import { MAINTENANCE_MISSION_TYPE } from '@/lib/mission-types';
-import { requiresDesinfOnReturn } from '@/lib/desinfOnReturn';
+import { MAINTENANCE_MISSION_TYPE, isVpspVehicleType } from '@/lib/mission-types';
+import { requiresDesinfOnReturn, allowedDesinfChoicesAtReturn, DESINF_RETURN_CHOICE_LABELS, NO_DESINF } from '@/lib/desinfOnReturn';
 import { DEFAULT_MIN_FUEL_RETURN_PERCENT, fuelThresholdLabel } from '@/lib/maintenanceUtils';
 
 export default function CheckInForm({
@@ -51,6 +51,9 @@ export default function CheckInForm({
     const [desinfResponsableId, setDesinfResponsableId] = useState('');
     const [desinfLotNumber, setDesinfLotNumber] = useState('');
     const [desinfType, setDesinfType] = useState('simple');
+    const desinfChoices = allowedDesinfChoicesAtReturn(vehicle.type);
+    // « Pas de désinf » : ni lot ni responsable, rien dans l'historique des désinfections.
+    const noDesinf = desinfType === NO_DESINF;
     const [completedMaintenance, setCompletedMaintenance] = useState(EMPTY_COMPLETED_MAINTENANCE);
     const [users, setUsers] = useState<{ id: string; name: string | null; email: string }[]>([]);
     const [submitting, setSubmitting] = useState(false);
@@ -89,7 +92,7 @@ export default function CheckInForm({
             return;
         }
 
-        if (hasDesinfTracking && (!desinfLotNumber.trim() || !desinfType)) {
+        if (hasDesinfTracking && (!desinfType || (!noDesinf && !desinfLotNumber.trim()))) {
             setError('Le numéro de lot et le type de désinfection sont obligatoires.');
             return;
         }
@@ -124,7 +127,7 @@ export default function CheckInForm({
                 parkingIn: form.parkingIn || undefined,
                 checklistIn: Object.keys(checklistIn).length > 0 ? checklistIn : undefined,
                 desinfResponsable: isDesinf ? desinfResponsableName : undefined,
-                desinfLotNumber: isDesinf ? desinfLotNumber.trim() : (hasDesinfTracking ? desinfLotNumber.trim() : undefined),
+                desinfLotNumber: isDesinf ? desinfLotNumber.trim() : (hasDesinfTracking && !noDesinf ? desinfLotNumber.trim() : undefined),
                 desinfType: isDesinf ? undefined : (hasDesinfTracking ? desinfType : undefined),
                 completedMaintenance: isMaintenanceTrip
                     ? completedMaintenancePayload(completedMaintenance, pollutionTracking)
@@ -340,6 +343,27 @@ export default function CheckInForm({
                     </div>
                     <div style={{ marginBottom: 12 }}>
                         <label style={{ display: 'block', fontSize: 13, fontWeight: 600, marginBottom: 6, color: 'var(--text-secondary)' }}>
+                            Type de désinfection *
+                        </label>
+                        <select
+                            className="form-input"
+                            value={desinfType}
+                            onChange={e => setDesinfType(e.target.value)}
+                            required
+                        >
+                            {desinfChoices.map(c => (
+                                <option key={c} value={c}>{DESINF_RETURN_CHOICE_LABELS[c]}</option>
+                            ))}
+                        </select>
+                        {isVpspVehicleType(vehicle.type) && (
+                            <p style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 6 }}>
+                                La désinfection complète se fait par la mission 🧴 Désinfection.
+                            </p>
+                        )}
+                    </div>
+                    {!noDesinf && (
+                    <div>
+                        <label style={{ display: 'block', fontSize: 13, fontWeight: 600, marginBottom: 6, color: 'var(--text-secondary)' }}>
                             Numéro de lot du produit *
                         </label>
                         <input
@@ -351,20 +375,7 @@ export default function CheckInForm({
                             required
                         />
                     </div>
-                    <div>
-                        <label style={{ display: 'block', fontSize: 13, fontWeight: 600, marginBottom: 6, color: 'var(--text-secondary)' }}>
-                            Type de désinfection *
-                        </label>
-                        <select
-                            className="form-input"
-                            value={desinfType}
-                            onChange={e => setDesinfType(e.target.value)}
-                            required
-                        >
-                            <option value="simple">Simple</option>
-                            <option value="complète">Complète</option>
-                        </select>
-                    </div>
+                    )}
                 </div>
             )}
 
