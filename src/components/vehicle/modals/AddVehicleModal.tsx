@@ -40,6 +40,7 @@ export default function AddVehicleModal({ isOpen, onClose, onSuccess }: AddVehic
         revisionYearInterval: '',
     });
     const [metadata, setMetadata] = useState<VehicleMetadataValues>(EMPTY_VEHICLE_METADATA);
+    const [vin, setVin] = useState('');
     // Suivi pollution : suit le défaut du type et du carburant tant que l'utilisateur n'y a pas touché.
     const [pollutionChoice, setPollutionChoice] = useState<boolean | null>(null);
     // Une remorque n'a pas de contrôle pollution : jamais de suivi, case masquée.
@@ -59,6 +60,7 @@ export default function AddVehicleModal({ isOpen, onClose, onSuccess }: AddVehic
         setDocuments(NO_DOCUMENT_CHANGES);
         setPhoto({ kind: 'keep' });
         setPollutionChoice(null);
+        setVin('');
         fetch('/api/ul')
             .then(r => { if (!r.ok) throw new Error(`Erreur HTTP ${r.status}`); return r.json(); })
             .then(ulData => {
@@ -117,6 +119,7 @@ export default function AddVehicleModal({ isOpen, onClose, onSuccess }: AddVehic
                     revisionKmInterval: form.revisionKmInterval ? parseInt(form.revisionKmInterval) || undefined : undefined,
                     revisionYearInterval: form.revisionYearInterval ? parseInt(form.revisionYearInterval) || undefined : undefined,
                     ...metadataPayload(metadata, isVpspVehicleType(form.type)),
+                    vin: vin.trim() || null,
                 }),
             });
             if (res.ok) {
@@ -183,6 +186,18 @@ export default function AddVehicleModal({ isOpen, onClose, onSuccess }: AddVehic
                             onChange={(patch) => setMetadata((m) => ({ ...m, ...patch }))}
                             isVpsp={isVpspVehicleType(form.type)}
                         />
+                        <div className="form-row">
+                            <div className="form-group">
+                                <label className="form-label" htmlFor="add-vehicle-vin">VIN</label>
+                                <input
+                                    id="add-vehicle-vin"
+                                    className="form-input"
+                                    maxLength={32}
+                                    value={vin}
+                                    onChange={(e) => setVin(e.target.value.toUpperCase())}
+                                />
+                            </div>
+                        </div>
                         <div className="form-row">
                             <div className="form-group">
                                 <label className="form-label">Immatriculation *</label>
