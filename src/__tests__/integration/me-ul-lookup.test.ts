@@ -19,7 +19,7 @@ const mockedAuth = vi.mocked(auth as unknown as () => Promise<unknown>);
 const EMAIL = 'new.user@croix-rouge.fr';
 const session = (over: Record<string, unknown> = {}) => ({ user: { id: 'u-new', email: EMAIL, name: 'N', roles: [], ulId: 'default', ...over } });
 
-const post = () => POST(new Request('http://localhost/api/me/ul-lookup', { method: 'POST' }), { params: Promise.resolve({}) } as never);
+const post = () => POST();
 const directory = (body: string, status = 200) =>
     vi.spyOn(global, 'fetch').mockResolvedValue(new Response(body, { status }));
 
