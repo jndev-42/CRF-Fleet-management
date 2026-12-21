@@ -10,3 +10,8 @@
 *.jpeg
 *.webp
 *.svg
+*.toml
+*.lock
+*.cfg
+*.ini
+*.json
