@@ -35,6 +35,8 @@ export interface DashboardVehicle {
     fuelLevel: number;
     mileage: number;
     hasDSA: boolean;
+    /** VPSP : lot et type demandés à chaque retour, en plus de la désinfection périodique (`false` sinon). */
+    desinfOnReturn?: boolean;
     notes: string | null;
     vin: string | null;
     /**

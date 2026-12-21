@@ -26,6 +26,8 @@ const updateVehicleSchema = z.object({
     hasDSA: z.boolean().optional(),
     desinfTracking: z.boolean().optional(),
     desinfIntervalMonths: z.union([z.literal(1), z.literal(2), z.literal(3)]).optional(),
+    /** VPSP uniquement : lot et type demandés à chaque retour, en plus de la désinfection périodique. Forcé à `false` pour un autre type. */
+    desinfOnReturn: z.boolean().optional(),
     notes: z.string().optional().nullable(),
     fuelType: z.string().optional().nullable(),
     transmission: z.enum(['Manuelle', 'Automatique']).optional().nullable(),
@@ -158,6 +160,7 @@ export async function GET(
             hasDSA: !!row.hasDSA,
             desinfTracking: !!row.desinfTracking,
             desinfIntervalMonths: (row.desinfIntervalMonths as number | null) ?? 3,
+            desinfOnReturn: isVpspVehicleType(row.type as string | null) && Number(row.desinfOnReturn ?? 0) === 1,
             minFuelReturnPercent,
             checkoutPhotosRequired,
             notes: row.notes,
@@ -341,6 +344,12 @@ async function patchHandler(
         const finalType = data.type ?? (currentVehicle.type as string | null);
         if (!isVpspVehicleType(finalType) && (data.type !== undefined || data.bausSerialNumber !== undefined)) {
             data.bausSerialNumber = null;
+        }
+
+        // Désinfection à chaque retour : propre aux VPSP (les autres types utilisent desinfTracking).
+        // Même règle que le BAUS : un changement vers un autre type l'efface.
+        if (!isVpspVehicleType(finalType) && (data.type !== undefined || data.desinfOnReturn !== undefined)) {
+            data.desinfOnReturn = false;
         }
 
         // Suivi pollution : jamais sur une remorque (type final). Même règle que le BAUS.

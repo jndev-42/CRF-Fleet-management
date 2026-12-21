@@ -29,6 +29,8 @@ export interface QRVehicle {
     fuelType: string | null;
     hasDSA: boolean;
     desinfTracking: boolean;
+    /** VPSP : lot et type demandés à chaque retour (en plus de la désinfection périodique). */
+    desinfOnReturn?: boolean;
     /** Suivi du contrôle pollution (case « Contrôle pollution » au retour d'un passage au garage). */
     pollutionTracking?: boolean;
     parkingSpot: string | null;

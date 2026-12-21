@@ -32,7 +32,7 @@ vi.mock('@/lib/db', async () => {
 });
 vi.mock('@/auth', () => ({ auth: vi.fn() }));
 
-import { POST } from '@/app/api/vehicles/route';
+import { POST, GET as GET_LIST } from '@/app/api/vehicles/route';
 import { GET, PATCH } from '@/app/api/vehicles/[id]/route';
 import { auth } from '@/auth';
 import { db } from './setup';
@@ -545,6 +545,81 @@ describe('desinfIntervalMonths — périodicité de désinfection VPSP', () => {
     const row = await db.execute({ sql: `SELECT desinfIntervalMonths, nextDesinfMaxDate FROM "Vehicle" WHERE name = ?`, args: ['VL186'] });
     expect(row.rows[0].desinfIntervalMonths).toBe(2);
     expect(row.rows[0].nextDesinfMaxDate).toBeNull();
+  });
+});
+
+describe('desinfOnReturn — désinfection à chaque retour d\'un VPSP', () => {
+  const asAdmin = () => mockedAuth.mockResolvedValue({ user: { email: 'admin@dev.local', roles: ['ADMIN'], ulId: 'ul-paris-18' } } as never);
+  const readFlag = async (name: string) =>
+    (await db.execute({ sql: `SELECT desinfOnReturn, desinfTracking FROM "Vehicle" WHERE name = ?`, args: [name] })).rows[0];
+
+  it('POST VPSP : vaut false par défaut', async () => {
+    asAdmin();
+    const res = await POST(makePostRequest({ ...validVehicleBody, name: 'VPSP 1', type: 'VPSP' }));
+    expect(res.status).toBe(201);
+    expect((await res.json() as { desinfOnReturn: boolean }).desinfOnReturn).toBe(false);
+    expect((await readFlag('VPSP 1')).desinfOnReturn).toBe(0);
+  });
+
+  it('POST VPSP : enregistre l\'option, avec la périodicité', async () => {
+    asAdmin();
+    const res = await POST(makePostRequest({ ...validVehicleBody, name: 'VPSP 2', type: 'VPSP', desinfOnReturn: true, desinfIntervalMonths: 2 }));
+    expect(res.status).toBe(201);
+    expect((await res.json() as { desinfOnReturn: boolean }).desinfOnReturn).toBe(true);
+    const row = await readFlag('VPSP 2');
+    expect(row.desinfOnReturn).toBe(1);
+  });
+
+  it('POST non-VPSP : forcé à 0', async () => {
+    asAdmin();
+    const res = await POST(makePostRequest({ ...validVehicleBody, desinfOnReturn: true, desinfTracking: true }));
+    expect(res.status).toBe(201);
+    const row = await readFlag('VL 486');
+    expect(row.desinfOnReturn).toBe(0);
+    expect(row.desinfTracking).toBe(1);
+  });
+
+  it('POST : 400 si desinfOnReturn n\'est pas un booléen', async () => {
+    asAdmin();
+    const res = await POST(makePostRequest({ ...validVehicleBody, type: 'VPSP', desinfOnReturn: 'oui' }));
+    expect(res.status).toBe(400);
+  });
+
+  it('PATCH VPSP : active puis GET l\'expose', async () => {
+    asAdmin();
+    await seedVehicle({ id: 'VPSP001', name: 'VL186', type: 'VPSP' });
+    const res = await PATCH(makePatchRequest({ desinfOnReturn: true }), { params: Promise.resolve({ id: 'VL186' }) });
+    expect(res.status).toBe(200);
+    expect((await readFlag('VL186')).desinfOnReturn).toBe(1);
+    const get = await GET(new Request('http://localhost/api/vehicles/VL186'), { params: Promise.resolve({ id: 'VL186' }) });
+    expect((await get.json() as { desinfOnReturn: boolean }).desinfOnReturn).toBe(true);
+  });
+
+  it('PATCH non-VPSP : ignoré (forcé à 0)', async () => {
+    asAdmin();
+    await seedVehicle({ id: 'VL001', name: 'VL186', type: 'VL' });
+    const res = await PATCH(makePatchRequest({ desinfOnReturn: true }), { params: Promise.resolve({ id: 'VL186' }) });
+    expect(res.status).toBe(200);
+    expect((await readFlag('VL186')).desinfOnReturn).toBe(0);
+  });
+
+  it('GET liste : expose desinfOnReturn (VPSP uniquement)', async () => {
+    asAdmin();
+    await seedVehicle({ id: 'VPSP001', name: 'VPSP 1', type: 'VPSP', plate: 'AA-001-AA', desinfOnReturn: true });
+    await seedVehicle({ id: 'VL001', name: 'VL 1', type: 'VL', plate: 'AA-002-AA', desinfOnReturn: true });
+    const res = await GET_LIST(new Request('http://localhost/api/vehicles'));
+    expect(res.status).toBe(200);
+    const list = await res.json() as Array<{ name: string; desinfOnReturn: boolean }>;
+    expect(list.find(v => v.name === 'VPSP 1')?.desinfOnReturn).toBe(true);
+    expect(list.find(v => v.name === 'VL 1')?.desinfOnReturn).toBe(false);
+  });
+
+  it('PATCH : passer un VPSP en VL efface l\'option', async () => {
+    asAdmin();
+    await seedVehicle({ id: 'VPSP001', name: 'VL186', type: 'VPSP', desinfOnReturn: true });
+    const res = await PATCH(makePatchRequest({ type: 'VL' }), { params: Promise.resolve({ id: 'VL186' }) });
+    expect(res.status).toBe(200);
+    expect((await readFlag('VL186')).desinfOnReturn).toBe(0);
   });
 });
 

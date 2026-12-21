@@ -18,6 +18,7 @@ import CompletedMaintenanceFields, {
     completedMaintenancePayload,
 } from '../CompletedMaintenanceFields';
 import { MAINTENANCE_MISSION_TYPE } from '@/lib/mission-types';
+import { requiresDesinfOnReturn } from '@/lib/desinfOnReturn';
 import {
     MAX_KM_PER_DAY,
     checkMileageAnomaly,
@@ -147,8 +148,8 @@ export default function CheckInModal({ vehicle, trip, onClose, onSuccess, onRefe
     const isMaintenanceTrip = trip.missionType === MAINTENANCE_MISSION_TYPE;
     const pollutionTracking = !!vehicle.pollutionTracking;
     const [completedMaintenance, setCompletedMaintenance] = useState(EMPTY_COMPLETED_MAINTENANCE);
-    const isVPSP = vehicle.type.toUpperCase().includes('VPSP');
-    const hasDesinfTracking = vehicle.desinfTracking && !isVPSP;
+    // Lot + type à chaque retour : non-VPSP avec desinfTracking, VPSP avec desinfOnReturn (jamais sur une mission Désinfection).
+    const hasDesinfTracking = requiresDesinfOnReturn(vehicle, trip.missionType);
 
     useEffect(() => {
         if (!isDesinf && !hasDesinfTracking) return;
@@ -561,7 +562,7 @@ export default function CheckInModal({ vehicle, trip, onClose, onSuccess, onRefe
                             </div>
                         )}
 
-                        {/* Champs Désinfection — non-VPSP avec suivi activé */}
+                        {/* Champs Désinfection à chaque retour — option activée sur le véhicule (hors mission Désinfection) */}
                         {hasDesinfTracking && (
                             <div
                                 style={{

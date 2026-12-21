@@ -30,6 +30,7 @@ export default function AddVehicleModal({ isOpen, onClose, onSuccess }: AddVehic
         transmission: 'Manuelle',
         hasDSA: false,
         desinfTracking: false,
+        desinfOnReturn: false,
         desinfIntervalMonths: 3,
         notes: '',
         maxFuelCapacity: '',
@@ -43,6 +44,8 @@ export default function AddVehicleModal({ isOpen, onClose, onSuccess }: AddVehic
     const [pollutionChoice, setPollutionChoice] = useState<boolean | null>(null);
     // Une remorque n'a pas de contrôle pollution : jamais de suivi, case masquée.
     const isTrailer = form.type === 'Remorque';
+    const isVpspForm = isVpspVehicleType(form.type);
+    const desinfOnReturnChecked = isVpspForm ? form.desinfOnReturn : form.desinfTracking;
     const pollutionTracking = !isTrailer && (pollutionChoice ?? defaultPollutionTracking(form.type, form.fuelType));
     const [documents, setDocuments] = useState<DocumentChanges>(NO_DOCUMENT_CHANGES);
     const [photo, setPhoto] = useState<PhotoChange>({ kind: 'keep' });
@@ -104,8 +107,9 @@ export default function AddVehicleModal({ isOpen, onClose, onSuccess }: AddVehic
                     transmission: form.transmission,
                     hasDSA: form.hasDSA,
                     desinfTracking: form.desinfTracking,
+                    desinfOnReturn: isVpspForm ? form.desinfOnReturn : false,
                     pollutionTracking,
-                    desinfIntervalMonths: form.type.toUpperCase().includes('VPSP') ? form.desinfIntervalMonths : undefined,
+                    desinfIntervalMonths: isVpspForm ? form.desinfIntervalMonths : undefined,
                     notes: form.notes || undefined,
                     maxFuelCapacity: form.maxFuelCapacity ? parseInt(form.maxFuelCapacity) || undefined : undefined,
                     maxBatteryCapacityKwh: form.maxBatteryCapacityKwh ? parseInt(form.maxBatteryCapacityKwh) || undefined : undefined,
@@ -308,7 +312,7 @@ export default function AddVehicleModal({ isOpen, onClose, onSuccess }: AddVehic
                                 <span style={{ fontSize: 14, fontWeight: 500 }}>🫀 Le véhicule est équipé d&apos;un DSA</span>
                             </label>
                         </div>
-                        {form.type.toUpperCase().includes('VPSP') && (
+                        {isVpspForm && (
                             <div className="form-group">
                                 <label className="form-label" htmlFor="desinfIntervalMonths">Désinfection tous les…</label>
                                 <select
@@ -323,22 +327,27 @@ export default function AddVehicleModal({ isOpen, onClose, onSuccess }: AddVehic
                                 </select>
                             </div>
                         )}
-                        {!form.type.toUpperCase().includes('VPSP') && (
-                            <div className="form-group">
-                                <label style={{ display: 'flex', alignItems: 'center', gap: 10, cursor: 'pointer', padding: '10px 14px', background: 'var(--bg-card)', borderRadius: 'var(--radius-sm)', border: `1px solid ${form.desinfTracking ? 'rgba(16, 185, 129, 0.4)' : 'var(--border-primary)'}` }}>
-                                    <input
-                                        type="checkbox"
-                                        checked={form.desinfTracking}
-                                        onChange={(e) => setForm({ ...form, desinfTracking: e.target.checked })}
-                                        style={{ width: 18, height: 18, accentColor: 'var(--status-available)' }}
-                                    />
-                                    <div>
-                                        <span style={{ fontSize: 14, fontWeight: 500 }}>🧴 Activer le suivi de la désinfection</span>
-                                        <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 2 }}>Des champs supplémentaires seront demandés à chaque retour du véhicule.</div>
+                        {/* Désinfection à chaque retour : `desinfTracking` pour un non-VPSP, `desinfOnReturn` pour un VPSP (en plus de la périodicité ci-dessus). */}
+                        <div className="form-group">
+                            <label style={{ display: 'flex', alignItems: 'center', gap: 10, cursor: 'pointer', padding: '10px 14px', background: 'var(--bg-card)', borderRadius: 'var(--radius-sm)', border: `1px solid ${desinfOnReturnChecked ? 'rgba(16, 185, 129, 0.4)' : 'var(--border-primary)'}` }}>
+                                <input
+                                    type="checkbox"
+                                    checked={desinfOnReturnChecked}
+                                    onChange={(e) => setForm(isVpspForm
+                                        ? { ...form, desinfOnReturn: e.target.checked }
+                                        : { ...form, desinfTracking: e.target.checked })}
+                                    style={{ width: 18, height: 18, accentColor: 'var(--status-available)' }}
+                                />
+                                <div>
+                                    <span style={{ fontSize: 14, fontWeight: 500 }}>🧴 Activer le suivi de la désinfection</span>
+                                    <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 2 }}>
+                                        {isVpspForm
+                                            ? 'Lot et type demandés à chaque retour, en plus de la désinfection périodique.'
+                                            : 'Des champs supplémentaires seront demandés à chaque retour du véhicule.'}
                                     </div>
-                                </label>
-                            </div>
-                        )}
+                                </div>
+                            </label>
+                        </div>
                         {!isTrailer && <PollutionTrackingField checked={pollutionTracking} onChange={setPollutionChoice} />}
                         <div className="form-row">
                             <div className="form-group">

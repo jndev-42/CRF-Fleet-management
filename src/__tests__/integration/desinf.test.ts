@@ -512,3 +512,120 @@ describe('Désinfection — historique (GET /api/vehicles/[id]/desinfections)', 
     expect(record.driverName).toBe('Marc Dupont');
   });
 });
+
+describe('Désinfection à chaque retour sur un VPSP (desinfOnReturn)', () => {
+  const driverSession = {
+    user: { id: 'user-driver', email: 'driver@test.com', name: 'Driver', roles: ['CHVPSP'], ulId: 'ul-paris-18' },
+  };
+
+  beforeEach(async () => {
+    vi.clearAllMocks();
+    // @ts-expect-error — partial session for test
+    mockedAuth.mockResolvedValue(driverSession);
+    await seedUser({ id: 'user-driver', email: 'driver@test.com', name: 'Driver' });
+  });
+
+  async function seedVpspTrip(desinfOnReturn: boolean, missionType: string) {
+    await seedVehicle({
+      id: 'VPSP001', name: 'VPSP01', type: 'VPSP', status: 'IN_USE', desinfOnReturn,
+      lastDesinfDate: '2026-01-15', nextDesinfMaxDate: '2026-04-15',
+    });
+    await seedTrip({ id: 'trip-1', vehicleId: 'VPSP001', driverId: 'user-driver', missionType, mileageOut: 10000, fuelOut: 70 });
+  }
+
+  it('option active, retour normal avec lot et type : 200, lot/type enregistrés, échéance inchangée', async () => {
+    await seedVpspTrip(true, 'DPS');
+    const res = await PATCH(
+      // Un responsable envoyé par le client est ignoré : c'est l'utilisateur qui rend le véhicule.
+      makeCheckInRequest({ ...validCheckInBody, desinfLotNumber: 'LOT-R-1', desinfType: 'Simple', desinfResponsable: 'Quelqu\'un d\'autre' }),
+      { params: Promise.resolve({ id: 'trip-1' }) }
+    );
+    expect(res.status).toBe(200);
+    const trip = (await db.execute({ sql: `SELECT desinfLotNumber, desinfType, desinfResponsable FROM "Trip" WHERE id = 'trip-1'`, args: [] })).rows[0];
+    expect(trip.desinfResponsable).toBe('Driver');
+    expect(trip.desinfLotNumber).toBe('LOT-R-1');
+    expect(trip.desinfType).toBe('Simple');
+    const v = (await db.execute({ sql: `SELECT lastDesinfDate, nextDesinfMaxDate FROM "Vehicle" WHERE id = 'VPSP001'`, args: [] })).rows[0];
+    expect(v.lastDesinfDate).toBe('2026-01-15');
+    expect(v.nextDesinfMaxDate).toBe('2026-04-15');
+  });
+
+  it('option active, lot manquant : 400', async () => {
+    await seedVpspTrip(true, 'DPS');
+    const res = await PATCH(
+      makeCheckInRequest({ ...validCheckInBody, desinfType: 'Simple' }),
+      { params: Promise.resolve({ id: 'trip-1' }) }
+    );
+    expect(res.status).toBe(400);
+    expect((await res.json()).error).toMatch(/lot.*type/i);
+  });
+
+  it('option active, type manquant : 400', async () => {
+    await seedVpspTrip(true, 'DPS');
+    const res = await PATCH(
+      makeCheckInRequest({ ...validCheckInBody, desinfLotNumber: 'LOT-R-1' }),
+      { params: Promise.resolve({ id: 'trip-1' }) }
+    );
+    expect(res.status).toBe(400);
+  });
+
+  it('option active, mission Désinfection : responsable + lot suffisent, échéance recalculée', async () => {
+    await seedVpspTrip(true, 'Désinfection');
+    const res = await PATCH(
+      makeCheckInRequest({ ...validCheckInBody, desinfResponsable: 'Driver', desinfLotNumber: 'LOT-P-1' }),
+      { params: Promise.resolve({ id: 'trip-1' }) }
+    );
+    expect(res.status).toBe(200);
+    const v = (await db.execute({ sql: `SELECT lastDesinfDate, nextDesinfMaxDate FROM "Vehicle" WHERE id = 'VPSP001'`, args: [] })).rows[0];
+    expect(v.lastDesinfDate).not.toBe('2026-01-15');
+    expect(v.nextDesinfMaxDate).not.toBe('2026-04-15');
+  });
+
+  it('option inactive : retour sans lot accepté (comportement actuel)', async () => {
+    await seedVpspTrip(false, 'DPS');
+    const res = await PATCH(makeCheckInRequest(validCheckInBody), { params: Promise.resolve({ id: 'trip-1' }) });
+    expect(res.status).toBe(200);
+  });
+
+  it('non-VPSP inchangé : desinfTracking exige lot et type, desinfOnReturn est ignoré', async () => {
+    await seedVehicle({ id: 'VL001', name: 'VL01', type: 'VL', status: 'IN_USE', desinfTracking: true });
+    await seedTrip({ id: 'trip-1', vehicleId: 'VL001', driverId: 'user-driver', missionType: 'DPS', mileageOut: 10000, fuelOut: 70 });
+    const res = await PATCH(makeCheckInRequest(validCheckInBody), { params: Promise.resolve({ id: 'trip-1' }) });
+    expect(res.status).toBe(400);
+
+    await seedVehicle({ id: 'VL002', name: 'VL02', type: 'VL', status: 'IN_USE', plate: 'ZZ-002-ZZ', desinfOnReturn: true });
+    await seedTrip({ id: 'trip-2', vehicleId: 'VL002', driverId: 'user-driver', missionType: 'DPS', mileageOut: 10000, fuelOut: 70 });
+    const res2 = await PATCH(makeCheckInRequest(validCheckInBody), { params: Promise.resolve({ id: 'trip-2' }) });
+    expect(res2.status).toBe(200);
+  });
+
+  async function seedCompletedTrips() {
+    const insert = (id: string, missionType: string, checkInAt: string, lot: string | null, type: string | null) => db.execute({
+      sql: `INSERT INTO "Trip" (id, vehicleId, driverId, missionType, checkOutAt, checkInAt, mileageOut, mileageIn, fuelOut, fuelIn,
+              conditionOut, conditionIn, desinfLotNumber, desinfType)
+            VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+      args: [id, 'VPSP001', 'user-driver', missionType, checkInAt, checkInAt, 10000, 10050, 70, 68, 'Bon état', 'Bon état', lot, type],
+    });
+    await insert('trip-periodic', 'Désinfection', '2026-03-01T11:00:00.000Z', 'LOT-P', null);
+    await insert('trip-return', 'DPS', '2026-03-05T11:00:00.000Z', 'LOT-R', 'Complète');
+    await insert('trip-plain', 'DPS', '2026-03-06T11:00:00.000Z', null, null);
+  }
+
+  it('historique, option active : missions Désinfection et retours avec lot, triés par date de retour', async () => {
+    await seedVehicle({ id: 'VPSP001', name: 'VPSP01', type: 'VPSP', desinfOnReturn: true });
+    await seedCompletedTrips();
+    const res = await GET_DESINF(makeGetRequest(), { params: Promise.resolve({ id: 'VPSP01' }) });
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body.desinfections.map((d: { id: string }) => d.id)).toEqual(['trip-return', 'trip-periodic']);
+    expect(body.desinfections.map((d: { missionType: string }) => d.missionType)).toEqual(['DPS', 'Désinfection']);
+  });
+
+  it('historique, option inactive : missions Désinfection seules', async () => {
+    await seedVehicle({ id: 'VPSP001', name: 'VPSP01', type: 'VPSP' });
+    await seedCompletedTrips();
+    const res = await GET_DESINF(makeGetRequest(), { params: Promise.resolve({ id: 'VPSP01' }) });
+    const body = await res.json();
+    expect(body.desinfections.map((d: { id: string }) => d.id)).toEqual(['trip-periodic']);
+  });
+});

@@ -24,6 +24,8 @@ const createVehicleSchema = z.object({
     hasDSA: z.boolean().default(false),
     desinfTracking: z.boolean().default(false),
     desinfIntervalMonths: z.union([z.literal(1), z.literal(2), z.literal(3)]).default(3),
+    /** VPSP uniquement : lot et type demandés à chaque retour, en plus de la désinfection périodique. Forcé à `false` pour un autre type. */
+    desinfOnReturn: z.boolean().default(false),
     notes: z.string().optional().nullable(),
     fuelType: z.string().optional().nullable(),
     transmission: z.enum(['Manuelle', 'Automatique']).optional().nullable(),
@@ -325,6 +327,8 @@ export async function GET(request: Request) {
                     fuelLevel: row.fuelLevel,
                     mileage: row.mileage,
                     hasDSA: !!row.hasDSA,
+                    // VPSP : lot et type demandés à chaque retour, en plus de la désinfection périodique.
+                    desinfOnReturn: isVpspVehicleType(row.type as string | null) && Number(row.desinfOnReturn ?? 0) === 1,
                     notes: row.notes,
                     vin: row.vin,
                     fuelType: row.fuelType,
@@ -426,6 +430,8 @@ async function postHandler(request: Request) {
 
         // N° Série BAUS : propre aux VPSP, jamais enregistré pour un autre type.
         const bausSerialNumber = isVpspVehicleType(data.type) ? (data.bausSerialNumber ?? null) : null;
+        // Désinfection à chaque retour d'un VPSP : sans objet pour un autre type (qui utilise desinfTracking).
+        const desinfOnReturn = isVpspVehicleType(data.type) && data.desinfOnReturn;
 
         // Une remorque n'a pas de contrôle pollution : suivi toujours désactivé.
         const pollutionTracking = canonicalVehicleType(data.type) !== 'Remorque'
@@ -437,8 +443,8 @@ async function postHandler(request: Request) {
         const ulId = userUlId && userUlId !== 'default' ? userUlId : null;
 
         await db.execute({
-            sql: `INSERT INTO Vehicle (id, name, type, plate, status, parkingSpot, fuelLevel, mileage, hasDSA, desinfTracking, desinfIntervalMonths, notes, vin, fuelType, transmission, maxFuelCapacity, maxBatteryCapacityKwh, firstRegistrationDate, revisionKmInterval, revisionYearInterval, brand, model, seats, insurance, bausSerialNumber, pollutionTracking, ulId, createdAt, updatedAt)
-                  VALUES (?, ?, ?, ?, 'AVAILABLE', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            sql: `INSERT INTO Vehicle (id, name, type, plate, status, parkingSpot, fuelLevel, mileage, hasDSA, desinfTracking, desinfIntervalMonths, desinfOnReturn, notes, vin, fuelType, transmission, maxFuelCapacity, maxBatteryCapacityKwh, firstRegistrationDate, revisionKmInterval, revisionYearInterval, brand, model, seats, insurance, bausSerialNumber, pollutionTracking, ulId, createdAt, updatedAt)
+                  VALUES (?, ?, ?, ?, 'AVAILABLE', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
             args: [
                 id,
                 data.name,
@@ -450,6 +456,7 @@ async function postHandler(request: Request) {
                 data.hasDSA ? 1 : 0,
                 data.desinfTracking ? 1 : 0,
                 data.desinfIntervalMonths,
+                desinfOnReturn ? 1 : 0,
                 data.notes ?? null,
                 null, // vin : écrit uniquement par le flux de connexion du véhicule
                 data.fuelType ?? null,
@@ -484,6 +491,7 @@ async function postHandler(request: Request) {
             hasDSA: data.hasDSA,
             desinfTracking: data.desinfTracking,
             desinfIntervalMonths: data.desinfIntervalMonths,
+            desinfOnReturn,
             notes: data.notes || null,
             fuelType: data.fuelType ?? null,
             transmission: data.transmission ?? null,
