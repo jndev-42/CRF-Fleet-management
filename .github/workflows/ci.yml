@@ -12,28 +12,26 @@
 #   preview-cleanup PR fermée, chaque jour, ou à la main : suppression des bases (ou branches) pr-<n> fermées
 name: ci
 on:
-  push:
-    branches: ['feature/**']
   pull_request:
     types: [opened, synchronize, reopened, closed]
   schedule:
     - cron: '17 4 * * *'
   workflow_dispatch:
 
-# Une PR = un groupe : un push annule le run en cours de la PR ; l'ouverture, la fermeture et la
-# réouverture n'annulent rien (le nettoyage n'est jamais coupé) et attendent la fin du run en cours
-# (preview-db ne recrée donc jamais la base après le nettoyage). Le passage planifié et le lancement
-# à la main ont leur groupe, jamais annulé : ils passent l'un après l'autre.
+# Une PR = un groupe : un synchronize (nouveau push sur la PR) annule le run en cours ; l'ouverture,
+# la fermeture et la réouverture n'annulent rien (le nettoyage n'est jamais coupé) et attendent la
+# fin du run en cours (preview-db ne recrée donc jamais la base après le nettoyage). Le passage
+# planifié et le lancement à la main ont leur groupe, jamais annulé : ils passent l'un après l'autre.
 concurrency:
   group: ci-${{ github.event.pull_request.number || github.ref }}${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && '-cleanup' || '' }}
-  cancel-in-progress: ${{ github.event_name == 'push' || github.event.action == 'synchronize' }}
+  cancel-in-progress: ${{ github.event.action == 'synchronize' }}
 
 permissions:
   contents: read
 
 jobs:
   ci:
-    if: github.event_name == 'push' || (github.event_name == 'pull_request' && github.event.action != 'closed')
+    if: github.event_name == 'pull_request' && github.event.action != 'closed'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
