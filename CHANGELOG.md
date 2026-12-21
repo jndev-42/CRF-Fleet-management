@@ -1,5 +1,11 @@
 # Changelog
 
+## [5.73.1] — 21 décembre 2026
+
+### 🐛 Corrigé
+
+- Sur les versions de test (preview), qui tournent sur une copie de la base réelle, les comptes de test (Super Admin, Admin, Président, Chauffeur…) sont désormais rattachés à la vraie unité locale Paris 18 et retrouvent exactement leurs rôles, au lieu d'être rattachés à une unité introuvable. Les fausses notes de frais de démonstration ne sont plus ajoutées.
+
 ## [5.73.0] — 21 décembre 2026
 
 ### ✨ Ajouté
