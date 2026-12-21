@@ -106,6 +106,46 @@ describe('AddVehicleModal', () => {
         });
     });
 
+    it('VPSP : affiche la périodicité et la case de désinfection à chaque retour, cochée → desinfOnReturn: true', async () => {
+        const fetchMock = mockFetch();
+        render(<AddVehicleModal isOpen onClose={vi.fn()} onSuccess={vi.fn()} />);
+        await waitFor(() => expect(fieldSelect('Lieu de stationnement habituel *').value).toBe('Place A-1'));
+
+        fireEvent.change(fieldSelect('Type *'), { target: { value: 'VPSP' } });
+        expect(screen.getByText('Désinfection tous les…')).toBeTruthy();
+        expect(screen.getByText(/en plus de la désinfection périodique/)).toBeTruthy();
+        fireEvent.click(screen.getByLabelText(/Activer le suivi de la désinfection/));
+        fillRequiredFields();
+        fireEvent.click(screen.getByRole('button', { name: 'Créer le véhicule' }));
+
+        await waitFor(() => {
+            const postCall = fetchMock.mock.calls.find(c => (c[1] as RequestInit)?.method === 'POST');
+            expect(postCall).toBeTruthy();
+            const body = JSON.parse((postCall![1] as RequestInit).body as string);
+            expect(body.desinfOnReturn).toBe(true);
+            expect(body.desinfTracking).toBe(false);
+        });
+    });
+
+    it('non-VPSP : la case pilote desinfTracking, desinfOnReturn reste false', async () => {
+        const fetchMock = mockFetch();
+        render(<AddVehicleModal isOpen onClose={vi.fn()} onSuccess={vi.fn()} />);
+        await waitFor(() => expect(fieldSelect('Lieu de stationnement habituel *').value).toBe('Place A-1'));
+
+        expect(screen.queryByText(/en plus de la désinfection périodique/)).toBeNull();
+        fireEvent.click(screen.getByLabelText(/Activer le suivi de la désinfection/));
+        fillRequiredFields();
+        fireEvent.click(screen.getByRole('button', { name: 'Créer le véhicule' }));
+
+        await waitFor(() => {
+            const postCall = fetchMock.mock.calls.find(c => (c[1] as RequestInit)?.method === 'POST');
+            expect(postCall).toBeTruthy();
+            const body = JSON.parse((postCall![1] as RequestInit).body as string);
+            expect(body.desinfTracking).toBe(true);
+            expect(body.desinfOnReturn).toBe(false);
+        });
+    });
+
     it('utilise l\'emplacement personnalisé quand "Autre" est sélectionné', async () => {
         const fetchMock = mockFetch();
         render(<AddVehicleModal isOpen onClose={vi.fn()} onSuccess={vi.fn()} />);
@@ -318,6 +358,67 @@ describe('AddVehicleModal', () => {
 
         fireEvent.click(screen.getByRole('button', { name: 'Annuler' }));
         expect(onClose).toHaveBeenCalled();
+    });
+
+    describe('champ VIN facultatif', () => {
+        it('affiche un champ VIN facultatif, vide par défaut et limité à 32 caractères', async () => {
+            mockFetch();
+            render(<AddVehicleModal isOpen onClose={vi.fn()} onSuccess={vi.fn()} />);
+            await waitFor(() => expect(fieldSelect('Lieu de stationnement habituel *').value).toBe('Place A-1'));
+
+            const vinInput = screen.getByLabelText('VIN') as HTMLInputElement;
+            expect(vinInput.value).toBe('');
+            expect(vinInput.maxLength).toBe(32);
+            expect(vinInput.required).toBe(false);
+        });
+
+        it('normalise le VIN en majuscules et l\'envoie nettoyé des espaces', async () => {
+            const fetchMock = mockFetch();
+            const onSuccess = vi.fn();
+            render(<AddVehicleModal isOpen onClose={vi.fn()} onSuccess={onSuccess} />);
+            await waitFor(() => expect(fieldSelect('Lieu de stationnement habituel *').value).toBe('Place A-1'));
+
+            fillRequiredFields();
+            const vinInput = screen.getByLabelText('VIN') as HTMLInputElement;
+            fireEvent.change(vinInput, { target: { value: '  vf1ab123456789012  ' } });
+            expect(vinInput.value).toBe('  VF1AB123456789012  ');
+
+            fireEvent.click(screen.getByRole('button', { name: 'Créer le véhicule' }));
+            await waitFor(() => expect(onSuccess).toHaveBeenCalled());
+            const postCall = fetchMock.mock.calls.find(c => getUrl(c[0]) === '/api/vehicles' && (c[1] as RequestInit)?.method === 'POST');
+            const body = JSON.parse((postCall![1] as RequestInit).body as string);
+            expect(body.vin).toBe('VF1AB123456789012');
+        });
+
+        it('envoie vin: null quand le champ VIN est vide ou composé uniquement d\'espaces', async () => {
+            const fetchMock = mockFetch();
+            const onSuccess = vi.fn();
+            render(<AddVehicleModal isOpen onClose={vi.fn()} onSuccess={onSuccess} />);
+            await waitFor(() => expect(fieldSelect('Lieu de stationnement habituel *').value).toBe('Place A-1'));
+
+            fillRequiredFields();
+            fireEvent.change(screen.getByLabelText('VIN'), { target: { value: '   ' } });
+            fireEvent.click(screen.getByRole('button', { name: 'Créer le véhicule' }));
+
+            await waitFor(() => expect(onSuccess).toHaveBeenCalled());
+            const postCall = fetchMock.mock.calls.find(c => getUrl(c[0]) === '/api/vehicles' && (c[1] as RequestInit)?.method === 'POST');
+            const body = JSON.parse((postCall![1] as RequestInit).body as string);
+            expect(body.vin).toBeNull();
+        });
+
+        it('réinitialise le champ VIN à la réouverture de la modale', async () => {
+            mockFetch();
+            const { rerender } = render(<AddVehicleModal isOpen onClose={vi.fn()} onSuccess={vi.fn()} />);
+            await waitFor(() => expect(fieldSelect('Lieu de stationnement habituel *').value).toBe('Place A-1'));
+
+            const vinInput = screen.getByLabelText('VIN') as HTMLInputElement;
+            fireEvent.change(vinInput, { target: { value: 'VF1PREVIOUS000001' } });
+            expect(vinInput.value).toBe('VF1PREVIOUS000001');
+
+            rerender(<AddVehicleModal isOpen={false} onClose={vi.fn()} onSuccess={vi.fn()} />);
+            rerender(<AddVehicleModal isOpen onClose={vi.fn()} onSuccess={vi.fn()} />);
+            await waitFor(() => expect((screen.getByLabelText('VIN') as HTMLInputElement).value).toBe(''));
+        });
     });
 });
 

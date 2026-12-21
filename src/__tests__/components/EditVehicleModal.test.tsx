@@ -220,6 +220,67 @@ describe('EditVehicleModal Component', () => {
         });
     });
 
+    it('VPSP : affiche la périodicité ET la case de désinfection à chaque retour, cochée → desinfOnReturn: true', async () => {
+        let patchBody: Record<string, unknown> = {};
+        mockFetch(async (input: string | URL | Request, init?: RequestInit) => {
+            const urlStr = getUrl(input);
+            const method = String(init?.method || 'GET').toUpperCase();
+            if (urlStr.includes('/api/ul')) return { ok: true, json: async () => ({ uls: [] }) } as Response;
+            if (urlStr.includes('/api/vehicles/') && method === 'PATCH') {
+                patchBody = JSON.parse(String(init?.body ?? '{}'));
+                return { ok: true, json: async () => ({ name: 'VPSP01' }) } as Response;
+            }
+            return { ok: true, json: async () => ({}) } as Response;
+        });
+
+        render(
+            <EditVehicleModal
+                isOpen={true}
+                onClose={vi.fn()}
+                onSuccess={vi.fn()}
+                vehicle={{ ...mockVehicle, type: 'VPSP', desinfTracking: true, desinfOnReturn: false }}
+            />
+        );
+        await screen.findByLabelText('Désinfection tous les…');
+        const checkbox = screen.getByLabelText(/Activer le suivi de la désinfection/) as HTMLInputElement;
+        expect(checkbox.checked).toBe(false);
+        expect(screen.getByText(/en plus de la désinfection périodique/)).toBeTruthy();
+        fireEvent.click(checkbox);
+
+        fireEvent.click(screen.getByRole('button', { name: 'Enregistrer les modifications' }));
+        await waitFor(() => {
+            expect(patchBody.desinfOnReturn).toBe(true);
+        });
+        // desinfTracking d'un VPSP (lu par les alertes périodiques) n'est pas touché.
+        expect(patchBody.desinfTracking).toBe(true);
+    });
+
+    it('non-VPSP : la case pilote toujours desinfTracking', async () => {
+        let patchBody: Record<string, unknown> = {};
+        mockFetch(async (input: string | URL | Request, init?: RequestInit) => {
+            const urlStr = getUrl(input);
+            const method = String(init?.method || 'GET').toUpperCase();
+            if (urlStr.includes('/api/ul')) return { ok: true, json: async () => ({ uls: [] }) } as Response;
+            if (urlStr.includes('/api/vehicles/') && method === 'PATCH') {
+                patchBody = JSON.parse(String(init?.body ?? '{}'));
+                return { ok: true, json: async () => ({ name: 'VL186' }) } as Response;
+            }
+            return { ok: true, json: async () => ({}) } as Response;
+        });
+
+        render(<EditVehicleModal isOpen={true} onClose={vi.fn()} onSuccess={vi.fn()} vehicle={mockVehicle} />);
+        await screen.findByText('✏️ Éditer le véhicule');
+        const checkbox = screen.getByLabelText(/Activer le suivi de la désinfection/) as HTMLInputElement;
+        expect(checkbox.checked).toBe(true);
+        fireEvent.click(checkbox);
+
+        fireEvent.click(screen.getByRole('button', { name: 'Enregistrer les modifications' }));
+        await waitFor(() => {
+            expect(patchBody.desinfTracking).toBe(false);
+        });
+        expect(patchBody.desinfOnReturn).toBe(false);
+    });
+
     it('retire un document après la modification, sous le nouveau nom du véhicule', async () => {
         const calls: Array<{ url: string; method: string }> = [];
         mockFetch(async (input: string | URL | Request, init?: RequestInit) => {

@@ -1,0 +1,484 @@
+# Gabarit OpenBot de mise en prod (stories 4.2 et 4.4, contrat 2) : copié tel quel par ob-ci-init (avec
+# .openbot/migrate.sh, qui choisit les migrations du changement), contrôlé par
+# ob-ci-check. Aucune valeur propre au projet ici : les commandes et noms viennent de
+# .openbot/deploy.toml (étape cfg, la même que dans ci.yml) et des variables GitHub du dépôt.
+# Ne pas retoucher les trois jobs à la main : ob-ship refuse de livrer un écart.
+#   ci            mêmes tests que le ci de ci.yml, sur le commit de merge ; aucun secret, aucun environnement
+#   prod-migrate  environnement production : seules les migrations du changement appliquées sur la prod par
+#                 .openbot/migrate.sh (push : before..after, refusé si le dernier run réussi de ce workflow sur
+#                 main n'est pas before, car un push précédent n'a pas été migré ; merged : merge-base..head de la
+#                 PR, refs/pull/<n>/head récupéré au besoin) (Turso : réveil
+#                 du groupe de la prod, puis secrets TURSO_DB_URL et TURSO_DB_TOKEN ; Neon : secret DATABASE_URL
+#                 de la branche de prod) ;
+#                 en échec, commentaire sur la PR mergée et issue `prod-bloquée` (prod-deploy ne tourne pas)
+#   prod-deploy   environnement production, après une migration réussie : vercel build + deploy --prod
+# Déclencheur (Q6) : variable de dépôt OB_PROD_TRIGGER = push (défaut, push sur main que fait le merge)
+# ou merged (repli : PR fermée et mergée vers main) ; l'autre événement ne lance aucun job.
+name: prod
+on:
+  push:
+    branches: [main]
+  pull_request:
+    types: [closed]
+    branches: [main]
+
+# Une seule mise en prod à la fois, jamais annulée. Les runs de l'événement qui ne déploie pas (et des PR
+# fermées sans merge) ont chacun leur groupe : ils ne remplacent jamais une mise en prod en attente.
+concurrency:
+  group: ${{ ((github.event_name == 'push' && vars.OB_PROD_TRIGGER != 'merged') || (github.event_name == 'pull_request' && github.event.pull_request.merged && vars.OB_PROD_TRIGGER == 'merged')) && 'prod' || format('prod-ignore-{0}', github.run_id) }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    if: (github.event_name == 'push' && vars.OB_PROD_TRIGGER != 'merged') || (github.event_name == 'pull_request' && github.event.pull_request.merged && vars.OB_PROD_TRIGGER == 'merged')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.merge_commit_sha || github.sha }}
+      - id: cfg
+        name: cfg (.openbot/deploy.toml)
+        shell: python
+        run: |
+          import os, re, sys, tomllib, uuid
+          path = ".openbot/deploy.toml"
+          def die(msg):
+              print(f"::error::{msg}")
+              sys.exit(1)
+          try:
+              with open(path, "rb") as f:
+                  d = tomllib.load(f)
+          except FileNotFoundError:
+              die(f"{path} absent : ce gabarit ne sert qu'avec deploy.toml (AD-1)")
+          except tomllib.TOMLDecodeError as e:
+              die(f"{path} illisible : {e}")
+          app, db = d.get("app") or {}, d.get("db") or {}
+          out = {"node": str(app.get("node") or ""), "python": str(app.get("python") or ""),
+                 "install": str(app.get("install") or ""), "test": str(app.get("test") or ""),
+                 "provider": str(db.get("provider") or ""), "migrate": str(db.get("migrate") or ""),
+                 "prod": str(db.get("prod") or ""), "migrations": str(db.get("migrations") or ""),
+                 "tool": str(db.get("tool") or "")}
+          if d.get("version") != 1 or app.get("platform") != "vercel":
+              die(f"{path} : version = 1 et platform = \"vercel\" attendus")
+          if out["provider"] not in ("turso", "neon", "none"):
+              die(f"{path} : provider = \"{out['provider']}\" : fournisseur pas pris en charge (turso, neon ou none, AD-9)")
+          if not (out["install"] and out["test"] and (out["node"] or out["python"])):
+              die(f"{path} : install, test et node (ou python) attendus")
+          if out["provider"] in ("turso", "neon") and not (out["migrate"] and out["prod"]):
+              die(f"{path} : migrate et prod attendus pour {out['provider']}")
+          if out["provider"] in ("turso", "neon") and not out["migrations"]:
+              die(f"{path} : migrations attendu pour {out['provider']} (glob des fichiers de migration, relatif à la racine)")
+          if out["provider"] in ("turso", "neon") and out["tool"] not in ("files", "drizzle", "prisma"):
+              die(f"{path} : tool = \"{out['tool']}\" : files, drizzle ou prisma attendu pour {out['provider']}")
+          # noms des variables de base que lit le projet (défauts : ceux des gabarits) ; mêmes règles qu'ob-ci-check
+          reserved = ("PATH", "HOME", "SHELL", "PWD", "IFS", "CI", "ENV", "BASH_ENV", "SHELLOPTS", "BASHOPTS",
+                      "TURSO_API_TOKEN", "TURSO_DB_TOKEN", "NEON_API_KEY", "GH_TOKEN", "GITHUB_TOKEN")
+          prefixes = ("GITHUB_", "RUNNER_", "ACTIONS_", "OB_", "VERCEL_", "NODE_", "npm_", "LD_", "GIT_")
+          for key in ("env_url", "env_token", "env_migrate_url"):
+              v = db.get(key)
+              if v is None:
+                  continue
+              if not (isinstance(v, str) and re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", v)):
+                  die(f"{path} : [db] {key} = {v!r} : nom de variable shell attendu ([A-Za-z_][A-Za-z0-9_]*)")
+              if v in reserved or v.startswith(prefixes):
+                  die(f"{path} : [db] {key} = \"{v}\" : nom réservé (système, GitHub, Vercel, OpenBot ou secret des gabarits)")
+          if db.get("env_token") is not None and out["provider"] != "turso":
+              die(f"{path} : [db] env_token : jeton de Turso seulement, interdit avec provider = \"{out['provider']}\"")
+          # [db] migrate_role (Neon seulement) : rôle Postgres de la migration sur la branche de preview
+          mr = db.get("migrate_role")
+          if mr is not None and out["provider"] != "neon":
+              die(f"{path} : [db] migrate_role : rôle Neon seulement, interdit avec provider = \"{out['provider']}\"")
+          if mr is not None and not (isinstance(mr, str) and re.fullmatch(r"[A-Za-z_][A-Za-z0-9_$]{0,62}", mr)):
+              die(f"{path} : [db] migrate_role = {mr!r} : identifiant Postgres attendu ([A-Za-z_][A-Za-z0-9_$]*, 63 caractères au plus)")
+          out["migrate_role"] = mr or ""
+          out["env_url"] = db.get("env_url") or "DATABASE_URL"
+          out["env_migrate_url"] = db.get("env_migrate_url") or out["env_url"]
+          out["env_token"] = db.get("env_token") or "DATABASE_AUTH_TOKEN"
+          if "DATABASE_AUTH_TOKEN" in (out["env_url"], out["env_migrate_url"]):
+              die(f"{path} : [db] env_url ou env_migrate_url = \"DATABASE_AUTH_TOKEN\" : l'URL ne peut pas s'appeler DATABASE_AUTH_TOKEN (nom du jeton)")
+          if out["provider"] == "turso" and {out["env_url"], out["env_migrate_url"], "DATABASE_URL"} & {out["env_token"], "DATABASE_AUTH_TOKEN"}:
+              die(f"{path} : [db] env_token = \"{out['env_token']}\" : le nom du jeton doit différer de ceux de l'URL "
+                  f"(env_url = \"{out['env_url']}\", env_migrate_url = \"{out['env_migrate_url']}\", DATABASE_URL), "
+                  "et l'URL ne peut pas s'appeler DATABASE_AUTH_TOKEN")
+          # [db] seed (facultatif) : commande à rejouer après chaque migration de preview (idempotente, rejouée à chaque push sur la PR)
+          seed_v = db.get("seed")
+          if seed_v is not None:
+              if not (isinstance(seed_v, str) and seed_v.strip()):
+                  die(f"{path} : [db] seed = {seed_v!r} : chaîne non vide attendue")
+              if out["provider"] == "none":
+                  die(f"{path} : [db] seed : interdit avec provider = \"none\" (aucune base de preview)")
+          out["seed"] = str(seed_v or "")
+          out["slug"] = re.sub(r"[^a-z0-9-]", "-", os.environ["GITHUB_REPOSITORY"].split("/")[-1].lower())
+          with open(os.environ["GITHUB_OUTPUT"], "a") as f:
+              for key, value in out.items():
+                  end = f"OB_{uuid.uuid4().hex}"
+                  f.write(f"{key}<<{end}\n{value}\n{end}\n")
+      - if: steps.cfg.outputs.node != ''
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ steps.cfg.outputs.node }}
+      - if: steps.cfg.outputs.python != ''
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ steps.cfg.outputs.python }}
+      - name: install
+        env:
+          OB_CMD: ${{ steps.cfg.outputs.install }}
+        run: bash -euo pipefail -c "$OB_CMD"
+      - name: test
+        env:
+          OB_CMD: ${{ steps.cfg.outputs.test }}
+        run: bash -euo pipefail -c "$OB_CMD"
+
+  prod-migrate:
+    needs: ci
+    if: (github.event_name == 'push' && vars.OB_PROD_TRIGGER != 'merged') || (github.event_name == 'pull_request' && github.event.pull_request.merged && vars.OB_PROD_TRIGGER == 'merged')
+    runs-on: ubuntu-latest
+    environment: production
+    permissions:
+      actions: read   # dernier run réussi de ce workflow (un push précédent non migré : refus)
+      contents: read
+      issues: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.merge_commit_sha || github.sha }}
+          fetch-depth: 0   # historique complet : migrate.sh calcule la liste des migrations du changement
+      - id: cfg
+        name: cfg (.openbot/deploy.toml)
+        shell: python
+        run: |
+          import os, re, sys, tomllib, uuid
+          path = ".openbot/deploy.toml"
+          def die(msg):
+              print(f"::error::{msg}")
+              sys.exit(1)
+          try:
+              with open(path, "rb") as f:
+                  d = tomllib.load(f)
+          except FileNotFoundError:
+              die(f"{path} absent : ce gabarit ne sert qu'avec deploy.toml (AD-1)")
+          except tomllib.TOMLDecodeError as e:
+              die(f"{path} illisible : {e}")
+          app, db = d.get("app") or {}, d.get("db") or {}
+          out = {"node": str(app.get("node") or ""), "python": str(app.get("python") or ""),
+                 "install": str(app.get("install") or ""), "test": str(app.get("test") or ""),
+                 "provider": str(db.get("provider") or ""), "migrate": str(db.get("migrate") or ""),
+                 "prod": str(db.get("prod") or ""), "migrations": str(db.get("migrations") or ""),
+                 "tool": str(db.get("tool") or "")}
+          if d.get("version") != 1 or app.get("platform") != "vercel":
+              die(f"{path} : version = 1 et platform = \"vercel\" attendus")
+          if out["provider"] not in ("turso", "neon", "none"):
+              die(f"{path} : provider = \"{out['provider']}\" : fournisseur pas pris en charge (turso, neon ou none, AD-9)")
+          if not (out["install"] and out["test"] and (out["node"] or out["python"])):
+              die(f"{path} : install, test et node (ou python) attendus")
+          if out["provider"] in ("turso", "neon") and not (out["migrate"] and out["prod"]):
+              die(f"{path} : migrate et prod attendus pour {out['provider']}")
+          if out["provider"] in ("turso", "neon") and not out["migrations"]:
+              die(f"{path} : migrations attendu pour {out['provider']} (glob des fichiers de migration, relatif à la racine)")
+          if out["provider"] in ("turso", "neon") and out["tool"] not in ("files", "drizzle", "prisma"):
+              die(f"{path} : tool = \"{out['tool']}\" : files, drizzle ou prisma attendu pour {out['provider']}")
+          # noms des variables de base que lit le projet (défauts : ceux des gabarits) ; mêmes règles qu'ob-ci-check
+          reserved = ("PATH", "HOME", "SHELL", "PWD", "IFS", "CI", "ENV", "BASH_ENV", "SHELLOPTS", "BASHOPTS",
+                      "TURSO_API_TOKEN", "TURSO_DB_TOKEN", "NEON_API_KEY", "GH_TOKEN", "GITHUB_TOKEN")
+          prefixes = ("GITHUB_", "RUNNER_", "ACTIONS_", "OB_", "VERCEL_", "NODE_", "npm_", "LD_", "GIT_")
+          for key in ("env_url", "env_token", "env_migrate_url"):
+              v = db.get(key)
+              if v is None:
+                  continue
+              if not (isinstance(v, str) and re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", v)):
+                  die(f"{path} : [db] {key} = {v!r} : nom de variable shell attendu ([A-Za-z_][A-Za-z0-9_]*)")
+              if v in reserved or v.startswith(prefixes):
+                  die(f"{path} : [db] {key} = \"{v}\" : nom réservé (système, GitHub, Vercel, OpenBot ou secret des gabarits)")
+          if db.get("env_token") is not None and out["provider"] != "turso":
+              die(f"{path} : [db] env_token : jeton de Turso seulement, interdit avec provider = \"{out['provider']}\"")
+          # [db] migrate_role (Neon seulement) : rôle Postgres de la migration sur la branche de preview
+          mr = db.get("migrate_role")
+          if mr is not None and out["provider"] != "neon":
+              die(f"{path} : [db] migrate_role : rôle Neon seulement, interdit avec provider = \"{out['provider']}\"")
+          if mr is not None and not (isinstance(mr, str) and re.fullmatch(r"[A-Za-z_][A-Za-z0-9_$]{0,62}", mr)):
+              die(f"{path} : [db] migrate_role = {mr!r} : identifiant Postgres attendu ([A-Za-z_][A-Za-z0-9_$]*, 63 caractères au plus)")
+          out["migrate_role"] = mr or ""
+          out["env_url"] = db.get("env_url") or "DATABASE_URL"
+          out["env_migrate_url"] = db.get("env_migrate_url") or out["env_url"]
+          out["env_token"] = db.get("env_token") or "DATABASE_AUTH_TOKEN"
+          if "DATABASE_AUTH_TOKEN" in (out["env_url"], out["env_migrate_url"]):
+              die(f"{path} : [db] env_url ou env_migrate_url = \"DATABASE_AUTH_TOKEN\" : l'URL ne peut pas s'appeler DATABASE_AUTH_TOKEN (nom du jeton)")
+          if out["provider"] == "turso" and {out["env_url"], out["env_migrate_url"], "DATABASE_URL"} & {out["env_token"], "DATABASE_AUTH_TOKEN"}:
+              die(f"{path} : [db] env_token = \"{out['env_token']}\" : le nom du jeton doit différer de ceux de l'URL "
+                  f"(env_url = \"{out['env_url']}\", env_migrate_url = \"{out['env_migrate_url']}\", DATABASE_URL), "
+                  "et l'URL ne peut pas s'appeler DATABASE_AUTH_TOKEN")
+          # [db] seed (facultatif) : commande à rejouer après chaque migration de preview (idempotente, rejouée à chaque push sur la PR)
+          seed_v = db.get("seed")
+          if seed_v is not None:
+              if not (isinstance(seed_v, str) and seed_v.strip()):
+                  die(f"{path} : [db] seed = {seed_v!r} : chaîne non vide attendue")
+              if out["provider"] == "none":
+                  die(f"{path} : [db] seed : interdit avec provider = \"none\" (aucune base de preview)")
+          out["seed"] = str(seed_v or "")
+          out["slug"] = re.sub(r"[^a-z0-9-]", "-", os.environ["GITHUB_REPOSITORY"].split("/")[-1].lower())
+          with open(os.environ["GITHUB_OUTPUT"], "a") as f:
+              for key, value in out.items():
+                  end = f"OB_{uuid.uuid4().hex}"
+                  f.write(f"{key}<<{end}\n{value}\n{end}\n")
+      - if: steps.cfg.outputs.node != ''
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ steps.cfg.outputs.node }}
+      - if: steps.cfg.outputs.python != ''
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ steps.cfg.outputs.python }}
+      - name: réveil du groupe Turso de la prod
+        if: steps.cfg.outputs.provider == 'turso'
+        env:
+          TURSO_API_TOKEN: ${{ secrets.TURSO_API_TOKEN }}
+          TURSO_ORG: ${{ vars.TURSO_ORG }}
+          OB_PROD: ${{ steps.cfg.outputs.prod }}
+        run: |
+          set -uo pipefail
+          # avertissement seulement : migrate dit lui-même si la base est injoignable
+          [ -n "$TURSO_API_TOKEN" ] && [ -n "$TURSO_ORG" ] \
+            || { echo "::warning::TURSO_API_TOKEN (production) ou TURSO_ORG absent : groupe de la prod non réveillé"; exit 0; }
+          api="https://api.turso.tech/v1/organizations/$TURSO_ORG" res="$RUNNER_TEMP/turso.json"
+          t() { local m=$1 p=$2; shift 2
+                curl -sS -o "$res" -w '%{http_code}' -X "$m" -H "Authorization: Bearer $TURSO_API_TOKEN" \
+                  -H 'Content-Type: application/json' "$@" "$api$p" || echo 000; }
+          c=$(t GET "/databases/$OB_PROD")
+          [ "$c" = 200 ] || { echo "::warning::base de prod $OB_PROD illisible (HTTP $c) : groupe non réveillé"; exit 0; }
+          group=$(jq -r '.database.group // empty' "$res"); rm -f "$res"
+          [ -n "$group" ] || { echo "::warning::groupe de $OB_PROD inconnu : non réveillé"; exit 0; }
+          c=$(t POST "/groups/$group/unarchive"); rm -f "$res"
+          [ "$c" = 200 ] && echo "groupe $group réveillé" || echo "::warning::réveil du groupe $group : HTTP $c"
+      - name: install
+        if: steps.cfg.outputs.provider != 'none'
+        env:
+          OB_CMD: ${{ steps.cfg.outputs.install }}
+        run: bash -euo pipefail -c "$OB_CMD"
+      - id: migrate
+        name: migrate sur la base de prod
+        if: steps.cfg.outputs.provider != 'none'
+        env:
+          # migrate ne reçoit que DATABASE_URL (et DATABASE_AUTH_TOKEN pour Turso), et les mêmes valeurs sous les noms
+          # du projet (env_url, env_migrate_url, env_token de deploy.toml ; Decision du 2026-12-12) (contrat 1) ;
+          # TURSO_API_TOKEN ne sert qu'à l'étape de réveil ; aucune clé d'API Neon en prod
+          OB_PROVIDER: ${{ steps.cfg.outputs.provider }}
+          OB_ENV_URL: ${{ steps.cfg.outputs.env_url }}
+          OB_ENV_MIGRATE_URL: ${{ steps.cfg.outputs.env_migrate_url }}
+          OB_ENV_TOKEN: ${{ steps.cfg.outputs.env_token }}
+          OB_TURSO_URL: ${{ secrets.TURSO_DB_URL }}
+          OB_TURSO_TOKEN: ${{ secrets.TURSO_DB_TOKEN }}
+          OB_NEON_URL: ${{ secrets.DATABASE_URL }}
+          # secret de l'environnement production qui porte exactement le nom de [db] env_migrate_url (ex. une URL
+          # au rôle de migration) : URL de la migration s'il existe ; vide : celle du fournisseur, comme avant
+          OB_MIGRATE_SECRET: ${{ secrets[steps.cfg.outputs.env_migrate_url] }}
+          OB_MIGRATE: ${{ steps.cfg.outputs.migrate }}
+          OB_MIGRATIONS: ${{ steps.cfg.outputs.migrations }}
+          OB_TOOL: ${{ steps.cfg.outputs.tool }}
+          OB_PROD: ${{ steps.cfg.outputs.prod }}
+          OB_EVENT: ${{ github.event_name }}
+          OB_BEFORE: ${{ github.event.before }}
+          OB_AFTER: ${{ github.event.after }}
+          OB_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          OB_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          OB_PR: ${{ github.event.pull_request.number }}
+          OB_REPO: ${{ github.repository }}
+          OB_RUN_ID: ${{ github.run_id }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          [ -f .openbot/migrate.sh ] || { echo "::error::.openbot/migrate.sh absent (ob-ci-init le copie du gabarit)"; exit 1; }
+          # plage du changement : push, before..after (refus si before est inconnu ou n'est pas un ancêtre :
+          # premier push, push forcé) ; merged, merge-base..head de la PR (la même liste que sa preview)
+          case $OB_EVENT in
+            push)
+              range=(push "$OB_BEFORE" "$OB_AFTER")
+              # un push précédent non migré (son run annulé par la concurrence, ou en échec) : ses migrations ne sont
+              # pas dans before..after ; refus tant que le dernier run réussi de ce workflow sur main n'est pas before
+              wf=$(gh api "repos/$OB_REPO/actions/runs/$OB_RUN_ID" --jq .workflow_id) \
+                || { echo "::error::workflow de ce run illisible : rien appliqué sur la prod"; exit 1; }
+              last=$(gh api "repos/$OB_REPO/actions/workflows/$wf/runs?branch=main&event=push&status=success&per_page=1" \
+                       --jq '.workflow_runs[0].head_sha // empty') \
+                || { echo "::error::dernier run réussi de prod illisible : rien appliqué sur la prod"; exit 1; }
+              if [ -n "$last" ] && [ "$last" != "$OB_BEFORE" ]; then
+                echo "::error::migrate.sh refuse (rien appliqué sur la prod) : un push précédent n'a pas été migré (dernier run réussi sur ${last:0:7}, ce push part de ${OB_BEFORE:0:7}) : relancer son run, ou appliquer ses migrations à la main ; prod-deploy ne tournera pas"
+                exit 1
+              fi ;;
+            pull_request)
+              range=(pr "$OB_BASE_SHA" "$OB_HEAD_SHA")
+              # squash ou rebase : head.sha n'est sur aucune branche récupérée (branche supprimée, fork)
+              git cat-file -e "$OB_HEAD_SHA^{commit}" 2>/dev/null \
+                || git fetch --no-tags origin "+refs/pull/$OB_PR/head:refs/remotes/origin/pull/$OB_PR/head" \
+                || { echo "::error::head de la PR #$OB_PR introuvable (refs/pull/$OB_PR/head) : rien appliqué sur la prod"; exit 1; } ;;
+            *) echo "::error::événement $OB_EVENT : push ou pull_request attendu"; exit 1 ;;
+          esac
+          unset GH_TOKEN   # migrate ne reçoit que la base (noms standard et ceux du projet) et la liste (contrat 1)
+          # mêmes valeurs sous les noms que lit le projet ([db] env_url, env_migrate_url, env_token de deploy.toml)
+          OB_ENV_URL=${OB_ENV_URL:-DATABASE_URL} OB_ENV_MIGRATE_URL=${OB_ENV_MIGRATE_URL:-${OB_ENV_URL:-DATABASE_URL}}
+          OB_ENV_TOKEN=${OB_ENV_TOKEN:-DATABASE_AUTH_TOKEN}; export OB_ENV_MIGRATE_URL
+          mig=${OB_MIGRATE_SECRET:-}; unset OB_MIGRATE_SECRET   # jamais affiché
+          [ -z "$mig" ] || echo "URL de migration : secret $OB_ENV_MIGRATE_URL de l'environnement production"
+          case $OB_PROVIDER in
+            turso) [ -n "$OB_TURSO_URL" ] && [ -n "$OB_TURSO_TOKEN" ] \
+                     || { echo "::error::secrets TURSO_DB_URL et TURSO_DB_TOKEN absents de l'environnement production"; exit 1; }
+                   export DATABASE_URL="$OB_TURSO_URL" DATABASE_AUTH_TOKEN="$OB_TURSO_TOKEN" OB_ENV_TOKEN
+                   dbenv=("$OB_ENV_URL=$DATABASE_URL" "$OB_ENV_MIGRATE_URL=${mig:-$DATABASE_URL}" "$OB_ENV_TOKEN=$DATABASE_AUTH_TOKEN") ;;
+            neon) [ -n "$OB_NEON_URL" ] || { echo "::error::secret DATABASE_URL absent de l'environnement production"; exit 1; }
+                  export DATABASE_URL="$OB_NEON_URL"; unset DATABASE_AUTH_TOKEN OB_ENV_TOKEN
+                  dbenv=("$OB_ENV_URL=$DATABASE_URL" "$OB_ENV_MIGRATE_URL=${mig:-$DATABASE_URL}") ;;
+            *) echo "::error::provider = $OB_PROVIDER : pas de migration de prod"; exit 1 ;;
+          esac
+          unset OB_TURSO_URL OB_TURSO_TOKEN OB_NEON_URL
+          for i in 1 2 3; do
+            rc=0; env "${dbenv[@]}" bash .openbot/migrate.sh "${range[@]}" || rc=$?
+            [ $rc != 0 ] || { echo "base de prod $OB_PROD : migrations du changement traitées"; exit 0; }
+            [ $rc != 3 ] || { echo "::error::migrate.sh refuse (rien appliqué sur la prod) : prod-deploy ne tournera pas"; exit 1; }
+            echo "::warning::migrate.sh sur la prod en échec (essai $i)"; [ $i = 3 ] || sleep 15
+          done
+          echo "::error::migrate.sh sur la prod en échec après 3 essais : prod-deploy ne tournera pas"; exit 1
+      # seulement quand migrate lui-même a échoué (cfg, setup ou install en échec : prod-deploy ne tourne
+      # pas non plus, mais ce n'est pas une migration ratée)
+      - name: prod bloquée (commentaire sur la PR mergée, issue prod-bloquée)
+        if: failure() && steps.migrate.outcome == 'failure'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          OB_REPO: ${{ github.repository }}
+          OB_PR: ${{ github.event.pull_request.number }}
+          OB_SHA: ${{ github.event.pull_request.merge_commit_sha || github.sha }}
+          OB_RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -uo pipefail
+          pr=$OB_PR
+          [ -n "$pr" ] || pr=$(gh api "repos/$OB_REPO/commits/$OB_SHA/pulls" --jq '.[0].number // empty' 2>/dev/null) || pr=""
+          gh label create prod-bloquée -R "$OB_REPO" --color B60205 \
+            --description "mise en prod arrêtée : décision humaine attendue" >/dev/null 2>&1 || true   # déjà là : ignoré
+          where="PR #$pr"; [ -n "$pr" ] || where="PR introuvable"
+          body=$(printf 'La migration de prod a échoué sur %s (%s).\n\nRun : %s\n\nprod-deploy n'\''a pas tourné, la prod garde l'\''ancien code sur l'\''ancien schéma ; à toi de décider.\n' \
+                   "$OB_SHA" "$where" "$OB_RUN")
+          title="prod bloquée : migration en échec sur ${OB_SHA:0:7}"
+          # job relancé : l'issue ouverte pour ce commit sert encore, pas de doublon
+          # (le titre n'a ni guillemet ni barre oblique inverse : SHA et texte fixe)
+          issue=$(gh issue list -R "$OB_REPO" --state open --label prod-bloquée --search "${OB_SHA:0:7} in:title" \
+                    --json url,title --jq ".[] | select(.title == \"$title\") | .url" 2>/dev/null | head -1) || issue=""
+          [ -z "$issue" ] || echo "issue déjà ouverte pour ce commit : $issue"
+          [ -n "$issue" ] || issue=$(gh issue create -R "$OB_REPO" --title "$title" --body "$body" --label prod-bloquée) \
+            || issue=$(gh issue create -R "$OB_REPO" --title "$title" --body "$body") \
+            || { echo "::error::issue prod-bloquée impossible à ouvrir"; issue=""; }
+          [ -z "$issue" ] || echo "issue : $issue"
+          [ -n "$pr" ] || { echo "::warning::PR mergée introuvable pour $OB_SHA : issue seule"; exit 0; }
+          gh pr comment "$pr" -R "$OB_REPO" \
+            --body "Mise en prod bloquée : la migration de prod a échoué ($OB_RUN), prod-deploy n'a pas tourné ; la prod garde l'ancien code sur l'ancien schéma. Issue : ${issue:-non ouverte}." \
+            || echo "::warning::commentaire sur la PR #$pr impossible"
+
+  prod-deploy:
+    needs: prod-migrate
+    if: (github.event_name == 'push' && vars.OB_PROD_TRIGGER != 'merged') || (github.event_name == 'pull_request' && github.event.pull_request.merged && vars.OB_PROD_TRIGGER == 'merged')
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.merge_commit_sha || github.sha }}
+      - id: cfg
+        name: cfg (.openbot/deploy.toml)
+        shell: python
+        run: |
+          import os, re, sys, tomllib, uuid
+          path = ".openbot/deploy.toml"
+          def die(msg):
+              print(f"::error::{msg}")
+              sys.exit(1)
+          try:
+              with open(path, "rb") as f:
+                  d = tomllib.load(f)
+          except FileNotFoundError:
+              die(f"{path} absent : ce gabarit ne sert qu'avec deploy.toml (AD-1)")
+          except tomllib.TOMLDecodeError as e:
+              die(f"{path} illisible : {e}")
+          app, db = d.get("app") or {}, d.get("db") or {}
+          out = {"node": str(app.get("node") or ""), "python": str(app.get("python") or ""),
+                 "install": str(app.get("install") or ""), "test": str(app.get("test") or ""),
+                 "provider": str(db.get("provider") or ""), "migrate": str(db.get("migrate") or ""),
+                 "prod": str(db.get("prod") or ""), "migrations": str(db.get("migrations") or ""),
+                 "tool": str(db.get("tool") or "")}
+          if d.get("version") != 1 or app.get("platform") != "vercel":
+              die(f"{path} : version = 1 et platform = \"vercel\" attendus")
+          if out["provider"] not in ("turso", "neon", "none"):
+              die(f"{path} : provider = \"{out['provider']}\" : fournisseur pas pris en charge (turso, neon ou none, AD-9)")
+          if not (out["install"] and out["test"] and (out["node"] or out["python"])):
+              die(f"{path} : install, test et node (ou python) attendus")
+          if out["provider"] in ("turso", "neon") and not (out["migrate"] and out["prod"]):
+              die(f"{path} : migrate et prod attendus pour {out['provider']}")
+          if out["provider"] in ("turso", "neon") and not out["migrations"]:
+              die(f"{path} : migrations attendu pour {out['provider']} (glob des fichiers de migration, relatif à la racine)")
+          if out["provider"] in ("turso", "neon") and out["tool"] not in ("files", "drizzle", "prisma"):
+              die(f"{path} : tool = \"{out['tool']}\" : files, drizzle ou prisma attendu pour {out['provider']}")
+          # noms des variables de base que lit le projet (défauts : ceux des gabarits) ; mêmes règles qu'ob-ci-check
+          reserved = ("PATH", "HOME", "SHELL", "PWD", "IFS", "CI", "ENV", "BASH_ENV", "SHELLOPTS", "BASHOPTS",
+                      "TURSO_API_TOKEN", "TURSO_DB_TOKEN", "NEON_API_KEY", "GH_TOKEN", "GITHUB_TOKEN")
+          prefixes = ("GITHUB_", "RUNNER_", "ACTIONS_", "OB_", "VERCEL_", "NODE_", "npm_", "LD_", "GIT_")
+          for key in ("env_url", "env_token", "env_migrate_url"):
+              v = db.get(key)
+              if v is None:
+                  continue
+              if not (isinstance(v, str) and re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", v)):
+                  die(f"{path} : [db] {key} = {v!r} : nom de variable shell attendu ([A-Za-z_][A-Za-z0-9_]*)")
+              if v in reserved or v.startswith(prefixes):
+                  die(f"{path} : [db] {key} = \"{v}\" : nom réservé (système, GitHub, Vercel, OpenBot ou secret des gabarits)")
+          if db.get("env_token") is not None and out["provider"] != "turso":
+              die(f"{path} : [db] env_token : jeton de Turso seulement, interdit avec provider = \"{out['provider']}\"")
+          # [db] migrate_role (Neon seulement) : rôle Postgres de la migration sur la branche de preview
+          mr = db.get("migrate_role")
+          if mr is not None and out["provider"] != "neon":
+              die(f"{path} : [db] migrate_role : rôle Neon seulement, interdit avec provider = \"{out['provider']}\"")
+          if mr is not None and not (isinstance(mr, str) and re.fullmatch(r"[A-Za-z_][A-Za-z0-9_$]{0,62}", mr)):
+              die(f"{path} : [db] migrate_role = {mr!r} : identifiant Postgres attendu ([A-Za-z_][A-Za-z0-9_$]*, 63 caractères au plus)")
+          out["migrate_role"] = mr or ""
+          out["env_url"] = db.get("env_url") or "DATABASE_URL"
+          out["env_migrate_url"] = db.get("env_migrate_url") or out["env_url"]
+          out["env_token"] = db.get("env_token") or "DATABASE_AUTH_TOKEN"
+          if "DATABASE_AUTH_TOKEN" in (out["env_url"], out["env_migrate_url"]):
+              die(f"{path} : [db] env_url ou env_migrate_url = \"DATABASE_AUTH_TOKEN\" : l'URL ne peut pas s'appeler DATABASE_AUTH_TOKEN (nom du jeton)")
+          if out["provider"] == "turso" and {out["env_url"], out["env_migrate_url"], "DATABASE_URL"} & {out["env_token"], "DATABASE_AUTH_TOKEN"}:
+              die(f"{path} : [db] env_token = \"{out['env_token']}\" : le nom du jeton doit différer de ceux de l'URL "
+                  f"(env_url = \"{out['env_url']}\", env_migrate_url = \"{out['env_migrate_url']}\", DATABASE_URL), "
+                  "et l'URL ne peut pas s'appeler DATABASE_AUTH_TOKEN")
+          # [db] seed (facultatif) : commande à rejouer après chaque migration de preview (idempotente, rejouée à chaque push sur la PR)
+          seed_v = db.get("seed")
+          if seed_v is not None:
+              if not (isinstance(seed_v, str) and seed_v.strip()):
+                  die(f"{path} : [db] seed = {seed_v!r} : chaîne non vide attendue")
+              if out["provider"] == "none":
+                  die(f"{path} : [db] seed : interdit avec provider = \"none\" (aucune base de preview)")
+          out["seed"] = str(seed_v or "")
+          out["slug"] = re.sub(r"[^a-z0-9-]", "-", os.environ["GITHUB_REPOSITORY"].split("/")[-1].lower())
+          with open(os.environ["GITHUB_OUTPUT"], "a") as f:
+              for key, value in out.items():
+                  end = f"OB_{uuid.uuid4().hex}"
+                  f.write(f"{key}<<{end}\n{value}\n{end}\n")
+      - if: steps.cfg.outputs.node != ''
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ steps.cfg.outputs.node }}
+      - if: steps.cfg.outputs.python != ''
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ steps.cfg.outputs.python }}
+      - name: vercel build + deploy --prebuilt --prod
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
+        run: |
+          set -euo pipefail
+          [ -n "$VERCEL_TOKEN" ] || { echo "::error::secret VERCEL_TOKEN absent de l'environnement production"; exit 1; }
+          npm install --global vercel@latest >/dev/null
+          # les variables de connexion de prod vivent dans le projet Vercel (environnement Production)
+          vercel pull --yes --environment=production --token "$VERCEL_TOKEN"
+          vercel build --prod --token "$VERCEL_TOKEN"
+          url=$(vercel deploy --prebuilt --prod --token "$VERCEL_TOKEN")
+          echo "prod : $url"

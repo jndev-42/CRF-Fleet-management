@@ -43,6 +43,7 @@ async function createTables() {
     hasDSA INTEGER DEFAULT 0,
     desinfTracking INTEGER DEFAULT 0,
     desinfIntervalMonths INTEGER NOT NULL DEFAULT 3,
+    desinfOnReturn INTEGER NOT NULL DEFAULT 0,
     qrToken TEXT,
     notes TEXT,
     vin TEXT,
@@ -762,6 +763,7 @@ export async function seedVehicle(overrides: Partial<{
   revisionYearInterval: number | null;
   desinfTracking: boolean | number;
   desinfIntervalMonths: number;
+  desinfOnReturn: boolean | number;
   qrToken: string | null;
   ulId: string | null;
 }> = {}) {
@@ -784,14 +786,15 @@ export async function seedVehicle(overrides: Partial<{
     revisionYearInterval: null,
     desinfTracking: 0,
     desinfIntervalMonths: 3,
+    desinfOnReturn: 0,
     qrToken: null,
     ulId: 'ul-paris-18',
     ...overrides,
   };
   await db.execute({
-    sql: `INSERT INTO "Vehicle" (id, name, type, plate, status, mileage, fuelLevel, vin, parkingSpot, maxFuelCapacity, maxBatteryCapacityKwh, lastDesinfDate, nextDesinfMaxDate, firstRegistrationDate, revisionKmInterval, revisionYearInterval, desinfTracking, desinfIntervalMonths, qrToken, ulId)
-          VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
-    args: [v.id, v.name, v.type, v.plate, v.status, v.mileage, v.fuelLevel, v.vin, v.parkingSpot, v.maxFuelCapacity, v.maxBatteryCapacityKwh, v.lastDesinfDate, v.nextDesinfMaxDate, v.firstRegistrationDate, v.revisionKmInterval, v.revisionYearInterval, v.desinfTracking ? 1 : 0, v.desinfIntervalMonths, v.qrToken, v.ulId],
+    sql: `INSERT INTO "Vehicle" (id, name, type, plate, status, mileage, fuelLevel, vin, parkingSpot, maxFuelCapacity, maxBatteryCapacityKwh, lastDesinfDate, nextDesinfMaxDate, firstRegistrationDate, revisionKmInterval, revisionYearInterval, desinfTracking, desinfIntervalMonths, desinfOnReturn, qrToken, ulId)
+          VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+    args: [v.id, v.name, v.type, v.plate, v.status, v.mileage, v.fuelLevel, v.vin, v.parkingSpot, v.maxFuelCapacity, v.maxBatteryCapacityKwh, v.lastDesinfDate, v.nextDesinfMaxDate, v.firstRegistrationDate, v.revisionKmInterval, v.revisionYearInterval, v.desinfTracking ? 1 : 0, v.desinfIntervalMonths, v.desinfOnReturn ? 1 : 0, v.qrToken, v.ulId],
   });
   return v;
 }

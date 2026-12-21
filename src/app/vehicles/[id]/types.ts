@@ -58,6 +58,8 @@ export interface DesinfectionRecord {
     desinfLotNumber: string | null;
     /** Type de désinfection : 'simple' ou 'complète' */
     desinfType: string | null;
+    /** Type de mission du trajet : « Désinfection » = désinfection périodique (affichée « Trimestrielle ») */
+    missionType?: string | null;
     driverName: string | null;
 }
 
@@ -71,8 +73,10 @@ export interface Vehicle {
     fuelLevel: number;
     mileage: number;
     hasDSA: boolean;
-    /** Suivi de désinfection activé (uniquement pour les véhicules non-VPSP) */
+    /** Suivi de désinfection à chaque retour (véhicules non-VPSP) */
     desinfTracking: boolean;
+    /** VPSP : lot et type demandés à chaque retour, en plus de la désinfection périodique */
+    desinfOnReturn?: boolean;
     /** Périodicité de désinfection en mois (1, 2 ou 3 — défaut 3), utilisée pour les VPSP */
     desinfIntervalMonths: number;
     /** Seuil de carburant au retour de l'UL du véhicule, en % (défaut 25) */

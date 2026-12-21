@@ -17,6 +17,7 @@ import CompletedMaintenanceFields, {
     completedMaintenancePayload,
 } from '@/components/vehicle/CompletedMaintenanceFields';
 import { MAINTENANCE_MISSION_TYPE } from '@/lib/mission-types';
+import { requiresDesinfOnReturn } from '@/lib/desinfOnReturn';
 import { DEFAULT_MIN_FUEL_RETURN_PERCENT, fuelThresholdLabel } from '@/lib/maintenanceUtils';
 
 export default function CheckInForm({
@@ -31,9 +32,9 @@ export default function CheckInForm({
     // Forme brute plutôt que le helper : la charge utile QR est réduite à `{ status }` (C7),
     // l'importer créerait une dépendance au type `Vehicle` complet depuis le parcours public.
     const isConnected = vehicle.connection?.status === 'CONNECTED';
-    const isVPSP = vehicle.type.toUpperCase().includes('VPSP');
     const isDesinf = vehicle.activeTrip?.missionType === 'Désinfection';
-    const hasDesinfTracking = vehicle.desinfTracking && !isVPSP;
+    // Lot + type à chaque retour : non-VPSP avec desinfTracking, VPSP avec desinfOnReturn (jamais sur une mission Désinfection).
+    const hasDesinfTracking = requiresDesinfOnReturn(vehicle, vehicle.activeTrip?.missionType);
     const isMaintenanceTrip = vehicle.activeTrip?.missionType === MAINTENANCE_MISSION_TYPE;
     const pollutionTracking = !!vehicle.pollutionTracking;
 
@@ -324,7 +325,7 @@ export default function CheckInForm({
                 </div>
             )}
 
-            {/* Champs Désinfection — non-VPSP avec suivi activé */}
+            {/* Champs Désinfection à chaque retour — option activée sur le véhicule (hors mission Désinfection) */}
             {hasDesinfTracking && (
                 <div
                     style={{

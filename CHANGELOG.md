@@ -1,5 +1,41 @@
 # Changelog
 
+## [5.74.0] — 21 décembre 2026
+
+### ✨ Ajouté
+
+- Lors de l'ajout d'un véhicule, on peut désormais renseigner directement son VIN (numéro de châssis) : un champ « VIN » facultatif apparaît dans la fenêtre « Ajouter un véhicule », sous les informations d'identification. Le VIN saisi s'affiche aussitôt dans la carte « Identification » de la fiche du véhicule et dans la colonne « VIN » de la vue tableau. Laissé vide, le véhicule est créé sans VIN, qui reste modifiable plus tard depuis « Éditer l'identification ».
+
+## [5.73.1] — 21 décembre 2026
+
+### 🐛 Corrigé
+
+- Sur les versions de test (preview), qui tournent sur une copie de la base réelle, les comptes de test (Super Admin, Admin, Président, Chauffeur…) sont désormais rattachés à la vraie unité locale Paris 18 et retrouvent exactement leurs rôles, au lieu d'être rattachés à une unité introuvable. Les fausses notes de frais de démonstration ne sont plus ajoutées.
+
+## [5.73.0] — 21 décembre 2026
+
+### ✨ Ajouté
+
+- Sur une version de test (preview) qui tourne sur une copie de la base réelle, l'écran de connexion propose désormais « Se connecter avec un compte de la base » : on cherche un compte @croix-rouge.fr par son nom ou son email, puis on entre en un clic à sa place, sans mot de passe ni compte Google. On retrouve exactement ses droits, ses unités locales et sa DT ; un compte inactif reste bloqué. Pour changer de compte, il suffit de se déconnecter. Les boutons des comptes de test restent disponibles juste en dessous.
+- Cette connexion n'existe jamais sur le site officiel, ni sur une version de test qui serait branchée sur la base réelle elle-même.
+
+## [5.72.0] — 21 décembre 2026
+
+### ✨ Ajouté
+
+- Un VPSP peut désormais, lui aussi, demander le suivi de la désinfection à chaque retour : dans la création et la modification d'un VPSP, la case « 🧴 Activer le suivi de la désinfection » apparaît sous le choix de la périodicité (« Désinfection tous les… »). Une fois cochée, chaque retour du véhicule (depuis la fiche ou par QR code) demande le numéro de lot et le type de désinfection (simple ou complète), comme pour les autres véhicules. Ces retours apparaissent dans l'historique des désinfections du VPSP, à côté des missions « Désinfection », et le badge « 🧴 Suivi désinf. » s'affiche sur sa fiche.
+- Lors d'une désinfection faite au rendu d'un véhicule (VPSP ou autre véhicule avec le suivi activé), le responsable est désormais renseigné automatiquement : c'est la personne qui rend le véhicule. Il apparaît dans la colonne « Responsable » de l'historique des désinfections.
+- Dans l'historique des désinfections, les désinfections issues d'une mission « Désinfection » affichent désormais le type « 📅 Trimestrielle », pour les distinguer des désinfections faites au rendu (simple ou complète).
+- La désinfection périodique des VPSP ne change pas : seule une mission « Désinfection » repousse la prochaine échéance, et son retour ne demande pas en plus le type de désinfection.
+
+> Cette version nécessite une mise à jour de la base de données avant sa mise en ligne.
+
+## [5.71.0] — 21 décembre 2026
+
+### ✨ Ajouté
+
+- À sa première connexion, un compte @croix-rouge.fr qui n'a encore aucune unité locale est rattaché automatiquement à son arrondissement de Paris, sans attendre un administrateur : la page se rafraîchit et l'UL apparaît. Si l'UL n'existe pas encore, elle est créée. En cas d'échec, le compte reste sans UL et une ligne d'échec avec son motif apparaît dans le journal d'audit.
+
 ## [5.70.0] — 3 décembre 2026
 
 ### ✨ Ajouté

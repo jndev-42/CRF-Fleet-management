@@ -51,6 +51,7 @@ import KonamiEasterEgg from "@/components/KonamiEasterEgg";
 import BugReportButton from "@/components/BugReportButton";
 import ReferentielChatButton from '@/components/referentiel/ReferentielChatButton';
 import LicenseBanner from "@/components/LicenseBanner";
+import UlAutoAssign from '@/components/UlAutoAssign';
 import CommunicationBanner from "@/components/CommunicationBanner";
 import ImpersonationBanner from "@/components/admin/ImpersonationBanner";
 import { MenuSettingsProvider } from "@/lib/contexts/MenuSettingsContext";
@@ -109,6 +110,7 @@ export default async function RootLayout({
                   <Navbar user={session?.user} />
                   {session?.user && <ImpersonationBanner />}
                   {session?.user && <LicenseBanner />}
+                  {session?.user && <UlAutoAssign />}
                   <CommunicationBanner />
                   <main id="main-content" className="main-content" role="main" style={{ flexGrow: 1 }}>
                     {children}
