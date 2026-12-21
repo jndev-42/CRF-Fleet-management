@@ -1,7 +1,7 @@
 /**
  * Comptes de test préchargés pour l'environnement preview.
  * Ces utilisateurs doivent exister dans la base de données preview
- * (voir scripts/seed-preview-users.sql).
+ * (voir scripts/seed-preview-users.ts, logique dans src/lib/previewSeed.ts).
  *
  * Le domaine @preview.local est reconnu par auth.ts comme un domaine
  * interne (comme @dev.local) pour bypasser la vérification @croix-rouge.fr.
