@@ -1,5 +1,11 @@
 # Changelog
 
+## [5.71.0] — 21 décembre 2026
+
+### ✨ Ajouté
+
+- À sa première connexion, un compte @croix-rouge.fr qui n'a encore aucune unité locale est rattaché automatiquement à son arrondissement de Paris, sans attendre un administrateur : la page se rafraîchit et l'UL apparaît. Si l'UL n'existe pas encore, elle est créée. En cas d'échec, le compte reste sans UL et une ligne d'échec avec son motif apparaît dans le journal d'audit.
+
 ## [5.70.0] — 3 décembre 2026
 
 ### ✨ Ajouté

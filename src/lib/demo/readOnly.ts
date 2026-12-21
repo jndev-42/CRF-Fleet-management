@@ -29,6 +29,8 @@ const EXEMPT_API_PATHS = [
     '/api/stats/expenses/csv',
     '/api/stats/expenses/pdf',
     '/api/bugs/report',
+    // Identité = prod (comme /api/auth/) : le rattachement à l'UL n'a pas de sens sur la base démo.
+    '/api/me/ul-lookup',
 ] as const;
 
 /**

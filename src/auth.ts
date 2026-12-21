@@ -32,6 +32,8 @@ declare module "next-auth" {
             mcpTokenId?: string;
             mcpTokenName?: string;
             mcpScope?: "read" | "write";
+            /** Connexion d'un compte sans UL : le client doit lancer le rattachement automatique. */
+            ulLookupPending?: boolean;
         } & DefaultSession["user"];
     }
 }
@@ -51,6 +53,8 @@ declare module "next-auth/jwt" {
         dtAnchorUlId?: string;
         /** DT active : ids des UL de la DT (UL d'appui comprise). */
         dtUlIds?: string[];
+        /** Posé à la connexion d'un compte @croix-rouge.fr sans UL ; levé dès qu'une UL existe ou après la tentative. */
+        ulLookupPending?: boolean;
     }
 }
 
@@ -227,6 +231,7 @@ export const authCallbacks: NonNullable<NextAuthConfig["callbacks"]> = {
         session.user.availableDTs = token.availableDTs || [];
         session.user.dtId = token.dtId ?? null;
         session.user.dtUlIds = token.dtId ? (token.dtUlIds ?? []) : [];
+        session.user.ulLookupPending = token.ulLookupPending === true;
 
         // Dev : @dev.local bypass la vérification de domaine
         // Preview : @preview.local bypass également la vérification de domaine
@@ -279,6 +284,13 @@ export const authCallbacks: NonNullable<NextAuthConfig["callbacks"]> = {
 
         if (!token.originalEmail && token.email) {
             token.originalEmail = token.email;
+        }
+
+        // Connexion d'un compte réel sans UL : le client lancera le rattachement automatique.
+        // Le drapeau est évalué plus bas, une fois `availableULs` rechargé.
+        const signingIn = !!user;
+        if (trigger === "update" && session?.ulLookupDone) {
+            delete token.ulLookupPending;
         }
 
         // Handle session update for impersonation and UL switching
@@ -419,6 +431,15 @@ export const authCallbacks: NonNullable<NextAuthConfig["callbacks"]> = {
 
                     // Load UL data (always refresh on sign-in, keep ulId if already set via switch)
                     token.availableULs = await fetchUserULs(token.userId as string, db);
+                    if (token.availableULs.length > 0) {
+                        delete token.ulLookupPending;
+                    } else if (
+                        signingIn
+                        && !token.impersonatedEmail
+                        && /@croix-rouge\.fr$/i.test(token.originalEmail ?? '')
+                    ) {
+                        token.ulLookupPending = true;
+                    }
 
                     // Retrieve roles based on the active UL — même résolution que le
                     // callback `session`, une seule implémentation partagée.
