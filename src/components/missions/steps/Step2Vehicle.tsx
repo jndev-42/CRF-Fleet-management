@@ -124,8 +124,8 @@ export default function Step2Vehicle({ data, onChange, currentUserId, currentUse
 
     const availableStoredDrivers = (stored?.drivers ?? []).filter(
         sd => !data.driver_ids.includes(sd.id)
-            && !visibleDrivers.some(d => d.id === sd.id)
-            && !(showCurrentUserOption && currentUserId === sd.id),
+            && !drivers.some(d => d.id === sd.id)
+            && sd.id !== currentUserId,
     );
 
     const me = currentUserId ? drivers.find(d => d.id === currentUserId) : undefined;

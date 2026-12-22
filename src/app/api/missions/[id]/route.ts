@@ -127,7 +127,7 @@ export async function GET(_request: Request, { params }: RouteContext) {
                   ORDER BY mrv.position ASC, mrv.rowid ASC`,
             args: [id],
         });
-        const legacyVehicleId = row.vehicle_id as string | null;
+        const legacyVehicleId = typeof row.vehicle_id === 'string' ? row.vehicle_id.trim() || null : null;
         const vehicles: Array<{ id: string; name: string; type: string | null }> = vehiclesResult.rows.length > 0
             ? vehiclesResult.rows.map(r => {
                 const vid = r.vehicle_id as string;
@@ -154,7 +154,7 @@ export async function GET(_request: Request, { params }: RouteContext) {
                   ORDER BY mrd.position ASC, mrd.rowid ASC`,
             args: [id],
         });
-        const legacyDriverId = row.driver_id as string | null;
+        const legacyDriverId = typeof row.driver_id === 'string' ? row.driver_id.trim() || null : null;
         const drivers: Array<{ id: string; name: string | null; email: string | null }> = driversResult.rows.length > 0
             ? driversResult.rows.map(r => ({
                 id: r.driver_id as string,

@@ -174,6 +174,31 @@ describe('Step2Vehicle', () => {
         expect(screen.queryByText('Moi (Jean Dupont)')).toBeNull();
     });
 
+    it('en édition tous VPSP, ne réinjecte pas un chauffeur stored présent dans drivers ou currentUserId sans CHVPSP mais conserve un chauffeur hors liste', async () => {
+        mockFetch();
+        render(
+            <Step2Vehicle
+                data={{ ...baseData, vehicle_ids: ['VPSP001'], driver_ids: [] }}
+                onChange={vi.fn()}
+                currentUserId="u-self-non-vpsp"
+                currentUserName="Moi Non VPSP"
+                stored={{
+                    drivers: [
+                        { id: 'u1', name: 'Jean Dupont' },
+                        { id: 'u-self-non-vpsp', name: 'Moi Non VPSP' },
+                        { id: 'u-hors-ul', name: 'Ancien Chauffeur' },
+                    ],
+                }}
+            />,
+        );
+        await waitFor(() => expect(screen.getByText('VL186 (VL)')).toBeTruthy());
+        openDriverList();
+        expect(screen.queryByRole('option', { name: 'Jean Dupont' })).toBeNull();
+        expect(screen.queryByRole('option', { name: /Moi Non VPSP/ })).toBeNull();
+        expect(screen.getByRole('option', { name: 'Marie Curie' })).toBeTruthy();
+        expect(screen.getByRole('option', { name: 'Ancien Chauffeur' })).toBeTruthy();
+    });
+
     it('« Moi » reste proposé sous « Mon UL » pour un utilisateur courant absent des chauffeurs', async () => {
         sessionMock.ulId = 'ul-a';
         try {

@@ -139,7 +139,7 @@ deferred: []
   - `src/__tests__/integration/ob-migrate.test.ts` : exécutant ciblé `ob:migrate` (liste vide, URL/jeton manquant, exécution `--apply` + journal `_ob_migrations` + idempotence, échec si `sha256` modifié).
   - `src/__tests__/unit/missionReportEdits.test.ts` : diff multi-valeurs `Véhicule(s)` / `Chauffeur(s)`, libellés figés `", "` / `"—"`, absence d'entrée si inchangé.
   - `src/__tests__/unit/missionDraft.test.ts` : normalisation des anciens brouillons `localStorage` (`vehicle_id`/`driver_id` → `vehicle_ids`/`driver_ids`).
-  - `src/__tests__/components/Step2Vehicle.test.tsx` : ajout/retrait individuel, anti-doublon (dont `EXTERNAL_VL`/`EXTERNAL_VPSP`), règle VPSP multi-véhicules, préservation des éléments `stored`.
+  - `src/__tests__/components/Step2Vehicle.test.tsx` : ajout/retrait individuel, anti-doublon (dont `EXTERNAL_VL`/`EXTERNAL_VPSP`), règle VPSP multi-véhicules, préservation des éléments `stored` et non-réinjection d'un chauffeur `stored` non-`CHVPSP` présent dans `drivers` ou `currentUserId`.
   - `src/__tests__/components/MissionWizard.test.tsx` : règle de masquage « Matériel » et « Oxygène » (tous externes vs mixte vs 0 véhicule) et reprise d'anciens brouillons.
   - `src/__tests__/components/MissionReportEdits.test.tsx` : édition multi-véhicules/multi-chauffeurs et conservation des éléments hors liste courante.
   - `src/__tests__/components/MissionDetailPage.test.tsx` : affichage singulier/pluriel (« Véhicule »/« Véhicules », « Chauffeur »/« Chauffeurs ») et masquage si 0.
@@ -148,6 +148,12 @@ deferred: []
 ## Plan Change Log
 
 ## Review Triage Log
+
+- **Revue `story-multi-vehicules-chauffeurs-rapport-mission-review.md` (bloquant + 3 mineurs)** :
+  - Bloquant (`Step2Vehicle.tsx`) : `availableStoredDrivers` filtre désormais sur `!drivers.some(d => d.id === sd.id) && sd.id !== currentUserId` au lieu de `visibleDrivers`/`showCurrentUserOption`, évitant la réinjection d'un chauffeur connu (ou « Moi ») non-`CHVPSP` lorsque tous les véhicules sélectionnés sont des VPSP ; test dédié ajouté dans `Step2Vehicle.test.tsx`.
+  - Mineur 1 (`src/app/api/missions/[id]/route.ts`) : normalisation `.trim()` sur `legacyVehicleId` et `legacyDriverId` avant le repli scalaire.
+  - Mineur 2 (`src/lib/missions/update-mission-report.ts`) : normalisation `.trim()` sur `row.vehicle_id` et `row.driver_id` dans `loadSnapshot`.
+  - Mineur 3 (`CLAUDE.md`) : ajout de `npx tsx scripts/add-mission-report-crew.ts` dans la section `Commands`.
 
 ## Design Notes
 

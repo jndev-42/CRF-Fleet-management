@@ -334,17 +334,19 @@ async function loadSnapshot(exec: Executor, id: string): Promise<MissionReportSn
         sql: `SELECT vehicle_id FROM "mission_report_vehicles" WHERE report_id = ? ORDER BY position ASC, rowid ASC`,
         args: [id],
     });
+    const legacyVehicleId = typeof row.vehicle_id === 'string' ? row.vehicle_id.trim() : '';
     const vehicle_ids = vehiclesRes.rows.length > 0
         ? vehiclesRes.rows.map(r => r.vehicle_id as string)
-        : (row.vehicle_id ? [row.vehicle_id as string] : []);
+        : (legacyVehicleId ? [legacyVehicleId] : []);
 
     const driversRes = await exec.execute({
         sql: `SELECT driver_id FROM "mission_report_drivers" WHERE report_id = ? ORDER BY position ASC, rowid ASC`,
         args: [id],
     });
+    const legacyDriverId = typeof row.driver_id === 'string' ? row.driver_id.trim() : '';
     const driver_ids = driversRes.rows.length > 0
         ? driversRes.rows.map(r => r.driver_id as string)
-        : (row.driver_id ? [row.driver_id as string] : []);
+        : (legacyDriverId ? [legacyDriverId] : []);
 
     return {
         mission_type: row.mission_type as string,
