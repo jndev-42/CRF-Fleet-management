@@ -125,3 +125,60 @@ describe('CheckInForm (QR) — opérations effectuées (Révision / Contrôle te
         expect(checkinBody().completedMaintenance).toEqual({ ct: true, revision: true, pollution: true });
     });
 });
+
+describe('CheckInForm (QR) — désinfection à chaque retour d\'un VPSP (desinfOnReturn)', () => {
+    const lotInput = () => screen.getByText('Numéro de lot du produit *').parentElement!.querySelector('input') as HTMLInputElement;
+
+    it('VPSP avec desinfOnReturn : affiche lot + type et bloque la validation sans lot', async () => {
+        render(<CheckInForm vehicle={{ ...vehicle, desinfOnReturn: true, activeTrip: { ...trip, missionType: 'DPS' } }} token="tok-1" onSuccess={vi.fn()} />);
+        expect(await screen.findByText('Type de désinfection *')).toBeTruthy();
+        // Lot blanc : passe le `required` natif, refusé par la validation du formulaire.
+        fireEvent.change(lotInput(), { target: { value: '   ' } });
+        fireEvent.click(screen.getByRole('button', { name: /Confirmer le retour/ }));
+        expect(await screen.findByText('Le numéro de lot et le type de désinfection sont obligatoires.')).toBeTruthy();
+        expect(fetchMock.mock.calls.some(([u]) => String(u).includes('/checkin'))).toBe(false);
+    });
+
+    const typeSelect = () => screen.getByText('Type de désinfection *').parentElement!.querySelector('select') as HTMLSelectElement;
+    const helpText = 'La désinfection complète se fait par la mission 🧴 Désinfection.';
+
+    it('VPSP avec desinfOnReturn : propose Simple et Pas de désinf (pas Complète) avec une aide', async () => {
+        render(<CheckInForm vehicle={{ ...vehicle, desinfOnReturn: true, activeTrip: { ...trip, missionType: 'DPS' } }} token="tok-1" onSuccess={vi.fn()} />);
+        await screen.findByText('Type de désinfection *');
+        expect(Array.from(typeSelect().options).map(o => o.value)).toEqual(['simple', 'aucune']);
+        expect(screen.getByText(helpText)).toBeTruthy();
+    });
+
+    it('non-VPSP avec desinfTracking : propose Simple, Complète et Pas de désinf', async () => {
+        render(<CheckInForm vehicle={{ ...vehicle, type: 'VL', desinfTracking: true, activeTrip: { ...trip, missionType: 'DPS' } }} token="tok-1" onSuccess={vi.fn()} />);
+        await screen.findByText('Type de désinfection *');
+        expect(Array.from(typeSelect().options).map(o => o.value)).toEqual(['simple', 'complète', 'aucune']);
+        expect(screen.queryByText(helpText)).toBeNull();
+    });
+
+    it('« Pas de désinf » masque le lot et envoie le retour sans lot', async () => {
+        const onSuccess = vi.fn();
+        render(<CheckInForm vehicle={{ ...vehicle, desinfOnReturn: true, activeTrip: { ...trip, missionType: 'DPS' } }} token="tok-1" onSuccess={onSuccess} />);
+        await screen.findByText('Type de désinfection *');
+        fireEvent.change(typeSelect(), { target: { value: 'aucune' } });
+        expect(screen.queryByText('Numéro de lot du produit *')).toBeNull();
+        fireEvent.click(screen.getByRole('button', { name: /Confirmer le retour/ }));
+        await waitFor(() => expect(onSuccess).toHaveBeenCalled());
+        const call = fetchMock.mock.calls.find(([u]) => String(u).endsWith('/checkin'));
+        const body = JSON.parse((call![1] as RequestInit).body as string);
+        expect(body.desinfType).toBe('aucune');
+        expect(body.desinfLotNumber).toBeUndefined();
+    });
+
+    it('VPSP sans l\'option : champs absents', async () => {
+        render(<CheckInForm vehicle={{ ...vehicle, desinfOnReturn: false, activeTrip: { ...trip, missionType: 'DPS' } }} token="tok-1" onSuccess={vi.fn()} />);
+        await screen.findByRole('button', { name: /Confirmer le retour/ });
+        expect(screen.queryByText('Numéro de lot du produit *')).toBeNull();
+    });
+
+    it('mission Désinfection : pas de champs « à chaque retour »', async () => {
+        render(<CheckInForm vehicle={{ ...vehicle, desinfOnReturn: true }} token="tok-1" onSuccess={vi.fn()} />);
+        await screen.findByRole('button', { name: /Confirmer le retour/ });
+        expect(screen.queryByText('Type de désinfection *')).toBeNull();
+    });
+});

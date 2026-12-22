@@ -19,7 +19,7 @@ Authentication entry point (`/login`). Renders the Google OAuth sign-in button f
 This page is a deliberate exception to the "all pages are Client Components" convention: it must call `signIn` from `@/auth` inside `"use server"` form actions. Keep it a Server Component.
 
 Three environment modes, resolved from `isPreview` / `isDev` in `@/lib/env`:
-- **preview** — one-click buttons come from `PREVIEW_ACCOUNTS`; the Google button is hidden entirely.
+- **preview** — one-click buttons come from `PREVIEW_ACCOUNTS`; the Google button is hidden entirely. Above them, `PreviewAccountPicker.tsx` (Server Component, GET form `?q=`) lists existing `@croix-rouge.fr` accounts of the preview DB and signs in with the `preview-user` provider. It renders nothing unless `isPreviewLoginEnabled()` (`src/lib/previewLogin.ts`: `NEXT_PUBLIC_APP_ENV=preview` AND `VERCEL_ENV=preview` AND a DB that is not `cr-chauffeur`); the provider and the `signIn` callback re-check the same guard.
 - **dev** (not preview) — one-click buttons come from the local `DEV_ROLES` array (superadmin, admin, president, tresorier, cadre, chvl, ci, guest, jeannoel); the Google button is labelled "Connexion Google (prod)".
 - **production** — no one-click buttons, only Google plus the `@croix-rouge.fr` restriction copy.
 

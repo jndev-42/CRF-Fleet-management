@@ -32,7 +32,7 @@ vi.mock('@/lib/db', async () => {
 });
 vi.mock('@/auth', () => ({ auth: vi.fn() }));
 
-import { POST } from '@/app/api/vehicles/route';
+import { POST, GET as GET_LIST } from '@/app/api/vehicles/route';
 import { GET, PATCH } from '@/app/api/vehicles/[id]/route';
 import { auth } from '@/auth';
 import { db } from './setup';
@@ -222,20 +222,147 @@ describe('POST /api/vehicles — duplicate checks', () => {
   });
 });
 
-describe('POST /api/vehicles — le VIN n\'est plus saisissable à la création', () => {
-  it('ignore un vin envoyé au POST : Vehicle.vin reste NULL', async () => {
+describe('POST /api/vehicles — VIN facultatif à la création', () => {
+  it('enregistre un VIN nettoyé des espaces, le retourne en 201 et le rend visible en GET', async () => {
     mockedAuth.mockResolvedValue({ user: { email: 'admin@dev.local', roles: ['ADMIN'], ulId: 'ul-paris-18' } } as never);
 
-    const res = await POST(makePostRequest({ ...validVehicleBody, name: 'VL 900', plate: 'VN-900-VN', vin: 'VF1CREATION000001' }));
+    const res = await POST(makePostRequest({
+      ...validVehicleBody,
+      name: 'VL 900',
+      plate: 'VN-900-VN',
+      vin: '  VF1CREATION000001  ',
+    }));
     expect(res.status).toBe(201);
+
+    const body = await res.json() as { vin: string | null };
+    expect(body.vin).toBe('VF1CREATION000001');
 
     const row = await db.execute({
       sql: `SELECT vin FROM "Vehicle" WHERE name = ?`,
       args: ['VL 900'],
     });
-    // La route écrit explicitement NULL : le VIN n'est posé que par le flux de
-    // connexion du véhicule (POST /api/vehicles/[id]/connection).
+    expect(row.rows[0].vin).toBe('VF1CREATION000001');
+
+    const getRes = await GET(
+      new Request('http://localhost/api/vehicles/VL%20900'),
+      { params: Promise.resolve({ id: 'VL 900' }) },
+    );
+    expect(getRes.status).toBe(200);
+    const detail = await getRes.json() as { vin: string | null };
+    expect(detail.vin).toBe('VF1CREATION000001');
+  });
+
+  it('accepte un VIN atypique de 32 caractères au plus sans contrôle de clé', async () => {
+    mockedAuth.mockResolvedValue({ user: { email: 'admin@dev.local', roles: ['ADMIN'], ulId: 'ul-paris-18' } } as never);
+
+    const atypicalVin = 'CHASSIS-REMORQUE-123456789012345'; // 32 caractères exactement
+    const res = await POST(makePostRequest({
+      ...validVehicleBody,
+      name: 'VL 901',
+      plate: 'VN-901-VN',
+      vin: atypicalVin,
+    }));
+    expect(res.status).toBe(201);
+
+    const body = await res.json() as { vin: string | null };
+    expect(body.vin).toBe(atypicalVin);
+  });
+
+  it.each([
+    ['absent', undefined],
+    ['chaîne vide', ''],
+    ['espaces uniquement', '   '],
+    ['null', null],
+  ])('crée un véhicule avec vin null quand le VIN est %s', async (_label, vinValue) => {
+    mockedAuth.mockResolvedValue({ user: { email: 'admin@dev.local', roles: ['ADMIN'], ulId: 'ul-paris-18' } } as never);
+    const payload: Record<string, unknown> = { ...validVehicleBody, name: 'VL 902', plate: 'VN-902-VN' };
+    if (vinValue !== undefined) payload.vin = vinValue;
+
+    const res = await POST(makePostRequest(payload));
+    expect(res.status).toBe(201);
+
+    const body = await res.json() as { vin: string | null };
+    expect(body.vin).toBeNull();
+
+    const row = await db.execute({
+      sql: `SELECT vin FROM "Vehicle" WHERE name = ?`,
+      args: ['VL 902'],
+    });
     expect(row.rows[0].vin).toBeNull();
+  });
+
+  it('refuse (400) un VIN de plus de 32 caractères après retrait des espaces', async () => {
+    mockedAuth.mockResolvedValue({ user: { email: 'admin@dev.local', roles: ['ADMIN'], ulId: 'ul-paris-18' } } as never);
+
+    const res = await POST(makePostRequest({
+      ...validVehicleBody,
+      name: 'VL 903',
+      plate: 'VN-903-VN',
+      vin: `  ${'A'.repeat(33)}  `,
+    }));
+    expect(res.status).toBe(400);
+
+    const data = await res.json() as { error: string; details: Array<{ message: string }> };
+    expect(data.error).toBe('Données invalides');
+    expect(data.details.some((d) => d.message.includes('32 caractères maximum'))).toBe(true);
+  });
+
+  it('autorise deux véhicules partageant le même VIN (aucune contrainte d\'unicité)', async () => {
+    mockedAuth.mockResolvedValue({ user: { email: 'admin@dev.local', roles: ['ADMIN'], ulId: 'ul-paris-18' } } as never);
+
+    const first = await POST(makePostRequest({
+      ...validVehicleBody,
+      name: 'VL 904',
+      plate: 'VN-904-VN',
+      vin: 'VF1DUPLICATE00001',
+    }));
+    expect(first.status).toBe(201);
+
+    const second = await POST(makePostRequest({
+      ...validVehicleBody,
+      name: 'VL 905',
+      plate: 'VN-905-VN',
+      vin: 'VF1DUPLICATE00001',
+    }));
+    expect(second.status).toBe(201);
+    const secondBody = await second.json() as { vin: string | null };
+    expect(secondBody.vin).toBe('VF1DUPLICATE00001');
+  });
+
+  it('laisse le VIN modifiable puis effaçable en PATCH après création sans connexion constructeur', async () => {
+    mockedAuth.mockResolvedValue({ user: { email: 'admin@dev.local', roles: ['ADMIN'], ulId: 'ul-paris-18' } } as never);
+
+    const created = await POST(makePostRequest({
+      ...validVehicleBody,
+      name: 'VL 906',
+      plate: 'VN-906-VN',
+      vin: 'VF1INITIAL0000001',
+    }));
+    expect(created.status).toBe(201);
+
+    const updated = await PATCH(
+      new Request('http://localhost/api/vehicles/VL%20906', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ vin: 'VF1MODIFIE0000002' }),
+      }),
+      { params: Promise.resolve({ id: 'VL 906' }) },
+    );
+    expect(updated.status).toBe(200);
+    const updatedRow = await db.execute({ sql: `SELECT vin FROM "Vehicle" WHERE name = ?`, args: ['VL 906'] });
+    expect(updatedRow.rows[0].vin).toBe('VF1MODIFIE0000002');
+
+    const cleared = await PATCH(
+      new Request('http://localhost/api/vehicles/VL%20906', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ vin: null }),
+      }),
+      { params: Promise.resolve({ id: 'VL 906' }) },
+    );
+    expect(cleared.status).toBe(200);
+    const clearedRow = await db.execute({ sql: `SELECT vin FROM "Vehicle" WHERE name = ?`, args: ['VL 906'] });
+    expect(clearedRow.rows[0].vin).toBeNull();
   });
 });
 
@@ -545,6 +672,81 @@ describe('desinfIntervalMonths — périodicité de désinfection VPSP', () => {
     const row = await db.execute({ sql: `SELECT desinfIntervalMonths, nextDesinfMaxDate FROM "Vehicle" WHERE name = ?`, args: ['VL186'] });
     expect(row.rows[0].desinfIntervalMonths).toBe(2);
     expect(row.rows[0].nextDesinfMaxDate).toBeNull();
+  });
+});
+
+describe('desinfOnReturn — désinfection à chaque retour d\'un VPSP', () => {
+  const asAdmin = () => mockedAuth.mockResolvedValue({ user: { email: 'admin@dev.local', roles: ['ADMIN'], ulId: 'ul-paris-18' } } as never);
+  const readFlag = async (name: string) =>
+    (await db.execute({ sql: `SELECT desinfOnReturn, desinfTracking FROM "Vehicle" WHERE name = ?`, args: [name] })).rows[0];
+
+  it('POST VPSP : vaut false par défaut', async () => {
+    asAdmin();
+    const res = await POST(makePostRequest({ ...validVehicleBody, name: 'VPSP 1', type: 'VPSP' }));
+    expect(res.status).toBe(201);
+    expect((await res.json() as { desinfOnReturn: boolean }).desinfOnReturn).toBe(false);
+    expect((await readFlag('VPSP 1')).desinfOnReturn).toBe(0);
+  });
+
+  it('POST VPSP : enregistre l\'option, avec la périodicité', async () => {
+    asAdmin();
+    const res = await POST(makePostRequest({ ...validVehicleBody, name: 'VPSP 2', type: 'VPSP', desinfOnReturn: true, desinfIntervalMonths: 2 }));
+    expect(res.status).toBe(201);
+    expect((await res.json() as { desinfOnReturn: boolean }).desinfOnReturn).toBe(true);
+    const row = await readFlag('VPSP 2');
+    expect(row.desinfOnReturn).toBe(1);
+  });
+
+  it('POST non-VPSP : forcé à 0', async () => {
+    asAdmin();
+    const res = await POST(makePostRequest({ ...validVehicleBody, desinfOnReturn: true, desinfTracking: true }));
+    expect(res.status).toBe(201);
+    const row = await readFlag('VL 486');
+    expect(row.desinfOnReturn).toBe(0);
+    expect(row.desinfTracking).toBe(1);
+  });
+
+  it('POST : 400 si desinfOnReturn n\'est pas un booléen', async () => {
+    asAdmin();
+    const res = await POST(makePostRequest({ ...validVehicleBody, type: 'VPSP', desinfOnReturn: 'oui' }));
+    expect(res.status).toBe(400);
+  });
+
+  it('PATCH VPSP : active puis GET l\'expose', async () => {
+    asAdmin();
+    await seedVehicle({ id: 'VPSP001', name: 'VL186', type: 'VPSP' });
+    const res = await PATCH(makePatchRequest({ desinfOnReturn: true }), { params: Promise.resolve({ id: 'VL186' }) });
+    expect(res.status).toBe(200);
+    expect((await readFlag('VL186')).desinfOnReturn).toBe(1);
+    const get = await GET(new Request('http://localhost/api/vehicles/VL186'), { params: Promise.resolve({ id: 'VL186' }) });
+    expect((await get.json() as { desinfOnReturn: boolean }).desinfOnReturn).toBe(true);
+  });
+
+  it('PATCH non-VPSP : ignoré (forcé à 0)', async () => {
+    asAdmin();
+    await seedVehicle({ id: 'VL001', name: 'VL186', type: 'VL' });
+    const res = await PATCH(makePatchRequest({ desinfOnReturn: true }), { params: Promise.resolve({ id: 'VL186' }) });
+    expect(res.status).toBe(200);
+    expect((await readFlag('VL186')).desinfOnReturn).toBe(0);
+  });
+
+  it('GET liste : expose desinfOnReturn (VPSP uniquement)', async () => {
+    asAdmin();
+    await seedVehicle({ id: 'VPSP001', name: 'VPSP 1', type: 'VPSP', plate: 'AA-001-AA', desinfOnReturn: true });
+    await seedVehicle({ id: 'VL001', name: 'VL 1', type: 'VL', plate: 'AA-002-AA', desinfOnReturn: true });
+    const res = await GET_LIST(new Request('http://localhost/api/vehicles'));
+    expect(res.status).toBe(200);
+    const list = await res.json() as Array<{ name: string; desinfOnReturn: boolean }>;
+    expect(list.find(v => v.name === 'VPSP 1')?.desinfOnReturn).toBe(true);
+    expect(list.find(v => v.name === 'VL 1')?.desinfOnReturn).toBe(false);
+  });
+
+  it('PATCH : passer un VPSP en VL efface l\'option', async () => {
+    asAdmin();
+    await seedVehicle({ id: 'VPSP001', name: 'VL186', type: 'VPSP', desinfOnReturn: true });
+    const res = await PATCH(makePatchRequest({ type: 'VL' }), { params: Promise.resolve({ id: 'VL186' }) });
+    expect(res.status).toBe(200);
+    expect((await readFlag('VL186')).desinfOnReturn).toBe(0);
   });
 });
 

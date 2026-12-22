@@ -2,6 +2,7 @@ import React from 'react';
 import { canManageVehicles } from '@/lib/roles';
 import { Vehicle } from '@/app/vehicles/[id]/types';
 import { statusClass, statusLabels } from '@/app/vehicles/[id]/utils';
+import { hasDesinfOnReturnOption } from '@/lib/desinfOnReturn';
 
 interface VehicleBadgesProps {
     vehicle: Vehicle;
@@ -91,8 +92,8 @@ export default function VehicleBadges({ vehicle, userRoles, onToggleDSA, onDelet
             {/* DSA badge — active (green) or inactive (gray, admin-only, detail page only) */}
             {renderDSABadge()}
 
-            {/* Suivi désinfection badge — uniquement pour les véhicules non-VPSP avec suivi activé */}
-            {vehicle.desinfTracking && !vehicle.type.toUpperCase().includes('VPSP') && (
+            {/* Suivi désinfection à chaque retour — non-VPSP (desinfTracking) ou VPSP (desinfOnReturn) */}
+            {hasDesinfOnReturnOption(vehicle) && (
                 <span
                     className="vehicle-type-badge"
                     style={{

@@ -14,6 +14,7 @@ import {
 } from '@/lib/utils/mileageAnomaly';
 import { withAudit } from '@/lib/audit/log';
 import { MAINTENANCE_MISSION_TYPE } from '@/lib/mission-types';
+import { requiresDesinfOnReturn, allowedDesinfChoicesAtReturn, DESINF_RETURN_CHOICES, NO_DESINF } from '@/lib/desinfOnReturn';
 import { completedMaintenanceSchema, insertCompletedMaintenance } from '@/lib/maintenanceRecords';
 import { parisDay } from '@/lib/maintenanceUtils';
 
@@ -36,7 +37,7 @@ const checkInSchema = z.object({
     checklistIn: z.record(z.string(), z.boolean()).optional(),
     desinfResponsable: z.string().optional(),
     desinfLotNumber: z.string().optional(),
-    desinfType: z.string().optional(),
+    desinfType: z.enum(DESINF_RETURN_CHOICES).optional(),
     /** Confirmation explicite d'un kilométrage inhabituel (cf. src/lib/utils/mileageAnomaly.ts). */
     confirmMileageAnomaly: z.boolean().optional(),
     /** Trajet « Révision / Contrôle technique » : opérations effectuées (ignoré sinon). */
@@ -164,6 +165,30 @@ async function postHandler(
             }
         }
 
+        // Désinfection à chaque retour (non-VPSP : desinfTracking ; VPSP : desinfOnReturn) : même
+        // garde que PATCH /api/trips/[id]/checkin, hors mission Désinfection.
+        const desinfAtReturn = requiresDesinfOnReturn({
+            type: vehicle.type as string | null,
+            desinfTracking: vehicle.desinfTracking as number | null,
+            desinfOnReturn: vehicle.desinfOnReturn as number | null,
+        }, trip.missionType as string | null);
+        // « Pas de désinf » (aucune) : ni lot ni responsable, rien dans l'historique.
+        const noDesinfAtReturn = desinfAtReturn && data.desinfType === NO_DESINF;
+        if (desinfAtReturn) {
+            if (!data.desinfType || (!noDesinfAtReturn && !data.desinfLotNumber)) {
+                return NextResponse.json(
+                    { error: 'Le numéro de lot et le type de désinfection sont requis pour ce véhicule (suivi activé)' },
+                    { status: 400 }
+                );
+            }
+            if (!allowedDesinfChoicesAtReturn(vehicle.type as string | null).includes(data.desinfType)) {
+                return NextResponse.json(
+                    { error: "La désinfection complète d'un VPSP se fait par la mission Désinfection" },
+                    { status: 400 }
+                );
+            }
+        }
+
         const timestamp = new Date().toISOString();
         const checkInTimeMs = new Date(timestamp).getTime();
 
@@ -194,8 +219,14 @@ async function postHandler(
                     data.checklistIn ? JSON.stringify(data.checklistIn) : null,
                     renaultDataValidated,
                     renaultDataValidated !== null ? timestamp : null,
-                    data.desinfResponsable || null,
-                    data.desinfLotNumber || null,
+                    // Désinfection au rendu : le responsable est toujours l'utilisateur qui rend le véhicule
+                    // (pris dans la session, jamais dans la requête).
+                    noDesinfAtReturn
+                        ? null
+                        : desinfAtReturn
+                            ? (session.user.name || session.user.email || null)
+                            : (data.desinfResponsable || null),
+                    noDesinfAtReturn ? null : (data.desinfLotNumber || null),
                     data.desinfType || null,
                     trip.id,
                 ],

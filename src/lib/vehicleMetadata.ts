@@ -49,9 +49,9 @@ export const vehicleMetadataFields = {
 };
 
 /**
- * VIN saisi à la main (`PATCH /api/vehicles/[id]`) : 32 caractères au plus, sans contrôle de
- * clé ; vide → `null`. Refusé côté route dès qu'une connexion constructeur existe (le VIN est
- * alors la clé de la connexion et n'est écrit que par son flux).
+ * VIN saisi à la main (`POST /api/vehicles` et `PATCH /api/vehicles/[id]`) : 32 caractères au
+ * plus, sans contrôle de clé ; vide → `null`. Refusé côté `PATCH` dès qu'une connexion
+ * constructeur existe (le VIN est alors la clé de la connexion et n'est écrit que par son flux).
  */
 export const vinSchema = optionalText(32, 'VIN');
 

@@ -3,6 +3,14 @@ import { Trip, Vehicle } from '@/app/vehicles/[id]/types';
 import { formatDate } from '@/app/vehicles/[id]/utils';
 import { canManageVehicles } from '@/lib/roles';
 import { isR2Ref } from '@/lib/media/refs';
+import { displayDesinfType, NO_DESINF } from '@/lib/desinfOnReturn';
+
+/** Badge et couleur du type de désinfection d'un trajet. */
+function desinfStyle(type: string): { color: string; background: string; badge: string; label: string } {
+    if (type === NO_DESINF) return { color: 'var(--text-secondary)', background: 'var(--bg-secondary)', badge: '🚫 Pas de désinf.', label: '🚫 Pas de désinf.' };
+    if (type === 'complète') return { color: 'var(--status-available)', background: 'rgba(16, 185, 129, 0.12)', badge: '✨ Désinf. complète', label: '✨ Complète' };
+    return { color: '#3B82F6', background: 'rgba(59, 130, 246, 0.1)', badge: '🧼 Désinf. simple', label: '🧼 Simple' };
+}
 
 interface TripItemProps {
     trip: Trip;
@@ -18,6 +26,9 @@ interface TripItemProps {
  */
 export default function TripItem({ trip, vehicle, userRoles, onDelete, onViewPhotos, onEditCheckOut }: TripItemProps) {
     const isAdmin = canManageVehicles(userRoles);
+    // Trajet rendu seulement : mission « Désinfection » affichée « complète » ; « aucune » = retour sans désinfection.
+    const desinfType = trip.checkInAt ? displayDesinfType(trip.missionType, trip.desinfType) : null;
+    const desinf = desinfType ? desinfStyle(desinfType) : null;
     return (
         <div className={`trip-item ${!trip.checkInAt ? 'active' : ''}`}>
             <div className="trip-header">
@@ -41,17 +52,17 @@ export default function TripItem({ trip, vehicle, userRoles, onDelete, onViewPho
                             📷 Retour sans photo
                         </span>
                     )}
-                    {trip.desinfType && (
+                    {desinf && (
                         <span style={{
                             marginLeft: 10,
                             fontSize: 12,
                             fontWeight: 600,
                             padding: '2px 8px',
                             borderRadius: 99,
-                            background: trip.desinfType === 'complète' ? 'rgba(16, 185, 129, 0.12)' : 'rgba(59, 130, 246, 0.1)',
-                            color: trip.desinfType === 'complète' ? 'var(--status-available)' : '#3B82F6',
+                            background: desinf.background,
+                            color: desinf.color,
                         }}>
-                            {trip.desinfType === 'complète' ? '✨ Désinf. complète' : '🧼 Désinf. simple'}
+                            {desinf.badge}
                         </span>
                     )}
                 </div>
@@ -157,13 +168,13 @@ export default function TripItem({ trip, vehicle, userRoles, onDelete, onViewPho
                     <span className="trip-detail-label">Propreté retour</span>
                     <span className="trip-detail-value">{trip.cleanlinessIn || '—'}</span>
                 </div>
-                {(trip.desinfType || trip.desinfLotNumber) && (
+                {(desinf || trip.desinfLotNumber) && (
                     <div className="trip-detail-item">
                         <span className="trip-detail-label">Désinfection</span>
                         <span className="trip-detail-value">
-                            {trip.desinfType ? (
-                                <span style={{ fontWeight: 600, color: trip.desinfType === 'complète' ? 'var(--status-available)' : '#3B82F6' }}>
-                                    {trip.desinfType === 'complète' ? '✨ Complète' : '🧼 Simple'}
+                            {desinf ? (
+                                <span style={{ fontWeight: 600, color: desinf.color }}>
+                                    {desinf.label}
                                 </span>
                             ) : (
                                 'Effectuée'

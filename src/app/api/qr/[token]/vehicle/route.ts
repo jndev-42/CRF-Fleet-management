@@ -5,6 +5,7 @@ import { isQrBlocked } from '@/lib/roles';
 import { unauthorizedResponse, forbiddenResponse } from '@/lib/apiAuth';
 import { DEFAULT_MIN_FUEL_RETURN_PERCENT } from '@/lib/maintenanceUtils';
 import { listVehicleDocuments } from '@/lib/vehicleDocuments/server';
+import { isVpspVehicleType } from '@/lib/mission-types';
 
 /**
  * GET /api/qr/[token]/vehicle
@@ -113,6 +114,8 @@ export async function GET(
             fuelType: row.fuelType as string | null,
             hasDSA: !!row.hasDSA,
             desinfTracking: !!row.desinfTracking,
+            // VPSP : lot et type demandés à chaque retour, en plus de la désinfection périodique.
+            desinfOnReturn: isVpspVehicleType(row.type as string | null) && !!Number(row.desinfOnReturn ?? 0),
             // Seule métadonnée d'entretien exposée au QR : elle conditionne la case
             // « Contrôle pollution » du retour d'un trajet « Révision / Contrôle technique ».
             pollutionTracking: !!Number(row.pollutionTracking),

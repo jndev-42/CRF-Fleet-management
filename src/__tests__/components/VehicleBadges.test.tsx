@@ -53,3 +53,20 @@ describe('VehicleBadges — tag boîte de vitesses', () => {
         expect(screen.queryByText('⚙️ Automatique')).toBeNull();
     });
 });
+
+describe('VehicleBadges — suivi de la désinfection à chaque retour', () => {
+    it('VPSP avec desinfOnReturn : badge affiché', () => {
+        renderBadges({ ...baseVehicle, type: 'VPSP', desinfOnReturn: true });
+        expect(screen.getByText('🧴 Suivi désinf.')).toBeTruthy();
+    });
+
+    it('VPSP sans desinfOnReturn (même avec desinfTracking) : badge masqué', () => {
+        renderBadges({ ...baseVehicle, type: 'VPSP', desinfTracking: true, desinfOnReturn: false });
+        expect(screen.queryByText('🧴 Suivi désinf.')).toBeNull();
+    });
+
+    it('non-VPSP avec desinfTracking : badge affiché', () => {
+        renderBadges({ ...baseVehicle, desinfTracking: true });
+        expect(screen.getByText('🧴 Suivi désinf.')).toBeTruthy();
+    });
+});
