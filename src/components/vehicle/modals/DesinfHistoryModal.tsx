@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react';
 import type { DesinfectionRecord } from '@/app/vehicles/[id]/types';
 import { useEscapeKey } from '@/lib/hooks/useEscapeKey';
-import { DESINFECTION_MISSION_TYPE } from '@/lib/mission-types';
+import { displayDesinfType } from '@/lib/desinfOnReturn';
 
 interface DesinfHistoryModalProps {
     vehicleId: string;
@@ -103,30 +103,24 @@ export default function DesinfHistoryModal({ vehicleId, vehicleName, onClose }: 
                                         >
                                             <td style={{ padding: '10px 12px' }}>{formatDate(d.checkInAt)}</td>
                                             <td style={{ padding: '10px 12px' }}>
-                                                {d.missionType === DESINFECTION_MISSION_TYPE ? (
-                                                    // Désinfection périodique (mission « Désinfection ») : pas de type simple / complète saisi.
-                                                    <span style={{
-                                                        fontSize: 12,
-                                                        fontWeight: 600,
-                                                        padding: '2px 8px',
-                                                        borderRadius: 99,
-                                                        background: 'rgba(168, 85, 247, 0.12)',
-                                                        color: '#A855F7',
-                                                    }}>
-                                                        📅 Trimestrielle
-                                                    </span>
-                                                ) : d.desinfType ? (
-                                                    <span style={{
-                                                        fontSize: 12,
-                                                        fontWeight: 600,
-                                                        padding: '2px 8px',
-                                                        borderRadius: 99,
-                                                        background: d.desinfType === 'complète' ? 'rgba(16, 185, 129, 0.12)' : 'rgba(59, 130, 246, 0.1)',
-                                                        color: d.desinfType === 'complète' ? 'var(--status-available)' : '#3B82F6',
-                                                    }}>
-                                                        {d.desinfType === 'complète' ? '✨ Complète' : '🧼 Simple'}
-                                                    </span>
-                                                ) : '—'}
+                                                {(() => {
+                                                    // Mission « Désinfection » (VPSP) : affichée « Complète ».
+                                                    const type = displayDesinfType(d.missionType, d.desinfType);
+                                                    if (!type) return '—';
+                                                    const full = type === 'complète';
+                                                    return (
+                                                        <span style={{
+                                                            fontSize: 12,
+                                                            fontWeight: 600,
+                                                            padding: '2px 8px',
+                                                            borderRadius: 99,
+                                                            background: full ? 'rgba(16, 185, 129, 0.12)' : 'rgba(59, 130, 246, 0.1)',
+                                                            color: full ? 'var(--status-available)' : '#3B82F6',
+                                                        }}>
+                                                            {full ? '✨ Complète' : '🧼 Simple'}
+                                                        </span>
+                                                    );
+                                                })()}
                                             </td>
                                             <td style={{ padding: '10px 12px' }}>{d.desinfResponsable || '—'}</td>
                                             <td style={{ padding: '10px 12px', fontFamily: 'monospace' }}>{d.desinfLotNumber || '—'}</td>

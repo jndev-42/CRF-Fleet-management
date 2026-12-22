@@ -1,5 +1,28 @@
 # Changelog
 
+## [5.76.0] — 22 décembre 2026
+
+### ✨ Ajouté
+
+- Sur un rapport de mission (formulaire classique ou par QR code d'unité locale), l'étape « Équipage » permet désormais de renseigner plusieurs véhicules et plusieurs chauffeurs : chacun s'ajoute sans doublon et se retire individuellement, tout en laissant possible de n'en renseigner aucun ou un seul.
+- La fiche détail d'un rapport de mission affiche tous les véhicules et chauffeurs renseignés (« Véhicule » / « Véhicules » et « Chauffeur » / « Chauffeurs » selon le nombre, masqués s'il n'y en a aucun), et l'historique des modifications trace désormais les ajouts, retraits et changements sur ces listes.
+
+### 🔧 Modifié
+
+- Sur un rapport de mission, le filtrage des chauffeurs aux seuls titulaires CHVPSP s'applique uniquement lorsque tous les véhicules sélectionnés sont des VPSP ; dès qu'un autre véhicule est ajouté (ou qu'aucun véhicule n'est sélectionné), tous les chauffeurs redeviennent proposables.
+- Les étapes « Matériel » et « Oxygène » ne sont masquées que lorsque tous les véhicules sélectionnés sont externes ; elles restent affichées dès qu'un véhicule interne est présent ou qu'aucun véhicule n'est choisi.
+
+## [5.75.0] — 22 décembre 2026
+
+### ✨ Ajouté
+
+- Au retour d'un véhicule dont la désinfection est suivie (VPSP ou autre véhicule), depuis la fiche ou par QR code, le type de désinfection propose désormais « 🚫 Pas de désinf » : le numéro de lot n'est alors plus demandé, le trajet affiche « 🚫 Pas de désinf. » et ce retour n'apparaît pas dans l'historique des désinfections.
+
+### 🔧 Modifié
+
+- Il n'existe plus que deux types de désinfection : « 🧼 Simple » et « ✨ Complète ». Dans l'historique des désinfections, une mission « Désinfection » d'un VPSP s'affiche désormais « ✨ Complète » au lieu de « 📅 Trimestrielle », et les trajets d'une mission « Désinfection » rendue portent désormais le badge « ✨ Désinf. complète ».
+- Au retour d'un VPSP, seuls « Simple » et « Pas de désinf » sont proposés : la désinfection complète d'un VPSP se fait par la mission « 🧴 Désinfection », comme le rappelle une aide sous le choix. Les autres véhicules gardent le choix entre simple et complète.
+
 ## [5.74.0] — 21 décembre 2026
 
 ### ✨ Ajouté

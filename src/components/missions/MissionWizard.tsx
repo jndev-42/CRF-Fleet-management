@@ -25,6 +25,7 @@ import {
     loadDraft,
     loadDraftFiles,
     missionDraftKey,
+    normalizeDraftFormData,
     saveDraft,
     saveDraftFiles,
 } from '@/lib/missionDraft';
@@ -40,8 +41,8 @@ export interface MissionFormData {
     location: string;
     volunteers: string;
     pegass_ok: boolean;
-    vehicle_id: string | null;
-    driver_id: string | null;
+    vehicle_ids: string[];
+    driver_ids: string[];
     victim_count: number;
     presence_ul: boolean | null;
     team_dynamics: 'BIEN' | 'PLUTOT_BIEN' | 'PEUT_MIEUX' | 'SUJET' | null;
@@ -87,8 +88,8 @@ const INITIAL_FORM: MissionFormData = {
     location: '',
     volunteers: '',
     pegass_ok: true,
-    vehicle_id: null,
-    driver_id: null,
+    vehicle_ids: [],
+    driver_ids: [],
     victim_count: 0,
     presence_ul: null,
     team_dynamics: null,
@@ -154,9 +155,9 @@ interface MissionWizardProps {
         reportId: string;
         formData: MissionFormData;
         supplies: Record<string, number>;
-        /** Véhicule / conducteur enregistrés, conservés même absents des listes. */
-        storedVehicle?: StoredCrewOption | null;
-        storedDriver?: StoredCrewOption | null;
+        /** Véhicules / conducteurs enregistrés, conservés même absents des listes. */
+        storedVehicles?: StoredCrewOption[];
+        storedDrivers?: StoredCrewOption[];
     };
     onSuccess: (id: string) => void;
 }
@@ -188,7 +189,7 @@ export default function MissionWizard({
     const [formData, setFormData] = useState<MissionFormData>(() => {
         if (edit) return { ...INITIAL_FORM, ...edit.formData };
         if (!restoredDraft) return initialFormFor(lockedUlId);
-        const restored = { ...INITIAL_FORM, ...restoredDraft.formData };
+        const restored = normalizeDraftFormData(INITIAL_FORM, restoredDraft.formData as unknown as Record<string, unknown>);
         // Le rattachement verrouillé par le QR prime toujours sur le brouillon.
         return lockedUlId ? { ...restored, selected_ul_id: lockedUlId, selected_dt_code: null } : restored;
     });
@@ -210,7 +211,7 @@ export default function MissionWizard({
 
     // Rapport signé et photos ne se modifient pas après envoi : étapes absentes en édition.
     const showReportStep = !isEdit && (formData.mission_type === 'DPS' || formData.mission_type === 'PAPS');
-    const isExternalVehicle = formData.vehicle_id?.startsWith('EXTERNAL_');
+    const allExternalVehicles = formData.vehicle_ids.length > 0 && formData.vehicle_ids.every(id => id.startsWith('EXTERNAL_'));
 
     const activeSteps = [
         // Verrouillée par le QR : l'étape n'a plus rien à demander, et la laisser
@@ -221,7 +222,7 @@ export default function MissionWizard({
         'Général',
         ...(formData.victim_count >= 1 ? ['Répartition interventions'] : []),
         'Équipage',
-        ...(!isExternalVehicle ? ['Matériel', 'Oxygène'] : []),
+        ...(!allExternalVehicles ? ['Matériel', 'Oxygène'] : []),
         'Équipe',
         'Incidents',
         ...(showReportStep ? ['Rapport signé'] : []),
@@ -632,7 +633,7 @@ export default function MissionWizard({
                     onNatureChange={handleInterventionNatureChange}
                 />
             )}
-            {currentStepLabel === 'Équipage' && <Step2Vehicle data={formData} onChange={patchFormData} currentUserId={currentUserId} currentUserName={currentUserName} endpoints={crewEndpoints} stored={edit ? { vehicle: edit.storedVehicle, driver: edit.storedDriver } : undefined} />}
+            {currentStepLabel === 'Équipage' && <Step2Vehicle data={formData} onChange={patchFormData} currentUserId={currentUserId} currentUserName={currentUserName} endpoints={crewEndpoints} stored={edit ? { vehicles: edit.storedVehicles, drivers: edit.storedDrivers } : undefined} />}
             {currentStepLabel === 'Matériel' && <Step3Supplies supplies={supplies} onSupplyChange={handleSupplyChange} />}
             {currentStepLabel === 'Oxygène' && <Step4Oxygen supplies={supplies} onSupplyChange={handleSupplyChange} />}
             {currentStepLabel === 'Équipe' && <Step5Team data={formData} onChange={patchFormData} currentUserUlName={currentUserUlName} />}

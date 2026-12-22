@@ -99,6 +99,15 @@ describe('checkInSchema', () => {
     expect(result.success).toBe(true);
   });
 
+  it('desinfType : simple, complète ou aucune ; toute autre valeur refusée', () => {
+    for (const desinfType of ['simple', 'complète', 'aucune']) {
+      expect(checkInSchema.safeParse({ ...validCheckIn, desinfType }).success).toBe(true);
+    }
+    for (const desinfType of ['trimestrielle', 'Simple', '']) {
+      expect(checkInSchema.safeParse({ ...validCheckIn, desinfType }).success).toBe(false);
+    }
+  });
+
   it('fails when conditionIn is missing', () => {
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
     const { conditionIn: _conditionIn, ...rest } = validCheckIn;

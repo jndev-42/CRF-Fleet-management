@@ -39,8 +39,8 @@ function mockSession(roles: string[]) {
 
 const formData: MissionFormData = {
     selected_ul_id: 'ul-18', selected_dt_code: null, mission_type: 'DPS', mission_name: 'M',
-    mission_date: '2026-03-15', location: 'L', volunteers: '', pegass_ok: true, vehicle_id: null,
-    driver_id: null, victim_count: 0, presence_ul: null, team_dynamics: null, all_found_place: null,
+    mission_date: '2026-03-15', location: 'L', volunteers: '', pegass_ok: true, vehicle_ids: [],
+    driver_ids: [], victim_count: 0, presence_ul: null, team_dynamics: null, all_found_place: null,
     member_difficulties: null, free_comment: null, mission_comment: null, had_acr: false,
     had_hemorrhage: false, had_complex_care: false, needs_followup: false,
     volunteer_accident: false, volunteer_accident_details: '',
@@ -450,46 +450,48 @@ describe('MissionWizard — édition vers DPS / PAPS', () => {
 });
 
 describe('Step2Vehicle — valeurs enregistrées absentes des listes', () => {
-    it('listes refusées (403) : véhicule et conducteur enregistrés restent sélectionnés, avec leur nom', async () => {
+    it('listes refusées (403) : véhicules et conducteurs enregistrés restent sélectionnés, avec leur nom', async () => {
         vi.spyOn(global, 'fetch').mockImplementation(() =>
             Promise.resolve(new Response(JSON.stringify({ error: 'Accès refusé' }), { status: 403 })));
         render(
             <Step2Vehicle
-                data={{ ...formData, vehicle_id: 'v-other-ul', driver_id: 'u-driver' }}
+                data={{ ...formData, vehicle_ids: ['v-other-ul'], driver_ids: ['u-driver'] }}
                 onChange={vi.fn()}
-                stored={{ vehicle: { id: 'v-other-ul', name: 'VPSP Paris 4' }, driver: { id: 'u-driver', name: 'Bruno' } }}
+                stored={{
+                    vehicles: [{ id: 'v-other-ul', name: 'VPSP Paris 4', type: 'VPSP' }],
+                    drivers: [{ id: 'u-driver', name: 'Bruno' }],
+                }}
             />,
         );
         await waitFor(() => expect(global.fetch).toHaveBeenCalled());
-        const vehicle = screen.getByLabelText('Véhicule utilisé') as HTMLSelectElement;
-        expect(vehicle.value).toBe('v-other-ul');
-        expect(vehicle.selectedOptions[0].textContent).toBe('VPSP Paris 4');
-        // Le déclencheur du combobox garde le nom du conducteur enregistré.
-        expect(document.querySelector('[aria-haspopup="listbox"]')?.textContent).toContain('Bruno');
+        expect(screen.getByText('VPSP Paris 4')).toBeTruthy();
+        expect(screen.getByText('Bruno')).toBeTruthy();
     });
 
-    it('après avoir choisi une autre valeur, la valeur enregistrée reste proposée et resélectionnable', async () => {
+    it('après retrait, la valeur enregistrée hors liste reste proposée et resélectionnable', async () => {
         vi.spyOn(global, 'fetch').mockImplementation((input: string | URL | Request) => {
             const url = String(input);
             const body = url.includes('vehicles') ? [{ id: 'v1', name: 'VL 18', type: 'VL' }] : { users: [] };
             return Promise.resolve(new Response(JSON.stringify(body), { status: 200 }));
         });
         const onChange = vi.fn();
-        // L'éditeur a déjà choisi « VL 18 » : la valeur enregistrée (autre UL) n'est plus sélectionnée.
         render(
             <Step2Vehicle
-                data={{ ...formData, vehicle_id: 'v1', driver_id: null }}
+                data={{ ...formData, vehicle_ids: ['v1'], driver_ids: [] }}
                 onChange={onChange}
-                stored={{ vehicle: { id: 'v-other-ul', name: 'VPSP Paris 4' }, driver: { id: 'u-driver', name: 'Bruno' } }}
+                stored={{
+                    vehicles: [{ id: 'v-other-ul', name: 'VPSP Paris 4', type: 'VPSP' }],
+                    drivers: [{ id: 'u-driver', name: 'Bruno' }],
+                }}
             />,
         );
         await screen.findByText('VL 18 (VL)');
         expect(screen.getByRole('option', { name: 'VPSP Paris 4' })).toBeTruthy();
-        fireEvent.change(screen.getByLabelText('Véhicule utilisé'), { target: { value: 'v-other-ul' } });
-        expect(onChange).toHaveBeenCalledWith({ vehicle_id: 'v-other-ul', driver_id: null });
+        fireEvent.change(screen.getByLabelText('Véhicules utilisés'), { target: { value: 'v-other-ul' } });
+        expect(onChange).toHaveBeenCalledWith({ vehicle_ids: ['v1', 'v-other-ul'] });
         fireEvent.click(document.querySelector('[aria-haspopup="listbox"]') as HTMLElement);
         fireEvent.click(screen.getByRole('option', { name: 'Bruno' }));
-        expect(onChange).toHaveBeenCalledWith({ driver_id: 'u-driver' });
+        expect(onChange).toHaveBeenCalledWith({ driver_ids: ['u-driver'] });
     });
 
     it('valeur présente dans la liste chargée : pas d\'option en double', async () => {
@@ -500,9 +502,9 @@ describe('Step2Vehicle — valeurs enregistrées absentes des listes', () => {
         });
         render(
             <Step2Vehicle
-                data={{ ...formData, vehicle_id: 'v1' }}
+                data={{ ...formData, vehicle_ids: ['v1'] }}
                 onChange={vi.fn()}
-                stored={{ vehicle: { id: 'v1', name: 'VL 18' }, driver: null }}
+                stored={{ vehicles: [{ id: 'v1', name: 'VL 18', type: 'VL' }], drivers: [] }}
             />,
         );
         await screen.findByText('VL 18 (VL)');

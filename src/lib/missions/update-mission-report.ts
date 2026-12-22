@@ -2,7 +2,7 @@ import { db } from '@/lib/db';
 import type { Transaction } from '@libsql/client';
 import { EXTERNAL_VEHICLES, MISSION_TYPE_LABELS, SUPPLIES_BY_CATEGORY, TEAM_DYNAMICS_LABELS, type SupplyCategory } from '@/lib/mission-supplies';
 import { INTERVENTION_MODE_LABELS, INTERVENTION_NATURE_LABELS } from '@/lib/mission-interventions';
-import { accidentDetailsToStore, type UpdateMissionReportInput } from './create-mission-report';
+import { accidentDetailsToStore, resolveCrewIds, type UpdateMissionReportInput } from './create-mission-report';
 
 /**
  * Modification d'un compte rendu APRÈS envoi, avec historique.
@@ -37,8 +37,8 @@ export interface MissionReportSnapshot {
     location: string;
     volunteers: string;
     pegass_ok: boolean;
-    vehicle_id: string | null;
-    driver_id: string | null;
+    vehicle_ids: string[];
+    driver_ids: string[];
     victim_count: number;
     presence_ul: boolean | null;
     team_dynamics: string | null;
@@ -77,7 +77,7 @@ export interface MissionReportNames {
     drivers?: Record<string, string>;
 }
 
-type ScalarKind = 'text' | 'bool' | 'date' | 'number' | 'missionType' | 'teamDynamics' | 'vehicle' | 'driver';
+type ScalarKind = 'text' | 'bool' | 'date' | 'number' | 'missionType' | 'teamDynamics' | 'vehicles' | 'drivers';
 
 /** Champs scalaires suivis, dans l'ordre du formulaire. */
 const SCALAR_FIELDS: { field: keyof MissionReportSnapshot; label: string; kind: ScalarKind }[] = [
@@ -88,8 +88,8 @@ const SCALAR_FIELDS: { field: keyof MissionReportSnapshot; label: string; kind: 
     { field: 'victim_count', label: 'Nombre d\'intervention', kind: 'number' },
     { field: 'pegass_ok', label: 'Inscriptions Pegass à jour', kind: 'bool' },
     { field: 'volunteers', label: 'Bénévoles', kind: 'text' },
-    { field: 'vehicle_id', label: 'Véhicule', kind: 'vehicle' },
-    { field: 'driver_id', label: 'Chauffeur', kind: 'driver' },
+    { field: 'vehicle_ids', label: 'Véhicule(s)', kind: 'vehicles' },
+    { field: 'driver_ids', label: 'Chauffeur(s)', kind: 'drivers' },
     { field: 'presence_ul', label: 'Présence UL', kind: 'bool' },
     { field: 'team_dynamics', label: 'Dynamique d\'équipe', kind: 'teamDynamics' },
     { field: 'all_found_place', label: 'Chacun a trouvé sa place', kind: 'bool' },
@@ -133,13 +133,15 @@ function renderScalar(kind: ScalarKind, value: unknown, names: MissionReportName
         }
         case 'missionType': return MISSION_TYPE_LABELS[String(value)] ?? String(value);
         case 'teamDynamics': return TEAM_DYNAMICS_LABELS[String(value)] ?? String(value);
-        case 'vehicle': {
-            const id = String(value);
-            return names.vehicles?.[id] ?? EXTERNAL_VEHICLES[id]?.name ?? id;
+        case 'vehicles': {
+            const ids = Array.isArray(value) ? (value as string[]) : [];
+            if (ids.length === 0) return EMPTY;
+            return ids.map(id => names.vehicles?.[id] ?? EXTERNAL_VEHICLES[id]?.name ?? id).join(', ');
         }
-        case 'driver': {
-            const id = String(value);
-            return names.drivers?.[id] ?? id;
+        case 'drivers': {
+            const ids = Array.isArray(value) ? (value as string[]) : [];
+            if (ids.length === 0) return EMPTY;
+            return ids.map(id => names.drivers?.[id] ?? id).join(', ');
         }
         default: return String(value);
     }
@@ -186,6 +188,18 @@ export function diffMissionReport(
     for (const { field, label, kind } of SCALAR_FIELDS) {
         const rawOld = before[field];
         const rawNew = after[field];
+        if (kind === 'vehicles' || kind === 'drivers') {
+            const oldArr = Array.isArray(rawOld) ? (rawOld as string[]) : [];
+            const newArr = Array.isArray(rawNew) ? (rawNew as string[]) : [];
+            if (oldArr.length === newArr.length && oldArr.every((v, i) => v === newArr[i])) continue;
+            changes.push({
+                field,
+                label,
+                old: renderScalar(kind, oldArr, names),
+                new: renderScalar(kind, newArr, names),
+            });
+            continue;
+        }
         const oldValue = typeof rawOld === 'string' || rawOld === null || rawOld === undefined ? normalizeText(rawOld as string | null) : rawOld;
         const newValue = typeof rawNew === 'string' || rawNew === null || rawNew === undefined ? normalizeText(rawNew as string | null) : rawNew;
         if (oldValue === newValue) continue;
@@ -239,7 +253,7 @@ function dpsFieldsForUpdate(data: UpdateMissionReportInput, before?: MissionRepo
 }
 
 /** Construit l'état comparable à partir du payload validé (même normalisation que l'écriture). */
-export function snapshotFromInput(data: UpdateMissionReportInput, driverId: string | null, before?: MissionReportSnapshot): MissionReportSnapshot {
+export function snapshotFromInput(data: UpdateMissionReportInput, driverIds: string[], before?: MissionReportSnapshot): MissionReportSnapshot {
     const supplies: Record<string, number> = {};
     for (const s of data.supplies) {
         if (s.quantity_used > 0) {
@@ -259,8 +273,8 @@ export function snapshotFromInput(data: UpdateMissionReportInput, driverId: stri
         location: data.location,
         volunteers: data.volunteers,
         pegass_ok: data.pegass_ok,
-        vehicle_id: data.vehicle_id ?? null,
-        driver_id: driverId,
+        vehicle_ids: resolveCrewIds(data.vehicle_ids, data.vehicle_id),
+        driver_ids: driverIds,
         victim_count: data.victim_count,
         presence_ul: data.presence_ul ?? null,
         team_dynamics: data.team_dynamics ?? null,
@@ -316,6 +330,24 @@ async function loadSnapshot(exec: Executor, id: string): Promise<MissionReportSn
         bucket[i.category as string] = qty;
     }
 
+    const vehiclesRes = await exec.execute({
+        sql: `SELECT vehicle_id FROM "mission_report_vehicles" WHERE report_id = ? ORDER BY position ASC, rowid ASC`,
+        args: [id],
+    });
+    const legacyVehicleId = typeof row.vehicle_id === 'string' ? row.vehicle_id.trim() : '';
+    const vehicle_ids = vehiclesRes.rows.length > 0
+        ? vehiclesRes.rows.map(r => r.vehicle_id as string)
+        : (legacyVehicleId ? [legacyVehicleId] : []);
+
+    const driversRes = await exec.execute({
+        sql: `SELECT driver_id FROM "mission_report_drivers" WHERE report_id = ? ORDER BY position ASC, rowid ASC`,
+        args: [id],
+    });
+    const legacyDriverId = typeof row.driver_id === 'string' ? row.driver_id.trim() : '';
+    const driver_ids = driversRes.rows.length > 0
+        ? driversRes.rows.map(r => r.driver_id as string)
+        : (legacyDriverId ? [legacyDriverId] : []);
+
     return {
         mission_type: row.mission_type as string,
         mission_name: row.mission_name as string,
@@ -323,8 +355,8 @@ async function loadSnapshot(exec: Executor, id: string): Promise<MissionReportSn
         location: row.location as string,
         volunteers: (row.volunteers as string | null) ?? '',
         pegass_ok: Boolean(Number(row.pegass_ok)),
-        vehicle_id: (row.vehicle_id as string | null) ?? null,
-        driver_id: (row.driver_id as string | null) ?? null,
+        vehicle_ids,
+        driver_ids,
         victim_count: Number(row.victim_count),
         presence_ul: nullableBool(row.presence_ul),
         team_dynamics: (row.team_dynamics as string | null) ?? null,
@@ -357,8 +389,8 @@ async function loadSnapshot(exec: Executor, id: string): Promise<MissionReportSn
 
 /** Résout les noms des véhicules et conducteurs cités par les deux états (libellés figés). */
 async function resolveNames(exec: Executor, snapshots: MissionReportSnapshot[]): Promise<MissionReportNames> {
-    const vehicleIds = Array.from(new Set(snapshots.map(s => s.vehicle_id).filter((v): v is string => Boolean(v))));
-    const driverIds = Array.from(new Set(snapshots.map(s => s.driver_id).filter((v): v is string => Boolean(v))));
+    const vehicleIds = Array.from(new Set(snapshots.flatMap(s => s.vehicle_ids).filter(Boolean)));
+    const driverIds = Array.from(new Set(snapshots.flatMap(s => s.driver_ids).filter(Boolean)));
     const names: MissionReportNames = { vehicles: {}, drivers: {} };
     if (vehicleIds.length > 0) {
         const res = await exec.execute({
@@ -404,8 +436,11 @@ export async function updateMissionReport(
     editorId: string,
     sessionUserId?: string | null,
 ): Promise<UpdateMissionReportResult> {
-    const rawDriverId = data.driver_id ?? null;
-    const driverId = rawDriverId !== null && rawDriverId === sessionUserId ? editorId : rawDriverId;
+    const driverIds = resolveCrewIds(
+        data.driver_ids,
+        data.driver_id,
+        rawId => (sessionUserId && rawId === sessionUserId ? editorId : rawId),
+    );
     const tx = await db.transaction('write');
     try {
         const before = await loadSnapshot(tx, id);
@@ -414,7 +449,7 @@ export async function updateMissionReport(
             return { ok: false, status: 404, error: 'Compte rendu non trouvé' };
         }
 
-        const after = snapshotFromInput(data, driverId, before);
+        const after = snapshotFromInput(data, driverIds, before);
         const names = await resolveNames(tx, [before, after]);
         const changes = diffMissionReport(before, after, names);
         if (changes.length === 0) {
@@ -439,8 +474,8 @@ export async function updateMissionReport(
                 after.location,
                 after.volunteers,
                 after.pegass_ok ? 1 : 0,
-                after.vehicle_id,
-                after.driver_id,
+                after.vehicle_ids[0] ?? null,
+                after.driver_ids[0] ?? null,
                 after.victim_count,
                 after.presence_ul === null ? null : (after.presence_ul ? 1 : 0),
                 after.team_dynamics,
@@ -469,6 +504,22 @@ export async function updateMissionReport(
                 id,
             ],
         });
+
+        await tx.execute({ sql: `DELETE FROM "mission_report_vehicles" WHERE report_id = ?`, args: [id] });
+        for (let i = 0; i < after.vehicle_ids.length; i++) {
+            await tx.execute({
+                sql: `INSERT INTO "mission_report_vehicles" (report_id, vehicle_id, position) VALUES (?, ?, ?)`,
+                args: [id, after.vehicle_ids[i], i],
+            });
+        }
+
+        await tx.execute({ sql: `DELETE FROM "mission_report_drivers" WHERE report_id = ?`, args: [id] });
+        for (let i = 0; i < after.driver_ids.length; i++) {
+            await tx.execute({
+                sql: `INSERT INTO "mission_report_drivers" (report_id, driver_id, position) VALUES (?, ?, ?)`,
+                args: [id, after.driver_ids[i], i],
+            });
+        }
 
         await tx.execute({ sql: `DELETE FROM "mission_report_supplies" WHERE report_id = ?`, args: [id] });
         for (const supply of data.supplies) {

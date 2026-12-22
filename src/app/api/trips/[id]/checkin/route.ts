@@ -15,7 +15,7 @@ import {
 } from '@/lib/utils/mileageAnomaly';
 import { withAudit } from '@/lib/audit/log';
 import { MAINTENANCE_MISSION_TYPE } from '@/lib/mission-types';
-import { requiresDesinfOnReturn } from '@/lib/desinfOnReturn';
+import { requiresDesinfOnReturn, allowedDesinfChoicesAtReturn, NO_DESINF } from '@/lib/desinfOnReturn';
 import { insertCompletedMaintenance } from '@/lib/maintenanceRecords';
 import { parisDay } from '@/lib/maintenanceUtils';
 import { omitVehicleR2Keys } from '@/lib/vehiclePhoto';
@@ -187,10 +187,18 @@ async function patchHandler(
             desinfTracking: vehicle.desinfTracking as number | null,
             desinfOnReturn: vehicle.desinfOnReturn as number | null,
         }, trip.missionType as string | null);
+        // « Pas de désinf » (aucune) : ni lot ni responsable, rien dans l'historique.
+        const noDesinfAtReturn = desinfAtReturn && data.desinfType === NO_DESINF;
         if (desinfAtReturn) {
-            if (!data.desinfLotNumber || !data.desinfType) {
+            if (!data.desinfType || (!noDesinfAtReturn && !data.desinfLotNumber)) {
                 return NextResponse.json(
                     { error: 'Le numéro de lot et le type de désinfection sont requis pour ce véhicule (suivi activé)' },
+                    { status: 400 }
+                );
+            }
+            if (!allowedDesinfChoicesAtReturn(vehicle.type as string | null).includes(data.desinfType)) {
+                return NextResponse.json(
+                    { error: "La désinfection complète d'un VPSP se fait par la mission Désinfection" },
                     { status: 400 }
                 );
             }
@@ -237,10 +245,12 @@ async function patchHandler(
                     renaultDataValidated !== null ? timestamp : null,
                     // Désinfection au rendu : le responsable est toujours l'utilisateur qui rend le véhicule
                     // (pris dans la session, jamais dans la requête).
-                    desinfAtReturn
-                        ? (session.user.name || session.user.email || null)
-                        : (data.desinfResponsable || null),
-                    data.desinfLotNumber || null,
+                    noDesinfAtReturn
+                        ? null
+                        : desinfAtReturn
+                            ? (session.user.name || session.user.email || null)
+                            : (data.desinfResponsable || null),
+                    noDesinfAtReturn ? null : (data.desinfLotNumber || null),
                     data.desinfType || null,
                     // Dérogation « sans photo » : seulement si aucune photo n'est jointe au retour.
                     data.photosSkipped && !data.driveFolderId ? 1 : 0,

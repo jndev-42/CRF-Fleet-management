@@ -1,5 +1,13 @@
 import { describe, it, expect } from 'vitest';
-import { hasDesinfOnReturnOption, requiresDesinfOnReturn } from '@/lib/desinfOnReturn';
+import {
+  hasDesinfOnReturnOption,
+  requiresDesinfOnReturn,
+  allowedDesinfChoicesAtReturn,
+  displayDesinfType,
+  DESINF_TYPES,
+  DESINF_RETURN_CHOICES,
+  NO_DESINF,
+} from '@/lib/desinfOnReturn';
 
 describe('hasDesinfOnReturnOption', () => {
   it('VPSP : suit desinfOnReturn et ignore desinfTracking', () => {
@@ -29,5 +37,41 @@ describe('requiresDesinfOnReturn', () => {
     expect(requiresDesinfOnReturn({ type: 'VL', desinfTracking: true }, null)).toBe(true);
     expect(requiresDesinfOnReturn({ type: 'VL', desinfTracking: true })).toBe(true);
     expect(requiresDesinfOnReturn({ type: 'VL', desinfTracking: false }, 'Mission')).toBe(false);
+  });
+});
+
+describe('types de désinfection', () => {
+  it('deux types seulement ; « aucune » est un choix au retour, pas un type', () => {
+    expect(DESINF_TYPES).toEqual(['simple', 'complète']);
+    expect(NO_DESINF).toBe('aucune');
+    expect(DESINF_RETURN_CHOICES).toEqual(['simple', 'complète', 'aucune']);
+  });
+});
+
+describe('allowedDesinfChoicesAtReturn', () => {
+  it('VPSP : simple ou pas de désinf (la complète passe par la mission Désinfection)', () => {
+    expect(allowedDesinfChoicesAtReturn('VPSP')).toEqual(['simple', 'aucune']);
+    expect(allowedDesinfChoicesAtReturn('vpsp')).toEqual(['simple', 'aucune']);
+  });
+
+  it('non-VPSP ou type inconnu : les trois choix', () => {
+    expect(allowedDesinfChoicesAtReturn('VL')).toEqual(['simple', 'complète', 'aucune']);
+    expect(allowedDesinfChoicesAtReturn(null)).toEqual(['simple', 'complète', 'aucune']);
+    expect(allowedDesinfChoicesAtReturn(undefined)).toEqual(['simple', 'complète', 'aucune']);
+  });
+});
+
+describe('displayDesinfType', () => {
+  it('mission Désinfection : toujours « complète »', () => {
+    expect(displayDesinfType('Désinfection', null)).toBe('complète');
+    expect(displayDesinfType('Désinfection', 'simple')).toBe('complète');
+  });
+
+  it('sinon : valeur saisie conservée (anciens retours VPSP « complète » inclus)', () => {
+    expect(displayDesinfType('DPS', 'simple')).toBe('simple');
+    expect(displayDesinfType('DPS', 'complète')).toBe('complète');
+    expect(displayDesinfType(null, 'aucune')).toBe('aucune');
+    expect(displayDesinfType('DPS', null)).toBeNull();
+    expect(displayDesinfType(undefined, undefined)).toBeNull();
   });
 });

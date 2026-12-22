@@ -126,3 +126,43 @@ export async function clearDraft(key: string): Promise<void> {
     }
     await clearDraftFiles(key);
 }
+
+/** Déduplique une liste d'identifiants non vides en préservant l'ordre. */
+function dedupeIds(raw: unknown): string[] {
+    if (!Array.isArray(raw)) return [];
+    const seen = new Set<string>();
+    const out: string[] = [];
+    for (const item of raw) {
+        if (typeof item !== 'string') continue;
+        const trimmed = item.trim();
+        if (trimmed && !seen.has(trimmed)) {
+            seen.add(trimmed);
+            out.push(trimmed);
+        }
+    }
+    return out;
+}
+
+/**
+ * Migre les champs véhicule / chauffeur d'un brouillon `localStorage` potentiellement
+ * antérieur (scalaires `vehicle_id` / `driver_id`) vers les listes `vehicle_ids` / `driver_ids`.
+ */
+export function normalizeDraftFormData<T extends { vehicle_ids: string[]; driver_ids: string[] }>(
+    base: T,
+    raw: Record<string, unknown> | null | undefined,
+): T {
+    if (!raw || typeof raw !== 'object') return { ...base };
+    const { vehicle_id, driver_id, vehicle_ids, driver_ids, ...rest } = raw;
+    const resolvedVehicles = Array.isArray(vehicle_ids)
+        ? dedupeIds(vehicle_ids)
+        : (typeof vehicle_id === 'string' && vehicle_id.trim() ? [vehicle_id.trim()] : []);
+    const resolvedDrivers = Array.isArray(driver_ids)
+        ? dedupeIds(driver_ids)
+        : (typeof driver_id === 'string' && driver_id.trim() ? [driver_id.trim()] : []);
+    return {
+        ...base,
+        ...rest,
+        vehicle_ids: resolvedVehicles,
+        driver_ids: resolvedDrivers,
+    } as T;
+}
