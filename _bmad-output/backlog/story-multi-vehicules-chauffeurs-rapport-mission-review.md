@@ -4,7 +4,7 @@
 - **Branche** : `feature/issue-211`
 - **Issue** : #211
 - **Story** : `_bmad-output/backlog/story-multi-vehicules-chauffeurs-rapport-mission.md`
-- **Commit relu** : `412ec224d761483624a1ea595f006bdf41597f48` (comparé à `origin/main` `97b2939a33cd7231b84e7378a389127cf962f85e`)
+- **Commit relu** : `8601b393e58c29bb96862f1d9a62a5d951af2e4d` (après fusion d'`origin/main`, comparé à `origin/main` `97b2939a33cd7231b84e7378a389127cf962f85e`)
 - **Mode de revue** : `bmad-code-review` (`quick`, `no-code`, inspection statique uniquement)
 
 ## Constats bloquants
@@ -24,8 +24,8 @@
 
 - **`--prod cr-chauffeur`** : vérifié conforme à la réponse de `jndev-42` sur Q1 (`2026-12-22T07:04:55Z` : `Q1 : cr-chauffeur`) et reporté dans `.openbot/deploy.toml` (`prod = "cr-chauffeur"`).
 - **`--migrations 'scripts/add-*.ts'`** : vérifié ; couvre bien la migration ajoutée par la PR (`scripts/add-mission-report-crew.ts`).
-- **`env_url = "TURSO_DATABASE_URL"`, `env_token = "TURSO_AUTH_TOKEN"`** : vérifiés conformes au code de l'application de production (`src/lib/db.ts:6-7`) et aux scripts de migration (`scripts/add-mission-report-crew.ts:57-58`, `scripts/ob-migrate.ts:48-49`), distincts des variables démo (`TURSO_DEMO_DATABASE_URL`, `TURSO_DEMO_AUTH_TOKEN`).
-- **Exécutant ciblé `ob:migrate` (`scripts/ob-migrate.ts`)** : vérifié ; n'applique que les fichiers passés en arguments (ou `OB_MIGRATION_FILES`), n'applique rien si la liste est vide, journalise dans `_ob_migrations` et échoue avant toute exécution si un `sha256` diffère.
+- **`env_url = "TURSO_DATABASE_URL"`, `env_token = "TURSO_AUTH_TOKEN"`** : vérifiés conformes au code de l'application de production (`src/lib/db.ts:6-7`) et aux scripts de migration (`scripts/add-mission-report-crew.ts`, `scripts/ob-migrate.ts`), distincts des variables démo (`TURSO_DEMO_DATABASE_URL`, `TURSO_DEMO_AUTH_TOKEN`).
+- **Exécutant ciblé `ob:migrate` (`scripts/ob-migrate.ts`)** : vérifié après résolution du merge ; n'applique que les fichiers passés en arguments (ou `OB_MIGRATION_FILES`), n'applique rien si la liste est vide, journalise dans `_ob_migrations` et échoue avant toute exécution si un `sha256` diffère.
 - **Compatibilité descendante de la migration (`scripts/add-mission-report-crew.ts`)** : strictement additive (tables `mission_report_vehicles`, `mission_report_drivers`, index et backfill `INSERT OR IGNORE`), aucune suppression ni renommage de colonne ou table lue par `origin/main`.
 - **Reprise de `deploy.toml`** : `ob-ci-init: hypothèse : deploy.toml repris de origin/main (absent de la branche, tirée avant son merge) : ses réponses (prod, migrations, variables, seed) valent ici` — cohérent avec `.openbot/deploy.toml` et `vercel.json` (`"git": {"deploymentEnabled": false}`).
 
@@ -33,7 +33,7 @@
 
 - Dernière ligne d'`ob-ci-check` : `ob-ci-check: PASS (gabarit, avec deploy.toml)`
 - `ob-ci-init --dry-run` : `ob-ci-init: deploy.toml présent, gardé ; CI conforme, gardée : rien à écrire`
-- `graphify-out/` : aucun commit sur la branche (`git log origin/main..HEAD -- graphify-out/` vide).
+- `graphify-out/` : aucun commit propre à la branche (`git log origin/main..HEAD -- graphify-out/` vide).
 - `.github/CODEOWNERS` : non modifié (absent du dépôt).
 
 ### Questions
@@ -59,8 +59,9 @@ aucune
 
 ## Corrections demandées
 
-- `ob-guard reason` : aucun motif enregistré.
+- `ob-guard reason` : aucune correction « Request changes » de revue PR enregistrée.
 - Réponse utilisateur à Q1 (étape Dev, `jndev-42`, `2026-12-22T07:04:55Z`) : `Q1 : cr-chauffeur` — correctement appliquée dans `.openbot/deploy.toml`.
+- Conflit de rebase avec `origin/main` signalé par `ob-guard reason` : résolu par Dev dans le commit de merge `8601b39`.
 
 ## Version
 
