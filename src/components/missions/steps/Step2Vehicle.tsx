@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useSession } from 'next-auth/react';
+import { X } from 'lucide-react';
 import UserCombobox from '@/components/ui/UserCombobox';
 import { EXTERNAL_VEHICLES } from '@/lib/mission-supplies';
 import type { MissionFormData } from '../MissionWizard';
@@ -37,10 +38,11 @@ const DEFAULT_CREW_ENDPOINTS: CrewEndpoints = {
     drivers: '/api/missions/drivers',
 };
 
-/** Valeur déjà enregistrée (mode édition), avec son libellé lisible. */
+/** Valeur déjà enregistrée (mode édition), avec son libellé lisible et son type éventuel. */
 export interface StoredCrewOption {
     id: string;
     name: string;
+    type?: string | null;
 }
 
 interface Step2Props {
@@ -49,10 +51,10 @@ interface Step2Props {
     currentUserId?: string;
     currentUserName?: string;
     endpoints?: CrewEndpoints;
-    /** Mode édition : véhicule / conducteur enregistrés. S'ils manquent aux listes
-     *  chargées (autre UL, liste refusée), une option les conserve — sans quoi le
-     *  select afficherait « Aucun » et l'enregistrement effacerait la valeur. */
-    stored?: { vehicle?: StoredCrewOption | null; driver?: StoredCrewOption | null };
+    /** Mode édition : véhicules / conducteurs enregistrés. S'ils manquent aux listes
+     *  chargées (autre UL, liste refusée), ils restent affichés et conservés jusqu'à
+     *  retrait explicite. */
+    stored?: { vehicles?: StoredCrewOption[]; drivers?: StoredCrewOption[] };
 }
 
 export default function Step2Vehicle({ data, onChange, currentUserId, currentUserName, endpoints = DEFAULT_CREW_ENDPOINTS, stored }: Step2Props) {
@@ -87,68 +89,186 @@ export default function Step2Vehicle({ data, onChange, currentUserId, currentUse
 
     const volunteersRequired = !data.pegass_ok;
 
-    const selectedVehicle = vehicles.find(v => v.id === data.vehicle_id) ?? null;
-    const isVPSP = selectedVehicle?.type?.toUpperCase() === 'VPSP' || data.vehicle_id === 'EXTERNAL_VPSP';
+    function isVehicleVpsp(id: string): boolean {
+        if (id === 'EXTERNAL_VPSP') return true;
+        if (id in EXTERNAL_VEHICLES) return EXTERNAL_VEHICLES[id].type.toUpperCase() === 'VPSP';
+        const found = vehicles.find(v => v.id === id);
+        if (found) return found.type?.toUpperCase() === 'VPSP';
+        const storedFound = stored?.vehicles?.find(v => v.id === id);
+        if (storedFound) return storedFound.type?.toUpperCase() === 'VPSP';
+        return false;
+    }
+
+    const allSelectedAreVpsp = data.vehicle_ids.length > 0 && data.vehicle_ids.every(isVehicleVpsp);
 
     const currentUserIsVPSP = drivers.find(d => d.id === currentUserId)?.roles.includes('CHVPSP') ?? false;
-    const showCurrentUserOption = currentUserId && (!isVPSP || currentUserIsVPSP);
+    const showCurrentUserOption = Boolean(
+        currentUserId
+        && !data.driver_ids.includes(currentUserId)
+        && (!allSelectedAreVpsp || currentUserIsVPSP),
+    );
 
     const visibleDrivers = drivers
         .filter(d => d.id !== currentUserId)
-        .filter(d => !isVPSP || d.roles.includes('CHVPSP'));
+        .filter(d => !data.driver_ids.includes(d.id))
+        .filter(d => !allSelectedAreVpsp || d.roles.includes('CHVPSP'));
 
-    // Affichées tant qu'elles manquent aux listes, quelle que soit la sélection
-    // courante : l'éditeur peut toujours revenir à la valeur enregistrée.
-    const storedVehicle = stored?.vehicle
-        && !vehicles.some(v => v.id === stored.vehicle!.id) && !(stored.vehicle.id in EXTERNAL_VEHICLES)
-        ? stored.vehicle : null;
-    const storedDriver = stored?.driver
-        && !visibleDrivers.some(d => d.id === stored.driver!.id)
-        && !(showCurrentUserOption && currentUserId === stored.driver.id)
-        ? stored.driver : null;
+    // Options déjà enregistrées mais absentes des listes courantes : reproposables si retirées.
+    const availableStoredVehicles = (stored?.vehicles ?? []).filter(
+        sv => !data.vehicle_ids.includes(sv.id)
+            && !vehicles.some(v => v.id === sv.id)
+            && !(sv.id in EXTERNAL_VEHICLES),
+    );
+    const availableFleetVehicles = vehicles.filter(v => !data.vehicle_ids.includes(v.id));
+    const availableExternalVehicles = Object.entries(EXTERNAL_VEHICLES).filter(([id]) => !data.vehicle_ids.includes(id));
 
-    // « Moi » et la valeur enregistrée restent proposés en tête, comme avant ; le
-    // combobox garde l'entrée vide « Non renseigné ».
+    const availableStoredDrivers = (stored?.drivers ?? []).filter(
+        sd => !data.driver_ids.includes(sd.id)
+            && !drivers.some(d => d.id === sd.id)
+            && sd.id !== currentUserId,
+    );
+
     const me = currentUserId ? drivers.find(d => d.id === currentUserId) : undefined;
     const comboUsers = [
-        ...(storedDriver ? [{ id: storedDriver.id, name: storedDriver.name, email: '' }] : []),
+        ...availableStoredDrivers.map(sd => ({ id: sd.id, name: sd.name, email: '' })),
         ...(showCurrentUserOption && currentUserId
             ? [{ id: currentUserId, name: `Moi (${currentUserName ?? 'moi'})`, email: me?.email ?? '', ulIds: me?.ulIds ?? (activeUlId && activeUlId !== 'default' ? [activeUlId] : undefined) }]
             : []),
         ...visibleDrivers,
     ];
 
+    function filterDriversForVpsp(driverIds: string[]): string[] {
+        return driverIds.filter(did => {
+            const known = drivers.find(d => d.id === did);
+            if (known) return known.roles.includes('CHVPSP');
+            if (did === currentUserId) return currentUserIsVPSP;
+            // Absent de la liste courante (ex. chauffeur enregistré hors UL) : conservé jusqu'à retrait explicite.
+            return true;
+        });
+    }
+
+    function handleAddVehicle(id: string) {
+        if (!id || data.vehicle_ids.includes(id)) return;
+        const nextVehicles = [...data.vehicle_ids, id];
+        const nextAllVpsp = nextVehicles.length > 0 && nextVehicles.every(isVehicleVpsp);
+        if (nextAllVpsp) {
+            onChange({ vehicle_ids: nextVehicles, driver_ids: filterDriversForVpsp(data.driver_ids) });
+        } else {
+            onChange({ vehicle_ids: nextVehicles });
+        }
+    }
+
+    function handleRemoveVehicle(id: string) {
+        const nextVehicles = data.vehicle_ids.filter(v => v !== id);
+        const nextAllVpsp = nextVehicles.length > 0 && nextVehicles.every(isVehicleVpsp);
+        if (nextAllVpsp) {
+            onChange({ vehicle_ids: nextVehicles, driver_ids: filterDriversForVpsp(data.driver_ids) });
+        } else {
+            onChange({ vehicle_ids: nextVehicles });
+        }
+    }
+
+    function handleAddDriver(id: string) {
+        if (!id || data.driver_ids.includes(id)) return;
+        onChange({ driver_ids: [...data.driver_ids, id] });
+    }
+
+    function handleRemoveDriver(id: string) {
+        onChange({ driver_ids: data.driver_ids.filter(d => d !== id) });
+    }
+
+    function vehicleLabel(id: string): string {
+        const found = vehicles.find(v => v.id === id);
+        if (found) return `${found.name}${found.type ? ` (${found.type})` : ''}`;
+        if (id in EXTERNAL_VEHICLES) return EXTERNAL_VEHICLES[id].name;
+        const storedFound = stored?.vehicles?.find(v => v.id === id);
+        if (storedFound) return storedFound.name;
+        return id;
+    }
+
+    function driverLabel(id: string): string {
+        if (id === currentUserId) return `Moi (${currentUserName ?? 'moi'})`;
+        const found = drivers.find(d => d.id === id);
+        if (found) return found.name || found.email;
+        const storedFound = stored?.drivers?.find(d => d.id === id);
+        if (storedFound) return storedFound.name;
+        return id;
+    }
+
     return (
         <div className={styles.stepContent}>
             <h2 className={styles.stepTitle}>Véhicule et équipage</h2>
 
             <div className="form-group">
-                <label className="form-label" htmlFor="vehicle_id">Véhicule utilisé</label>
+                <label className="form-label" htmlFor="vehicle_id">Véhicules utilisés</label>
+                {data.vehicle_ids.length > 0 && (
+                    <ul className={styles.crewChips} aria-label="Véhicules sélectionnés">
+                        {data.vehicle_ids.map(id => {
+                            const label = vehicleLabel(id);
+                            return (
+                                <li key={id} className={styles.crewChip}>
+                                    <span>{label}</span>
+                                    <button
+                                        type="button"
+                                        className={styles.crewChipRemove}
+                                        onClick={() => handleRemoveVehicle(id)}
+                                        aria-label={`Retirer ${label}`}
+                                    >
+                                        <X size={14} aria-hidden="true" />
+                                    </button>
+                                </li>
+                            );
+                        })}
+                    </ul>
+                )}
                 <select
                     id="vehicle_id"
                     className="form-input"
-                    value={data.vehicle_id ?? ''}
-                    onChange={e => onChange({ vehicle_id: e.target.value || null, driver_id: null })}
+                    value=""
+                    onChange={e => handleAddVehicle(e.target.value)}
                 >
-                    <option value="">— Aucun / non renseigné —</option>
-                    {storedVehicle && <option value={storedVehicle.id}>{storedVehicle.name}</option>}
-                    {vehicles.map(v => (
+                    <option value="">— Ajouter un véhicule —</option>
+                    {availableStoredVehicles.map(sv => (
+                        <option key={sv.id} value={sv.id}>{sv.name}</option>
+                    ))}
+                    {availableFleetVehicles.map(v => (
                         <option key={v.id} value={v.id}>{v.name}{v.type ? ` (${v.type})` : ''}</option>
                     ))}
-                    {Object.entries(EXTERNAL_VEHICLES).map(([id, info]) => (
+                    {availableExternalVehicles.map(([id, info]) => (
                         <option key={id} value={id}>{info.name}</option>
                     ))}
                 </select>
             </div>
 
             <div className="form-group">
-                <label className="form-label" htmlFor="driver_id">Chauffeur</label>
+                <label className="form-label" htmlFor="driver_id">Chauffeurs</label>
+                {data.driver_ids.length > 0 && (
+                    <ul className={styles.crewChips} aria-label="Chauffeurs sélectionnés">
+                        {data.driver_ids.map(id => {
+                            const label = driverLabel(id);
+                            return (
+                                <li key={id} className={styles.crewChip}>
+                                    <span>{label}</span>
+                                    <button
+                                        type="button"
+                                        className={styles.crewChipRemove}
+                                        onClick={() => handleRemoveDriver(id)}
+                                        aria-label={`Retirer ${label}`}
+                                    >
+                                        <X size={14} aria-hidden="true" />
+                                    </button>
+                                </li>
+                            );
+                        })}
+                    </ul>
+                )}
                 <UserCombobox
                     id="driver_id"
                     users={comboUsers}
-                    value={data.driver_id ?? ''}
-                    onChange={id => onChange({ driver_id: id || null })}
-                    defaultLabel="— Non renseigné —"
+                    value=""
+                    onChange={handleAddDriver}
+                    hideDefault
+                    emptyLabel="— Ajouter un chauffeur —"
                 />
             </div>
 

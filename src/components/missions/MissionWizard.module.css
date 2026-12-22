@@ -488,3 +488,44 @@
     grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
     gap: 0 1rem;
 }
+
+/* ── Crew multi-select chips ──────────────────── */
+.crewChips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+    list-style: none;
+    padding: 0;
+    margin: 0 0 0.5rem;
+}
+
+.crewChip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.28rem 0.55rem;
+    border-radius: 999px;
+    border: 1px solid var(--border-primary);
+    background: var(--bg-secondary);
+    color: var(--text-primary);
+    font-size: 0.85rem;
+    line-height: 1.2;
+}
+
+.crewChipRemove {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0.1rem;
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    cursor: pointer;
+    border-radius: 50%;
+    transition: background 0.15s, color 0.15s;
+}
+
+.crewChipRemove:hover {
+    background: color-mix(in srgb, var(--crf-red, #c0122c) 12%, transparent);
+    color: var(--crf-red, #c0122c);
+}

@@ -13,8 +13,11 @@ interface ReportForEditPage extends MissionReportForEdit {
     ulName: string | null;
     can_edit: boolean;
     vehicle_name: string | null;
+    vehicle_type?: string | null;
     driver_name: string | null;
     driver_email: string | null;
+    vehicles?: Array<{ id: string; name: string; type: string | null }>;
+    drivers?: Array<{ id: string; name: string | null; email: string | null }>;
     signed_report_drive_id: string | null;
 }
 
@@ -94,6 +97,12 @@ export default function EditMissionPage() {
     }
 
     const initial = reportToWizardState(report);
+    const storedVehicles = report.vehicles && report.vehicles.length > 0
+        ? report.vehicles.map(v => ({ id: v.id, name: v.name, type: v.type }))
+        : (report.vehicle_id ? [{ id: report.vehicle_id, name: report.vehicle_name ?? report.vehicle_id, type: report.vehicle_type ?? null }] : []);
+    const storedDrivers = report.drivers && report.drivers.length > 0
+        ? report.drivers.map(d => ({ id: d.id, name: d.name ?? d.email ?? d.id }))
+        : (report.driver_id ? [{ id: report.driver_id, name: report.driver_name ?? report.driver_email ?? report.driver_id }] : []);
 
     return (
         <main id="main-content" className="page-container">
@@ -112,10 +121,8 @@ export default function EditMissionPage() {
                 edit={{
                     reportId: report.id,
                     ...initial,
-                    storedVehicle: report.vehicle_id ? { id: report.vehicle_id, name: report.vehicle_name ?? report.vehicle_id } : null,
-                    storedDriver: report.driver_id
-                        ? { id: report.driver_id, name: report.driver_name ?? report.driver_email ?? report.driver_id }
-                        : null,
+                    storedVehicles,
+                    storedDrivers,
                 }}
                 onSuccess={id => router.push(`/missions/${id}`)}
             />

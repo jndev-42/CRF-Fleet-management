@@ -8,8 +8,12 @@ export interface MissionReportForEdit {
     location: string;
     volunteers: string | null;
     pegass_ok: boolean;
-    vehicle_id: string | null;
-    driver_id: string | null;
+    vehicle_id?: string | null;
+    driver_id?: string | null;
+    vehicle_ids?: string[];
+    driver_ids?: string[];
+    vehicles?: Array<{ id: string; name: string; type?: string | null }>;
+    drivers?: Array<{ id: string; name: string | null; email: string | null }>;
     victim_count: number;
     presence_ul: boolean | null;
     team_dynamics: string | null;
@@ -58,6 +62,18 @@ export function reportToWizardState(report: MissionReportForEdit): {
         }
     }
 
+    const vehicle_ids = Array.isArray(report.vehicle_ids)
+        ? report.vehicle_ids
+        : Array.isArray(report.vehicles)
+            ? report.vehicles.map(v => v.id)
+            : (report.vehicle_id ? [report.vehicle_id] : []);
+
+    const driver_ids = Array.isArray(report.driver_ids)
+        ? report.driver_ids
+        : Array.isArray(report.drivers)
+            ? report.drivers.map(d => d.id)
+            : (report.driver_id ? [report.driver_id] : []);
+
     const formData: MissionFormData = {
         selected_ul_id: null,
         selected_dt_code: null,
@@ -67,8 +83,8 @@ export function reportToWizardState(report: MissionReportForEdit): {
         location: report.location,
         volunteers: report.volunteers ?? '',
         pegass_ok: report.pegass_ok,
-        vehicle_id: report.vehicle_id,
-        driver_id: report.driver_id,
+        vehicle_ids,
+        driver_ids,
         victim_count: report.victim_count,
         presence_ul: report.presence_ul,
         team_dynamics: report.team_dynamics as MissionFormData['team_dynamics'],

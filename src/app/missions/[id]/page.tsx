@@ -45,6 +45,8 @@ interface MissionDetail {
     driver_id: string | null;
     driver_name: string | null;
     driver_email: string | null;
+    vehicles?: Array<{ id: string; name: string; type: string | null }>;
+    drivers?: Array<{ id: string; name: string | null; email: string | null }>;
     victim_count: number;
     presence_ul: boolean | null;
     team_dynamics: string | null;
@@ -202,6 +204,13 @@ export default function MissionDetailPage() {
     // Référence non R2 (id Drive résiduel) : ni carte ni visionneuse.
     const signedReportUrl = mediaFileUrl(report.signed_report_drive_id);
 
+    const vehicleLabels = report.vehicles && report.vehicles.length > 0
+        ? report.vehicles.map(v => v.name)
+        : (report.vehicle_name ? [report.vehicle_name] : []);
+    const driverLabels = report.drivers && report.drivers.length > 0
+        ? report.drivers.map(d => d.name || d.email || d.id)
+        : (report.driver_name ? [report.driver_name] : []);
+
     return (
         <main id="main-content" className="page-container">
             <div className="page-header">
@@ -307,8 +316,18 @@ export default function MissionDetailPage() {
                         <dt>Lieu</dt><dd>{report.location}</dd>
                         <dt>Nombre d&apos;intervention</dt><dd>{report.victim_count}</dd>
                         <dt>Inscriptions Pegass</dt><dd>{boolLabel(report.pegass_ok)}</dd>
-                        {report.vehicle_name && <><dt>Véhicule</dt><dd>{report.vehicle_name}</dd></>}
-                        {report.driver_name && <><dt>Chauffeur</dt><dd>{report.driver_name}</dd></>}
+                        {vehicleLabels.length > 0 && (
+                            <>
+                                <dt>{vehicleLabels.length > 1 ? 'Véhicules' : 'Véhicule'}</dt>
+                                <dd>{vehicleLabels.join(', ')}</dd>
+                            </>
+                        )}
+                        {driverLabels.length > 0 && (
+                            <>
+                                <dt>{driverLabels.length > 1 ? 'Chauffeurs' : 'Chauffeur'}</dt>
+                                <dd>{driverLabels.join(', ')}</dd>
+                            </>
+                        )}
                         <dt>Bénévoles</dt><dd>{report.volunteers || 'Voir Pegass'}</dd>
                         {report.start_time && <><dt>Heure de début</dt><dd>{report.start_time}</dd></>}
                         {report.end_time && <><dt>Heure de fin</dt><dd>{report.end_time}</dd></>}
