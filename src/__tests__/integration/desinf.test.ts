@@ -537,14 +537,14 @@ describe('Désinfection à chaque retour sur un VPSP (desinfOnReturn)', () => {
     await seedVpspTrip(true, 'DPS');
     const res = await PATCH(
       // Un responsable envoyé par le client est ignoré : c'est l'utilisateur qui rend le véhicule.
-      makeCheckInRequest({ ...validCheckInBody, desinfLotNumber: 'LOT-R-1', desinfType: 'Simple', desinfResponsable: 'Quelqu\'un d\'autre' }),
+      makeCheckInRequest({ ...validCheckInBody, desinfLotNumber: 'LOT-R-1', desinfType: 'simple', desinfResponsable: 'Quelqu\'un d\'autre' }),
       { params: Promise.resolve({ id: 'trip-1' }) }
     );
     expect(res.status).toBe(200);
     const trip = (await db.execute({ sql: `SELECT desinfLotNumber, desinfType, desinfResponsable FROM "Trip" WHERE id = 'trip-1'`, args: [] })).rows[0];
     expect(trip.desinfResponsable).toBe('Driver');
     expect(trip.desinfLotNumber).toBe('LOT-R-1');
-    expect(trip.desinfType).toBe('Simple');
+    expect(trip.desinfType).toBe('simple');
     const v = (await db.execute({ sql: `SELECT lastDesinfDate, nextDesinfMaxDate FROM "Vehicle" WHERE id = 'VPSP001'`, args: [] })).rows[0];
     expect(v.lastDesinfDate).toBe('2026-01-15');
     expect(v.nextDesinfMaxDate).toBe('2026-04-15');
@@ -553,7 +553,7 @@ describe('Désinfection à chaque retour sur un VPSP (desinfOnReturn)', () => {
   it('option active, lot manquant : 400', async () => {
     await seedVpspTrip(true, 'DPS');
     const res = await PATCH(
-      makeCheckInRequest({ ...validCheckInBody, desinfType: 'Simple' }),
+      makeCheckInRequest({ ...validCheckInBody, desinfType: 'simple' }),
       { params: Promise.resolve({ id: 'trip-1' }) }
     );
     expect(res.status).toBe(400);
@@ -599,6 +599,68 @@ describe('Désinfection à chaque retour sur un VPSP (desinfOnReturn)', () => {
     expect(res2.status).toBe(200);
   });
 
+  it('option active, désinfection complète au retour : 400 (elle passe par la mission Désinfection)', async () => {
+    await seedVpspTrip(true, 'DPS');
+    const res = await PATCH(
+      makeCheckInRequest({ ...validCheckInBody, desinfLotNumber: 'LOT-R-1', desinfType: 'complète' }),
+      { params: Promise.resolve({ id: 'trip-1' }) }
+    );
+    expect(res.status).toBe(400);
+    expect((await res.json()).error).toBe("La désinfection complète d'un VPSP se fait par la mission Désinfection");
+    const trip = (await db.execute({ sql: `SELECT checkInAt FROM "Trip" WHERE id = 'trip-1'`, args: [] })).rows[0];
+    expect(trip.checkInAt).toBeNull();
+  });
+
+  it('valeur inconnue (ancien type « trimestrielle ») : 400 Zod', async () => {
+    await seedVpspTrip(true, 'DPS');
+    const res = await PATCH(
+      makeCheckInRequest({ ...validCheckInBody, desinfLotNumber: 'LOT-R-1', desinfType: 'trimestrielle' }),
+      { params: Promise.resolve({ id: 'trip-1' }) }
+    );
+    expect(res.status).toBe(400);
+  });
+
+  it('« Pas de désinf » sans lot : 200, noté sur le trajet sans lot ni responsable, absent de l\'historique', async () => {
+    await seedVpspTrip(true, 'DPS');
+    const res = await PATCH(
+      // Un lot envoyé par erreur est ignoré : il ferait réapparaître le retour dans l'historique.
+      makeCheckInRequest({ ...validCheckInBody, desinfType: 'aucune', desinfLotNumber: 'LOT-ERREUR' }),
+      { params: Promise.resolve({ id: 'trip-1' }) }
+    );
+    expect(res.status).toBe(200);
+    const trip = (await db.execute({ sql: `SELECT desinfLotNumber, desinfType, desinfResponsable FROM "Trip" WHERE id = 'trip-1'`, args: [] })).rows[0];
+    expect(trip.desinfType).toBe('aucune');
+    expect(trip.desinfLotNumber).toBeNull();
+    expect(trip.desinfResponsable).toBeNull();
+    const v = (await db.execute({ sql: `SELECT lastDesinfDate, nextDesinfMaxDate FROM "Vehicle" WHERE id = 'VPSP001'`, args: [] })).rows[0];
+    expect(v.nextDesinfMaxDate).toBe('2026-04-15');
+
+    const hist = await GET_DESINF(makeGetRequest(), { params: Promise.resolve({ id: 'VPSP01' }) });
+    expect((await hist.json()).desinfections).toEqual([]);
+  });
+
+  it('non-VPSP suivi : complète et « Pas de désinf » acceptés', async () => {
+    await seedVehicle({ id: 'VL001', name: 'VL01', type: 'VL', status: 'IN_USE', desinfTracking: true });
+    await seedTrip({ id: 'trip-1', vehicleId: 'VL001', driverId: 'user-driver', missionType: 'DPS', mileageOut: 10000, fuelOut: 70 });
+    const res = await PATCH(
+      makeCheckInRequest({ ...validCheckInBody, desinfLotNumber: 'LOT-VL', desinfType: 'complète' }),
+      { params: Promise.resolve({ id: 'trip-1' }) }
+    );
+    expect(res.status).toBe(200);
+    expect((await db.execute({ sql: `SELECT desinfType FROM "Trip" WHERE id = 'trip-1'`, args: [] })).rows[0].desinfType).toBe('complète');
+
+    await seedVehicle({ id: 'VL002', name: 'VL02', type: 'VL', status: 'IN_USE', plate: 'ZZ-002-ZZ', desinfTracking: true });
+    await seedTrip({ id: 'trip-2', vehicleId: 'VL002', driverId: 'user-driver', missionType: 'DPS', mileageOut: 10000, fuelOut: 70 });
+    const res2 = await PATCH(
+      makeCheckInRequest({ ...validCheckInBody, desinfType: 'aucune' }),
+      { params: Promise.resolve({ id: 'trip-2' }) }
+    );
+    expect(res2.status).toBe(200);
+    const trip2 = (await db.execute({ sql: `SELECT desinfType, desinfLotNumber FROM "Trip" WHERE id = 'trip-2'`, args: [] })).rows[0];
+    expect(trip2.desinfType).toBe('aucune');
+    expect(trip2.desinfLotNumber).toBeNull();
+  });
+
   async function seedCompletedTrips() {
     const insert = (id: string, missionType: string, checkInAt: string, lot: string | null, type: string | null) => db.execute({
       sql: `INSERT INTO "Trip" (id, vehicleId, driverId, missionType, checkOutAt, checkInAt, mileageOut, mileageIn, fuelOut, fuelIn,
@@ -607,7 +669,7 @@ describe('Désinfection à chaque retour sur un VPSP (desinfOnReturn)', () => {
       args: [id, 'VPSP001', 'user-driver', missionType, checkInAt, checkInAt, 10000, 10050, 70, 68, 'Bon état', 'Bon état', lot, type],
     });
     await insert('trip-periodic', 'Désinfection', '2026-03-01T11:00:00.000Z', 'LOT-P', null);
-    await insert('trip-return', 'DPS', '2026-03-05T11:00:00.000Z', 'LOT-R', 'Complète');
+    await insert('trip-return', 'DPS', '2026-03-05T11:00:00.000Z', 'LOT-R', 'complète');
     await insert('trip-plain', 'DPS', '2026-03-06T11:00:00.000Z', null, null);
   }
 

@@ -139,6 +139,37 @@ describe('CheckInForm (QR) — désinfection à chaque retour d\'un VPSP (desinf
         expect(fetchMock.mock.calls.some(([u]) => String(u).includes('/checkin'))).toBe(false);
     });
 
+    const typeSelect = () => screen.getByText('Type de désinfection *').parentElement!.querySelector('select') as HTMLSelectElement;
+    const helpText = 'La désinfection complète se fait par la mission 🧴 Désinfection.';
+
+    it('VPSP avec desinfOnReturn : propose Simple et Pas de désinf (pas Complète) avec une aide', async () => {
+        render(<CheckInForm vehicle={{ ...vehicle, desinfOnReturn: true, activeTrip: { ...trip, missionType: 'DPS' } }} token="tok-1" onSuccess={vi.fn()} />);
+        await screen.findByText('Type de désinfection *');
+        expect(Array.from(typeSelect().options).map(o => o.value)).toEqual(['simple', 'aucune']);
+        expect(screen.getByText(helpText)).toBeTruthy();
+    });
+
+    it('non-VPSP avec desinfTracking : propose Simple, Complète et Pas de désinf', async () => {
+        render(<CheckInForm vehicle={{ ...vehicle, type: 'VL', desinfTracking: true, activeTrip: { ...trip, missionType: 'DPS' } }} token="tok-1" onSuccess={vi.fn()} />);
+        await screen.findByText('Type de désinfection *');
+        expect(Array.from(typeSelect().options).map(o => o.value)).toEqual(['simple', 'complète', 'aucune']);
+        expect(screen.queryByText(helpText)).toBeNull();
+    });
+
+    it('« Pas de désinf » masque le lot et envoie le retour sans lot', async () => {
+        const onSuccess = vi.fn();
+        render(<CheckInForm vehicle={{ ...vehicle, desinfOnReturn: true, activeTrip: { ...trip, missionType: 'DPS' } }} token="tok-1" onSuccess={onSuccess} />);
+        await screen.findByText('Type de désinfection *');
+        fireEvent.change(typeSelect(), { target: { value: 'aucune' } });
+        expect(screen.queryByText('Numéro de lot du produit *')).toBeNull();
+        fireEvent.click(screen.getByRole('button', { name: /Confirmer le retour/ }));
+        await waitFor(() => expect(onSuccess).toHaveBeenCalled());
+        const call = fetchMock.mock.calls.find(([u]) => String(u).endsWith('/checkin'));
+        const body = JSON.parse((call![1] as RequestInit).body as string);
+        expect(body.desinfType).toBe('aucune');
+        expect(body.desinfLotNumber).toBeUndefined();
+    });
+
     it('VPSP sans l\'option : champs absents', async () => {
         render(<CheckInForm vehicle={{ ...vehicle, desinfOnReturn: false, activeTrip: { ...trip, missionType: 'DPS' } }} token="tok-1" onSuccess={vi.fn()} />);
         await screen.findByRole('button', { name: /Confirmer le retour/ });

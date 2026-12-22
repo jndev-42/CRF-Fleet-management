@@ -910,20 +910,20 @@ describe('QR — désinfection à chaque retour (desinfOnReturn / desinfTracking
 
   it('VPSP option active : 400 sans lot', async () => {
     await seedReturn({ desinfOnReturn: true });
-    const res = await checkin({ desinfType: 'Simple' });
+    const res = await checkin({ desinfType: 'simple' });
     expect(res.status).toBe(400);
     expect((await res.json()).error).toMatch(/lot.*type/i);
   });
 
   it('VPSP option active : 200 avec lot et type, échéance inchangée', async () => {
     await seedReturn({ desinfOnReturn: true, lastDesinfDate: '2026-01-15', nextDesinfMaxDate: '2026-04-15' });
-    const res = await checkin({ desinfLotNumber: 'LOT-QR-1', desinfType: 'Complète', desinfResponsable: 'Quelqu\'un d\'autre' });
+    const res = await checkin({ desinfLotNumber: 'LOT-QR-1', desinfType: 'simple', desinfResponsable: 'Quelqu\'un d\'autre' });
     expect(res.status).toBe(200);
     const trip = (await db.execute({ sql: `SELECT desinfLotNumber, desinfType, desinfResponsable FROM Trip WHERE id = 'trip-ret-1'`, args: [] })).rows[0];
     // Responsable = l'utilisateur qui fait le rendu (session), jamais la valeur envoyée.
     expect(trip.desinfResponsable).toBe('Conducteur Un');
     expect(trip.desinfLotNumber).toBe('LOT-QR-1');
-    expect(trip.desinfType).toBe('Complète');
+    expect(trip.desinfType).toBe('simple');
     const v = (await db.execute({ sql: `SELECT nextDesinfMaxDate FROM Vehicle WHERE id = 'VPSPR1'`, args: [] })).rows[0];
     expect(v.nextDesinfMaxDate).toBe('2026-04-15');
   });
@@ -934,7 +934,7 @@ describe('QR — désinfection à chaque retour (desinfOnReturn / desinfTracking
       expires: '2026-01-01',
     } as never);
     await seedReturn({ desinfOnReturn: true });
-    expect((await checkin({ desinfLotNumber: 'LOT-QR-2', desinfType: 'Simple' })).status).toBe(200);
+    expect((await checkin({ desinfLotNumber: 'LOT-QR-2', desinfType: 'simple' })).status).toBe(200);
     const trip = (await db.execute({ sql: `SELECT desinfResponsable FROM Trip WHERE id = 'trip-ret-1'`, args: [] })).rows[0];
     expect(trip.desinfResponsable).toBe('driver1@croix-rouge.fr');
   });
@@ -953,5 +953,35 @@ describe('QR — désinfection à chaque retour (desinfOnReturn / desinfTracking
   it('non-VPSP avec desinfTracking : 400 sans lot', async () => {
     await seedReturn({ type: 'VL', desinfTracking: true });
     expect((await checkin({})).status).toBe(400);
+  });
+
+  it('VPSP option active : 400 pour une désinfection complète au retour', async () => {
+    await seedReturn({ desinfOnReturn: true });
+    const res = await checkin({ desinfLotNumber: 'LOT-QR-3', desinfType: 'complète' });
+    expect(res.status).toBe(400);
+    expect((await res.json()).error).toBe("La désinfection complète d'un VPSP se fait par la mission Désinfection");
+  });
+
+  it('valeur inconnue : 400 Zod', async () => {
+    await seedReturn({ desinfOnReturn: true });
+    expect((await checkin({ desinfLotNumber: 'LOT-QR-4', desinfType: 'trimestrielle' })).status).toBe(400);
+  });
+
+  it('« Pas de désinf » sans lot : 200, sans lot ni responsable (lot envoyé ignoré)', async () => {
+    await seedReturn({ desinfOnReturn: true, lastDesinfDate: '2026-01-15', nextDesinfMaxDate: '2026-04-15' });
+    expect((await checkin({ desinfType: 'aucune', desinfLotNumber: 'LOT-ERREUR' })).status).toBe(200);
+    const trip = (await db.execute({ sql: `SELECT desinfLotNumber, desinfType, desinfResponsable FROM Trip WHERE id = 'trip-ret-1'`, args: [] })).rows[0];
+    expect(trip.desinfType).toBe('aucune');
+    expect(trip.desinfLotNumber).toBeNull();
+    expect(trip.desinfResponsable).toBeNull();
+    const v = (await db.execute({ sql: `SELECT nextDesinfMaxDate FROM Vehicle WHERE id = 'VPSPR1'`, args: [] })).rows[0];
+    expect(v.nextDesinfMaxDate).toBe('2026-04-15');
+  });
+
+  it('non-VPSP avec desinfTracking : complète acceptée', async () => {
+    await seedReturn({ type: 'VL', desinfTracking: true });
+    expect((await checkin({ desinfLotNumber: 'LOT-QR-5', desinfType: 'complète' })).status).toBe(200);
+    const trip = (await db.execute({ sql: `SELECT desinfType FROM Trip WHERE id = 'trip-ret-1'`, args: [] })).rows[0];
+    expect(trip.desinfType).toBe('complète');
   });
 });

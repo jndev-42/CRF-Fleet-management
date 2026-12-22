@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { isAcceptableMediaRef } from '@/lib/media/refs';
 import { completedMaintenanceSchema } from '@/lib/maintenanceRecords';
+import { DESINF_RETURN_CHOICES } from '@/lib/desinfOnReturn';
 
 export const checkInSchema = z.object({
     mileageIn: z.number().min(0).optional(),
@@ -15,7 +16,8 @@ export const checkInSchema = z.object({
     checklistIn: z.record(z.string(), z.boolean()).optional(),
     desinfResponsable: z.string().optional(),
     desinfLotNumber: z.string().optional(),
-    desinfType: z.string().optional(),
+    /** Retour d'un véhicule suivi : simple, complète (hors VPSP) ou « Pas de désinf » (aucune). */
+    desinfType: z.enum(DESINF_RETURN_CHOICES).optional(),
     /** Confirmation explicite d'un kilométrage inhabituel (cf. src/lib/utils/mileageAnomaly.ts). */
     confirmMileageAnomaly: z.boolean().optional(),
     /** UL à photos obligatoires : retour validé sans photo (dérogation tracée sur la sortie). */

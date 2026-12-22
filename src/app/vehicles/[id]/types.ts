@@ -44,7 +44,7 @@ export interface Trip {
     desinfResponsable: string | null;
     /** Numéro de lot du produit désinfectant (renseigné au check-in pour les missions Désinfection) */
     desinfLotNumber: string | null;
-    /** Type de désinfection : 'simple' ou 'complète' (renseigné au check-in) */
+    /** Type de désinfection saisi au retour : 'simple', 'complète' ou 'aucune' (« Pas de désinf », sans lot) */
     desinfType: string | null;
     /** ID de l'utilisateur pré-renseigné comme responsable désinf. (avant check-in) */
     desinfResponsableId: string | null;
@@ -58,7 +58,7 @@ export interface DesinfectionRecord {
     desinfLotNumber: string | null;
     /** Type de désinfection : 'simple' ou 'complète' */
     desinfType: string | null;
-    /** Type de mission du trajet : « Désinfection » = désinfection périodique (affichée « Trimestrielle ») */
+    /** Type de mission du trajet : « Désinfection » = désinfection périodique (affichée « Complète », cf. displayDesinfType) */
     missionType?: string | null;
     driverName: string | null;
 }

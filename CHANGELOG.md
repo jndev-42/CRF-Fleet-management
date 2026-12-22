@@ -1,5 +1,16 @@
 # Changelog
 
+## [5.75.0] — 22 décembre 2026
+
+### ✨ Ajouté
+
+- Au retour d'un véhicule dont la désinfection est suivie (VPSP ou autre véhicule), depuis la fiche ou par QR code, le type de désinfection propose désormais « 🚫 Pas de désinf » : le numéro de lot n'est alors plus demandé, le trajet affiche « 🚫 Pas de désinf. » et ce retour n'apparaît pas dans l'historique des désinfections.
+
+### 🔧 Modifié
+
+- Il n'existe plus que deux types de désinfection : « 🧼 Simple » et « ✨ Complète ». Dans l'historique des désinfections, une mission « Désinfection » d'un VPSP s'affiche désormais « ✨ Complète » au lieu de « 📅 Trimestrielle », et les trajets d'une mission « Désinfection » rendue portent désormais le badge « ✨ Désinf. complète ».
+- Au retour d'un VPSP, seuls « Simple » et « Pas de désinf » sont proposés : la désinfection complète d'un VPSP se fait par la mission « 🧴 Désinfection », comme le rappelle une aide sous le choix. Les autres véhicules gardent le choix entre simple et complète.
+
 ## [5.74.0] — 21 décembre 2026
 
 ### ✨ Ajouté

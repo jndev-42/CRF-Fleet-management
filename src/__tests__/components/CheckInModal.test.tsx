@@ -211,6 +211,43 @@ describe('CheckInModal', () => {
         expect(fetchMock.mock.calls.some(([input, init]) => getUrl(input as string).includes('/checkin') && (init as RequestInit)?.method === 'PATCH')).toBe(false);
     });
 
+    it('VPSP avec desinfOnReturn : propose Simple et Pas de désinf (pas Complète) avec une aide', async () => {
+        mockFetch();
+        render(<CheckInModal vehicle={{ ...mockVehicle, type: 'VPSP', desinfOnReturn: true }} trip={mockTrip} onClose={vi.fn()} onSuccess={vi.fn()} />);
+
+        await screen.findByDisplayValue('12000');
+        const select = screen.getByLabelText('Type de désinfection *') as HTMLSelectElement;
+        expect(Array.from(select.options).map(o => o.value)).toEqual(['simple', 'aucune']);
+        expect(screen.getByText('La désinfection complète se fait par la mission 🧴 Désinfection.')).toBeTruthy();
+    });
+
+    it('non-VPSP avec desinfTracking : propose Simple, Complète et Pas de désinf', async () => {
+        mockFetch();
+        render(<CheckInModal vehicle={{ ...mockVehicle, type: 'VL', desinfTracking: true }} trip={mockTrip} onClose={vi.fn()} onSuccess={vi.fn()} />);
+
+        await screen.findByDisplayValue('12000');
+        const select = screen.getByLabelText('Type de désinfection *') as HTMLSelectElement;
+        expect(Array.from(select.options).map(o => o.value)).toEqual(['simple', 'complète', 'aucune']);
+        expect(screen.queryByText('La désinfection complète se fait par la mission 🧴 Désinfection.')).toBeNull();
+    });
+
+    it('« Pas de désinf » masque le lot et envoie le retour sans lot', async () => {
+        const fetchMock = mockFetch();
+        const onSuccess = vi.fn();
+        render(<CheckInModal vehicle={{ ...mockVehicle, type: 'VPSP', desinfOnReturn: true }} trip={mockTrip} onClose={vi.fn()} onSuccess={onSuccess} />);
+
+        await screen.findByDisplayValue('12000');
+        fireEvent.change(screen.getByLabelText('Type de désinfection *'), { target: { value: 'aucune' } });
+        expect(screen.queryByLabelText('Numéro de lot utilisé *')).toBeNull();
+        fireEvent.click(screen.getByRole('button', { name: /Rendre le véhicule/ }));
+
+        await waitFor(() => expect(onSuccess).toHaveBeenCalled());
+        const patchCall = fetchMock.mock.calls.find(c => getUrl(c[0]).includes('/checkin') && (c[1] as RequestInit)?.method === 'PATCH');
+        const body = JSON.parse((patchCall![1] as RequestInit).body as string);
+        expect(body.desinfType).toBe('aucune');
+        expect(body.desinfLotNumber).toBeUndefined();
+    });
+
     it('VPSP avec desinfOnReturn : pas de champs « à chaque retour » sur une mission Désinfection', async () => {
         mockFetch();
         render(<CheckInModal vehicle={{ ...mockVehicle, type: 'VPSP', desinfOnReturn: true }} trip={{ ...mockTrip, missionType: 'Désinfection' }} onClose={vi.fn()} onSuccess={vi.fn()} />);
