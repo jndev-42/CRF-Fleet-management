@@ -1,6 +1,6 @@
 # Changelog
 
-## [5.74.0] — 21 décembre 2026
+## [5.75.0] — 22 décembre 2026
 
 ### ✨ Ajouté
 
@@ -10,6 +10,12 @@
 
 - Il n'existe plus que deux types de désinfection : « 🧼 Simple » et « ✨ Complète ». Dans l'historique des désinfections, une mission « Désinfection » d'un VPSP s'affiche désormais « ✨ Complète » au lieu de « 📅 Trimestrielle », et les trajets d'une mission « Désinfection » rendue portent désormais le badge « ✨ Désinf. complète ».
 - Au retour d'un VPSP, seuls « Simple » et « Pas de désinf » sont proposés : la désinfection complète d'un VPSP se fait par la mission « 🧴 Désinfection », comme le rappelle une aide sous le choix. Les autres véhicules gardent le choix entre simple et complète.
+
+## [5.74.0] — 21 décembre 2026
+
+### ✨ Ajouté
+
+- Lors de l'ajout d'un véhicule, on peut désormais renseigner directement son VIN (numéro de châssis) : un champ « VIN » facultatif apparaît dans la fenêtre « Ajouter un véhicule », sous les informations d'identification. Le VIN saisi s'affiche aussitôt dans la carte « Identification » de la fiche du véhicule et dans la colonne « VIN » de la vue tableau. Laissé vide, le véhicule est créé sans VIN, qui reste modifiable plus tard depuis « Éditer l'identification ».
 
 ## [5.73.1] — 21 décembre 2026
 

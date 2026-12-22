@@ -6,7 +6,7 @@ import { canManageVehicles } from '@/lib/roles';
 import { computeEffectiveStatus } from '@/lib/vehicleStatusRecalc';
 import { withAudit } from '@/lib/audit/log';
 import { isVpspVehicleType } from '@/lib/mission-types';
-import { vehicleTypeSchema, vehicleMetadataFields, optionalIsoDateSchema } from '@/lib/vehicleMetadata';
+import { vehicleTypeSchema, vehicleMetadataFields, optionalIsoDateSchema, vinSchema } from '@/lib/vehicleMetadata';
 import { defaultPollutionTracking } from '@/lib/maintenanceUtils';
 import { canonicalVehicleType } from '@/lib/vehicleTypes';
 import { computeVehicleDueDates, type ControlVehicle } from '@/lib/fleetTracking/controls';
@@ -35,6 +35,7 @@ const createVehicleSchema = z.object({
     revisionKmInterval: z.number().int().positive().optional().nullable(),
     revisionYearInterval: z.number().int().positive().optional().nullable(),
     ...vehicleMetadataFields,
+    vin: vinSchema,
     /** Absent : valeur par défaut selon le type et le carburant (`defaultPollutionTracking`). */
     pollutionTracking: z.boolean().optional(),
 });
@@ -458,7 +459,7 @@ async function postHandler(request: Request) {
                 data.desinfIntervalMonths,
                 desinfOnReturn ? 1 : 0,
                 data.notes ?? null,
-                null, // vin : écrit uniquement par le flux de connexion du véhicule
+                data.vin ?? null,
                 data.fuelType ?? null,
                 data.transmission ?? null,
                 data.maxFuelCapacity ?? null,
@@ -493,6 +494,7 @@ async function postHandler(request: Request) {
             desinfIntervalMonths: data.desinfIntervalMonths,
             desinfOnReturn,
             notes: data.notes || null,
+            vin: data.vin ?? null,
             fuelType: data.fuelType ?? null,
             transmission: data.transmission ?? null,
             maxFuelCapacity: data.maxFuelCapacity ?? null,

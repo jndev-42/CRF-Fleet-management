@@ -1,18 +1,805 @@
-name: CI
-
+# Gabarit OpenBot de CI (stories 4.1 et 4.4, contrat 2) : copié tel quel par ob-ci-init (avec
+# .openbot/migrate.sh, qui choisit les migrations du changement), contrôlé par
+# ob-ci-check. Aucune valeur propre au projet ici : les commandes et noms viennent de
+# .openbot/deploy.toml (étape cfg) et des variables GitHub du dépôt (setup-secrets.sh).
+# Ne pas retoucher les quatre jobs à la main : ob-ship refuse de livrer un écart. Les jobs du projet
+# (lint, e2e…) gardés par ob-ci-init suivent ceux du gabarit, à la fin de jobs:.
+#   ci              tests (verdict, check requis de main) ; aucun secret, aucun environnement
+#   preview-db      PR ouverte : base de preview recréée depuis la prod, puis seules les migrations de la PR
+#                   appliquées par .openbot/migrate.sh (Turso : base <dépôt>-pr-<n> ; Neon : branche pr-<n>,
+#                   avec une date d'expiration) ; puis [db] seed si déclaré (idempotente, rejouée à chaque push)
+#   preview         PR ouverte : vercel build + deploy --prebuilt sur cette base, URL commentée
+#   preview-cleanup PR fermée, chaque jour, ou à la main : suppression des bases (ou branches) pr-<n> fermées
+name: ci
 on:
   pull_request:
-  push:
-    branches: [main]
+    types: [opened, synchronize, reopened, closed]
+  schedule:
+    - cron: '17 4 * * *'
+  workflow_dispatch:
+
+# Une PR = un groupe : un synchronize (nouveau push sur la PR) annule le run en cours ; l'ouverture,
+# la fermeture et la réouverture n'annulent rien (le nettoyage n'est jamais coupé) et attendent la
+# fin du run en cours (preview-db ne recrée donc jamais la base après le nettoyage). Le passage
+# planifié et le lancement à la main ont leur groupe, jamais annulé : ils passent l'un après l'autre.
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && '-cleanup' || '' }}
+  cancel-in-progress: ${{ github.event.action == 'synchronize' }}
 
 permissions:
   contents: read
 
-concurrency:
-  group: ci-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
-
 jobs:
+  ci:
+    if: github.event_name == 'pull_request' && github.event.action != 'closed'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - id: cfg
+        name: cfg (.openbot/deploy.toml)
+        shell: python
+        run: |
+          import os, re, sys, tomllib, uuid
+          path = ".openbot/deploy.toml"
+          def die(msg):
+              print(f"::error::{msg}")
+              sys.exit(1)
+          try:
+              with open(path, "rb") as f:
+                  d = tomllib.load(f)
+          except FileNotFoundError:
+              die(f"{path} absent : ce gabarit ne sert qu'avec deploy.toml (AD-1)")
+          except tomllib.TOMLDecodeError as e:
+              die(f"{path} illisible : {e}")
+          app, db = d.get("app") or {}, d.get("db") or {}
+          out = {"node": str(app.get("node") or ""), "python": str(app.get("python") or ""),
+                 "install": str(app.get("install") or ""), "test": str(app.get("test") or ""),
+                 "provider": str(db.get("provider") or ""), "migrate": str(db.get("migrate") or ""),
+                 "prod": str(db.get("prod") or ""), "migrations": str(db.get("migrations") or ""),
+                 "tool": str(db.get("tool") or "")}
+          if d.get("version") != 1 or app.get("platform") != "vercel":
+              die(f"{path} : version = 1 et platform = \"vercel\" attendus")
+          if out["provider"] not in ("turso", "neon", "none"):
+              die(f"{path} : provider = \"{out['provider']}\" : fournisseur pas pris en charge (turso, neon ou none, AD-9)")
+          if not (out["install"] and out["test"] and (out["node"] or out["python"])):
+              die(f"{path} : install, test et node (ou python) attendus")
+          if out["provider"] in ("turso", "neon") and not (out["migrate"] and out["prod"]):
+              die(f"{path} : migrate et prod attendus pour {out['provider']}")
+          if out["provider"] in ("turso", "neon") and not out["migrations"]:
+              die(f"{path} : migrations attendu pour {out['provider']} (glob des fichiers de migration, relatif à la racine)")
+          if out["provider"] in ("turso", "neon") and out["tool"] not in ("files", "drizzle", "prisma"):
+              die(f"{path} : tool = \"{out['tool']}\" : files, drizzle ou prisma attendu pour {out['provider']}")
+          # noms des variables de base que lit le projet (défauts : ceux des gabarits) ; mêmes règles qu'ob-ci-check
+          reserved = ("PATH", "HOME", "SHELL", "PWD", "IFS", "CI", "ENV", "BASH_ENV", "SHELLOPTS", "BASHOPTS",
+                      "TURSO_API_TOKEN", "TURSO_DB_TOKEN", "NEON_API_KEY", "GH_TOKEN", "GITHUB_TOKEN")
+          prefixes = ("GITHUB_", "RUNNER_", "ACTIONS_", "OB_", "VERCEL_", "NODE_", "npm_", "LD_", "GIT_")
+          for key in ("env_url", "env_token", "env_migrate_url"):
+              v = db.get(key)
+              if v is None:
+                  continue
+              if not (isinstance(v, str) and re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", v)):
+                  die(f"{path} : [db] {key} = {v!r} : nom de variable shell attendu ([A-Za-z_][A-Za-z0-9_]*)")
+              if v in reserved or v.startswith(prefixes):
+                  die(f"{path} : [db] {key} = \"{v}\" : nom réservé (système, GitHub, Vercel, OpenBot ou secret des gabarits)")
+          if db.get("env_token") is not None and out["provider"] != "turso":
+              die(f"{path} : [db] env_token : jeton de Turso seulement, interdit avec provider = \"{out['provider']}\"")
+          # [db] migrate_role (Neon seulement) : rôle Postgres de la migration sur la branche de preview
+          mr = db.get("migrate_role")
+          if mr is not None and out["provider"] != "neon":
+              die(f"{path} : [db] migrate_role : rôle Neon seulement, interdit avec provider = \"{out['provider']}\"")
+          if mr is not None and not (isinstance(mr, str) and re.fullmatch(r"[A-Za-z_][A-Za-z0-9_$]{0,62}", mr)):
+              die(f"{path} : [db] migrate_role = {mr!r} : identifiant Postgres attendu ([A-Za-z_][A-Za-z0-9_$]*, 63 caractères au plus)")
+          out["migrate_role"] = mr or ""
+          out["env_url"] = db.get("env_url") or "DATABASE_URL"
+          out["env_migrate_url"] = db.get("env_migrate_url") or out["env_url"]
+          out["env_token"] = db.get("env_token") or "DATABASE_AUTH_TOKEN"
+          if "DATABASE_AUTH_TOKEN" in (out["env_url"], out["env_migrate_url"]):
+              die(f"{path} : [db] env_url ou env_migrate_url = \"DATABASE_AUTH_TOKEN\" : l'URL ne peut pas s'appeler DATABASE_AUTH_TOKEN (nom du jeton)")
+          if out["provider"] == "turso" and {out["env_url"], out["env_migrate_url"], "DATABASE_URL"} & {out["env_token"], "DATABASE_AUTH_TOKEN"}:
+              die(f"{path} : [db] env_token = \"{out['env_token']}\" : le nom du jeton doit différer de ceux de l'URL "
+                  f"(env_url = \"{out['env_url']}\", env_migrate_url = \"{out['env_migrate_url']}\", DATABASE_URL), "
+                  "et l'URL ne peut pas s'appeler DATABASE_AUTH_TOKEN")
+          # [db] seed (facultatif) : commande à rejouer après chaque migration de preview (idempotente, rejouée à chaque push sur la PR)
+          seed_v = db.get("seed")
+          if seed_v is not None:
+              if not (isinstance(seed_v, str) and seed_v.strip()):
+                  die(f"{path} : [db] seed = {seed_v!r} : chaîne non vide attendue")
+              if out["provider"] == "none":
+                  die(f"{path} : [db] seed : interdit avec provider = \"none\" (aucune base de preview)")
+          out["seed"] = str(seed_v or "")
+          out["slug"] = re.sub(r"[^a-z0-9-]", "-", os.environ["GITHUB_REPOSITORY"].split("/")[-1].lower())
+          with open(os.environ["GITHUB_OUTPUT"], "a") as f:
+              for key, value in out.items():
+                  end = f"OB_{uuid.uuid4().hex}"
+                  f.write(f"{key}<<{end}\n{value}\n{end}\n")
+      - if: steps.cfg.outputs.node != ''
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ steps.cfg.outputs.node }}
+      - if: steps.cfg.outputs.python != ''
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ steps.cfg.outputs.python }}
+      - name: install
+        env:
+          OB_CMD: ${{ steps.cfg.outputs.install }}
+        run: bash -euo pipefail -c "$OB_CMD"
+      - name: test
+        env:
+          OB_CMD: ${{ steps.cfg.outputs.test }}
+        run: bash -euo pipefail -c "$OB_CMD"
+
+  preview-db:
+    needs: ci
+    if: github.event_name == 'pull_request' && github.event.action != 'closed'
+    runs-on: ubuntu-latest
+    environment: preview
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # historique complet : migrate.sh calcule la liste des migrations de la PR
+      - id: cfg
+        name: cfg (.openbot/deploy.toml)
+        shell: python
+        run: |
+          import os, re, sys, tomllib, uuid
+          path = ".openbot/deploy.toml"
+          def die(msg):
+              print(f"::error::{msg}")
+              sys.exit(1)
+          try:
+              with open(path, "rb") as f:
+                  d = tomllib.load(f)
+          except FileNotFoundError:
+              die(f"{path} absent : ce gabarit ne sert qu'avec deploy.toml (AD-1)")
+          except tomllib.TOMLDecodeError as e:
+              die(f"{path} illisible : {e}")
+          app, db = d.get("app") or {}, d.get("db") or {}
+          out = {"node": str(app.get("node") or ""), "python": str(app.get("python") or ""),
+                 "install": str(app.get("install") or ""), "test": str(app.get("test") or ""),
+                 "provider": str(db.get("provider") or ""), "migrate": str(db.get("migrate") or ""),
+                 "prod": str(db.get("prod") or ""), "migrations": str(db.get("migrations") or ""),
+                 "tool": str(db.get("tool") or "")}
+          if d.get("version") != 1 or app.get("platform") != "vercel":
+              die(f"{path} : version = 1 et platform = \"vercel\" attendus")
+          if out["provider"] not in ("turso", "neon", "none"):
+              die(f"{path} : provider = \"{out['provider']}\" : fournisseur pas pris en charge (turso, neon ou none, AD-9)")
+          if not (out["install"] and out["test"] and (out["node"] or out["python"])):
+              die(f"{path} : install, test et node (ou python) attendus")
+          if out["provider"] in ("turso", "neon") and not (out["migrate"] and out["prod"]):
+              die(f"{path} : migrate et prod attendus pour {out['provider']}")
+          if out["provider"] in ("turso", "neon") and not out["migrations"]:
+              die(f"{path} : migrations attendu pour {out['provider']} (glob des fichiers de migration, relatif à la racine)")
+          if out["provider"] in ("turso", "neon") and out["tool"] not in ("files", "drizzle", "prisma"):
+              die(f"{path} : tool = \"{out['tool']}\" : files, drizzle ou prisma attendu pour {out['provider']}")
+          # noms des variables de base que lit le projet (défauts : ceux des gabarits) ; mêmes règles qu'ob-ci-check
+          reserved = ("PATH", "HOME", "SHELL", "PWD", "IFS", "CI", "ENV", "BASH_ENV", "SHELLOPTS", "BASHOPTS",
+                      "TURSO_API_TOKEN", "TURSO_DB_TOKEN", "NEON_API_KEY", "GH_TOKEN", "GITHUB_TOKEN")
+          prefixes = ("GITHUB_", "RUNNER_", "ACTIONS_", "OB_", "VERCEL_", "NODE_", "npm_", "LD_", "GIT_")
+          for key in ("env_url", "env_token", "env_migrate_url"):
+              v = db.get(key)
+              if v is None:
+                  continue
+              if not (isinstance(v, str) and re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", v)):
+                  die(f"{path} : [db] {key} = {v!r} : nom de variable shell attendu ([A-Za-z_][A-Za-z0-9_]*)")
+              if v in reserved or v.startswith(prefixes):
+                  die(f"{path} : [db] {key} = \"{v}\" : nom réservé (système, GitHub, Vercel, OpenBot ou secret des gabarits)")
+          if db.get("env_token") is not None and out["provider"] != "turso":
+              die(f"{path} : [db] env_token : jeton de Turso seulement, interdit avec provider = \"{out['provider']}\"")
+          # [db] migrate_role (Neon seulement) : rôle Postgres de la migration sur la branche de preview
+          mr = db.get("migrate_role")
+          if mr is not None and out["provider"] != "neon":
+              die(f"{path} : [db] migrate_role : rôle Neon seulement, interdit avec provider = \"{out['provider']}\"")
+          if mr is not None and not (isinstance(mr, str) and re.fullmatch(r"[A-Za-z_][A-Za-z0-9_$]{0,62}", mr)):
+              die(f"{path} : [db] migrate_role = {mr!r} : identifiant Postgres attendu ([A-Za-z_][A-Za-z0-9_$]*, 63 caractères au plus)")
+          out["migrate_role"] = mr or ""
+          out["env_url"] = db.get("env_url") or "DATABASE_URL"
+          out["env_migrate_url"] = db.get("env_migrate_url") or out["env_url"]
+          out["env_token"] = db.get("env_token") or "DATABASE_AUTH_TOKEN"
+          if "DATABASE_AUTH_TOKEN" in (out["env_url"], out["env_migrate_url"]):
+              die(f"{path} : [db] env_url ou env_migrate_url = \"DATABASE_AUTH_TOKEN\" : l'URL ne peut pas s'appeler DATABASE_AUTH_TOKEN (nom du jeton)")
+          if out["provider"] == "turso" and {out["env_url"], out["env_migrate_url"], "DATABASE_URL"} & {out["env_token"], "DATABASE_AUTH_TOKEN"}:
+              die(f"{path} : [db] env_token = \"{out['env_token']}\" : le nom du jeton doit différer de ceux de l'URL "
+                  f"(env_url = \"{out['env_url']}\", env_migrate_url = \"{out['env_migrate_url']}\", DATABASE_URL), "
+                  "et l'URL ne peut pas s'appeler DATABASE_AUTH_TOKEN")
+          # [db] seed (facultatif) : commande à rejouer après chaque migration de preview (idempotente, rejouée à chaque push sur la PR)
+          seed_v = db.get("seed")
+          if seed_v is not None:
+              if not (isinstance(seed_v, str) and seed_v.strip()):
+                  die(f"{path} : [db] seed = {seed_v!r} : chaîne non vide attendue")
+              if out["provider"] == "none":
+                  die(f"{path} : [db] seed : interdit avec provider = \"none\" (aucune base de preview)")
+          out["seed"] = str(seed_v or "")
+          out["slug"] = re.sub(r"[^a-z0-9-]", "-", os.environ["GITHUB_REPOSITORY"].split("/")[-1].lower())
+          with open(os.environ["GITHUB_OUTPUT"], "a") as f:
+              for key, value in out.items():
+                  end = f"OB_{uuid.uuid4().hex}"
+                  f.write(f"{key}<<{end}\n{value}\n{end}\n")
+      - if: steps.cfg.outputs.node != ''
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ steps.cfg.outputs.node }}
+      - if: steps.cfg.outputs.python != ''
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ steps.cfg.outputs.python }}
+      - name: install
+        if: steps.cfg.outputs.provider != 'none'
+        env:
+          OB_CMD: ${{ steps.cfg.outputs.install }}
+        run: bash -euo pipefail -c "$OB_CMD"
+      - name: base de preview (Turso) recréée depuis la prod, puis migrate
+        if: steps.cfg.outputs.provider == 'turso'
+        env:
+          TURSO_API_TOKEN: ${{ secrets.TURSO_API_TOKEN }}
+          TURSO_ORG: ${{ vars.TURSO_ORG }}
+          TURSO_PREVIEW_GROUP: ${{ vars.TURSO_PREVIEW_GROUP }}
+          OB_PROD: ${{ steps.cfg.outputs.prod }}
+          OB_DB: ${{ steps.cfg.outputs.slug }}-pr-${{ github.event.pull_request.number }}
+          OB_MIGRATE: ${{ steps.cfg.outputs.migrate }}
+          OB_MIGRATIONS: ${{ steps.cfg.outputs.migrations }}
+          OB_TOOL: ${{ steps.cfg.outputs.tool }}
+          OB_PROVIDER: ${{ steps.cfg.outputs.provider }}
+          OB_ENV_URL: ${{ steps.cfg.outputs.env_url }}
+          OB_ENV_MIGRATE_URL: ${{ steps.cfg.outputs.env_migrate_url }}
+          OB_ENV_TOKEN: ${{ steps.cfg.outputs.env_token }}
+          OB_SEED: ${{ steps.cfg.outputs.seed }}
+          OB_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          OB_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          [ -f .openbot/migrate.sh ] || { echo "::error::.openbot/migrate.sh absent (ob-ci-init le copie du gabarit)"; exit 1; }
+          [ -n "$TURSO_API_TOKEN" ] || { echo "::error::secret TURSO_API_TOKEN absent de l'environnement preview"; exit 1; }
+          [ -n "$TURSO_ORG" ] && [ -n "$TURSO_PREVIEW_GROUP" ] || { echo "::error::variables TURSO_ORG et TURSO_PREVIEW_GROUP attendues"; exit 1; }
+          [ "$OB_DB" != "$OB_PROD" ] || { echo "::error::refus : la base de preview $OB_DB porterait le nom de la prod"; exit 1; }
+          api="https://api.turso.tech/v1/organizations/$TURSO_ORG" res="$RUNNER_TEMP/turso.json"
+          t() { local m=$1 p=$2; shift 2
+                curl -sS -o "$res" -w '%{http_code}' -X "$m" -H "Authorization: Bearer $TURSO_API_TOKEN" \
+                  -H 'Content-Type: application/json' "$@" "$api$p" || echo 000; }
+          wake() { local c; c=$(t POST "/groups/$1/unarchive"); [ "$c" = 200 ] || echo "::warning::réveil du groupe $1 : HTTP $c"; }
+          wake "$TURSO_PREVIEW_GROUP"
+          c=$(t GET "/databases/$OB_PROD"); [ "$c" = 200 ] || { echo "::error::base de prod $OB_PROD illisible (HTTP $c)"; exit 1; }
+          prod_group=$(jq -r '.database.group // empty' "$res")
+          [ -z "$prod_group" ] || [ "$prod_group" = "$TURSO_PREVIEW_GROUP" ] || wake "$prod_group"
+          c=$(t DELETE "/databases/$OB_DB")
+          case $c in 200|404) ;; *) echo "::error::suppression de $OB_DB : HTTP $c"; exit 1 ;; esac
+          body=$(jq -nc --arg n "$OB_DB" --arg g "$TURSO_PREVIEW_GROUP" --arg p "$OB_PROD" \
+                 '{name: $n, group: $g, seed: {type: "database", name: $p}}')
+          for i in 1 2 3; do
+            c=$(t POST /databases --data "$body"); [ "$c" = 200 ] && break
+            echo "::warning::création de $OB_DB : HTTP $c (essai $i)"; sleep 10
+          done
+          [ "$c" = 200 ] || { echo "::error::création de $OB_DB depuis $OB_PROD impossible : $(jq -c '.error // .' "$res")"; exit 1; }
+          host=$(jq -r '.database.Hostname' "$res")
+          c=$(t POST "/databases/$OB_DB/auth/tokens?expiration=2h"); [ "$c" = 200 ] || { echo "::error::jeton de $OB_DB : HTTP $c"; exit 1; }
+          jwt=$(jq -r .jwt "$res"); echo "::add-mask::$jwt"; rm -f "$res"
+          export DATABASE_URL="libsql://$host" DATABASE_AUTH_TOKEN="$jwt"
+          unset TURSO_API_TOKEN   # migrate ne reçoit que la base (noms standard et ceux du projet) et la liste (contrat 1)
+          # mêmes valeurs sous les noms que lit le projet ([db] env_url, env_migrate_url, env_token de deploy.toml)
+          OB_ENV_URL=${OB_ENV_URL:-DATABASE_URL} OB_ENV_MIGRATE_URL=${OB_ENV_MIGRATE_URL:-${OB_ENV_URL:-DATABASE_URL}}
+          OB_ENV_TOKEN=${OB_ENV_TOKEN:-DATABASE_AUTH_TOKEN}; export OB_ENV_MIGRATE_URL OB_ENV_TOKEN
+          dbenv=("$OB_ENV_URL=$DATABASE_URL" "$OB_ENV_MIGRATE_URL=$DATABASE_URL" "$OB_ENV_TOKEN=$DATABASE_AUTH_TOKEN")
+          # seulement les migrations de la PR (merge-base..head), jamais les autres du dépôt : migrate.sh
+          for i in 1 2 3; do
+            rc=0; env "${dbenv[@]}" bash .openbot/migrate.sh pr "$OB_BASE_SHA" "$OB_HEAD_SHA" || rc=$?
+            [ $rc != 0 ] || {
+              echo "base $OB_DB : copiée de $OB_PROD, migrations de la PR traitées"
+              # seed : données de test de la preview ([db] seed de deploy.toml, idempotente, rejouée à chaque push sur la PR)
+              if [ -n "${OB_SEED:-}" ]; then
+                [ "$OB_DB" != "$OB_PROD" ] || { echo "::error::refus : seed ne tourne pas sur la base de prod ($OB_PROD)"; exit 1; }
+                env "${dbenv[@]}" bash -euo pipefail -c "$OB_SEED" || { echo "::error::seed sur $OB_DB en échec"; exit 1; }
+                echo "seed sur $OB_DB : fait"
+              fi
+              exit 0; }
+            [ $rc != 3 ] || { echo "::error::migrate.sh refuse (rien appliqué sur $OB_DB) : pas de nouvel essai"; exit 1; }
+            echo "::warning::migrate.sh sur $OB_DB en échec (essai $i)"; [ $i = 3 ] || sleep 15
+          done
+          echo "::error::migrate.sh sur $OB_DB en échec après 3 essais"; exit 1
+      - name: branche de preview (Neon) recréée depuis la prod, puis migrate
+        if: steps.cfg.outputs.provider == 'neon'
+        env:
+          NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
+          NEON_PROJECT_ID: ${{ vars.NEON_PROJECT_ID }}
+          OB_PROD: ${{ steps.cfg.outputs.prod }}
+          OB_BRANCH: pr-${{ github.event.pull_request.number }}
+          OB_NEON_ROLE: ${{ steps.cfg.outputs.migrate_role }}
+          OB_MIGRATE: ${{ steps.cfg.outputs.migrate }}
+          OB_MIGRATIONS: ${{ steps.cfg.outputs.migrations }}
+          OB_TOOL: ${{ steps.cfg.outputs.tool }}
+          OB_PROVIDER: ${{ steps.cfg.outputs.provider }}
+          OB_ENV_URL: ${{ steps.cfg.outputs.env_url }}
+          OB_ENV_MIGRATE_URL: ${{ steps.cfg.outputs.env_migrate_url }}
+          OB_ENV_TOKEN: ${{ steps.cfg.outputs.env_token }}
+          OB_SEED: ${{ steps.cfg.outputs.seed }}
+          OB_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          OB_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          [ -f .openbot/migrate.sh ] || { echo "::error::.openbot/migrate.sh absent (ob-ci-init le copie du gabarit)"; exit 1; }
+          [ -n "$NEON_API_KEY" ] || { echo "::error::secret NEON_API_KEY absent de l'environnement preview"; exit 1; }
+          [ -n "$NEON_PROJECT_ID" ] || { echo "::error::variable NEON_PROJECT_ID attendue"; exit 1; }
+          [ "$OB_BRANCH" != "$OB_PROD" ] || { echo "::error::refus : la branche de preview $OB_BRANCH porterait le nom de la prod"; exit 1; }
+          api="https://console.neon.tech/api/v2/projects/$NEON_PROJECT_ID" res="$RUNNER_TEMP/neon.json"
+          n() { local m=$1 p=$2; shift 2
+                curl -sS -o "$res" -w '%{http_code}' -X "$m" -H "Authorization: Bearer $NEON_API_KEY" \
+                  -H 'Accept: application/json' -H 'Content-Type: application/json' "$@" "$api$p" || echo 000; }
+          q() { jq -rn --arg v "$1" '$v | @uri'; }
+          id_of() { local c; c=$(n GET "/branches?search=$(q "$1")")
+                    [ "$c" = 200 ] || { echo "::error::branches Neon illisibles (HTTP $c)" >&2; return 1; }
+                    jq -r --arg n "$1" '[.branches[] | select(.name == $n)][0].id // empty' "$res"; }
+          prod_id=$(id_of "$OB_PROD"); [ -n "$prod_id" ] || { echo "::error::branche de prod Neon $OB_PROD introuvable"; exit 1; }
+          old=$(id_of "$OB_BRANCH")
+          if [ -n "$old" ]; then
+            [ "$old" != "$prod_id" ] || { echo "::error::refus : $OB_BRANCH est la branche de prod"; exit 1; }
+            c=$(n DELETE "/branches/$old")
+            case $c in 200|202|204|404) ;; *) echo "::error::suppression de $OB_BRANCH : HTTP $c"; exit 1 ;; esac
+          fi
+          # filet : la branche expire seule dans 14 jours si preview-cleanup ne passe pas (≤ 30 j chez Neon)
+          exp=$(date -u -d '+14 days' +%Y-%m-%dT%H:%M:%SZ)
+          body=$(jq -nc --arg n "$OB_BRANCH" --arg p "$prod_id" --arg e "$exp" \
+                 '{branch: {name: $n, parent_id: $p, expires_at: $e}, endpoints: [{type: "read_write"}]}')
+          for i in 1 2 3; do
+            c=$(n POST /branches --data "$body"); [ "$c" = 201 ] && break
+            echo "::warning::création de $OB_BRANCH : HTTP $c (essai $i)"; sleep 10
+          done
+          [ "$c" = 201 ] || { echo "::error::création de $OB_BRANCH depuis $OB_PROD impossible : $(jq -c '.message // .' "$res")"; exit 1; }
+          id=$(jq -r '.branch.id' "$res")
+          c=$(n GET "/branches/$prod_id/databases"); [ "$c" = 200 ] || { echo "::error::bases de $OB_PROD : HTTP $c"; exit 1; }
+          [ "$(jq '.databases | length' "$res")" = 1 ] \
+            || { echo "::error::$OB_PROD doit avoir une seule base (trouvé : $(jq -r '[.databases[].name] | join(", ")' "$res"))"; exit 1; }
+          db=$(jq -r '.databases[0].name' "$res") role=$(jq -r '.databases[0].owner_name' "$res")
+          c=$(n GET "/connection_uri?branch_id=$(q "$id")&database_name=$(q "$db")&role_name=$(q "$role")")
+          [ "$c" = 200 ] || { echo "::error::URL de connexion de $OB_BRANCH : HTTP $c"; exit 1; }
+          uri=$(jq -r '.uri' "$res"); echo "::add-mask::$uri"
+          # [db] migrate_role : la migration (et le contrôle drizzle) passe par ce rôle ; l'app garde le propriétaire
+          mig=$uri
+          if [ -n "${OB_NEON_ROLE:-}" ]; then
+            c=$(n GET "/connection_uri?branch_id=$(q "$id")&database_name=$(q "$db")&role_name=$(q "$OB_NEON_ROLE")")
+            [ "$c" = 200 ] || { echo "::error::URL de connexion de $OB_BRANCH au rôle $OB_NEON_ROLE : HTTP $c"; exit 1; }
+            mig=$(jq -r '.uri' "$res"); echo "::add-mask::$mig"
+            echo "migration sur $OB_BRANCH par le rôle $OB_NEON_ROLE ([db] migrate_role)"
+          fi
+          rm -f "$res"
+          export DATABASE_URL="$uri"
+          unset NEON_API_KEY OB_NEON_ROLE   # migrate ne reçoit que la base (noms standard et ceux du projet) et la liste (contrat 1)
+          # même valeur sous les noms que lit le projet ([db] env_url, env_migrate_url de deploy.toml)
+          OB_ENV_URL=${OB_ENV_URL:-DATABASE_URL} OB_ENV_MIGRATE_URL=${OB_ENV_MIGRATE_URL:-${OB_ENV_URL:-DATABASE_URL}}
+          export OB_ENV_MIGRATE_URL; unset OB_ENV_TOKEN
+          dbenv=("$OB_ENV_URL=$DATABASE_URL" "$OB_ENV_MIGRATE_URL=$mig")
+          # seulement les migrations de la PR (merge-base..head), jamais les autres du dépôt : migrate.sh
+          for i in 1 2 3; do
+            rc=0; env "${dbenv[@]}" bash .openbot/migrate.sh pr "$OB_BASE_SHA" "$OB_HEAD_SHA" || rc=$?
+            [ $rc != 0 ] || {
+              echo "branche $OB_BRANCH : copiée de $OB_PROD (expire le $exp), migrations de la PR traitées"
+              # seed : données de test de la preview ([db] seed de deploy.toml, idempotente, rejouée à chaque push sur la PR)
+              if [ -n "${OB_SEED:-}" ]; then
+                [ "$OB_BRANCH" != "$OB_PROD" ] || { echo "::error::refus : seed ne tourne pas sur la branche de prod ($OB_PROD)"; exit 1; }
+                env "${dbenv[@]}" bash -euo pipefail -c "$OB_SEED" || { echo "::error::seed sur $OB_BRANCH en échec"; exit 1; }
+                echo "seed sur $OB_BRANCH : fait"
+              fi
+              exit 0; }
+            [ $rc != 3 ] || { echo "::error::migrate.sh refuse (rien appliqué sur $OB_BRANCH) : pas de nouvel essai"; exit 1; }
+            echo "::warning::migrate.sh sur $OB_BRANCH en échec (essai $i)"; [ $i = 3 ] || sleep 15
+          done
+          echo "::error::migrate.sh sur $OB_BRANCH en échec après 3 essais"; exit 1
+
+  preview:
+    needs: preview-db
+    if: github.event_name == 'pull_request' && github.event.action != 'closed'
+    runs-on: ubuntu-latest
+    environment: preview
+    permissions:
+      contents: read
+      pull-requests: write
+      issues: write
+    steps:
+      - uses: actions/checkout@v4
+      - id: cfg
+        name: cfg (.openbot/deploy.toml)
+        shell: python
+        run: |
+          import os, re, sys, tomllib, uuid
+          path = ".openbot/deploy.toml"
+          def die(msg):
+              print(f"::error::{msg}")
+              sys.exit(1)
+          try:
+              with open(path, "rb") as f:
+                  d = tomllib.load(f)
+          except FileNotFoundError:
+              die(f"{path} absent : ce gabarit ne sert qu'avec deploy.toml (AD-1)")
+          except tomllib.TOMLDecodeError as e:
+              die(f"{path} illisible : {e}")
+          app, db = d.get("app") or {}, d.get("db") or {}
+          out = {"node": str(app.get("node") or ""), "python": str(app.get("python") or ""),
+                 "install": str(app.get("install") or ""), "test": str(app.get("test") or ""),
+                 "provider": str(db.get("provider") or ""), "migrate": str(db.get("migrate") or ""),
+                 "prod": str(db.get("prod") or ""), "migrations": str(db.get("migrations") or ""),
+                 "tool": str(db.get("tool") or "")}
+          if d.get("version") != 1 or app.get("platform") != "vercel":
+              die(f"{path} : version = 1 et platform = \"vercel\" attendus")
+          if out["provider"] not in ("turso", "neon", "none"):
+              die(f"{path} : provider = \"{out['provider']}\" : fournisseur pas pris en charge (turso, neon ou none, AD-9)")
+          if not (out["install"] and out["test"] and (out["node"] or out["python"])):
+              die(f"{path} : install, test et node (ou python) attendus")
+          if out["provider"] in ("turso", "neon") and not (out["migrate"] and out["prod"]):
+              die(f"{path} : migrate et prod attendus pour {out['provider']}")
+          if out["provider"] in ("turso", "neon") and not out["migrations"]:
+              die(f"{path} : migrations attendu pour {out['provider']} (glob des fichiers de migration, relatif à la racine)")
+          if out["provider"] in ("turso", "neon") and out["tool"] not in ("files", "drizzle", "prisma"):
+              die(f"{path} : tool = \"{out['tool']}\" : files, drizzle ou prisma attendu pour {out['provider']}")
+          # noms des variables de base que lit le projet (défauts : ceux des gabarits) ; mêmes règles qu'ob-ci-check
+          reserved = ("PATH", "HOME", "SHELL", "PWD", "IFS", "CI", "ENV", "BASH_ENV", "SHELLOPTS", "BASHOPTS",
+                      "TURSO_API_TOKEN", "TURSO_DB_TOKEN", "NEON_API_KEY", "GH_TOKEN", "GITHUB_TOKEN")
+          prefixes = ("GITHUB_", "RUNNER_", "ACTIONS_", "OB_", "VERCEL_", "NODE_", "npm_", "LD_", "GIT_")
+          for key in ("env_url", "env_token", "env_migrate_url"):
+              v = db.get(key)
+              if v is None:
+                  continue
+              if not (isinstance(v, str) and re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", v)):
+                  die(f"{path} : [db] {key} = {v!r} : nom de variable shell attendu ([A-Za-z_][A-Za-z0-9_]*)")
+              if v in reserved or v.startswith(prefixes):
+                  die(f"{path} : [db] {key} = \"{v}\" : nom réservé (système, GitHub, Vercel, OpenBot ou secret des gabarits)")
+          if db.get("env_token") is not None and out["provider"] != "turso":
+              die(f"{path} : [db] env_token : jeton de Turso seulement, interdit avec provider = \"{out['provider']}\"")
+          # [db] migrate_role (Neon seulement) : rôle Postgres de la migration sur la branche de preview
+          mr = db.get("migrate_role")
+          if mr is not None and out["provider"] != "neon":
+              die(f"{path} : [db] migrate_role : rôle Neon seulement, interdit avec provider = \"{out['provider']}\"")
+          if mr is not None and not (isinstance(mr, str) and re.fullmatch(r"[A-Za-z_][A-Za-z0-9_$]{0,62}", mr)):
+              die(f"{path} : [db] migrate_role = {mr!r} : identifiant Postgres attendu ([A-Za-z_][A-Za-z0-9_$]*, 63 caractères au plus)")
+          out["migrate_role"] = mr or ""
+          out["env_url"] = db.get("env_url") or "DATABASE_URL"
+          out["env_migrate_url"] = db.get("env_migrate_url") or out["env_url"]
+          out["env_token"] = db.get("env_token") or "DATABASE_AUTH_TOKEN"
+          if "DATABASE_AUTH_TOKEN" in (out["env_url"], out["env_migrate_url"]):
+              die(f"{path} : [db] env_url ou env_migrate_url = \"DATABASE_AUTH_TOKEN\" : l'URL ne peut pas s'appeler DATABASE_AUTH_TOKEN (nom du jeton)")
+          if out["provider"] == "turso" and {out["env_url"], out["env_migrate_url"], "DATABASE_URL"} & {out["env_token"], "DATABASE_AUTH_TOKEN"}:
+              die(f"{path} : [db] env_token = \"{out['env_token']}\" : le nom du jeton doit différer de ceux de l'URL "
+                  f"(env_url = \"{out['env_url']}\", env_migrate_url = \"{out['env_migrate_url']}\", DATABASE_URL), "
+                  "et l'URL ne peut pas s'appeler DATABASE_AUTH_TOKEN")
+          # [db] seed (facultatif) : commande à rejouer après chaque migration de preview (idempotente, rejouée à chaque push sur la PR)
+          seed_v = db.get("seed")
+          if seed_v is not None:
+              if not (isinstance(seed_v, str) and seed_v.strip()):
+                  die(f"{path} : [db] seed = {seed_v!r} : chaîne non vide attendue")
+              if out["provider"] == "none":
+                  die(f"{path} : [db] seed : interdit avec provider = \"none\" (aucune base de preview)")
+          out["seed"] = str(seed_v or "")
+          out["slug"] = re.sub(r"[^a-z0-9-]", "-", os.environ["GITHUB_REPOSITORY"].split("/")[-1].lower())
+          with open(os.environ["GITHUB_OUTPUT"], "a") as f:
+              for key, value in out.items():
+                  end = f"OB_{uuid.uuid4().hex}"
+                  f.write(f"{key}<<{end}\n{value}\n{end}\n")
+      - if: steps.cfg.outputs.node != ''
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ steps.cfg.outputs.node }}
+      - if: steps.cfg.outputs.python != ''
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ steps.cfg.outputs.python }}
+      - name: connexion à la base de preview (Turso)
+        if: steps.cfg.outputs.provider == 'turso'
+        env:
+          TURSO_API_TOKEN: ${{ secrets.TURSO_API_TOKEN }}
+          TURSO_ORG: ${{ vars.TURSO_ORG }}
+          OB_PROD: ${{ steps.cfg.outputs.prod }}
+          OB_DB: ${{ steps.cfg.outputs.slug }}-pr-${{ github.event.pull_request.number }}
+          OB_ENV_URL: ${{ steps.cfg.outputs.env_url }}
+          OB_ENV_TOKEN: ${{ steps.cfg.outputs.env_token }}
+        run: |
+          set -euo pipefail
+          [ "$OB_DB" != "$OB_PROD" ] || { echo "::error::refus : $OB_DB porterait le nom de la prod"; exit 1; }
+          api="https://api.turso.tech/v1/organizations/$TURSO_ORG" res="$RUNNER_TEMP/turso.json"
+          t() { local m=$1 p=$2; shift 2
+                curl -sS -o "$res" -w '%{http_code}' -X "$m" -H "Authorization: Bearer $TURSO_API_TOKEN" \
+                  -H 'Content-Type: application/json' "$@" "$api$p" || echo 000; }
+          c=$(t GET "/databases/$OB_DB"); [ "$c" = 200 ] || { echo "::error::base $OB_DB introuvable (HTTP $c)"; exit 1; }
+          host=$(jq -r '.database.Hostname' "$res")
+          # jeton lu par la preview tant que la PR est ouverte : pas d'expiration, il tombe avec la base
+          c=$(t POST "/databases/$OB_DB/auth/tokens?expiration=never"); [ "$c" = 200 ] || { echo "::error::jeton de $OB_DB : HTTP $c"; exit 1; }
+          jwt=$(jq -r .jwt "$res"); echo "::add-mask::$jwt"; rm -f "$res"
+          # sous les noms que lit l'app ([db] env_url, env_token de deploy.toml ; défaut DATABASE_URL, DATABASE_AUTH_TOKEN)
+          { echo "${OB_ENV_URL:-DATABASE_URL}=libsql://$host"; echo "${OB_ENV_TOKEN:-DATABASE_AUTH_TOKEN}=$jwt"; } >> "$GITHUB_ENV"
+      - name: connexion à la branche de preview (Neon)
+        if: steps.cfg.outputs.provider == 'neon'
+        env:
+          NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
+          NEON_PROJECT_ID: ${{ vars.NEON_PROJECT_ID }}
+          OB_PROD: ${{ steps.cfg.outputs.prod }}
+          OB_BRANCH: pr-${{ github.event.pull_request.number }}
+          OB_ENV_URL: ${{ steps.cfg.outputs.env_url }}
+        run: |
+          set -euo pipefail
+          [ "$OB_BRANCH" != "$OB_PROD" ] || { echo "::error::refus : $OB_BRANCH porterait le nom de la prod"; exit 1; }
+          api="https://console.neon.tech/api/v2/projects/$NEON_PROJECT_ID" res="$RUNNER_TEMP/neon.json"
+          n() { local m=$1 p=$2; shift 2
+                curl -sS -o "$res" -w '%{http_code}' -X "$m" -H "Authorization: Bearer $NEON_API_KEY" \
+                  -H 'Accept: application/json' -H 'Content-Type: application/json' "$@" "$api$p" || echo 000; }
+          q() { jq -rn --arg v "$1" '$v | @uri'; }
+          c=$(n GET "/branches?search=$(q "$OB_BRANCH")"); [ "$c" = 200 ] || { echo "::error::branches Neon illisibles (HTTP $c)"; exit 1; }
+          id=$(jq -r --arg n "$OB_BRANCH" '[.branches[] | select(.name == $n)][0].id // empty' "$res")
+          [ -n "$id" ] || { echo "::error::branche $OB_BRANCH introuvable"; exit 1; }
+          c=$(n GET "/branches/$id/databases"); [ "$c" = 200 ] || { echo "::error::bases de $OB_BRANCH : HTTP $c"; exit 1; }
+          [ "$(jq '.databases | length' "$res")" = 1 ] || { echo "::error::$OB_BRANCH doit avoir une seule base"; exit 1; }
+          db=$(jq -r '.databases[0].name' "$res") role=$(jq -r '.databases[0].owner_name' "$res")
+          c=$(n GET "/connection_uri?branch_id=$(q "$id")&database_name=$(q "$db")&role_name=$(q "$role")")
+          [ "$c" = 200 ] || { echo "::error::URL de connexion de $OB_BRANCH : HTTP $c"; exit 1; }
+          uri=$(jq -r '.uri' "$res"); echo "::add-mask::$uri"; rm -f "$res"
+          echo "${OB_ENV_URL:-DATABASE_URL}=$uri" >> "$GITHUB_ENV"   # sous le nom que lit l'app ([db] env_url)
+      - id: deploy
+        name: vercel build + deploy --prebuilt (preview)
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
+          OB_PREVIEW_ENV: ${{ vars.OB_PREVIEW_ENV }}
+          OB_BRANCH: ${{ github.head_ref }}
+          OB_PROVIDER: ${{ steps.cfg.outputs.provider }}
+          OB_ENV_URL: ${{ steps.cfg.outputs.env_url }}
+          OB_ENV_TOKEN: ${{ steps.cfg.outputs.env_token }}
+        run: |
+          set -euo pipefail
+          [ -n "$VERCEL_TOKEN" ] || { echo "::error::secret VERCEL_TOKEN absent de l'environnement preview"; exit 1; }
+          npm install --global vercel@latest >/dev/null
+          mode=${OB_PREVIEW_ENV:-deploy} pull=() deploy=()
+          case $mode in deploy|branch) ;; *) echo "::error::OB_PREVIEW_ENV = $mode (deploy ou branch)"; exit 1 ;; esac
+          # les variables posées par l'étape de connexion, sous les noms que lit l'app ([db] env_url, env_token) :
+          # Turso l'URL et le jeton, Neon l'URL seule, none rien
+          url=${OB_ENV_URL:-DATABASE_URL} tok=${OB_ENV_TOKEN:-DATABASE_AUTH_TOKEN}
+          case $OB_PROVIDER in turso) vars=("$url" "$tok") ;; neon) vars=("$url") ;; *) vars=() ;; esac
+          for n in ${vars[@]+"${vars[@]}"}; do
+            [ -n "${!n:-}" ] || { echo "::error::$n vide : l'étape de connexion à la base de preview ne l'a pas posé"; exit 1; }
+          done
+          if [ ${#vars[@]} -gt 0 ] && [ "$mode" = branch ]; then
+            for n in "${vars[@]}"; do
+              vercel env rm "$n" preview "$OB_BRANCH" --yes --token "$VERCEL_TOKEN" >/dev/null 2>&1 || true
+              printf '%s' "${!n}" | vercel env add "$n" preview "$OB_BRANCH" --token "$VERCEL_TOKEN" >/dev/null
+            done
+            pull=(--git-branch="$OB_BRANCH")
+          else
+            for n in ${vars[@]+"${vars[@]}"}; do deploy+=(--env "$n=${!n}"); done
+          fi
+          vercel pull --yes --environment=preview ${pull[@]+"${pull[@]}"} --token "$VERCEL_TOKEN"
+          vercel build --token "$VERCEL_TOKEN"
+          url=$(vercel deploy --prebuilt ${deploy[@]+"${deploy[@]}"} --token "$VERCEL_TOKEN")
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+      - name: commentaire de preview sur la PR
+        env:
+          GH_TOKEN: ${{ github.token }}
+          OB_REPO: ${{ github.repository }}
+          OB_PR: ${{ github.event.pull_request.number }}
+          OB_SHA: ${{ github.event.pull_request.head.sha }}
+          OB_URL: ${{ steps.deploy.outputs.url }}
+          OB_PROVIDER: ${{ steps.cfg.outputs.provider }}
+          OB_DB: ${{ steps.cfg.outputs.slug }}-pr-${{ github.event.pull_request.number }}
+          OB_NEON: pr-${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+          case $OB_PROVIDER in
+            turso) base="\`$OB_DB\` (copie de la prod, migrée)" ;;
+            neon) base="branche Neon \`$OB_NEON\` (copie de la prod, migrée)" ;;
+            *) base="aucune (provider = none)" ;;
+          esac
+          body=$(printf '<!-- openbot-preview -->\n**Preview** : %s\n\nBase : %s\nCommit : %s\n' "$OB_URL" "$base" "$OB_SHA")
+          id=$(gh api "repos/$OB_REPO/issues/$OB_PR/comments" --paginate \
+                 --jq '.[] | select(.body | contains("<!-- openbot-preview -->")) | .id' | head -1)
+          if [ -n "$id" ]; then gh api -X PATCH "repos/$OB_REPO/issues/comments/$id" -f body="$body" >/dev/null
+          else gh api -X POST "repos/$OB_REPO/issues/$OB_PR/comments" -f body="$body" >/dev/null; fi
+
+  preview-cleanup:
+    if: (github.event_name == 'pull_request' && github.event.action == 'closed') || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    environment: preview
+    permissions:
+      contents: read
+      pull-requests: write
+      issues: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - id: cfg
+        name: cfg (.openbot/deploy.toml)
+        shell: python
+        run: |
+          import os, re, sys, tomllib, uuid
+          path = ".openbot/deploy.toml"
+          def die(msg):
+              print(f"::error::{msg}")
+              sys.exit(1)
+          try:
+              with open(path, "rb") as f:
+                  d = tomllib.load(f)
+          except FileNotFoundError:
+              die(f"{path} absent : ce gabarit ne sert qu'avec deploy.toml (AD-1)")
+          except tomllib.TOMLDecodeError as e:
+              die(f"{path} illisible : {e}")
+          app, db = d.get("app") or {}, d.get("db") or {}
+          out = {"node": str(app.get("node") or ""), "python": str(app.get("python") or ""),
+                 "install": str(app.get("install") or ""), "test": str(app.get("test") or ""),
+                 "provider": str(db.get("provider") or ""), "migrate": str(db.get("migrate") or ""),
+                 "prod": str(db.get("prod") or ""), "migrations": str(db.get("migrations") or ""),
+                 "tool": str(db.get("tool") or "")}
+          if d.get("version") != 1 or app.get("platform") != "vercel":
+              die(f"{path} : version = 1 et platform = \"vercel\" attendus")
+          if out["provider"] not in ("turso", "neon", "none"):
+              die(f"{path} : provider = \"{out['provider']}\" : fournisseur pas pris en charge (turso, neon ou none, AD-9)")
+          if not (out["install"] and out["test"] and (out["node"] or out["python"])):
+              die(f"{path} : install, test et node (ou python) attendus")
+          if out["provider"] in ("turso", "neon") and not (out["migrate"] and out["prod"]):
+              die(f"{path} : migrate et prod attendus pour {out['provider']}")
+          if out["provider"] in ("turso", "neon") and not out["migrations"]:
+              die(f"{path} : migrations attendu pour {out['provider']} (glob des fichiers de migration, relatif à la racine)")
+          if out["provider"] in ("turso", "neon") and out["tool"] not in ("files", "drizzle", "prisma"):
+              die(f"{path} : tool = \"{out['tool']}\" : files, drizzle ou prisma attendu pour {out['provider']}")
+          # noms des variables de base que lit le projet (défauts : ceux des gabarits) ; mêmes règles qu'ob-ci-check
+          reserved = ("PATH", "HOME", "SHELL", "PWD", "IFS", "CI", "ENV", "BASH_ENV", "SHELLOPTS", "BASHOPTS",
+                      "TURSO_API_TOKEN", "TURSO_DB_TOKEN", "NEON_API_KEY", "GH_TOKEN", "GITHUB_TOKEN")
+          prefixes = ("GITHUB_", "RUNNER_", "ACTIONS_", "OB_", "VERCEL_", "NODE_", "npm_", "LD_", "GIT_")
+          for key in ("env_url", "env_token", "env_migrate_url"):
+              v = db.get(key)
+              if v is None:
+                  continue
+              if not (isinstance(v, str) and re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", v)):
+                  die(f"{path} : [db] {key} = {v!r} : nom de variable shell attendu ([A-Za-z_][A-Za-z0-9_]*)")
+              if v in reserved or v.startswith(prefixes):
+                  die(f"{path} : [db] {key} = \"{v}\" : nom réservé (système, GitHub, Vercel, OpenBot ou secret des gabarits)")
+          if db.get("env_token") is not None and out["provider"] != "turso":
+              die(f"{path} : [db] env_token : jeton de Turso seulement, interdit avec provider = \"{out['provider']}\"")
+          # [db] migrate_role (Neon seulement) : rôle Postgres de la migration sur la branche de preview
+          mr = db.get("migrate_role")
+          if mr is not None and out["provider"] != "neon":
+              die(f"{path} : [db] migrate_role : rôle Neon seulement, interdit avec provider = \"{out['provider']}\"")
+          if mr is not None and not (isinstance(mr, str) and re.fullmatch(r"[A-Za-z_][A-Za-z0-9_$]{0,62}", mr)):
+              die(f"{path} : [db] migrate_role = {mr!r} : identifiant Postgres attendu ([A-Za-z_][A-Za-z0-9_$]*, 63 caractères au plus)")
+          out["migrate_role"] = mr or ""
+          out["env_url"] = db.get("env_url") or "DATABASE_URL"
+          out["env_migrate_url"] = db.get("env_migrate_url") or out["env_url"]
+          out["env_token"] = db.get("env_token") or "DATABASE_AUTH_TOKEN"
+          if "DATABASE_AUTH_TOKEN" in (out["env_url"], out["env_migrate_url"]):
+              die(f"{path} : [db] env_url ou env_migrate_url = \"DATABASE_AUTH_TOKEN\" : l'URL ne peut pas s'appeler DATABASE_AUTH_TOKEN (nom du jeton)")
+          if out["provider"] == "turso" and {out["env_url"], out["env_migrate_url"], "DATABASE_URL"} & {out["env_token"], "DATABASE_AUTH_TOKEN"}:
+              die(f"{path} : [db] env_token = \"{out['env_token']}\" : le nom du jeton doit différer de ceux de l'URL "
+                  f"(env_url = \"{out['env_url']}\", env_migrate_url = \"{out['env_migrate_url']}\", DATABASE_URL), "
+                  "et l'URL ne peut pas s'appeler DATABASE_AUTH_TOKEN")
+          # [db] seed (facultatif) : commande à rejouer après chaque migration de preview (idempotente, rejouée à chaque push sur la PR)
+          seed_v = db.get("seed")
+          if seed_v is not None:
+              if not (isinstance(seed_v, str) and seed_v.strip()):
+                  die(f"{path} : [db] seed = {seed_v!r} : chaîne non vide attendue")
+              if out["provider"] == "none":
+                  die(f"{path} : [db] seed : interdit avec provider = \"none\" (aucune base de preview)")
+          out["seed"] = str(seed_v or "")
+          out["slug"] = re.sub(r"[^a-z0-9-]", "-", os.environ["GITHUB_REPOSITORY"].split("/")[-1].lower())
+          with open(os.environ["GITHUB_OUTPUT"], "a") as f:
+              for key, value in out.items():
+                  end = f"OB_{uuid.uuid4().hex}"
+                  f.write(f"{key}<<{end}\n{value}\n{end}\n")
+      - name: suppression des bases de preview (Turso)
+        if: steps.cfg.outputs.provider == 'turso'
+        env:
+          TURSO_API_TOKEN: ${{ secrets.TURSO_API_TOKEN }}
+          TURSO_ORG: ${{ vars.TURSO_ORG }}
+          GH_TOKEN: ${{ github.token }}
+          OB_REPO: ${{ github.repository }}
+          OB_EVENT: ${{ github.event_name }}
+          OB_PR: ${{ github.event.pull_request.number }}
+          OB_PROD: ${{ steps.cfg.outputs.prod }}
+          OB_SLUG: ${{ steps.cfg.outputs.slug }}
+        run: |
+          set -euo pipefail
+          [ -n "$TURSO_API_TOKEN" ] || { echo "::error::secret TURSO_API_TOKEN absent de l'environnement preview"; exit 1; }
+          api="https://api.turso.tech/v1/organizations/$TURSO_ORG" res="$RUNNER_TEMP/turso.json"
+          t() { local m=$1 p=$2; shift 2
+                curl -sS -o "$res" -w '%{http_code}' -X "$m" -H "Authorization: Bearer $TURSO_API_TOKEN" \
+                  -H 'Content-Type: application/json' "$@" "$api$p" || echo 000; }
+          targets=()
+          if [ "$OB_EVENT" = pull_request ]; then
+            targets=("$OB_SLUG-pr-$OB_PR")
+          else
+            c=$(t GET /databases); [ "$c" = 200 ] || { echo "::error::liste des bases : HTTP $c"; exit 1; }
+            for db in $(jq -r '.databases[].Name' "$res"); do
+              [[ $db =~ ^$OB_SLUG-pr-([0-9]+)$ ]] || continue
+              state=$(gh api "repos/$OB_REPO/pulls/${BASH_REMATCH[1]}" --jq .state 2>/dev/null || echo inconnue)
+              if [ "$state" = closed ]; then targets+=("$db"); else echo "gardée : $db (PR #${BASH_REMATCH[1]} : $state)"; fi
+            done
+          fi
+          fails=0
+          for db in ${targets[@]+"${targets[@]}"}; do
+            [ "$db" != "$OB_PROD" ] || { echo "::error::refus : $db est la base de prod"; fails=1; continue; }
+            c=$(t DELETE "/databases/$db")
+            case $c in 200) echo "supprimée : $db" ;; 404) echo "déjà absente : $db" ;;
+              *) echo "::error::suppression de $db : HTTP $c"; fails=1 ;; esac
+          done
+          exit $fails
+      - name: suppression des branches de preview (Neon)
+        if: steps.cfg.outputs.provider == 'neon'
+        env:
+          NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
+          NEON_PROJECT_ID: ${{ vars.NEON_PROJECT_ID }}
+          GH_TOKEN: ${{ github.token }}
+          OB_REPO: ${{ github.repository }}
+          OB_EVENT: ${{ github.event_name }}
+          OB_PR: ${{ github.event.pull_request.number }}
+          OB_PROD: ${{ steps.cfg.outputs.prod }}
+        run: |
+          set -euo pipefail
+          [ -n "$NEON_API_KEY" ] || { echo "::error::secret NEON_API_KEY absent de l'environnement preview"; exit 1; }
+          [ -n "$NEON_PROJECT_ID" ] || { echo "::error::variable NEON_PROJECT_ID attendue"; exit 1; }
+          api="https://console.neon.tech/api/v2/projects/$NEON_PROJECT_ID" res="$RUNNER_TEMP/neon.json"
+          n() { local m=$1 p=$2; shift 2
+                curl -sS -o "$res" -w '%{http_code}' -X "$m" -H "Authorization: Bearer $NEON_API_KEY" \
+                  -H 'Accept: application/json' -H 'Content-Type: application/json' "$@" "$api$p" || echo 000; }
+          c=$(n GET /branches); [ "$c" = 200 ] || { echo "::error::liste des branches Neon : HTTP $c"; exit 1; }
+          rows=$(jq -r '.branches[] | [.id, .name, ((.default // false) | tostring)] | @tsv' "$res")
+          targets=()
+          while IFS=$'\t' read -r id name def; do
+            [ -n "$id" ] || continue
+            # jamais la branche de prod ni la branche par défaut (ni rien qui ne soit pas pr-<n>)
+            [[ $name =~ ^pr-([0-9]+)$ ]] || continue
+            if [ "$name" = "$OB_PROD" ] || [ "$def" = true ]; then echo "gardée : $name (prod ou branche par défaut)"; continue; fi
+            if [ "$OB_EVENT" = pull_request ]; then
+              if [ "$name" = "pr-$OB_PR" ]; then targets+=("$id $name"); fi
+            else
+              state=$(gh api "repos/$OB_REPO/pulls/${BASH_REMATCH[1]}" --jq .state 2>/dev/null || echo inconnue)
+              if [ "$state" = closed ]; then targets+=("$id $name"); else echo "gardée : $name (PR #${BASH_REMATCH[1]} : $state)"; fi
+            fi
+          done <<<"$rows"
+          [ "$OB_EVENT" != pull_request ] || [ ${#targets[@]} -gt 0 ] || echo "déjà absente : pr-$OB_PR"
+          fails=0
+          for t in ${targets[@]+"${targets[@]}"}; do
+            id=${t%% *} name=${t#* }
+            c=$(n DELETE "/branches/$id")
+            case $c in 200|202|204) echo "supprimée : $name" ;; 404) echo "déjà absente : $name" ;;
+              *) echo "::error::suppression de $name : HTTP $c"; fails=1 ;; esac
+          done
+          rm -f "$res"
+          exit $fails
+      - name: variables Vercel de la branche retirées (OB_PREVIEW_ENV = branch)
+        if: always() && github.event_name == 'pull_request' && vars.OB_PREVIEW_ENV == 'branch'
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
+          OB_BRANCH: ${{ github.head_ref }}
+          OB_ENV_URL: ${{ steps.cfg.outputs.env_url }}
+          OB_ENV_TOKEN: ${{ steps.cfg.outputs.env_token }}
+        run: |
+          set -uo pipefail
+          npm install --global vercel@latest >/dev/null
+          # les noms que preview a posés ([db] env_url, env_token), et les noms standard (cfg en échec, anciens runs)
+          names=(); for n in "${OB_ENV_URL:-DATABASE_URL}" "${OB_ENV_TOKEN:-DATABASE_AUTH_TOKEN}" DATABASE_URL DATABASE_AUTH_TOKEN; do
+            [[ " ${names[*]-} " == *" $n "* ]] || names+=("$n")
+          done
+          for n in "${names[@]}"; do
+            vercel env rm "$n" preview "$OB_BRANCH" --yes --token "$VERCEL_TOKEN" >/dev/null 2>&1 \
+              && echo "retirée : $n ($OB_BRANCH)" || echo "absente : $n ($OB_BRANCH)"
+          done
+      - name: commentaire « feature abandonnée » (PR fermée sans merge)
+        if: always() && github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          OB_REPO: ${{ github.repository }}
+          OB_PR: ${{ github.event.pull_request.number }}
+          OB_MERGED_EVENT: ${{ github.event.pull_request.merged }}
+          OB_PROVIDER: ${{ steps.cfg.outputs.provider }}
+          OB_DB: ${{ steps.cfg.outputs.slug }}-pr-${{ github.event.pull_request.number }}
+          OB_NEON: pr-${{ github.event.pull_request.number }}
+        run: |
+          set -uo pipefail
+          merged=$(gh api "repos/$OB_REPO/pulls/$OB_PR" --jq .merged 2>/dev/null) || merged=$OB_MERGED_EVENT
+          [ "$merged" != true ] || { echo "PR #$OB_PR mergée : pas de commentaire"; exit 0; }
+          case $OB_PROVIDER in
+            turso) base="base \`$OB_DB\` supprimée" ;;
+            neon) base="branche Neon \`$OB_NEON\` supprimée" ;;
+            *) base="aucune base de preview" ;;
+          esac
+          gh pr comment "$OB_PR" -R "$OB_REPO" \
+            --body "Feature abandonnée : PR #$OB_PR fermée sans merge, $base ; le workflow OpenBot ne fera plus rien pour cette issue."
+
+  # jobs du projet, gardés par ob-ci-init
   lint:
     name: Lint
     runs-on: ubuntu-latest
@@ -31,25 +818,6 @@ jobs:
 
       - name: ESLint (0 erreur, 0 warning)
         run: npx eslint --max-warnings=0
-
-  test:
-    name: Tests
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: '20'
-          cache: 'npm'
-
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Run test suite
-        run: npm run test
 
   build:
     name: Build
