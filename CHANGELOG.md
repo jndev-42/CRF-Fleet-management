@@ -1,5 +1,17 @@
 # Changelog
 
+## [5.76.0] — 22 décembre 2026
+
+### ✨ Ajouté
+
+- Sur un rapport de mission (formulaire classique ou par QR code d'unité locale), l'étape « Équipage » permet désormais de renseigner plusieurs véhicules et plusieurs chauffeurs : chacun s'ajoute sans doublon et se retire individuellement, tout en laissant possible de n'en renseigner aucun ou un seul.
+- La fiche détail d'un rapport de mission affiche tous les véhicules et chauffeurs renseignés (« Véhicule » / « Véhicules » et « Chauffeur » / « Chauffeurs » selon le nombre, masqués s'il n'y en a aucun), et l'historique des modifications trace désormais les ajouts, retraits et changements sur ces listes.
+
+### 🔧 Modifié
+
+- Sur un rapport de mission, le filtrage des chauffeurs aux seuls titulaires CHVPSP s'applique uniquement lorsque tous les véhicules sélectionnés sont des VPSP ; dès qu'un autre véhicule est ajouté (ou qu'aucun véhicule n'est sélectionné), tous les chauffeurs redeviennent proposables.
+- Les étapes « Matériel » et « Oxygène » ne sont masquées que lorsque tous les véhicules sélectionnés sont externes ; elles restent affichées dès qu'un véhicule interne est présent ou qu'aucun véhicule n'est choisi.
+
 ## [5.70.0] — 3 décembre 2026
 
 ### ✨ Ajouté

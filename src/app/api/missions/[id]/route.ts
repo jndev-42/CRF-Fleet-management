@@ -118,9 +118,56 @@ export async function GET(_request: Request, { params }: RouteContext) {
             };
         });
 
-        const vehicleId = row.vehicle_id as string | null;
-        const vehicleName = (row.vehicle_name as string | null) || (vehicleId ? EXTERNAL_VEHICLES[vehicleId]?.name : null);
-        const vehicleType = (row.vehicle_type as string | null) || (vehicleId ? EXTERNAL_VEHICLES[vehicleId]?.type : null);
+        // Véhicules associés (ordonnés), avec repli sur la colonne historique si pré-migration non backfillée.
+        const vehiclesResult = await db.execute({
+            sql: `SELECT mrv.vehicle_id, v.name AS vehicle_name, v.type AS vehicle_type
+                  FROM "mission_report_vehicles" mrv
+                  LEFT JOIN "Vehicle" v ON v.id = mrv.vehicle_id
+                  WHERE mrv.report_id = ?
+                  ORDER BY mrv.position ASC, mrv.rowid ASC`,
+            args: [id],
+        });
+        const legacyVehicleId = row.vehicle_id as string | null;
+        const vehicles: Array<{ id: string; name: string; type: string | null }> = vehiclesResult.rows.length > 0
+            ? vehiclesResult.rows.map(r => {
+                const vid = r.vehicle_id as string;
+                return {
+                    id: vid,
+                    name: (r.vehicle_name as string | null) || EXTERNAL_VEHICLES[vid]?.name || vid,
+                    type: (r.vehicle_type as string | null) || EXTERNAL_VEHICLES[vid]?.type || null,
+                };
+            })
+            : (legacyVehicleId
+                ? [{
+                    id: legacyVehicleId,
+                    name: (row.vehicle_name as string | null) || EXTERNAL_VEHICLES[legacyVehicleId]?.name || legacyVehicleId,
+                    type: (row.vehicle_type as string | null) || EXTERNAL_VEHICLES[legacyVehicleId]?.type || null,
+                }]
+                : []);
+
+        // Chauffeurs associés (ordonnés), avec repli sur la colonne historique si pré-migration non backfillée.
+        const driversResult = await db.execute({
+            sql: `SELECT mrd.driver_id, d.name AS driver_name, d.email AS driver_email
+                  FROM "mission_report_drivers" mrd
+                  LEFT JOIN "User" d ON d.id = mrd.driver_id
+                  WHERE mrd.report_id = ?
+                  ORDER BY mrd.position ASC, mrd.rowid ASC`,
+            args: [id],
+        });
+        const legacyDriverId = row.driver_id as string | null;
+        const drivers: Array<{ id: string; name: string | null; email: string | null }> = driversResult.rows.length > 0
+            ? driversResult.rows.map(r => ({
+                id: r.driver_id as string,
+                name: (r.driver_name as string | null) ?? null,
+                email: (r.driver_email as string | null) ?? null,
+            }))
+            : (legacyDriverId
+                ? [{
+                    id: legacyDriverId,
+                    name: (row.driver_name as string | null) ?? null,
+                    email: (row.driver_email as string | null) ?? null,
+                }]
+                : []);
 
         const report = {
             id: row.id,
@@ -134,12 +181,16 @@ export async function GET(_request: Request, { params }: RouteContext) {
             location: row.location,
             volunteers: row.volunteers,
             pegass_ok: Boolean(Number(row.pegass_ok)),
-            vehicle_id: row.vehicle_id,
-            vehicle_name: vehicleName,
-            vehicle_type: vehicleType,
-            driver_id: row.driver_id,
-            driver_name: row.driver_name,
-            driver_email: row.driver_email,
+            vehicles,
+            drivers,
+            vehicle_ids: vehicles.map(v => v.id),
+            driver_ids: drivers.map(d => d.id),
+            vehicle_id: vehicles[0]?.id ?? null,
+            vehicle_name: vehicles[0]?.name ?? null,
+            vehicle_type: vehicles[0]?.type ?? null,
+            driver_id: drivers[0]?.id ?? null,
+            driver_name: drivers[0]?.name ?? null,
+            driver_email: drivers[0]?.email ?? null,
             victim_count: Number(row.victim_count),
             presence_ul: row.presence_ul !== null ? Boolean(Number(row.presence_ul)) : null,
             ulName: (row.ul_name as string | null) ?? null,
@@ -279,9 +330,11 @@ async function deleteHandler(_request: Request, { params }: RouteContext) {
         }
 
         // Les clés étrangères ne sont pas activées sur la connexion : le
-        // `ON DELETE CASCADE` de `mission_report_edits` ne s'exécute jamais.
-        // L'historique est donc supprimé explicitement, dans la même transaction.
+        // `ON DELETE CASCADE` ne s'exécute pas automatiquement. Les liaisons et
+        // l'historique sont donc supprimés explicitement, dans la même transaction.
         await db.batch([
+            { sql: `DELETE FROM "mission_report_vehicles" WHERE report_id = ?`, args: [id] },
+            { sql: `DELETE FROM "mission_report_drivers" WHERE report_id = ?`, args: [id] },
             { sql: `DELETE FROM "mission_report_edits" WHERE report_id = ?`, args: [id] },
             { sql: `DELETE FROM "mission_reports" WHERE id = ?`, args: [id] },
         ], 'write');

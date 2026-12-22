@@ -6,6 +6,7 @@ import {
     loadDraft,
     loadDraftFiles,
     missionDraftKey,
+    normalizeDraftFormData,
     saveDraft,
     saveDraftFiles,
 } from '@/lib/missionDraft';
@@ -74,5 +75,43 @@ describe('clearDraft', () => {
         saveDraft(KEY, { step: 4 });
         await clearDraft(KEY);
         expect(window.localStorage.getItem(KEY)).toBeNull();
+    });
+});
+
+describe('normalizeDraftFormData', () => {
+    const base = { mission_name: '', vehicle_ids: [] as string[], driver_ids: [] as string[] };
+
+    it('migre un ancien brouillon scalaire vehicle_id / driver_id vers des tableaux', () => {
+        const res = normalizeDraftFormData(base, {
+            mission_name: 'DPS',
+            vehicle_id: 'v1',
+            driver_id: 'u1',
+        });
+        expect(res).toEqual({
+            mission_name: 'DPS',
+            vehicle_ids: ['v1'],
+            driver_ids: ['u1'],
+        });
+        expect(res).not.toHaveProperty('vehicle_id');
+        expect(res).not.toHaveProperty('driver_id');
+    });
+
+    it('conserve et déduplique les tableaux vehicle_ids / driver_ids existants', () => {
+        const res = normalizeDraftFormData(base, {
+            mission_name: 'DPS',
+            vehicle_ids: ['v1', 'EXTERNAL_VL', 'v1', '   '],
+            driver_ids: ['u1', 'u2', 'u1'],
+        });
+        expect(res.vehicle_ids).toEqual(['v1', 'EXTERNAL_VL']);
+        expect(res.driver_ids).toEqual(['u1', 'u2']);
+    });
+
+    it('gère les anciens brouillons avec vehicle_id / driver_id à null ou vide', () => {
+        const res = normalizeDraftFormData(base, {
+            vehicle_id: null,
+            driver_id: '   ',
+        });
+        expect(res.vehicle_ids).toEqual([]);
+        expect(res.driver_ids).toEqual([]);
     });
 });

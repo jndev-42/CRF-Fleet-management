@@ -23,6 +23,13 @@ import { SCHEDULED_ALERT_DDL } from '@/lib/alerts/schema';
 import { FLEET_DOSSIER_SOURCE_INDEX, FLEET_TRACKING_DDL } from '@/lib/fleetTracking/schema';
 import { VEHICLE_DOCUMENT_DDL, VEHICLE_DOCUMENT_INDEX_DDL } from '@/lib/vehicleDocuments/schema';
 import { MISSION_REPORT_EDITS_DDL, MISSION_REPORT_EDITS_INDEX_DDL } from '@/lib/missions/edits-schema';
+import {
+  MISSION_REPORT_DRIVERS_DDL,
+  MISSION_REPORT_DRIVERS_DRIVER_INDEX_DDL,
+  MISSION_REPORT_DRIVERS_INDEX_DDL,
+  MISSION_REPORT_VEHICLES_DDL,
+  MISSION_REPORT_VEHICLES_INDEX_DDL,
+} from '@/lib/missions/crew-schema';
 
 const tmpDir = mkdtempSync(join(tmpdir(), 'martine-test-'));
 /** Exporté pour les tests de concurrence, qui ouvrent un second client sur le même fichier. */
@@ -653,6 +660,11 @@ async function createTables() {
 
   await db.execute(MISSION_REPORT_EDITS_DDL);
   await db.execute(MISSION_REPORT_EDITS_INDEX_DDL);
+  await db.execute(MISSION_REPORT_VEHICLES_DDL);
+  await db.execute(MISSION_REPORT_VEHICLES_INDEX_DDL);
+  await db.execute(MISSION_REPORT_DRIVERS_DDL);
+  await db.execute(MISSION_REPORT_DRIVERS_INDEX_DDL);
+  await db.execute(MISSION_REPORT_DRIVERS_DRIVER_INDEX_DDL);
 }
 
 async function truncateTables() {
@@ -679,6 +691,8 @@ async function truncateTables() {
   await db.execute(`DELETE FROM "UniformLoanBatch"`);
   await db.execute(`DELETE FROM "UniformSize"`);
   await db.execute(`DELETE FROM "UniformItem"`);
+  await db.execute(`DELETE FROM "mission_report_drivers"`);
+  await db.execute(`DELETE FROM "mission_report_vehicles"`);
   await db.execute(`DELETE FROM "mission_report_edits"`);
   await db.execute(`DELETE FROM "mission_report_interventions"`);
   await db.execute(`DELETE FROM "mission_report_supplies"`);

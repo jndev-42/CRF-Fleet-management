@@ -17,6 +17,15 @@ import { SCHEDULED_ALERT_DDL } from '../src/lib/alerts/schema';
 import { FLEET_DOSSIER_SOURCE_INDEX, FLEET_DOSSIER_V58_COLUMNS, FLEET_DOSSIER_VEHICLE_BACKFILL, FLEET_TRACKING_DDL } from '../src/lib/fleetTracking/schema';
 import { VEHICLE_DOCUMENT_DDL, VEHICLE_DOCUMENT_INDEX_DDL } from '../src/lib/vehicleDocuments/schema';
 import { MISSION_REPORT_ACCIDENT_COLUMNS, MISSION_REPORT_EDITS_DDL, MISSION_REPORT_EDITS_INDEX_DDL, MISSION_REPORT_SIGNED_MODE_COLUMNS } from '../src/lib/missions/edits-schema';
+import {
+    MISSION_REPORT_DRIVERS_BACKFILL_SQL,
+    MISSION_REPORT_DRIVERS_DDL,
+    MISSION_REPORT_DRIVERS_DRIVER_INDEX_DDL,
+    MISSION_REPORT_DRIVERS_INDEX_DDL,
+    MISSION_REPORT_VEHICLES_BACKFILL_SQL,
+    MISSION_REPORT_VEHICLES_DDL,
+    MISSION_REPORT_VEHICLES_INDEX_DDL,
+} from '../src/lib/missions/crew-schema';
 import { DT_TABLE_DDL, UL_DT_ID_COLUMN, UL_DT_ID_DDL, UL_DT_ID_INDEX, UL_IS_DT_STRUCTURE_COLUMN, UL_IS_DT_STRUCTURE_DDL } from '../src/lib/dt/schema';
 import { backingUlId, backingUlName, backingUlSlug } from '../src/lib/dt/backing';
 import { menuSettingNeedsRebuild, menuSettingTableDdl, rebuildMenuSettingTable } from '../src/lib/menu-settings-schema';
@@ -769,6 +778,16 @@ async function main() {
             console.log(`  ↳ Migration : colonne mission_reports.${col.name} ajoutée`);
         }
     }
+
+    // Tables de liaison multi-véhicules et multi-chauffeurs.
+    // Équivalent local de scripts/add-mission-report-crew.ts (DDL partagé).
+    await db.execute(MISSION_REPORT_VEHICLES_DDL);
+    await db.execute(MISSION_REPORT_VEHICLES_INDEX_DDL);
+    await db.execute(MISSION_REPORT_DRIVERS_DDL);
+    await db.execute(MISSION_REPORT_DRIVERS_INDEX_DDL);
+    await db.execute(MISSION_REPORT_DRIVERS_DRIVER_INDEX_DDL);
+    await db.execute(MISSION_REPORT_VEHICLES_BACKFILL_SQL);
+    await db.execute(MISSION_REPORT_DRIVERS_BACKFILL_SQL);
 
     // ── Uniformes ─────────────────────────────────────────────────
     // Le disponible d'une taille n'est JAMAIS stocké : il se dérive de

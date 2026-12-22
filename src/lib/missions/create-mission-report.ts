@@ -48,6 +48,32 @@ const hasDuplicateCategory = (entries: { category: string }[]) =>
 /** Heure « HH:MM » (24 h). */
 const timeSchema = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, { message: 'Heure invalide (HH:MM)' }).nullable().optional();
 
+/** Identifiant non vide (véhicule ou chauffeur). */
+const crewIdSchema = z.string().trim().min(1, 'Identifiant invalide').max(200);
+
+/**
+ * Résout une liste d'identifiants d'équipage en préservant l'ordre et sans doublon.
+ * Si le tableau canonique (`vehicle_ids` / `driver_ids`) est fourni, il prime ;
+ * sinon, on se replie sur l'ancien champ scalaire (`vehicle_id` / `driver_id`).
+ */
+export function resolveCrewIds(
+    list: readonly string[] | undefined,
+    single: string | null | undefined,
+    mapId?: (id: string) => string,
+): string[] {
+    const raw = list !== undefined ? list : (single ? [single] : []);
+    const seen = new Set<string>();
+    const out: string[] = [];
+    for (const item of raw) {
+        const normalized = mapId ? mapId(item) : item;
+        if (!seen.has(normalized)) {
+            seen.add(normalized);
+            out.push(normalized);
+        }
+    }
+    return out;
+}
+
 /**
  * Contenu d'un rapport, partagé par la création et la modification après envoi.
  *
@@ -62,8 +88,10 @@ export const missionReportContentSchema = z.object({
     location: z.string().min(1, 'Le lieu est requis'),
     volunteers: z.string(),
     pegass_ok: z.boolean(),
-    vehicle_id: z.string().nullable().optional(),
-    driver_id: z.string().nullable().optional(),
+    vehicle_id: crewIdSchema.nullable().optional(),
+    driver_id: crewIdSchema.nullable().optional(),
+    vehicle_ids: z.array(crewIdSchema).optional(),
+    driver_ids: z.array(crewIdSchema).optional(),
     victim_count: z.number().int().min(0),
     presence_ul: z.boolean().nullable().optional(),
     team_dynamics: z.enum(['BIEN', 'PLUTOT_BIEN', 'PEUT_MIEUX', 'SUJET']).nullable().optional(),
@@ -300,6 +328,11 @@ export const updateMissionReportSchema = missionReportContentSchema.extend({
     intervention_types: z.array(interventionModeEntrySchema),
     intervention_natures: z.array(interventionNatureEntrySchema),
 }).required().extend({
+    // Rétrocompatibilité : un client peut envoyer vehicle_ids/driver_ids OU vehicle_id/driver_id.
+    vehicle_id: crewIdSchema.nullable().optional(),
+    driver_id: crewIdSchema.nullable().optional(),
+    vehicle_ids: z.array(crewIdSchema).optional(),
+    driver_ids: z.array(crewIdSchema).optional(),
     // Les 10 champs DPS/PAPS restent facultatifs en modification : une clé absente
     // (client périmé, MCP) conserve la valeur enregistrée, elle ne l'efface pas.
     start_time: timeSchema,
@@ -312,7 +345,23 @@ export const updateMissionReportSchema = missionReportContentSchema.extend({
     organizer_observations: z.string().max(2000).nullable().optional(),
     organizer_name: z.string().max(200).nullable().optional(),
     organizer_function: z.string().max(200).nullable().optional(),
-}).superRefine(refineMissionReportContent);
+}).superRefine((data, ctx) => {
+    refineMissionReportContent(data, ctx);
+    if (data.vehicle_ids === undefined && data.vehicle_id === undefined) {
+        ctx.addIssue({
+            code: 'custom',
+            path: ['vehicle_ids'],
+            message: 'vehicle_ids ou vehicle_id est requis.',
+        });
+    }
+    if (data.driver_ids === undefined && data.driver_id === undefined) {
+        ctx.addIssue({
+            code: 'custom',
+            path: ['driver_ids'],
+            message: 'driver_ids ou driver_id est requis.',
+        });
+    }
+});
 
 export type UpdateMissionReportInput = z.infer<typeof updateMissionReportSchema>;
 
@@ -399,9 +448,15 @@ export async function insertMissionReport(
     }
     const submittedBy = userRes.rows[0].id as string;
 
-    // Normalize driver_id: frontend may pass session.user.id which is email in dev — map to real UUID
-    const rawDriverId = data.driver_id ?? null;
-    const driverId = rawDriverId !== null && rawDriverId === sessionUserId ? submittedBy : rawDriverId;
+    // Normalize vehicle_ids and driver_ids (deduplicated, preserving order; map sessionUserId to real UUID)
+    const vehicleIds = resolveCrewIds(data.vehicle_ids, data.vehicle_id);
+    const driverIds = resolveCrewIds(
+        data.driver_ids,
+        data.driver_id,
+        id => (sessionUserId && id === sessionUserId ? submittedBy : id),
+    );
+    const primaryVehicleId = vehicleIds[0] ?? null;
+    const primaryDriverId = driverIds[0] ?? null;
 
     const reportId = crypto.randomUUID();
     const submittedAt = new Date().toISOString();
@@ -496,8 +551,8 @@ export async function insertMissionReport(
                 data.location,
                 data.volunteers,
                 data.pegass_ok ? 1 : 0,
-                data.vehicle_id ?? null,
-                driverId,
+                primaryVehicleId,
+                primaryDriverId,
                 data.victim_count,
                 data.presence_ul !== undefined && data.presence_ul !== null ? (data.presence_ul ? 1 : 0) : null,
                 data.team_dynamics ?? null,
@@ -528,6 +583,20 @@ export async function insertMissionReport(
                 dpsFields.organizer_function,
             ],
         });
+
+        // Insert ordered vehicles and drivers into join tables
+        for (let i = 0; i < vehicleIds.length; i++) {
+            await tx.execute({
+                sql: `INSERT INTO "mission_report_vehicles" (report_id, vehicle_id, position) VALUES (?, ?, ?)`,
+                args: [reportId, vehicleIds[i], i],
+            });
+        }
+        for (let i = 0; i < driverIds.length; i++) {
+            await tx.execute({
+                sql: `INSERT INTO "mission_report_drivers" (report_id, driver_id, position) VALUES (?, ?, ?)`,
+                args: [reportId, driverIds[i], i],
+            });
+        }
 
         // Insert only supplies with quantity_used > 0
         for (const supply of data.supplies) {

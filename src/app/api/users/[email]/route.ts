@@ -246,9 +246,21 @@ async function deleteHandler(
                 args: [userId]
             });
 
-            // Nullify references in mission_reports (driver_id)
+            // Remove user from mission_report_drivers and resync legacy mission_reports.driver_id
             await tx.execute({
-                sql: 'UPDATE "mission_reports" SET driver_id = NULL WHERE driver_id = ?',
+                sql: 'DELETE FROM "mission_report_drivers" WHERE driver_id = ?',
+                args: [userId]
+            });
+            await tx.execute({
+                sql: `UPDATE "mission_reports"
+                      SET driver_id = (
+                          SELECT mrd.driver_id
+                          FROM "mission_report_drivers" mrd
+                          WHERE mrd.report_id = "mission_reports".id
+                          ORDER BY mrd.position ASC, mrd.rowid ASC
+                          LIMIT 1
+                      )
+                      WHERE driver_id = ?`,
                 args: [userId]
             });
 

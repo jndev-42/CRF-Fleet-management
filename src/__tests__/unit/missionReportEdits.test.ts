@@ -27,8 +27,8 @@ function snapshot(overrides: Partial<MissionReportSnapshot> = {}): MissionReport
         location: 'Stade',
         volunteers: 'Jean',
         pegass_ok: true,
-        vehicle_id: null,
-        driver_id: null,
+        vehicle_ids: [],
+        driver_ids: [],
         victim_count: 2,
         presence_ul: null,
         team_dynamics: null,
@@ -82,16 +82,33 @@ describe('diffMissionReport', () => {
         expect(changes).toHaveLength(4);
     });
 
-    it('véhicule et conducteur rendus par leur nom ; véhicule extérieur par son libellé', () => {
+    it('véhicules et conducteurs rendus par leurs noms ; véhicules extérieurs par leur libellé ; vide = —', () => {
         const changes = diffMissionReport(
-            snapshot({ vehicle_id: 'v1', driver_id: 'u1' }),
-            snapshot({ vehicle_id: 'EXTERNAL_VL', driver_id: 'u2' }),
+            snapshot({ vehicle_ids: ['v1'], driver_ids: ['u1'] }),
+            snapshot({ vehicle_ids: ['v1', 'EXTERNAL_VL'], driver_ids: ['u2', 'u1'] }),
             { vehicles: { v1: 'VPSP 18-01' }, drivers: { u1: 'Alice', u2: 'Bruno' } },
         );
         expect(changes).toEqual([
-            { field: 'vehicle_id', label: 'Véhicule', old: 'VPSP 18-01', new: 'VL extérieure' },
-            { field: 'driver_id', label: 'Chauffeur', old: 'Alice', new: 'Bruno' },
+            { field: 'vehicle_ids', label: 'Véhicule(s)', old: 'VPSP 18-01', new: 'VPSP 18-01, VL extérieure' },
+            { field: 'driver_ids', label: 'Chauffeur(s)', old: 'Alice', new: 'Bruno, Alice' },
         ]);
+
+        // Retrait complet vers liste vide → « — »
+        const cleared = diffMissionReport(
+            snapshot({ vehicle_ids: ['EXTERNAL_VPSP'], driver_ids: ['u1'] }),
+            snapshot({ vehicle_ids: [], driver_ids: [] }),
+            { drivers: { u1: 'Alice' } },
+        );
+        expect(cleared).toEqual([
+            { field: 'vehicle_ids', label: 'Véhicule(s)', old: 'VPSP extérieur', new: '—' },
+            { field: 'driver_ids', label: 'Chauffeur(s)', old: 'Alice', new: '—' },
+        ]);
+
+        // Listes identiques dans le même ordre → aucun changement
+        expect(diffMissionReport(
+            snapshot({ vehicle_ids: ['v1', 'EXTERNAL_VL'], driver_ids: ['u1', 'u2'] }),
+            snapshot({ vehicle_ids: ['v1', 'EXTERNAL_VL'], driver_ids: ['u1', 'u2'] }),
+        )).toEqual([]);
     });
 
     it('consommables : modification, ajout 0 → n, retrait n → 0, avec la catégorie', () => {
@@ -311,11 +328,27 @@ describe('reportToWizardState', () => {
         expect(supplies).toEqual({ SAC_PRIMAIRE__Compresses: 3 });
         expect(formData).toMatchObject({
             volunteers: '',
-            vehicle_id: 'v1',
+            vehicle_ids: ['v1'],
+            driver_ids: [],
             volunteer_accident: true,
             volunteer_accident_details: 'Chute',
             intervention_types: { SOINS: 1 },
             intervention_natures: { MALAISE: 1 },
         });
+    });
+
+    it('reprend vehicle_ids et driver_ids multiples en priorité sur vehicle_id / driver_id', () => {
+        const { formData } = reportToWizardState({
+            mission_type: 'DPS', mission_name: 'M', mission_date: '2026-03-15', location: 'L',
+            volunteers: '', pegass_ok: true,
+            vehicle_id: 'v1', driver_id: 'u1',
+            vehicle_ids: ['v1', 'EXTERNAL_VL'], driver_ids: ['u1', 'u2'],
+            victim_count: 0, presence_ul: null, team_dynamics: null, all_found_place: null,
+            member_difficulties: null, free_comment: null, mission_comment: null,
+            had_acr: false, had_hemorrhage: false, had_complex_care: false, needs_followup: false,
+            supplies: {},
+        });
+        expect(formData.vehicle_ids).toEqual(['v1', 'EXTERNAL_VL']);
+        expect(formData.driver_ids).toEqual(['u1', 'u2']);
     });
 });
