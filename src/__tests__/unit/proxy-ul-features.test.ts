@@ -45,7 +45,7 @@ const run = (r: NextRequest) =>
 
 beforeEach(() => {
     vi.clearAllMocks();
-    getTokenMock.mockResolvedValue({ id: 'u1', ulId: 'ul-1', roles: ['ADMIN'] });
+    getTokenMock.mockResolvedValue({ userId: 'u1', sub: 'google-oauth-sub-1', ulId: 'ul-1', roles: ['ADMIN'] });
     getUlFeaturesMock.mockResolvedValue({ ...DEFAULT_UL_FEATURES });
     getGlobalMenuVisibilityMock.mockResolvedValue('available');
     resolveSessionRolesMock.mockResolvedValue(['ADMIN']);
@@ -56,7 +56,7 @@ beforeEach(() => {
 describe('proxy — fonctionnalités par UL', () => {
     it('redirige vers /vehicles les pages et sous-pages d\'un module désactivé (y compris pour ADMIN et SUPER_ADMIN)', async () => {
         getUlFeaturesMock.mockResolvedValue({ ...DEFAULT_UL_FEATURES, missions: false });
-        getTokenMock.mockResolvedValue({ id: 'u-sa', ulId: 'ul-1', roles: ['SUPER_ADMIN'] });
+        getTokenMock.mockResolvedValue({ userId: 'u-sa', sub: 'google-oauth-sub-sa', ulId: 'ul-1', roles: ['SUPER_ADMIN'] });
 
         for (const path of ['/missions', '/missions/new', '/missions/abc/edit', '/missions/photos']) {
             const res = await run(req(path)) as Response;
@@ -93,10 +93,54 @@ describe('proxy — fonctionnalités par UL', () => {
 
         const apiRes = await run(req('/api/uniforms/items')) as Response;
         expect(apiRes.status).toBe(403);
+        expect(resolveSessionRolesMock).toHaveBeenCalledWith(expect.anything(), 'u1', 'ul-1');
 
         const pageRes = await run(req('/uniforms')) as Response;
         expect(pageRes.status).toBe(307);
         expect(new URL(pageRes.headers.get('location')!).pathname).toBe('/vehicles');
+    });
+
+    it('lit token.userId (distinct de token.sub) pour résoudre les rôles DB en admin_only / super_admin_only', async () => {
+        getTokenMock.mockResolvedValue({
+            userId: 'db-user-42',
+            sub: 'google-oauth-999999',
+            email: 'admin@croix-rouge.fr',
+            ulId: 'ul-1',
+            roles: ['ADMIN'],
+        });
+        getUlFeaturesMock.mockResolvedValue({ ...DEFAULT_UL_FEATURES });
+        getGlobalMenuVisibilityMock.mockResolvedValue('admin_only');
+        resolveSessionRolesMock.mockImplementation(async (_client: unknown, uid: string) =>
+            uid === 'db-user-42' ? ['ADMIN'] : [],
+        );
+
+        const apiRes = await run(req('/api/expenses')) as Response;
+        expect(apiRes.status).toBe(200);
+        expect(resolveSessionRolesMock).toHaveBeenCalledWith(expect.anything(), 'db-user-42', 'ul-1');
+
+        const pageRes = await run(req('/expenses'));
+        expect(pageRes).toBe('auth-called');
+    });
+
+    it('conserve token.roles sans appeler resolveSessionRoles pour une session @dev.local', async () => {
+        getTokenMock.mockResolvedValue({
+            userId: 'dev-user-1',
+            sub: 'dev-sub-1',
+            email: 'superadmin@dev.local',
+            ulId: 'ul-1',
+            roles: ['SUPER_ADMIN', 'CHVL'],
+        });
+        getUlFeaturesMock.mockResolvedValue({ ...DEFAULT_UL_FEATURES });
+        getGlobalMenuVisibilityMock.mockResolvedValue('super_admin_only');
+        resolveSessionRolesMock.mockResolvedValue([]);
+
+        const apiRes = await run(req('/api/uniforms/items')) as Response;
+        expect(apiRes.status).toBe(200);
+        expect(resolveSessionRolesMock).not.toHaveBeenCalled();
+
+        const pageRes = await run(req('/uniforms'));
+        expect(pageRes).toBe('auth-called');
+        expect(resolveSessionRolesMock).not.toHaveBeenCalled();
     });
 
     it('donne priorité à la désactivation par UL même si le réglage global est available', async () => {
@@ -109,7 +153,7 @@ describe('proxy — fonctionnalités par UL', () => {
     });
 
     it('garde le comportement DT prioritaire sur la garde fonctionnalités', async () => {
-        getTokenMock.mockResolvedValue({ id: 'u1', ulId: 'ul-dt-1', dtId: 'dt-75', roles: ['DT'] });
+        getTokenMock.mockResolvedValue({ userId: 'u1', sub: 'google-oauth-sub-dt', ulId: 'ul-dt-1', dtId: 'dt-75', roles: ['DT'] });
         const res = await run(req('/api/expenses')) as Response;
         expect(res.status).toBe(403);
         expect(await res.json()).toEqual({ error: 'Non disponible depuis une direction territoriale' });

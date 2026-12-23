@@ -65,11 +65,16 @@ async function ulFeatureGuard(
     let ulId: string | null = null;
     let userId: string | null = null;
     let roles: string[] = [];
+    let isDevSession = false;
 
     if (token) {
         ulId = typeof token.ulId === "string" ? token.ulId : null;
-        userId = typeof token.id === "string" ? token.id : (typeof token.sub === "string" ? token.sub : null);
+        userId = typeof token.userId === "string" ? token.userId : null;
         roles = Array.isArray(token.roles) ? (token.roles as string[]) : [];
+        const tokenEmail = typeof token.email === "string"
+            ? token.email
+            : (typeof token.originalEmail === "string" ? token.originalEmail : null);
+        isDevSession = Boolean(tokenEmail?.endsWith("@dev.local"));
     } else if (isApi) {
         const assertion = req.headers.get(MCP_ASSERTION_HEADER);
         const claims = verifyMcpAssertion(assertion);
@@ -88,7 +93,7 @@ async function ulFeatureGuard(
     }
 
     // Sans UL ni identifiant résolu (ex. requête non authentifiée), la route gère elle-même.
-    if (!ulId && !userId) return null;
+    if (!ulId && !userId && !isDevSession) return null;
 
     const client = isDemo && isDemoDbConfigured() ? (getDemoClient() ?? prodDb) : prodDb;
 
@@ -105,7 +110,7 @@ async function ulFeatureGuard(
         }
 
         let effectiveRoles = roles;
-        if ((visibility === "admin_only" || visibility === "super_admin_only") && userId) {
+        if (!isDevSession && (visibility === "admin_only" || visibility === "super_admin_only") && userId) {
             effectiveRoles = await resolveSessionRoles(client, userId, ulId);
         }
 
