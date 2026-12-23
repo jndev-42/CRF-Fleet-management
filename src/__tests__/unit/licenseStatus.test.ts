@@ -1,10 +1,9 @@
 /**
  * Tests unitaires de la décision « papiers de conduite ».
  *
- * `getLicenseStatus` est extraite de `GET /api/me/license-check` pour être
- * rejouée par la garde serveur de `POST /api/trips`. Elle doit être **pure** :
- * la route est seule responsable de matérialiser l'invalidation en base, une
- * prise de véhicule ne doit jamais écrire.
+ * `getLicenseStatus` est la règle unique du bandeau, de la garde d'emprunt et du contrôle
+ * quotidien. Elle doit être **pure** : seul le contrôle quotidien enregistre le début du
+ * délai de grâce ; ni une visite ni une prise de véhicule ne doivent écrire.
  */
 import { describe, it, expect } from 'vitest';
 import {
@@ -42,14 +41,15 @@ describe('getLicenseStatus', () => {
         expect(status.justInvalidated).toBe(false);
     });
 
-    it('validation absente → invalidation constatée, délai de grâce démarré aujourd\'hui', () => {
+    it('validation absente → invalide, délai à démarrer par le contrôle, aucune date annoncée', () => {
         const status = getLicenseStatus(row({ last_validation: null }), TODAY);
         expect(status.validated).toBe(false);
         expect(status.justInvalidated).toBe(true);
         expect(status.startDateToPersist).toBe(TODAY);
-        // Le délai de grâce vient de démarrer : pas encore bloqué.
+        // Le délai n'a pas démarré : ni blocage, ni compte à rebours.
         expect(status.blocked).toBe(false);
-        expect(status.daysLeft).toBe(INVALIDATION_GRACE_DAYS);
+        expect(status.daysLeft).toBeNull();
+        expect(status.blockDate).toBeNull();
     });
 
     it('validation expirée (> 182 j) alors que papiers_valides = 1 → transition', () => {
@@ -65,6 +65,30 @@ describe('getLicenseStatus', () => {
         const status = getLicenseStatus(row({ last_validation: almost }), TODAY);
         expect(status.validated).toBe(true);
         expect(status.blocked).toBe(false);
+    });
+
+    it('expiration au jour près : valide le 182e jour, expirée le 183e', () => {
+        expect(getLicenseStatus(row({ last_validation: daysFromToday(-VALIDATION_VALIDITY_DAYS) }), TODAY).validated).toBe(true);
+        expect(getLicenseStatus(row({ last_validation: daysFromToday(-VALIDATION_VALIDITY_DAYS - 1) }), TODAY))
+            .toMatchObject({ validated: false, startDateToPersist: TODAY });
+    });
+
+    it('expirée depuis longtemps sans délai démarré → jamais bloquée d\'office', () => {
+        for (const papiers_valides of [0, 1]) {
+            expect(getLicenseStatus(row({ papiers_valides, last_validation: daysFromToday(-900) }), TODAY))
+                .toMatchObject({ validated: false, blocked: false, daysLeft: null, blockDate: null, startDateToPersist: TODAY });
+        }
+    });
+
+    it('la date de blocage est le premier jour refusé, veille encore ouverte', () => {
+        const start = daysFromToday(-INVALIDATION_GRACE_DAYS + 1);
+        const papers = row({ papiers_valides: 0, last_validation: null, start_date_invalidation_process: start });
+        expect(getLicenseStatus(papers, TODAY)).toMatchObject({ blocked: false, daysLeft: 1, blockDate: daysFromToday(1) });
+        expect(getLicenseStatus(papers, daysFromToday(1))).toMatchObject({ blocked: true, daysLeft: 0, blockDate: daysFromToday(1) });
+    });
+
+    it('date de validation illisible → expirée, pas valide à vie', () => {
+        expect(getLicenseStatus(row({ last_validation: 'illisible' }), TODAY)).toMatchObject({ validated: false, startDateToPersist: TODAY });
     });
 
     it('déjà invalide sans date de départ → la date est posée, sans re-transition', () => {

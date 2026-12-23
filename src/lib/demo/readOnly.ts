@@ -31,6 +31,8 @@ const EXEMPT_API_PATHS = [
     '/api/bugs/report',
     // Identité = prod (comme /api/auth/) : le rattachement à l'UL n'a pas de sens sur la base démo.
     '/api/me/ul-lookup',
+    // Désinscription depuis un vrai mail : elle vise le vrai compte, même si ce navigateur est en démo.
+    '/api/mail-unsubscribe',
 ] as const;
 
 /**
@@ -91,8 +93,8 @@ export function isDemoDbConfigured(): boolean {
  */
 export const DEMO_REQUEST_HEADER = 'x-crf-demo';
 
-/** API jamais servies par la base démo, même avec le cookie : QR publics et authentification. */
-const NON_DEMO_API_PREFIXES = ['/api/qr/', '/api/qr-ul/', '/api/qr-stock/', '/api/qr-uniforms/', '/api/auth/'] as const;
+/** API jamais servies par la base démo, même avec le cookie : QR publics, désinscription des mails et authentification. */
+const NON_DEMO_API_PREFIXES = ['/api/qr/', '/api/qr-ul/', '/api/qr-stock/', '/api/qr-uniforms/', '/api/mail-unsubscribe/', '/api/auth/'] as const;
 
 /** Une requête `/api/` portant le cookie de démo doit-elle être servie en démo ? */
 export function isDemoEligibleApi(pathname: string): boolean {
@@ -109,7 +111,7 @@ export function isDemoSilentApi(pathname: string): boolean {
 }
 
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
-const QR_PAGE_RE = /^\/(qr|qr-ul|qr-stock|qr-uniforms)(\/|$)/;
+const QR_PAGE_RE = /^\/(qr|qr-ul|qr-stock|qr-uniforms)(\/|$)|^\/desinscription-mails$/;
 
 function stripTrailingSlash(pathname: string): string {
     return pathname.length > 1 && pathname.endsWith('/') ? pathname.slice(0, -1) : pathname;
@@ -133,7 +135,7 @@ export function isDemoWriteMethod(method: string | undefined | null): boolean {
     return !SAFE_METHODS.has((method || 'GET').toUpperCase());
 }
 
-/** Pages QR publiques : la démo y est désactivée. */
+/** Pages publiques à jeton (QR, désinscription des mails) : la démo y est désactivée. */
 export function isQrPage(pathname: string | null | undefined): boolean {
     return !!pathname && QR_PAGE_RE.test(pathname);
 }

@@ -1,7 +1,9 @@
 'use client';
 
+import { useState } from 'react';
 import { RefreshCw, ScrollText } from 'lucide-react';
 import Pagination from '@/components/Pagination';
+import MailCounts from './MailCounts';
 import { AUDIT_PAGE_SIZE, useAuditLog } from './useAuditLog';
 import styles from './AuditLogTab.module.css';
 
@@ -53,14 +55,17 @@ function summary(page: number, total: number): string {
     return `${first} à ${last} sur ${total} événement${total > 1 ? 's' : ''}`;
 }
 
-/** Onglet SUPER_ADMIN : derniers événements du journal d'audit, filtrables par personne. */
+/** Onglet SUPER_ADMIN : compteur de mails, puis derniers événements du journal d'audit, filtrables par personne. */
 export default function AuditLogTab({ users }: AuditLogTabProps) {
     const { entries, page, total, totalPages, userEmail, loading, error, setPage, setUserEmail, refresh } = useAuditLog();
+    const [mailCountsKey, setMailCountsKey] = useState(0);
 
     const sortedUsers = [...users].sort((a, b) => (a.name || a.email).localeCompare(b.name || b.email, 'fr'));
 
     return (
         <section className={styles.container}>
+            <MailCounts refreshKey={mailCountsKey} />
+
             <div className={styles.toolbar}>
                 <label className={styles.filterLabel} htmlFor="audit-user-filter">Personne</label>
                 <select
@@ -79,7 +84,7 @@ export default function AuditLogTab({ users }: AuditLogTabProps) {
                 <button
                     type="button"
                     className={`btn btn-secondary ${styles.refresh}`}
-                    onClick={refresh}
+                    onClick={() => { refresh(); setMailCountsKey(k => k + 1); }}
                     disabled={loading}
                     title="Afficher les événements arrivés depuis l'ouverture de la liste"
                 >

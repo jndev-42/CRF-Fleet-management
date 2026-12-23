@@ -133,6 +133,7 @@ export async function sendCheckoutAlerts({ vehicle, user, conditionOut, baseline
                     fr: `${driverDisplayName} a signalé des données incorrectes sur ${vName}. Km : ${km(baseline.mileage)} → ${km(levels.mileage)} km. ${fuelLabel} : ${baseline.fuel}% → ${levels.fuel}%.`,
                     en: `${driverDisplayName} reported incorrect data on ${vName}. Mileage: ${km(baseline.mileage)} → ${km(levels.mileage)} km. ${fuelLabel}: ${baseline.fuel}% → ${levels.fuel}%.`,
                 },
+                mail: { kind: 'checkout-data-corrected', vehicle: vName },
                 ...target,
             });
         } catch (pushError) {
@@ -147,6 +148,7 @@ export async function sendCheckoutAlerts({ vehicle, user, conditionOut, baseline
                 roles: ['PRESIDENT', ROLES.RESP_VEHICULE],
                 headings: { en: `🚨 Incident signalé à la prise de ${vName}`, fr: `🚨 Incident signalé à la prise de ${vName}` },
                 contents: { en: message, fr: message },
+                mail: { kind: 'checkout-incident', vehicle: vName },
                 ...target,
             });
         } catch (pushError) {

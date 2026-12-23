@@ -28,7 +28,7 @@ Container directory for trip (vehicle checkout/checkin) lifecycle management. Pr
   - Allows driver to override with `correctedMileage`/`correctedFuel` for non-connected vehicles (sends push notification to PRESIDENT, RESP_VEHICULE and ADMIN)
   - A `correctedMileage` below the known mileage (stored or telemetry) requires `confirmMileageDecrease: true`, else 400 with `code: 'MILEAGE_DECREASE_CONFIRM_REQUIRED'` (`applyCheckoutCorrection` in `@/lib/checkout`, shared with `POST /api/qr/[token]/checkout`; baseline from `readCheckoutBaseline`, alerts from `sendCheckoutAlerts` — the « Données incorrectes » push is sent only when a value actually changes). The forms ask for confirmation and resend.
   - `secondDriverId` is checked by `secondDriverError()` (`@/lib/eligibleDrivers`): distinct from the borrower, active (no INACTIF/GUEST), holding CHVL/CHVPSP for the vehicle type — else 400. Candidates come from `GET /api/vehicles/[id]/drivers`.
-  - Creates Trip record, updates Vehicle status to IN_USE, auto-deletes active reservation if user is taking reserved vehicle
+  - Creates Trip record, updates Vehicle status to IN_USE, auto-deletes active reservation if user is taking reserved vehicle; the end of a VALIDATED one is kept after the commit (`rememberTripReturn`, `@/lib/alerts/markers`) for the « Véhicule non rendu » reminder
   - Sends push notifications for incident conditions or data discrepancies
   - Returns 201 with Trip object including updated Vehicle details
 - No authentication required path (but auth checked inside handler)

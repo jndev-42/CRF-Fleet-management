@@ -95,7 +95,7 @@ export default function MentionsLegalesPage() {
                                 <FileText size={14} style={{ color: 'var(--crf-red)' }} /> Pourquoi collectons-nous vos données ?
                             </h3>
                             <p style={{ margin: 0, fontSize: 13, color: 'var(--text-secondary)' }}>
-                                Les données demandées (Nom, prénom, adresse email) sont strictement nécessaires pour vous identifier, sécuriser votre accès et vous permettre de vous connecter au site de l’association.
+                                Les données demandées (Nom, prénom, adresse email) sont strictement nécessaires pour vous identifier, sécuriser votre accès et vous permettre de vous connecter au site de l’association. Votre adresse email sert aussi à vous envoyer les notifications de l’application. Ces mails sont envoyés par Gmail (Google), qui traite votre adresse à cette fin.
                             </p>
                         </div>
 

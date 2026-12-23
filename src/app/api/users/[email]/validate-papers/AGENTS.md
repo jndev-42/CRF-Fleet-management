@@ -20,9 +20,10 @@ Marks a user's papers as validated (only CHVL/CHVPSP drivers are subject to the 
 - The `[email]` route segment actually carries the **user id**, not an email
 - **UL membership guard** (outside SUPER_ADMIN), after the self-validation check and before the UPDATE: one query checks whether the target has any `UserUL` row and whether it has one for `session.user.ulId` (home or secondary). Target with UL rows but none in the actor's active UL → **404**, indistinguishable from an unknown id, nothing written. A session without UL (absent or `'default'`) only validates accounts that have no UL at all. A target with no `UserUL` row stays validatable by any manager. Tests: `src/__tests__/integration/licenseCheck.test.ts` (« 12. Cloisonnement UL »)
 - `GET /api/users` stays unfiltered: managers still see every account; only this write is UL-scoped
-- `last_validation` is today's date in YYYY-MM-DD format
+- `last_validation` is today's date (Paris) in YYYY-MM-DD format
 - `validated_by` captures validator identity for audit
-- Clears invalidation process start date (resets any prior expiry timer)
+- Clears invalidation process start date (resets any prior expiry timer), which stops the reminders
+- The driver is notified (N32, `notifyPapersValidated`: in-app, push, mail), except when already validated today, not a driver, or INACTIF / GUEST. A failed send never fails the validation
 
 ## Dependencies
 

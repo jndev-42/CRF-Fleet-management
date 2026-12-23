@@ -11,6 +11,16 @@
  * du rôle est lue brute (INACTIF n'efface pas CHVL/CHVPSP).
  */
 
+/** Rôles soumis à la validation des papiers (liste SQL). */
+const DRIVER_ROLES_SQL = `'CHVL', 'CHVPSP'`;
+
+/** Même règle que `holdsDriverRole`, pour filtrer une liste de comptes. Suppose l'alias `u` sur "User". */
+export const HOLDS_DRIVER_ROLE_SQL = `EXISTS (
+    SELECT 1 FROM "UserRole" urd
+    JOIN "Role" rd ON urd.roleId = rd.id
+    WHERE urd.userId = u.id AND rd.name IN (${DRIVER_ROLES_SQL})
+)`;
+
 /** Exécuteur SQL : la transaction en cours (`db.transaction('write')`) ou le client. */
 export interface SqlExecutor {
     execute(stmt: { sql: string; args: (string | number | null)[] }): Promise<{ rows: unknown[] }>;
@@ -28,7 +38,7 @@ export async function holdsDriverRole(exec: SqlExecutor, userId: string): Promis
     const res = await exec.execute({
         sql: `SELECT 1 FROM "UserRole" ur
               JOIN "Role" r ON ur.roleId = r.id
-              WHERE ur.userId = ? AND r.name IN ('CHVL', 'CHVPSP')
+              WHERE ur.userId = ? AND r.name IN (${DRIVER_ROLES_SQL})
               LIMIT 1`,
         args: [userId],
     });
@@ -39,7 +49,7 @@ export async function holdsDriverRole(exec: SqlExecutor, userId: string): Promis
  * Applique la transition d'état des papiers. `wasDriver` est mesuré AVANT les écritures
  * de rôles, `isDriver` APRÈS, dans la même transaction.
  *
- * @param today  date du jour au format `YYYY-MM-DD`
+ * @param today  jour de Paris au format `YYYY-MM-DD`
  */
 export async function applyDriverRoleTransition(
     exec: SqlExecutor,

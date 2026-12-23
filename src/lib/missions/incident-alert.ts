@@ -63,7 +63,7 @@ export async function resolveAlertUlId(report: Pick<IncidentAlertReport, 'ulId' 
 }
 
 /**
- * Notifie (push + in-app) les responsables mission de l'UL ciblée des cases levées.
+ * Notifie (push + in-app + mail) les responsables mission de l'UL ciblée des cases levées.
  * Ne lève jamais. Sans case levée, ou sans UL résoluble, n'envoie rien : une alerte
  * sans UL viserait TOUS les responsables mission de toutes les UL.
  *
@@ -84,6 +84,7 @@ export async function notifyMissionIncident(
             roles: ['RESP_MISSION'],
             headings: { fr: `Incident déclaré — ${report.missionName}` },
             contents: { fr: `${labels.join(', ')}.` },
+            mail: { kind: 'mission-incident' },
             url: `/missions/${report.id}`,
             ulId,
             ...(actorUserId ? { excludeUserId: actorUserId } : {}),

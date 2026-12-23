@@ -390,6 +390,7 @@ describe('PATCH /api/trips/[id]/checkin — lien de la notification d\'incident'
       // Présidents et responsables véhicule : le cadre ne reçoit plus les incidents.
       roles: ['PRESIDENT', 'RESP_VEHICULE'],
       url: '/vehicles/VL%20186',
+      mail: { kind: 'checkin-incident', vehicle: 'VL 186' },
       excludeUserId: 'user-driver',
     }));
   });

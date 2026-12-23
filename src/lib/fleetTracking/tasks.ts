@@ -274,7 +274,10 @@ export function groupTasksByStatus(tasks: FleetTask[]): Record<TaskStatus, Fleet
 /** Type des données glissées d'une carte : un texte externe déposé n'est jamais pris pour une tâche. */
 export const TASK_DRAG_MIME = 'application/x-fleet-task';
 
+/** Lien vers l'onglet Tâches (notification). */
+export const TASKS_TAB_URL = '/vehicles?vue=suivi&onglet=taches';
+
 /** Lien profond vers une tâche (notification, partage). */
 export function taskDeepLink(taskId: string): string {
-    return `/vehicles?vue=suivi&onglet=taches&tache=${encodeURIComponent(taskId)}`;
+    return `${TASKS_TAB_URL}&tache=${encodeURIComponent(taskId)}`;
 }

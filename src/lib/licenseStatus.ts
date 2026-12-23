@@ -1,14 +1,17 @@
 /**
- * Décision « les papiers de ce conducteur sont-ils bloquants ? ».
+ * Décision « les papiers de ce conducteur sont-ils bloquants ? » : la règle unique, partagée par
+ * le bandeau (`GET /api/me/license-check`), la garde d'emprunt (`@/lib/licenseGuard`) et le
+ * contrôle quotidien (`@/lib/alerts/papersCheck`), qui annoncent donc la même date.
  *
- * Extraite de `src/app/api/me/license-check/route.ts` pour être partagée avec la
- * garde serveur de `POST /api/trips`. La route conserve ses effets de bord (elle
- * matérialise l'invalidation en base) ; cette fonction est **pure** et ne décide
- * que de l'état, afin qu'une prise de véhicule ne déclenche jamais d'écriture.
+ * Fonction **pure** : elle n'écrit rien. Le délai de grâce n'est démarré que par le contrôle
+ * quotidien (expiration) et par les transitions de rôle (nouveau chauffeur). Tant qu'il ne l'est
+ * pas, des papiers expirés ne sont pas valides mais ne bloquent pas, et aucune date n'est annoncée.
  *
  * Elle ne vaut que pour un chauffeur (CHVL / CHVPSP) : la règle de rôle est portée par
  * `@/lib/licenseGuard` et `@/lib/licenseLifecycle`.
  */
+import { addDays, normalizeDay } from '@/lib/alerts/detect';
+
 /** Délai de grâce entre l'invalidation et le blocage effectif. */
 export const INVALIDATION_GRACE_DAYS = 14;
 
@@ -23,60 +26,49 @@ export interface LicenseRow {
 
 export interface LicenseStatus {
     validated: boolean;
+    /** Jours avant le blocage ; `null` si les papiers sont valides ou si le délai n'a pas démarré. */
     daysLeft: number | null;
+    /** Premier jour (`YYYY-MM-DD`) où l'emprunt est refusé ; `null` dans les mêmes cas. */
+    blockDate: string | null;
     blocked: boolean;
-    /** Date d'invalidation à persister, `null` si rien à écrire. Utilisé par la route. */
+    /** Date de départ que le contrôle quotidien doit enregistrer, `null` si rien à écrire. */
     startDateToPersist: string | null;
-    /** `true` si la transition « valide → invalidé » vient d'être constatée. */
+    /** `true` si les papiers sont encore marqués valides alors que leur validation a expiré. */
     justInvalidated: boolean;
 }
 
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** Écart en jours entre deux dates `YYYY-MM-DD`, lues en UTC : un changement d'heure n'y change rien. */
+const daysBetween = (from: string, to: string) => Math.round((Date.parse(to) - Date.parse(from)) / DAY_MS);
+
 /**
  * @param row    ligne `User` (papiers_valides, last_validation, start_date_invalidation_process)
- * @param today  date du jour au format `YYYY-MM-DD`
+ * @param today  jour de Paris au format `YYYY-MM-DD`
  */
 export function getLicenseStatus(row: LicenseRow, today: string): LicenseStatus {
-    let papiersValides = Number(row.papiers_valides ?? 1);
-    const lastValidation = row.last_validation ?? null;
-    let startDateInvalidation = row.start_date_invalidation_process ?? null;
+    const markedValid = Number(row.papiers_valides ?? 1) === 1;
+    // Une date illisible vaut une date absente : elle ne rend pas des papiers valides à vie.
+    const lastValidation = normalizeDay(row.last_validation);
+    const start = normalizeDay(row.start_date_invalidation_process);
+    const expired = lastValidation === null || addDays(lastValidation, VALIDATION_VALIDITY_DAYS) < today;
 
-    const validationExpired =
-        lastValidation === null ||
-        new Date(lastValidation).getTime() + VALIDATION_VALIDITY_DAYS * 24 * 60 * 60 * 1000 <
-            new Date(today).getTime();
-
-    let startDateToPersist: string | null = null;
-    let justInvalidated = false;
-
-    if (validationExpired && papiersValides === 1) {
-        // Transition : valide → invalidé. Le délai de grâce démarre aujourd'hui.
-        papiersValides = 0;
-        startDateInvalidation = today;
-        startDateToPersist = today;
-        justInvalidated = true;
-    } else if (validationExpired && papiersValides === 0 && startDateInvalidation === null) {
-        // Déjà invalide mais sans date de départ enregistrée.
-        startDateInvalidation = today;
-        startDateToPersist = today;
+    if (markedValid && !expired) {
+        return { validated: true, daysLeft: null, blockDate: null, blocked: false, startDateToPersist: null, justInvalidated: false };
     }
 
-    const validated = papiersValides === 1;
-    if (validated) {
-        return { validated: true, daysLeft: null, blocked: false, startDateToPersist, justInvalidated };
+    if (markedValid || start === null) {
+        return {
+            validated: false,
+            daysLeft: null,
+            blockDate: null,
+            blocked: false,
+            startDateToPersist: expired ? today : null,
+            justInvalidated: markedValid,
+        };
     }
 
-    let daysLeft: number | null = null;
-    let blocked = false;
-
-    if (startDateInvalidation) {
-        // Les dates `YYYY-MM-DD` sont lues en UTC : on ajoute les jours en UTC
-        // pour qu'un changement d'heure local n'ajoute pas une heure (→ +1 jour arrondi).
-        const blockDate = new Date(startDateInvalidation);
-        blockDate.setUTCDate(blockDate.getUTCDate() + INVALIDATION_GRACE_DAYS);
-        const msLeft = blockDate.getTime() - new Date(today).getTime();
-        daysLeft = Math.max(0, Math.ceil(msLeft / (24 * 60 * 60 * 1000)));
-        blocked = daysLeft === 0;
-    }
-
-    return { validated: false, daysLeft, blocked, startDateToPersist, justInvalidated };
+    const blockDate = addDays(start, INVALIDATION_GRACE_DAYS);
+    const daysLeft = Math.max(0, daysBetween(today, blockDate));
+    return { validated: false, daysLeft, blockDate, blocked: daysLeft === 0, startDateToPersist: null, justInvalidated: false };
 }

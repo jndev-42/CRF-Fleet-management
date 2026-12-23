@@ -9,6 +9,7 @@ import type { CatalogRoute } from './routes';
 
 export const MCP_API_CATALOG: readonly CatalogRoute[] = [
     { path: "/api/audit-logs", methods: ['GET'] },
+    { path: "/api/audit-logs/mail-counts", methods: ['GET'] },
     { path: "/api/banners", methods: ['GET', 'POST'] },
     { path: "/api/banners/[id]", methods: ['PATCH', 'DELETE'] },
     { path: "/api/brand-credentials", methods: ['GET'] },
@@ -58,8 +59,10 @@ export const MCP_API_CATALOG: readonly CatalogRoute[] = [
     { path: "/api/inventory/stocks/[id]/qr-token", methods: ['GET', 'POST', 'DELETE'] },
     { path: "/api/inventory/stocks/duplicate", methods: ['POST'] },
     { path: "/api/inventory/stocks/import", methods: ['POST'] },
+    { path: "/api/mail-unsubscribe", methods: ['POST'] },
     { path: "/api/me/fleet-view", methods: ['GET', 'PATCH'] },
     { path: "/api/me/license-check", methods: ['GET'] },
+    { path: "/api/me/mail-preferences", methods: ['GET', 'PATCH'] },
     { path: "/api/me/ul-lookup", methods: ['POST'] },
     { path: "/api/media/file", methods: ['GET'] },
     { path: "/api/media/photos", methods: ['GET'] },

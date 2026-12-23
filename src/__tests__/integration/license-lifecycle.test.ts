@@ -16,11 +16,12 @@ import { POST } from '@/app/api/users/route';
 import { PATCH } from '@/app/api/users/[email]/route';
 import { PUT as PUT_UL, PATCH as PATCH_UL } from '@/app/api/users/[email]/ul/route';
 import { holdsDriverRole, applyDriverRoleTransition } from '@/lib/licenseLifecycle';
+import { parisDay } from '@/lib/maintenanceUtils';
 import { db, seedUser, seedRoles, seedUserRole, seedUniteLocale, seedUserUL } from './setup';
 
 const mockedAuth = vi.mocked(auth);
 const UL = 'ul-paris-18';
-const TODAY = new Date().toISOString().slice(0, 10);
+const TODAY = parisDay();
 
 const VALIDATED = { papiers_valides: 1, last_validation: '2026-11-11', start_date_invalidation_process: null };
 

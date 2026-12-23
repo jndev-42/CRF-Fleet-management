@@ -8,7 +8,7 @@
  *   3. Driver avec papiers valides → validated: true
  *   4. Driver avec papiers invalides (papiers_valides=0) et dans la période de grâce
  *   5. Driver avec papiers invalides et hors délai → blocked: true
- *   6. Driver avec last_validation expirée → déclenche invalidation
+ *   6. Driver avec last_validation expirée → aucune écriture, aucun délai démarré
  *
  *  PATCH /api/users/[id]/validate-papers
  *   7. 401 sans session
@@ -160,7 +160,7 @@ describe('GET /api/me/license-check', () => {
         expect(body.daysLeft).toBe(0);
     });
 
-    it('6. Driver avec last_validation expirée → déclenche invalidation', async () => {
+    it('6. Driver avec last_validation expirée → signalé, mais la visite ne démarre pas le délai', async () => {
         // last_validation more than 6 months ago and papiers_valides still = 1
         const expiredDate = new Date();
         expiredDate.setFullYear(expiredDate.getFullYear() - 2);
@@ -182,13 +182,13 @@ describe('GET /api/me/license-check', () => {
         expect(res.status).toBe(200);
         const body = await res.json();
         expect(body.validated).toBe(false);
-        // grace period just started today → daysLeft = 14
-        expect(body.daysLeft).toBe(14);
+        // Seul le contrôle quotidien démarre les 14 jours : aucun compte à rebours avant lui.
+        expect(body.daysLeft).toBeNull();
         expect(body.blocked).toBe(false);
 
-        // Verify DB was updated
-        const dbRow = await db.execute({ sql: `SELECT papiers_valides FROM "User" WHERE id = ?`, args: [user.id] });
-        expect(Number(dbRow.rows[0].papiers_valides)).toBe(0);
+        const dbRow = await db.execute({ sql: `SELECT papiers_valides, start_date_invalidation_process FROM "User" WHERE id = ?`, args: [user.id] });
+        expect(Number(dbRow.rows[0].papiers_valides)).toBe(1);
+        expect(dbRow.rows[0].start_date_invalidation_process).toBeNull();
     });
 });
 
