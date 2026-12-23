@@ -1,37 +1,15 @@
 # Changelog
 
-## [5.81.0] — 23 décembre 2026
-
-### ✨ Ajouté
-
-- Le carnet de bord d'un véhicule se limite à une période : 30 jours, 3 mois (par défaut), 12 mois, tout l'historique, ou des dates de début et de fin au choix.
-- Il peut n'afficher que les sorties avec incident, les sorties à vérifier (point de checklist non coché, problème signalé, incident noté au retour ou photo manquante), les désinfections ou l'entretien. Ces choix se combinent avec la période et restent en place quand on recharge ou partage la page.
-
-## [5.80.0] — 23 décembre 2026
-
-### ✨ Ajouté
-
-- Le carnet de bord d'un véhicule affiche aussi, à leur date entre les sorties, les entretiens (contrôle technique, révision, contrôle pollution) et les immobilisations, avec leur motif et leur durée. Une immobilisation sans date de fin apparaît « en cours ».
-
-## [5.79.0] — 23 décembre 2026
-
-### ✨ Ajouté
-
-- Le carnet de bord d'un véhicule montre désormais les rapports d'incident : un rapport lié à une sortie apparaît juste sous elle et dans son détail, avec l'accès au rapport PDF.
-- Un incident déclaré sans sortie est placé à côté de la sortie la plus proche dans le temps, avec la mention « Non lié » et l'écart (par exemple « 37 h après le retour du 6 déc. »). Les rapports non terminés sont signalés « Brouillon ».
-
-## [5.78.0] — 23 décembre 2026
-
-### ✨ Ajouté
-
-- Nouveau carnet de bord pour chaque véhicule : le bouton « 📖 Carnet de bord », dans « Historique des sorties » de la fiche, ouvre la liste de toutes les sorties du véhicule, de la plus récente à la plus ancienne. Choisir une sortie affiche son détail complet : départ et retour côte à côte (kilométrage, carburant, état, propreté, place), points de checklist cochés ou non, désinfection, commentaires et photos. Le carnet se consulte aussi sur téléphone et ne modifie rien.
-- Le carnet est réservé aux responsables véhicule et aux admins de l'unité locale, ainsi qu'à la Direction Territoriale, pour les véhicules qu'ils gèrent.
-
 ## [5.77.0] — 23 décembre 2026
 
 ### ✨ Ajouté
 
-- À chaque prise et à chaque retour d'un véhicule, depuis la fiche ou par QR code, Martine conserve désormais l'intitulé des points de checklist tels qu'ils étaient au moment où ils ont été remplis : renommer ou supprimer un point ne fait plus perdre la trace de ce que le chauffeur a vérifié. Ces intitulés ne sont pas encore affichés dans l'application, et les sorties déjà enregistrées ne sont pas modifiées.
+- Nouveau carnet de bord pour chaque véhicule : le bouton « 📖 Carnet de bord », dans « Historique des sorties » de la fiche, ouvre la liste de toutes les sorties du véhicule, de la plus récente à la plus ancienne. Choisir une sortie affiche son détail complet : départ et retour côte à côte (kilométrage, carburant, état, propreté, place), points de checklist cochés ou non, désinfection, commentaires et photos. Le carnet se consulte aussi sur téléphone et ne modifie rien.
+- Les rapports d'incident y figurent : sous leur sortie s'ils y sont liés, avec l'accès au rapport PDF ; sinon à côté de la sortie la plus proche dans le temps, avec la mention « Non lié » et l'écart (par exemple « 37 h après le retour du 6 déc. »). Les rapports non terminés sont signalés « Brouillon ».
+- Les entretiens (contrôle technique, révision, contrôle pollution) et les immobilisations y apparaissent à leur date, entre les sorties.
+- Le carnet se limite à une période (30 jours, 3 mois par défaut, 12 mois, tout l'historique ou des dates au choix) et peut n'afficher que les sorties avec incident, les sorties à vérifier (point de checklist non coché, problème signalé, incident noté au retour ou photo manquante), les désinfections ou l'entretien. Ces choix restent en place quand on recharge ou partage la page.
+- Il est réservé aux responsables véhicule et aux admins de l'unité locale, ainsi qu'à la Direction Territoriale, pour les véhicules qu'ils gèrent.
+- À chaque prise et à chaque retour, depuis la fiche ou par QR code, l'intitulé des points de checklist est désormais conservé tel qu'il était : renommer ou supprimer un point ne fait plus perdre la trace de ce que le chauffeur a vérifié. Les sorties déjà enregistrées ne sont pas modifiées.
 
 ## [5.76.0] — 22 décembre 2026
 
