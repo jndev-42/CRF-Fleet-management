@@ -6,15 +6,18 @@ import { ROLES } from '@/lib/roles';
 import { parisToday } from '@/lib/themes/catalog';
 import {
     activeAlertKeys,
+    buildDesinfDigestMessage,
     buildDesinfMessage,
     buildStockDigestTitle,
     buildStockDigestMessage,
+    DESINF_DIGEST_TITLE,
     detectDesinfAlerts,
     detectStockDigests,
     isLow,
     normalizeDay,
     restrictDigest,
     staleItemLowKeys,
+    type DesinfAlert,
     type DesinfVehicle,
     type StockBatch,
     type StockItem,
@@ -31,6 +34,31 @@ async function releaseQuietly(keys: string[]): Promise<void> {
     } catch (e: unknown) {
         console.error('[daily-alerts] libération des clés impossible :', getErrorMessage(e));
     }
+}
+
+/** Contenu d'un envoi : le véhicule s'il est seul, sinon un résumé. */
+function desinfNotice(alerts: DesinfAlert[]) {
+    if (alerts.length > 1) {
+        const message = buildDesinfDigestMessage(alerts);
+        return {
+            headings: { fr: DESINF_DIGEST_TITLE, en: DESINF_DIGEST_TITLE },
+            contents: { fr: message, en: message },
+            mail: { kind: 'desinfection-digest' as const, alerts },
+            url: '/vehicles',
+        };
+    }
+    const [{ stage, vehicle }] = alerts;
+    const { title, message } = buildDesinfMessage(alerts[0]);
+    return {
+        headings: { fr: title, en: title },
+        contents: { fr: message, en: message },
+        mail: {
+            kind: stage === 'overdue' ? 'desinfection-overdue' as const : 'desinfection-soon' as const,
+            vehicle: vehicle.name,
+            dueDate: vehicle.nextDesinfMaxDate,
+        },
+        url: `/vehicles/${encodeURIComponent(vehicle.name)}`,
+    };
 }
 
 interface DeadlineAlerts {
@@ -108,33 +136,30 @@ async function sendDeadlineAlerts(today: string, sentKeys: Set<string>): Promise
     let desinfAlerts = 0;
     let stockDigests = 0;
 
-    // Isolation par véhicule : une erreur n'empêche pas les autres.
+    // Un envoi par UL, quel que soit le nombre de véhicules. Isolation par UL : une erreur n'empêche pas les autres.
+    const desinfByUl = new Map<string, DesinfAlert[]>();
     for (const alert of detectDesinfAlerts(vehicles, today, sentKeys)) {
+        desinfByUl.set(alert.vehicle.ulId, [...(desinfByUl.get(alert.vehicle.ulId) ?? []), alert]);
+    }
+    for (const [ulId, alerts] of desinfByUl) {
         let claimed: string[] = [];
         try {
-            claimed = await claimKeys([alert.key]);
+            claimed = await claimKeys(alerts.map(alert => alert.key));
             if (claimed.length === 0) continue;
-            const { title, message } = buildDesinfMessage(alert);
+            const mine = alerts.filter(alert => claimed.includes(alert.key));
             const sent = await sendPushNotification({
                 roles: ['ADMIN', ROLES.RESP_VEHICULE, 'CHVPSP'],
-                headings: { fr: title, en: title },
-                contents: { fr: message, en: message },
-                mail: {
-                    kind: alert.stage === 'overdue' ? 'desinfection-overdue' : 'desinfection-soon',
-                    vehicle: alert.vehicle.name,
-                    dueDate: alert.vehicle.nextDesinfMaxDate,
-                },
-                url: `/vehicles/${encodeURIComponent(alert.vehicle.name)}`,
-                ulId: alert.vehicle.ulId,
+                ...desinfNotice(mine),
+                ulId,
             });
             if (sent === false) {
                 await deleteKeys(claimed);
                 continue;
             }
-            desinfAlerts++;
+            desinfAlerts += mine.length;
         } catch (e: unknown) {
             await releaseQuietly(claimed);
-            console.error('[daily-alerts] désinfection ignorée', alert.vehicle.id, getErrorMessage(e));
+            console.error('[daily-alerts] désinfections ignorées', ulId, getErrorMessage(e));
         }
     }
 
@@ -220,7 +245,8 @@ export async function GET(request: Request) {
             await attempt('purge impossible', () => purgeOldAlerts(new Set([...deadlines.activeKeys, ...papers.activeKeys, ...controls.activeKeys, ...actions.activeKeys])));
         }
 
-        if (!papers || !deadlines || !controls || !reminders || !actions.complete) {
+        // Un délai de papiers non démarré doit se voir : rien d'autre ne le démarrera avant le prochain contrôle.
+        if (!papers || papers.failures > 0 || !deadlines || !controls || !reminders || !actions.complete) {
             return NextResponse.json({ success: false, error: 'Cron Failed' }, { status: 500 });
         }
         return NextResponse.json({ success: true, desinfAlerts: deadlines.desinfAlerts, stockDigests: deadlines.stockDigests });

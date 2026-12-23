@@ -178,6 +178,9 @@ async function remindAppointments({ today, tomorrow, sentKeys, result }: Run): P
 
     for (const [ulId, group] of groupBy(appointments.filter(a => !sentKeys.has(a.key)), a => a.ulId)) {
         await isolated('rappel de rendez-vous non envoyé', async () => {
+            const { findRoleRecipients, sendPushNotification } = await import('@/lib/push');
+            const roles = [ROLES.ADMIN, ROLES.RESP_VEHICULE];
+            if ((await findRoleRecipients(roles, ulId)).length === 0) return;
             // Un contrôle qui n'est plus suivi garde son rendez-vous en base, mais l'onglet ne le montre plus.
             const shown = new Set((await loadUlControls(ulId, today)).flatMap(row => (row.appointment ? [row.appointment.id] : [])));
             const claims = group.filter(a => shown.has(a.id)).map(a => ({
@@ -185,7 +188,6 @@ async function remindAppointments({ today, tomorrow, sentKeys, result }: Run): P
                 condition: `SELECT 1 ${APPOINTMENTS_SQL} AND ap.id = ?`,
                 args: [tomorrow, a.id],
             }));
-            const { sendPushNotification } = await import('@/lib/push');
             const sent = await sendOnce(claims, claimed => {
                 const mail: MailNotice = {
                     kind: 'appointment-tomorrow',
@@ -194,7 +196,7 @@ async function remindAppointments({ today, tomorrow, sentKeys, result }: Run): P
                 };
                 const { subject, sentence } = resolveNotice(mail);
                 return sendPushNotification({
-                    roles: [ROLES.ADMIN, ROLES.RESP_VEHICULE],
+                    roles,
                     headings: { fr: subject, en: subject },
                     contents: { fr: sentence, en: sentence },
                     mail,

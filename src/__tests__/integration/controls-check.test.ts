@@ -127,6 +127,17 @@ describe('seuils et cycle', () => {
         });
     });
 
+    it('aucun responsable ce jour-là : rien n\'est marqué, le responsable nommé ensuite est prévenu', async () => {
+        await seedCt('VL 15', day(-3), B);
+        await check(D);
+        expect(await keys()).toEqual([]);
+        await seedMember('resp-b', B, ['RESP_VEHICULE']);
+        await check(day(1));
+        expect(await received('resp-b')).toHaveLength(1);
+        await check(day(2));
+        expect(await received('resp-b')).toEqual([]);
+    });
+
     it('les jours sont ceux de Paris', async () => {
         await seedCt('VL 18', day(30));
         vi.setSystemTime(new Date(`${day(-1)}T22:30:00Z`));

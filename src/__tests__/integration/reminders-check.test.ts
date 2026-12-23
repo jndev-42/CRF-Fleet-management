@@ -199,6 +199,16 @@ describe('N36 : rendez-vous demain', () => {
         expect(await who()).toEqual([]);
     });
 
+    it('personne à prévenir dans l\'UL : rien n\'est marqué, le responsable nommé ensuite est prévenu', async () => {
+        await run(`DELETE FROM "UserUL" WHERE userId IN ('lea', 'tom')`);
+        await appointment(day(1));
+        await check(D);
+        expect(await keys('appointment-tomorrow:')).toEqual([]);
+        await member('noe', ['RESP_VEHICULE']);
+        await check(D);
+        expect(await who()).toEqual(['noe']);
+    });
+
     it('tâche liée sans assigné : N36 ; avec assigné : N35 seul, même si sa date diffère', async () => {
         await task('t1', day(1), []);
         await appointment(day(1), 't1');

@@ -22,6 +22,7 @@
 
 ### 🔧 Modifié
 
+- Quand plusieurs désinfections d'une même unité sont à signaler le même matin, elles arrivent en un seul message au lieu d'un par véhicule.
 - L'expiration des papiers d'un chauffeur est désormais constatée chaque matin, et non plus quand il ouvre l'appli : les 14 jours pour les faire revalider démarrent à ce moment-là, même s'il ne se connecte pas. Un chauffeur déjà dans ce délai ou déjà bloqué garde sa date de blocage.
 
 ## [5.78.0] — 23 décembre 2026

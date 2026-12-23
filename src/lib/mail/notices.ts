@@ -9,7 +9,7 @@
  *
  * Ajouter une notification : une entrée dans `NoticeData`, une dans `NOTICES`.
  */
-import { buildStockDigestMessage, formatFrDay, type StockDigest } from '@/lib/alerts/detect';
+import { buildDesinfDigestMessage, buildStockDigestMessage, DESINF_DIGEST_TITLE, formatFrDay, type DesinfAlert, type StockDigest } from '@/lib/alerts/detect';
 import { EXPENSE_WAITING_DAYS } from '@/lib/alerts/reminders';
 import { buildControlsDigestMessage, CONTROLS_DIGEST_TITLE, type ControlsDigest } from '@/lib/alerts/controls';
 import { CONTROL_TYPE_TASK_LABELS, type ControlType } from '@/lib/fleetTracking/controls';
@@ -63,6 +63,7 @@ interface NoticeData {
     /** N20 */ 'task-assigned': NoData;
     /** N21 */ 'desinfection-soon': DueData;
     /** N22 */ 'desinfection-overdue': DueData;
+    /** N21 et N22, plusieurs véhicules d'une UL */ 'desinfection-digest': { alerts: DesinfAlert[] };
     /** N23 */ 'mission-incident': NoData;
     /** N24 */ 'stock-digest': { digest: StockDigest };
     /** N25 */ 'reservation-assigned': PeriodData & { state: ReservationState };
@@ -270,6 +271,13 @@ const NOTICES: { [K in MailNoticeKind]: NoticeDefinition<K> } = {
         text: d => ({
             subject: `Désinfection dépassée : ${d.vehicle}`,
             sentence: `La désinfection de ${d.vehicle} devait être faite avant le ${formatFrDay(d.dueDate)}.`,
+        }),
+    },
+    'desinfection-digest': {
+        category: 'vehicles', origin: 'scheduled',
+        text: d => ({
+            subject: DESINF_DIGEST_TITLE,
+            sentence: buildDesinfDigestMessage(d.alerts),
         }),
     },
     'mission-incident': {

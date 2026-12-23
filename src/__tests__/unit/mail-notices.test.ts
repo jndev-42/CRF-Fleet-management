@@ -28,7 +28,7 @@ const controls: ControlsDigest = {
     soon: [{ vehicle: 'VL 20', controlType: 'POLLUTION', dueDate: '2027-01-30' }],
 };
 
-/** Textes convenus : N1 à N39 (N25 a deux textes, réservation et série ; N33 et N34 partagent un résumé). */
+/** Textes convenus : N1 à N39 (N25 a deux textes, réservation et série ; N21 et N22 un résumé en plus ; N33 et N34 partagent un résumé). */
 const TEXTS: [MailNotice, string, string][] = [
     [{ kind: 'reservation-requested', vehicle, start, end }, 'Demande de réservation à valider', 'Une demande de réservation de VL 18, du 05/01/2027 au 06/01/2027, attend une validation.'],
     [{ kind: 'recurrence-requested', vehicle, slots: 4 }, 'Demande de réservation récurrente à valider', 'Une demande de réservation récurrente de VL 18 (4 créneaux) attend une validation.'],
@@ -52,6 +52,16 @@ const TEXTS: [MailNotice, string, string][] = [
     [{ kind: 'task-assigned' }, 'Nouvelle tâche attribuée', 'Une tâche du suivi technique vous a été attribuée.'],
     [{ kind: 'desinfection-soon', vehicle, dueDate: '2027-01-05' }, 'Désinfection bientôt due : VL 18', 'La prochaine désinfection de VL 18 est à faire avant le 05/01/2027.'],
     [{ kind: 'desinfection-overdue', vehicle, dueDate: '2027-01-05' }, 'Désinfection dépassée : VL 18', 'La désinfection de VL 18 devait être faite avant le 05/01/2027.'],
+    [
+        {
+            kind: 'desinfection-digest',
+            alerts: ['VPSP 1', 'VPSP 2', 'VPSP 3', 'VPSP 4', 'VPSP 5', 'VPSP 6'].map((name, i) => ({
+                key: name, stage: i === 0 ? 'overdue' as const : 'soon' as const, vehicle: { id: name, name, ulId: 'ul', nextDesinfMaxDate: '2027-01-05' },
+            })),
+        },
+        'Désinfections : alertes du jour',
+        '1 désinfection dépassée : VPSP 1 (05/01/2027). 5 désinfections bientôt dues : VPSP 2 (05/01/2027), VPSP 3 (05/01/2027), VPSP 4 (05/01/2027), VPSP 5 (05/01/2027) et 1 autre.',
+    ],
     [{ kind: 'mission-incident' }, 'Incident de mission déclaré', "Un incident de mission a été déclaré. Le détail est dans l'appli."],
     [{ kind: 'stock-digest', digest }, 'Inventaire : alertes du jour', '2 lots bientôt périmés, 2 produits sous le stock minimum. Compresses, Gants, Masques et 1 autre'],
     [{ kind: 'reservation-assigned', vehicle, start, end, state: 'validated' }, 'Réservation faite à votre nom', 'Une réservation de VL 18, du 05/01/2027 au 06/01/2027, a été faite à votre nom. Elle est validée.'],
@@ -76,8 +86,8 @@ const UNSUBSCRIBE = 'https://flotte.example/desinscription-mails?token=abc.def';
 const render = (notice: MailNotice) => renderMail({ ...resolveNotice(notice), link: LINK, unsubscribeUrl: UNSUBSCRIBE });
 
 describe('textes des mails', () => {
-    it('couvre les 39 notifications (39 textes)', () => {
-        expect(MAIL_NOTICE_KINDS).toHaveLength(39);
+    it('couvre les 39 notifications (40 textes)', () => {
+        expect(MAIL_NOTICE_KINDS).toHaveLength(40);
         expect(TEXTS.map(([notice]) => notice.kind).sort()).toEqual([...MAIL_NOTICE_KINDS].sort());
     });
 
@@ -133,13 +143,13 @@ describe('textes des mails', () => {
 
     it('seules les alertes calculées par une tâche planifiée portent cette origine', () => {
         expect(TEXTS.filter(([notice]) => resolveNotice(notice).origin === 'scheduled').map(([notice]) => notice.kind))
-            .toEqual(['suspicious-use', 'desinfection-soon', 'desinfection-overdue', 'stock-digest', 'papers-expired', 'papers-block-soon', 'papers-blocked', 'controls-digest', 'task-due-tomorrow', 'appointment-tomorrow', 'vehicle-not-returned', 'reservation-waiting', 'expense-waiting']);
+            .toEqual(['suspicious-use', 'desinfection-soon', 'desinfection-overdue', 'desinfection-digest', 'stock-digest', 'papers-expired', 'papers-block-soon', 'papers-blocked', 'controls-digest', 'task-due-tomorrow', 'appointment-tomorrow', 'vehicle-not-returned', 'reservation-waiting', 'expense-waiting']);
     });
 
     it('range chaque notification dans la catégorie du catalogue', () => {
         const byCategory = Object.groupBy(TEXTS.map(([notice]) => resolveNotice(notice)), n => n.category);
         expect(Object.fromEntries(Object.entries(byCategory).map(([k, v]) => [k, v?.length])))
-            .toEqual({ reservations: 13, expenses: 8, vehicles: 12, missions: 1, inventory: 1, papers: 4 });
+            .toEqual({ reservations: 13, expenses: 8, vehicles: 13, missions: 1, inventory: 1, papers: 4 });
     });
 });
 

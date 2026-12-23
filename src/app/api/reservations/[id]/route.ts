@@ -94,7 +94,7 @@ async function deleteHandler(request: Request, props: { params: Promise<{ id: st
                         excludeUserId: session.user.id,
                     });
                 } else {
-                    console.warn('Reservation cancellation: requester not found for', ownerEmail);
+                    console.warn('Reservation cancellation: requester not found');
                 }
             } catch (notifErr) {
                 console.error('Failed to send cancellation notification:', notifErr);
@@ -361,7 +361,7 @@ async function patchHandler(request: Request, props: { params: Promise<{ id: str
                         excludeUserId: session.user.id,
                     });
                 } else if (userResult.rows.length === 0 && !isUnassignedDriverName(reservation.userName as string)) {
-                    console.warn('Reservation validation: requester not found for', reservation.userEmail);
+                    console.warn('Reservation validation: requester not found');
                 }
             } catch (notifErr) {
                 console.error('Failed to send validation notification:', notifErr);

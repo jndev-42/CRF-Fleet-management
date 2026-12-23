@@ -238,3 +238,20 @@ describe('BugReportModal — demande d\'évolution', () => {
     expect(body.logs).toContain('TypeError: Cannot read');
   });
 });
+
+describe('BugReportModal — adresse de la page', () => {
+  it('masque le jeton d\'un lien de désinscription', async () => {
+    window.history.replaceState(null, '', '/desinscription-mails?token=secret.abc&x=1');
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('{}', { status: 200 }));
+    try {
+      renderModal();
+      fireEvent.change(screen.getByLabelText(/Titre/), { target: { value: 'Bug' } });
+      fireEvent.click(screen.getByRole('button', { name: /Envoyer le rapport/i }));
+      await waitFor(() => expect(fetchMock).toHaveBeenCalled());
+      const { pageUrl } = JSON.parse(String(fetchMock.mock.calls[0][1]?.body)) as { pageUrl: string };
+      expect(pageUrl).toContain('/desinscription-mails?token=xxx&x=1');
+    } finally {
+      window.history.replaceState(null, '', '/');
+    }
+  });
+});

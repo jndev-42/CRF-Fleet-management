@@ -368,7 +368,8 @@ describe('échecs', () => {
         // Écriture impossible pour u1 seulement.
         await db.execute(`CREATE TRIGGER papers_boom BEFORE UPDATE ON "User" WHEN OLD.id = 'u1' BEGIN SELECT RAISE(ABORT, 'boom'); END`);
         try {
-            expect(await (await check(D)).json()).toEqual({ success: true, desinfAlerts: 1, stockDigests: 1 });
+            // 500 : un délai non démarré doit se voir, les autres alertes sont parties quand même.
+            expect((await check(D)).status).toBe(500);
         } finally {
             await db.execute(`DROP TRIGGER papers_boom`);
         }

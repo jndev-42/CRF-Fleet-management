@@ -136,7 +136,7 @@ async function deleteHandler(
                         excludeUserId: session.user.id,
                     });
                 } else {
-                    console.warn('Recurrence cancellation: requester not found for', ownerEmail);
+                    console.warn('Recurrence cancellation: requester not found');
                 }
             } catch (notifErr) {
                 console.error('Failed to send recurrence cancellation notification:', notifErr);

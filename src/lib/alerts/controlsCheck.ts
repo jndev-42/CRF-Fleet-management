@@ -18,6 +18,8 @@ import {
 } from './controls';
 import { claimKeys, deleteKeys } from './store';
 
+const DIGEST_ROLES: string[] = [ROLES.ADMIN, ROLES.RESP_VEHICULE];
+
 interface NotifiedUl {
     id: string;
     name: string | null;
@@ -59,16 +61,19 @@ async function sendUlDigest(ul: NotifiedUl, rows: ControlRow[], today: string, s
     await deleteKeys(staleOverdueKeys(rows, today, sentKeys));
 
     const alerts = detectControlAlerts(rows, today, sentKeys);
+    if (alerts.length === 0) return false;
+    const { findRoleRecipients, sendPushNotification } = await import('@/lib/push');
+    // Personne à prévenir : rien n'est marqué, l'alerte partira quand l'UL aura un responsable.
+    if ((await findRoleRecipients(DIGEST_ROLES, ul.id)).length === 0) return false;
     const claimed = new Set(await claimKeys(alerts.map(a => a.key)));
     if (claimed.size === 0) return false;
     const digest = toControlsDigest(alerts.filter(a => claimed.has(a.key)));
     const title = ul.name ? `${CONTROLS_DIGEST_TITLE} (${ul.name})` : CONTROLS_DIGEST_TITLE;
     const message = buildControlsDigestMessage(digest);
-    const { sendPushNotification } = await import('@/lib/push');
     let delivered = false;
     try {
         delivered = await sendPushNotification({
-            roles: [ROLES.ADMIN, ROLES.RESP_VEHICULE],
+            roles: DIGEST_ROLES,
             headings: { fr: title, en: title },
             contents: { fr: message, en: message },
             mail: { kind: 'controls-digest', digest },
