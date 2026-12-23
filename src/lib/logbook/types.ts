@@ -57,14 +57,35 @@ export interface LogbookIncident {
     gap: IncidentGap | null;
 }
 
-export type LogbookEntry = LogbookTripRow | LogbookIncident;
+/** Passage d'entretien : un jour, sans heure. */
+export interface LogbookMaintenance {
+    kind: 'maintenance';
+    id: string;
+    /** `CT`, `REVISION`, `CT_REVISION` ou `POLLUTION`. */
+    type: string;
+    /** `AAAA-MM-JJ` */
+    day: string;
+    mileage: number | null;
+}
+
+/** Immobilisation, en jours ; `endDay` `null` : en cours. */
+export interface LogbookImmobilisation {
+    kind: 'immobilisation';
+    id: string;
+    reason: string;
+    day: string;
+    endDay: string | null;
+}
+
+export type LogbookUpkeep = LogbookMaintenance | LogbookImmobilisation;
+export type LogbookEntry = LogbookTripRow | LogbookIncident | LogbookUpkeep;
 
 export interface LogbookResponse {
     vehicle: LogbookVehicle;
     entries: LogbookEntry[];
     page: number;
     totalPages: number;
-    totals: { trips: number; incidents: number };
+    totals: { trips: number; incidents: number; upkeep: number };
 }
 
 /** Un côté de la sortie (départ ou retour). */

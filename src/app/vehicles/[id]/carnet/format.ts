@@ -1,6 +1,6 @@
 /** Textes du carnet de bord, toujours en heure de Paris. */
 import { NO_DESINF } from '@/lib/desinfOnReturn';
-import type { LogbookIncident } from '@/lib/logbook/types';
+import type { LogbookImmobilisation, LogbookIncident } from '@/lib/logbook/types';
 
 const PARIS = 'Europe/Paris';
 const fmt = (options: Intl.DateTimeFormatOptions) => {
@@ -69,4 +69,18 @@ export function incidentMention({ linked, gap }: LogbookIncident): string {
     const day = dayMonth(gap.tripAt);
     if (gap.relation === 'during') return `Non lié · pendant la sortie du ${day}`;
     return `Non lié · ${gapLabel(gap.minutes)} ${gap.relation === 'after' ? 'après le retour' : 'avant le départ'} du ${day}`;
+}
+
+const UPKEEP_LABELS: Record<string, string> = {
+    CT: 'Contrôle technique', REVISION: 'Révision', CT_REVISION: 'Contrôle technique et révision', POLLUTION: 'Contrôle pollution',
+};
+export const upkeepLabel = (type: string): string => UPKEEP_LABELS[type] ?? type;
+
+/** Jour calendaire `AAAA-MM-JJ` : midi UTC tombe le même jour à Paris. */
+export const calendarLabel = (day: string): string => shortDay(`${day}T12:00:00Z`);
+
+/** « du 14 déc. 2026 au 17 déc. 2026 », « depuis le 14 déc. 2026 · en cours ». */
+export function periodLabel({ day, endDay }: LogbookImmobilisation): string {
+    if (!endDay) return `depuis le ${calendarLabel(day)} · en cours`;
+    return endDay === day ? `le ${calendarLabel(day)}` : `du ${calendarLabel(day)} au ${calendarLabel(endDay)}`;
 }

@@ -1,7 +1,7 @@
 import type { KeyboardEvent } from 'react';
-import type { LogbookEntry, LogbookIncident, LogbookTripRow } from '@/lib/logbook/types';
+import type { LogbookEntry, LogbookIncident, LogbookTripRow, LogbookUpkeep } from '@/lib/logbook/types';
 import { NO_DESINF } from '@/lib/desinfOnReturn';
-import { desinfLabel, hours, incidentDate, incidentLabel, incidentMention, number, shortDay } from './format';
+import { calendarLabel, desinfLabel, hours, incidentDate, incidentLabel, incidentMention, number, periodLabel, shortDay, upkeepLabel } from './format';
 import styles from './carnet.module.css';
 
 /** Identifiant d'une ligne dans l'URL et dans le registre. */
@@ -66,7 +66,9 @@ export default function LogbookRegister({ entries, selectedKey, onSelect, busy }
                             onClick={() => choose(entry)}
                             onKeyDown={e => handleKeyDown(e, index)}
                         >
-                            {entry.kind === 'trip' ? <TripCells trip={entry} /> : <IncidentCell incident={entry} />}
+                            {entry.kind === 'trip' ? <TripCells trip={entry} />
+                                : entry.kind === 'incident' ? <IncidentCell incident={entry} />
+                                    : <UpkeepCell upkeep={entry} />}
                         </tr>
                     );
                 })}
@@ -77,7 +79,7 @@ export default function LogbookRegister({ entries, selectedKey, onSelect, busy }
 
 function rowStyle(entry: LogbookEntry): string {
     if (entry.kind === 'incident') return entry.linked ? styles.incident : `${styles.incident} ${styles.unlinked}`;
-    return '';
+    return entry.kind === 'trip' ? '' : styles.upkeep;
 }
 
 function IncidentCell({ incident }: { incident: LogbookIncident }) {
@@ -86,6 +88,17 @@ function IncidentCell({ incident }: { incident: LogbookIncident }) {
             <span aria-hidden="true">{incident.linked ? '↳' : '⚠'}</span> <strong>{incidentLabel(incident.type)}</strong>
             {incident.status === 'DRAFT' && <span className={`${styles.badge} ${styles.warn}`}>Brouillon</span>}
             {' '}· {incidentDate(incident)} · {incidentMention(incident)}
+        </td>
+    );
+}
+
+function UpkeepCell({ upkeep }: { upkeep: LogbookUpkeep }) {
+    return (
+        <td role="gridcell" colSpan={COLUMNS.length}>
+            <span aria-hidden="true">🔧</span>{' '}
+            {upkeep.kind === 'maintenance'
+                ? <><strong>{upkeepLabel(upkeep.type)}</strong> · {calendarLabel(upkeep.day)}{upkeep.mileage !== null && ` · ${number(upkeep.mileage)} km`}</>
+                : <><strong>Immobilisation</strong> · {periodLabel(upkeep)} · {upkeep.reason}</>}
         </td>
     );
 }

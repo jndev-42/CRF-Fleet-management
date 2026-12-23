@@ -59,7 +59,7 @@ beforeEach(() => {
   listBody = {
     vehicle: { id: 'VL001', name: '75-188', plate: 'GA-123-BC', type: 'VPSP', ulName: 'UL Paris 18' },
     entries: [row({ id: 't2', checkOutAt: '2026-12-19T07:10:00.000Z', checkInAt: null, driverName: null, distanceKm: null, checklist: null, desinfType: null }), row({})],
-    page: 1, totalPages: 2, totals: { trips: 22, incidents: 0 },
+    page: 1, totalPages: 2, totals: { trips: 22, incidents: 0, upkeep: 0 },
   };
   details = { t1: tripDetail('t1'), t2: tripDetail('t2') };
   vi.stubGlobal('matchMedia', (query: string) => ({ matches: narrow, media: query, addEventListener: vi.fn(), removeEventListener: vi.fn() }));
@@ -161,7 +161,7 @@ describe('Carnet de bord', () => {
     expect(await screen.findByText('Véhicule non trouvé')).toBeTruthy();
     unmount();
     listStatus = 200;
-    listBody = { ...listBody, entries: [], totalPages: 1, totals: { trips: 0, incidents: 0 } };
+    listBody = { ...listBody, entries: [], totalPages: 1, totals: { trips: 0, incidents: 0, upkeep: 0 } };
     render(<LogbookPage />);
     expect(await screen.findByText('Aucune sortie enregistrée pour ce véhicule.')).toBeTruthy();
     expect(screen.queryByLabelText('Détail de la ligne choisie')).toBeNull();
@@ -183,7 +183,7 @@ describe('Carnet de bord', () => {
 
   it('incident lié : sous sa sortie, ouvre le détail de la sortie avec son PDF ; brouillon signalé, sans PDF', async () => {
     const draft = incident({ id: 'i2', type: null, status: 'DRAFT', authorName: null });
-    listBody = { ...listBody, entries: [...listBody.entries, incident({}), draft], totals: { trips: 22, incidents: 2 } };
+    listBody = { ...listBody, entries: [...listBody.entries, incident({}), draft], totals: { trips: 22, incidents: 2, upkeep: 0 } };
     details.t1 = tripDetail('t1', { incidents: [incident({}), draft] });
     render(<LogbookPage />);
     await screen.findByText(/Mission t2/);
@@ -211,5 +211,25 @@ describe('Carnet de bord', () => {
     expect(pane.getByRole('link', { name: 'Rapport PDF' })).toBeTruthy();
     fireEvent.click(pane.getByRole('button', { name: 'Voir cette sortie' }));
     expect(await screen.findByText(/Mission t1/)).toBeTruthy();
+  });
+
+  it('entretien et immobilisation : ligne et détail', async () => {
+    listBody = {
+      ...listBody, totals: { trips: 22, incidents: 0, upkeep: 2 },
+      entries: [...listBody.entries,
+        { kind: 'immobilisation', id: 'm1', reason: 'Pare-chocs', day: '2026-12-10', endDay: null },
+        { kind: 'maintenance', id: 'r1', type: 'CT_REVISION', day: '2026-11-30', mileage: 48160 }],
+    };
+    render(<LogbookPage />);
+    await screen.findByText(/Mission t2/);
+    expect(screen.getByText('22 sorties · 2 entretiens')).toBeTruthy();
+    expect(rows()[2].textContent).toContain('Immobilisation · depuis le 10 déc. 2026 · en cours · Pare-chocs');
+    expect(rows()[3].textContent).toMatch(/Contrôle technique et révision · 30 nov\. 2026 · 48\s160 km/);
+    fireEvent.click(rows()[2]);
+    const pane = within(screen.getByLabelText('Détail de la ligne choisie'));
+    expect(pane.getByRole('heading', { name: 'Immobilisation' })).toBeTruthy();
+    expect(pane.getByText('En cours')).toBeTruthy();
+    fireEvent.click(rows()[3]);
+    expect(within(screen.getByLabelText('Détail de la ligne choisie')).getByText('30 nov. 2026')).toBeTruthy();
   });
 });

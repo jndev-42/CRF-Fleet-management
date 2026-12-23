@@ -1,8 +1,8 @@
 /** Règles de la chronologie du carnet de bord (`timeline-rules.md`). */
 import { describe, it, expect } from 'vitest';
-import { parseParisLocal, parseUtc } from '@/lib/logbook/time';
+import { calendarDay, parseParisLocal, parseUtc } from '@/lib/logbook/time';
 import { buildBlocks, paginateBlocks, placeIncidents, type RawIncident } from '@/lib/logbook/timeline';
-import type { LogbookTripRow } from '@/lib/logbook/types';
+import type { LogbookTripRow, LogbookUpkeep } from '@/lib/logbook/types';
 import { gapLabel, incidentMention } from '@/app/vehicles/[id]/carnet/format';
 
 const NOW = Date.parse('2026-12-23T12:00:00Z');
@@ -98,5 +98,24 @@ describe('pagination', () => {
     const alone = buildBlocks([], placeIncidents([], [incident('i', '2026-12-08T11:05'), incident('j', '2026-12-12T10:00')], NOW));
     expect(paginateBlocks(alone, 2, 1)).toMatchObject({ totalPages: 2, entries: [{ id: 'i' }] });
     expect(paginateBlocks([], 1)).toEqual({ entries: [], page: 1, totalPages: 1 });
+  });
+});
+
+describe('entretiens', () => {
+  const upkeep = (id: string, day: string): LogbookUpkeep => ({ kind: 'maintenance', id, type: 'CT', day, mileage: null });
+
+  it('au-dessus des sorties du même jour, jamais entre un incident non lié et sa sortie, sur une seule page', () => {
+    const placed = placeIncidents(BOTH, [incident('i', '2026-12-08T11:05')], NOW);
+    const blocks = buildBlocks(BOTH, placed, [upkeep('u6', '2026-12-06'), upkeep('u7', '2026-12-07'), upkeep('u12', '2026-12-12')]);
+    expect(blocks.flatMap(b => b.entries.map(e => e.id))).toEqual(['u12', 'd12', 'u7', 'u6', 'i', 'd6']);
+    const pages = [1, 2].flatMap(p => paginateBlocks(blocks, p, 1).entries.map(e => e.id));
+    expect(pages).toEqual(['u12', 'd12', 'u7', 'u6', 'i', 'd6']);
+  });
+
+  it('jour calendaire : un jour saisi n\'est pas décalé, un instant donne son jour à Paris', () => {
+    expect(['2026-07-14', '2026-07-14T00:00:00.000Z', '2026-07-14T23:59:59.999Z', '2026-07-14T22:30:12.345Z'].map(calendarDay))
+      .toEqual(['2026-07-14', '2026-07-14', '2026-07-14', '2026-07-15']);
+    expect(calendarDay(null)).toBeNull();
+    expect(calendarDay('bientôt')).toBeNull();
   });
 });

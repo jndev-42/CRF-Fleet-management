@@ -7,9 +7,9 @@ import { readChecklist } from '@/lib/checklistLabels';
 import { displayDesinfType } from '@/lib/desinfOnReturn';
 import { isR2Ref } from '@/lib/media/refs';
 import { canRevealIncidentAuthor, canViewIncident, type IncidentViewer } from '@/lib/incidentAccess';
-import { parseParisLocal, parseUtc } from './time';
+import { calendarDay, parseParisLocal, parseUtc } from './time';
 import { placeIncidents, type RawIncident } from './timeline';
-import type { LogbookTripDetail, LogbookTripRow, LogbookVehicle } from './types';
+import type { LogbookTripDetail, LogbookTripRow, LogbookUpkeep, LogbookVehicle } from './types';
 
 const str = (v: unknown): string | null => (v === null || v === undefined || v === '' ? null : String(v));
 const num = (v: unknown): number | null => (v === null || v === undefined ? null : Number(v));
@@ -131,6 +131,24 @@ export async function listIncidents(vehicle: AccessibleVehicle, user: Session['u
             tripId: str(row.tripId),
         }];
     });
+}
+
+/** Passages d'entretien et immobilisations du véhicule. */
+export async function listUpkeep(vehicleId: string): Promise<LogbookUpkeep[]> {
+    const [records, periods] = await Promise.all([
+        db.execute({ sql: `SELECT id, date, type, mileage FROM "VehicleMaintenanceRecord" WHERE vehicleId = ?`, args: [vehicleId] }),
+        db.execute({ sql: `SELECT id, startDate, endDate, reason FROM "VehicleMaintenance" WHERE vehicleId = ?`, args: [vehicleId] }),
+    ]);
+    return [
+        ...records.rows.flatMap((r): LogbookUpkeep[] => {
+            const day = calendarDay(str(r.date));
+            return day ? [{ kind: 'maintenance', id: String(r.id), type: String(r.type), day, mileage: num(r.mileage) }] : [];
+        }),
+        ...periods.rows.flatMap((r): LogbookUpkeep[] => {
+            const day = calendarDay(str(r.startDate));
+            return day ? [{ kind: 'immobilisation', id: String(r.id), reason: String(r.reason), day, endDay: calendarDay(str(r.endDate)) }] : [];
+        }),
+    ];
 }
 
 /** Détail complet d'une sortie du véhicule, ou `null` si elle n'est pas de ce véhicule. */

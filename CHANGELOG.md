@@ -1,5 +1,11 @@
 # Changelog
 
+## [5.80.0] — 23 décembre 2026
+
+### ✨ Ajouté
+
+- Le carnet de bord d'un véhicule affiche aussi, à leur date entre les sorties, les entretiens (contrôle technique, révision, contrôle pollution) et les immobilisations, avec leur motif et leur durée. Une immobilisation sans date de fin apparaît « en cours ».
+
 ## [5.79.0] — 23 décembre 2026
 
 ### ✨ Ajouté

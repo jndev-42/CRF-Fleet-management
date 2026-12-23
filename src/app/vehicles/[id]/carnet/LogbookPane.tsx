@@ -4,6 +4,7 @@ import type { LogbookEntry, LogbookTripDetail } from '@/lib/logbook/types';
 import IncidentDetail from './IncidentDetail';
 import LoadError from './LoadError';
 import TripDetail from './TripDetail';
+import UpkeepDetail from './UpkeepDetail';
 import { useJson } from './useJson';
 import styles from './carnet.module.css';
 
@@ -40,7 +41,8 @@ export default function LogbookPane({ apiBase, selectedKey, entry, onOpenTrip, f
             {fullScreen && <button type="button" className={`back-link ${styles.back}`} onClick={onClose}>← Carnet de bord</button>}
             {selectedKey.startsWith('trip:') ? <TripPane apiBase={apiBase} tripId={selectedKey.slice('trip:'.length)} />
                 : entry?.kind === 'incident' ? <IncidentDetail incident={entry} onOpenTrip={onOpenTrip} />
-                    : <p>Cette ligne ne fait plus partie de la page affichée.</p>}
+                    : entry && entry.kind !== 'trip' ? <UpkeepDetail upkeep={entry} />
+                        : <p>Cette ligne ne fait plus partie de la page affichée.</p>}
         </aside>
     );
 }

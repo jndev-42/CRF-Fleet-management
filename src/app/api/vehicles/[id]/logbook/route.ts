@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { auth } from '@/auth';
 import { canManageVehicles } from '@/lib/roles';
 import { unauthorizedResponse, forbiddenResponse } from '@/lib/apiAuth';
-import { findLogbookVehicle, listIncidents, listTrips, publicVehicle } from '@/lib/logbook/server';
+import { findLogbookVehicle, listIncidents, listTrips, listUpkeep, publicVehicle } from '@/lib/logbook/server';
 import { buildBlocks, paginateBlocks, placeIncidents } from '@/lib/logbook/timeline';
 import type { LogbookResponse } from '@/lib/logbook/types';
 
@@ -30,16 +30,18 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
         const vehicle = await findLogbookVehicle(id, session.user);
         if (!vehicle) return NextResponse.json({ error: 'Véhicule non trouvé' }, { status: 404 });
 
-        const [trips, rawIncidents] = await Promise.all([listTrips(vehicle.id), listIncidents(vehicle, session.user)]);
+        const [trips, rawIncidents, upkeep] = await Promise.all([
+            listTrips(vehicle.id), listIncidents(vehicle, session.user), listUpkeep(vehicle.id),
+        ]);
         // Le placement se cherche dans tout l'historique : la page n'est découpée qu'ensuite.
         const incidents = placeIncidents(trips, rawIncidents, Date.now());
-        const { entries, page, totalPages } = paginateBlocks(buildBlocks(trips, incidents), query.page);
+        const { entries, page, totalPages } = paginateBlocks(buildBlocks(trips, incidents, upkeep), query.page);
         const body: LogbookResponse = {
             vehicle: publicVehicle(vehicle),
             entries,
             page,
             totalPages,
-            totals: { trips: trips.length, incidents: incidents.length },
+            totals: { trips: trips.length, incidents: incidents.length, upkeep: upkeep.length },
         };
         return NextResponse.json(body);
     } catch (error) {

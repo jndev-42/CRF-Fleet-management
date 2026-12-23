@@ -41,3 +41,18 @@ export function parseParisLocal(value: string | null | undefined): number | null
     if (early + parisOffset(early) === wall) return early;
     return wall - parisOffset(early);
 }
+
+/** Bornes ajoutées par l'application à un jour saisi : elles ne désignent pas un instant. */
+const DAY_ONLY = /^\d{4}-\d{2}-\d{2}(?:T(?:00:00:00(?:\.000)?|23:59:59(?:\.999)?)Z)?$/;
+
+/**
+ * Jour calendaire d'un entretien ou d'une immobilisation. Un jour saisi n'est jamais décalé, même
+ * complété par `T00:00:00.000Z` ou `T23:59:59.999Z` ; un véritable instant (remise en service) donne
+ * son jour à Paris.
+ */
+export function calendarDay(value: string | null | undefined): string | null {
+    if (!value) return null;
+    if (DAY_ONLY.test(value)) return value.slice(0, 10);
+    const ms = parseUtc(value);
+    return ms === null ? null : dayOf(ms);
+}

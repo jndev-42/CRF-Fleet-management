@@ -74,7 +74,11 @@ export default function Logbook({ vehicleRef, skeleton, notFound }: Props) {
                         <div className={styles.footer}>
                             <Pagination
                                 label="Pagination du carnet de bord"
-                                summary={[plural(totals.trips, 'sortie'), totals.incidents > 0 && plural(totals.incidents, 'incident')].filter(Boolean).join(' · ')}
+                                summary={[
+                                    plural(totals.trips, 'sortie'),
+                                    totals.incidents > 0 && plural(totals.incidents, 'incident'),
+                                    totals.upkeep > 0 && plural(totals.upkeep, 'entretien'),
+                                ].filter(Boolean).join(' · ')}
                                 page={data.page}
                                 totalPages={data.totalPages}
                                 onChange={p => update({ page: p === 1 ? null : String(p), ligne: null })}

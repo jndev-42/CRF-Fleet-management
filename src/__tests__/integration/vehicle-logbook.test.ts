@@ -102,7 +102,7 @@ describe('registre', () => {
     const pages = [await listBody(), await listBody('VL001', '?page=2'), await listBody('VL001', '?page=3')];
     const ids = pages.flatMap(p => p.entries.map(e => e.id));
     expect(ids).toEqual(Array.from({ length: 45 }, (_, i) => `t${44 - i}`));
-    expect(pages[0]).toMatchObject({ page: 1, totalPages: 3, totals: { trips: 45, incidents: 0 } });
+    expect(pages[0]).toMatchObject({ page: 1, totalPages: 3, totals: { trips: 45, incidents: 0, upkeep: 0 } });
     expect(pages[0].entries[0]).toMatchObject({ checkInAt: null, distanceKm: null, desinfType: null });
     expect(pages.flatMap(p => p.entries).find(e => e.id === 't10')).toMatchObject({ driverName: null });
     // Au-delà de la dernière page : la dernière.
@@ -123,7 +123,7 @@ describe('registre', () => {
   });
 
   it('véhicule sans sortie', async () => {
-    expect(await listBody()).toMatchObject({ entries: [], page: 1, totalPages: 1, totals: { trips: 0, incidents: 0 } });
+    expect(await listBody()).toMatchObject({ entries: [], page: 1, totalPages: 1, totals: { trips: 0, incidents: 0, upkeep: 0 } });
   });
 });
 
@@ -213,5 +213,24 @@ describe('incidents', () => {
     await incident('flash', { occurredAt: '2026-12-08T11:05' });
     expect((await listBody()).entries.some(e => e.id === 'flash')).toBe(false);
     expect((await listBody('VL001', '?page=2')).entries.map(e => e.id)).toEqual(['t12', 'flash', 't6']);
+  });
+});
+
+describe('entretiens et immobilisations', () => {
+  it('à leur jour calendaire, sans décalage de fuseau, entre les sorties', async () => {
+    await seedTrip({ id: 't28', checkOutAt: '2026-11-28T09:00:00.000Z', checkInAt: '2026-11-28T10:00:00.000Z' });
+    await seedTrip({ id: 't2', checkOutAt: '2026-12-02T17:30:00.000Z', checkInAt: '2026-12-02T19:10:00.000Z' });
+    const record = (id: string, date: string, type: string) => db.execute({ sql: 'INSERT INTO "VehicleMaintenanceRecord" (id, vehicleId, date, type, mileage) VALUES (?, ?, ?, ?, 48160)', args: [id, 'VL001', date, type] });
+    const period = (id: string, from: string, to: string | null) => db.execute({ sql: 'INSERT INTO "VehicleMaintenance" (id, vehicleId, startDate, endDate, reason) VALUES (?, ?, ?, ?, ?)', args: [id, 'VL001', from, to, 'Pare-chocs'] });
+    await record('ct', '2026-11-30', 'CT');
+    await record('pollution', '2026-12-02T00:00:00.000Z', 'POLLUTION');
+    await period('ouverte', '2026-12-14T00:00:00.000Z', null);
+    await period('finie', '2026-12-03T00:00:00.000Z', '2026-12-05T23:59:59.999Z');
+    const body = await listBody();
+    expect(body.entries.map(e => e.id)).toEqual(['ouverte', 'finie', 'pollution', 't2', 'ct', 't28']);
+    expect(body.entries[0]).toMatchObject({ kind: 'immobilisation', day: '2026-12-14', endDay: null, reason: 'Pare-chocs' });
+    expect(body.entries[1]).toMatchObject({ day: '2026-12-03', endDay: '2026-12-05' });
+    expect(body.entries[4]).toMatchObject({ kind: 'maintenance', type: 'CT', day: '2026-11-30', mileage: 48160 });
+    expect(body.totals).toEqual({ trips: 2, incidents: 0, upkeep: 4 });
   });
 });

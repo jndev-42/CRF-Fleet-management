@@ -58,6 +58,8 @@
 .incident:not(.unlinked) td { padding-left: 28px; }
 .unlinked td { border: 1px dashed var(--status-maintenance); }
 
+.upkeep td { background: rgba(59, 130, 246, 0.08); color: #3B82F6; }
+
 .sub { display: block; color: var(--text-secondary); font-size: 12px; }
 
 .badge {
@@ -146,6 +148,8 @@ td .badge:first-child { margin-left: 0; }
     .row:hover td, .selected td { background: none; }
     .selected td:first-child { box-shadow: none; }
     .incident { background: var(--status-maintenance-bg); }
+    .upkeep { background: rgba(59, 130, 246, 0.08); }
+    .row.upkeep td { flex-basis: 100%; background: none; }
     .incident:not(.unlinked) { margin-left: 16px; }
     .unlinked { border-style: dashed; border-color: var(--status-maintenance); }
     .row.incident td { flex-basis: 100%; padding: 0; background: none; border: none; }

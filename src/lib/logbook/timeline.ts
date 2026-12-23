@@ -1,6 +1,6 @@
 /** Chronologie du carnet de bord : placement, ordre et pagination (module pur, cf. `timeline-rules.md`). */
 import { dayOf } from './time';
-import type { IncidentGap, LogbookEntry, LogbookIncident, LogbookTripRow } from './types';
+import type { IncidentGap, LogbookEntry, LogbookIncident, LogbookTripRow, LogbookUpkeep } from './types';
 
 /** Sorties par page. */
 export const LOGBOOK_PAGE_SIZE = 20;
@@ -52,11 +52,14 @@ export function placeIncidents(trips: readonly LogbookTripRow[], incidents: read
 
 const newestFirst = (a: LogbookIncident, b: LogbookIncident): number => b.at.localeCompare(a.at) || b.id.localeCompare(a.id);
 
-/** Sorties et incidents placés → blocs, du plus récent au plus ancien. */
-export function buildBlocks(trips: readonly LogbookTripRow[], incidents: readonly LogbookIncident[]): Block[] {
+/**
+ * Entrées placées → blocs, du plus récent au plus ancien. Un entretien, sans heure, passe au-dessus
+ * des autres entrées de son jour.
+ */
+export function buildBlocks(trips: readonly LogbookTripRow[], incidents: readonly LogbookIncident[], upkeep: readonly LogbookUpkeep[] = []): Block[] {
     const tripIds = new Set(trips.map(t => t.id));
     const byTrip = new Map<string, LogbookIncident[]>();
-    const blocks: Block[] = [];
+    const blocks: Block[] = upkeep.map(u => ({ day: u.day, ms: Infinity, id: u.id, entries: [u], hasTrip: false }));
     for (const incident of [...incidents].sort(newestFirst)) {
         const tripId = incident.gap?.tripId;
         if (tripId && tripIds.has(tripId)) {
@@ -77,7 +80,7 @@ export function buildBlocks(trips: readonly LogbookTripRow[], incidents: readonl
             hasTrip: true,
         });
     }
-    return blocks.sort((a, b) => b.day.localeCompare(a.day) || b.ms - a.ms || b.id.localeCompare(a.id));
+    return blocks.sort((a, b) => b.day.localeCompare(a.day) || (a.ms === b.ms ? 0 : b.ms - a.ms) || b.id.localeCompare(a.id));
 }
 
 /**
