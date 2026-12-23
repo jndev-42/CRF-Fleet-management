@@ -178,6 +178,7 @@ async function createTables() {
     uniformQrToken TEXT,
     minFuelReturnPercent INTEGER,
     checkoutPhotosRequired INTEGER,
+    enabledFeatures TEXT,
     dtId TEXT,
     isDtStructure INTEGER NOT NULL DEFAULT 0
   )`);
@@ -584,6 +585,7 @@ async function createTables() {
     uniformQrToken TEXT,
     minFuelReturnPercent INTEGER,
     checkoutPhotosRequired INTEGER,
+    enabledFeatures TEXT,
     dtId TEXT,
     isDtStructure INTEGER NOT NULL DEFAULT 0
   )`);

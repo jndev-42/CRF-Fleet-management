@@ -109,6 +109,7 @@ async function main() {
             "uniformQrToken" TEXT,
             "minFuelReturnPercent" INTEGER,
             "checkoutPhotosRequired" INTEGER,
+            "enabledFeatures" TEXT,
             "dtId" TEXT,
             "isDtStructure" INTEGER NOT NULL DEFAULT 0
         )
@@ -993,6 +994,7 @@ async function main() {
         ['Trip', 'missionLeadName', 'TEXT'],
         ['UniteLocale', 'minFuelReturnPercent', 'INTEGER'],
         ['UniteLocale', 'checkoutPhotosRequired', 'INTEGER'],
+        ['UniteLocale', 'enabledFeatures', 'TEXT'],
         ['Trip', 'photosSkipped', 'INTEGER'],
         ['Trip', 'photosSkippedIn', 'INTEGER'],
         ['Trip', 'checklistOutLabels', 'TEXT'],

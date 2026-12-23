@@ -7,6 +7,7 @@ import { unauthorizedResponse, forbiddenResponse } from '@/lib/apiAuth';
 import { createMissionReportSchema, insertMissionReport } from '@/lib/missions/create-mission-report';
 import { withAudit } from '@/lib/audit/log';
 import { incidentFlags, notifyMissionIncident } from '@/lib/missions/incident-alert';
+import { requireUlFeature } from '@/lib/ul-features.server';
 
 /**
  * POST /api/qr-ul/[token]/mission-report
@@ -47,6 +48,8 @@ async function postHandler(
             return NextResponse.json({ error: 'QR Code invalide ou expiré' }, { status: 404 });
         }
         const ulId = ulRes.rows[0].id as string;
+        const blocked = await requireUlFeature(ulId, 'missions');
+        if (blocked) return blocked;
 
         const body = await request.json();
 

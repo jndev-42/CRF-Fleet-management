@@ -13,6 +13,7 @@ import {
 } from '@/lib/inventory/adjustments';
 import type { InStatement } from '@libsql/client';
 import { withAudit } from '@/lib/audit/log';
+import { requireUlFeature } from '@/lib/ul-features.server';
 
 /**
  * POST /api/qr-stock/[token]/adjust
@@ -92,6 +93,9 @@ async function postHandler(
         if (!stock) {
             return NextResponse.json({ error: 'QR Code invalide ou expiré' }, { status: 404 });
         }
+
+        const blocked = await requireUlFeature(stock.ulId, 'inventory');
+        if (blocked) return blocked;
 
         // Chaque écriture est scopée par l'appartenance au stock résolu : c'est
         // la seule frontière, et elle est vérifiée AVANT d'ouvrir quoi que ce soit.

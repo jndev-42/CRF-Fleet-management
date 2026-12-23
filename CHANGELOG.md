@@ -1,5 +1,14 @@
 # Changelog
 
+## [5.80.0] — 23 décembre 2026
+
+### ✨ Ajouté
+
+- Chaque Unité Locale peut désormais activer ou désactiver indépendamment les quatre modules optionnels — Notes de frais, Missions, Inventaire et Uniformes — depuis « Administration → Unités Locales » (modification d'une UL). La partie Véhicules reste toujours active et obligatoire, et tous les modules sont activés par défaut pour les UL existantes comme pour les nouvelles.
+- Lorsqu'un module est désactivé pour une UL, il disparaît immédiatement de la navigation et de la visite guidée (l'onglet « Frais » disparaît également des Statistiques lorsque Notes de frais est désactivé), l'accès direct aux pages redirige vers Véhicules, et les QR codes publics associés indiquent que la fonctionnalité est désactivée pour cette UL.
+- Pour les comptes rattachés à plusieurs Unités Locales, la navigation et les accès s'actualisent immédiatement lors du changement d'UL active, sans reconnexion.
+- Désactiver un module n'efface ni ne modifie aucune donnée existante : tout redevient consultable dès sa réactivation.
+
 ## [5.79.0] — 23 décembre 2026
 
 ### ✨ Ajouté
