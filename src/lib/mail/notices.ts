@@ -21,7 +21,17 @@ interface PeriodData extends VehicleData { start: Date; end: Date }
 /** Échéance au format `YYYY-MM-DD`. */
 interface DueData extends VehicleData { dueDate: string }
 
-/** Données autorisées de chaque notification (N1 à N24 du catalogue). */
+/** État d'une réservation annoncé au chauffeur ; `reopened` : validée, puis remise en attente. */
+export type ReservationState = 'validated' | 'pending' | 'reopened';
+
+/** Phrase d'état, commune au mail et au texte de l'appli. */
+export const RESERVATION_STATE_TEXT: Record<ReservationState, string> = {
+    validated: 'Elle est validée.',
+    pending: 'Elle est en attente de validation.',
+    reopened: 'Elle est repassée en attente de validation.',
+};
+
+/** Données autorisées de chaque notification (N1 à N28 du catalogue). */
 interface NoticeData {
     /** N1 */ 'reservation-requested': PeriodData;
     /** N2 */ 'recurrence-requested': VehicleData & { slots: number };
@@ -47,6 +57,11 @@ interface NoticeData {
     /** N22 */ 'desinfection-overdue': DueData;
     /** N23 */ 'mission-incident': NoData;
     /** N24 */ 'stock-digest': { digest: StockDigest };
+    /** N25 */ 'reservation-assigned': PeriodData & { state: ReservationState };
+    /** N25, série */ 'recurrence-assigned': PeriodData & { slots: number; state: ReservationState };
+    /** N26 */ 'reservation-modified': PeriodData & { state: ReservationState };
+    /** N27 */ 'reservation-withdrawn': PeriodData;
+    /** N28 */ 'reservation-to-revalidate': PeriodData;
 }
 
 export type MailNoticeKind = keyof NoticeData;
@@ -243,6 +258,41 @@ const NOTICES: { [K in MailNoticeKind]: NoticeDefinition<K> } = {
         text: d => ({
             subject: 'Inventaire : alertes du jour',
             sentence: buildStockDigestMessage(d.digest),
+        }),
+    },
+    'reservation-assigned': {
+        category: 'reservations', origin: 'action',
+        text: d => ({
+            subject: 'Réservation faite à votre nom',
+            sentence: `Une réservation de ${d.vehicle}, ${period(d)}, a été faite à votre nom. ${RESERVATION_STATE_TEXT[d.state]}`,
+        }),
+    },
+    'recurrence-assigned': {
+        category: 'reservations', origin: 'action',
+        text: d => ({
+            subject: 'Réservation récurrente faite à votre nom',
+            sentence: `Une réservation récurrente de ${d.vehicle} (${slotCount(d.slots)}), ${period(d)}, a été faite à votre nom. ${RESERVATION_STATE_TEXT[d.state]}`,
+        }),
+    },
+    'reservation-modified': {
+        category: 'reservations', origin: 'action',
+        text: d => ({
+            subject: 'Réservation modifiée',
+            sentence: `Votre réservation de ${d.vehicle}, ${period(d)}, a été modifiée. ${RESERVATION_STATE_TEXT[d.state]}`,
+        }),
+    },
+    'reservation-withdrawn': {
+        category: 'reservations', origin: 'action',
+        text: d => ({
+            subject: 'Réservation retirée',
+            sentence: `Vous n'êtes plus le chauffeur de la réservation de ${d.vehicle}, ${period(d)}.`,
+        }),
+    },
+    'reservation-to-revalidate': {
+        category: 'reservations', origin: 'action',
+        text: d => ({
+            subject: 'Réservation à revalider',
+            sentence: `Les dates d'une réservation de ${d.vehicle} ont été modifiées. Elle va désormais ${period(d)} et attend une nouvelle validation.`,
         }),
     },
 };

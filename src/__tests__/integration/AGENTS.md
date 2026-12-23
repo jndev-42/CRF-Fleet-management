@@ -14,6 +14,7 @@ Tests that require a real SQLite database (from `src/__tests__/setup.ts`), datab
 | `vehicles.test.ts` | Vehicle CRUD, status tracking, reservation state |
 | `missions.test.ts` | Mission creation, updates, deletion, visibility by role |
 | `maintenance.test.ts` | Maintenance records (CT, revision), scheduling, validation |
+| `reservation-third-party-notifications.test.ts` | Reservations created or edited by someone else: who is notified for each combination of changes |
 | `reservations.test.ts` | Vehicle reservation flow, conflict detection, cancellation |
 | `users.test.ts` | User authentication, role assignment, multi-UL access |
 | `expense-stats.test.ts` | Trip expense aggregation and statistics |

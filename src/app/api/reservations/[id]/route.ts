@@ -5,6 +5,7 @@ import { canManageReservations } from '@/lib/roles';
 import { canReserveForSelf } from '@/lib/vehicleReservationEligibility';
 import { withAudit } from '@/lib/audit/log';
 import { isUnassignedDriverName } from '@/lib/reservationDriver';
+import { notifyReservationUpdated } from '@/lib/reservationNotifications';
 
 /** Comparaison d'e-mails insensible à la casse (comme la lecture des réservations). */
 function sameEmail(a: unknown, b: unknown): boolean {
@@ -264,7 +265,7 @@ async function patchHandler(request: Request, props: { params: Promise<{ id: str
                 newEnd.getTime() !== new Date(reservation.endTime as string).getTime();
             const newStatus = isDateChanged ? 'PENDING' : (reservation.status as string);
 
-            await db.execute({
+            const updateResult = await db.execute({
                 sql: `
                     UPDATE "Reservation"
                     SET startTime = ?, endTime = ?, reason = ?, userName = ?, userEmail = ?, status = ?
@@ -272,6 +273,30 @@ async function patchHandler(request: Request, props: { params: Promise<{ id: str
                 `,
                 args: [newStart.toISOString(), newEnd.toISOString(), newReason || null, newUserName, newUserEmail, newStatus, reservationId]
             });
+
+            // Réservation supprimée entre la lecture et l'écriture : rien n'a changé, rien à annoncer.
+            if (updateResult.rowsAffected > 0) {
+                await notifyReservationUpdated({
+                    vehicleId: reservation.vehicleId as string,
+                    before: {
+                        start: new Date(reservation.startTime as string),
+                        end: new Date(reservation.endTime as string),
+                        reason: reservation.reason as string | null,
+                        userEmail: reservation.userEmail as string,
+                        userName: reservation.userName as string,
+                        status: reservation.status as string,
+                    },
+                    after: {
+                        start: newStart,
+                        end: newEnd,
+                        reason: (newReason as string | null) || null,
+                        userEmail: newUserEmail,
+                        userName: newUserName,
+                        status: newStatus,
+                    },
+                    actor: session.user,
+                });
+            }
 
             return NextResponse.json({ success: true, status: newStatus });
         } else {

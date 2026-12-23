@@ -19,7 +19,7 @@ const digest: StockDigest = {
     keys: [],
 };
 
-/** Les 24 textes de `plan-1-envoi-notifications-mail-textes.md`. */
+/** Textes convenus : N1 à N24, puis N25 à N28 (N25 a deux textes, réservation et série). */
 const TEXTS: [MailNotice, string, string][] = [
     [{ kind: 'reservation-requested', vehicle, start, end }, 'Demande de réservation à valider', 'Une demande de réservation de VL 18, du 05/01/2027 au 06/01/2027, attend une validation.'],
     [{ kind: 'recurrence-requested', vehicle, slots: 4 }, 'Demande de réservation récurrente à valider', 'Une demande de réservation récurrente de VL 18 (4 créneaux) attend une validation.'],
@@ -45,6 +45,11 @@ const TEXTS: [MailNotice, string, string][] = [
     [{ kind: 'desinfection-overdue', vehicle, dueDate: '2027-01-05' }, 'Désinfection dépassée : VL 18', 'La désinfection de VL 18 devait être faite avant le 05/01/2027.'],
     [{ kind: 'mission-incident' }, 'Incident de mission déclaré', "Un incident de mission a été déclaré. Le détail est dans l'appli."],
     [{ kind: 'stock-digest', digest }, 'Inventaire : alertes du jour', '2 lots bientôt périmés, 2 produits sous le stock minimum. Compresses, Gants, Masques et 1 autre'],
+    [{ kind: 'reservation-assigned', vehicle, start, end, state: 'validated' }, 'Réservation faite à votre nom', 'Une réservation de VL 18, du 05/01/2027 au 06/01/2027, a été faite à votre nom. Elle est validée.'],
+    [{ kind: 'recurrence-assigned', vehicle, start, end, slots: 4, state: 'validated' }, 'Réservation récurrente faite à votre nom', 'Une réservation récurrente de VL 18 (4 créneaux), du 05/01/2027 au 06/01/2027, a été faite à votre nom. Elle est validée.'],
+    [{ kind: 'reservation-modified', vehicle, start, end, state: 'reopened' }, 'Réservation modifiée', 'Votre réservation de VL 18, du 05/01/2027 au 06/01/2027, a été modifiée. Elle est repassée en attente de validation.'],
+    [{ kind: 'reservation-withdrawn', vehicle, start, end }, 'Réservation retirée', "Vous n'êtes plus le chauffeur de la réservation de VL 18, du 05/01/2027 au 06/01/2027."],
+    [{ kind: 'reservation-to-revalidate', vehicle, start, end }, 'Réservation à revalider', "Les dates d'une réservation de VL 18 ont été modifiées. Elle va désormais du 05/01/2027 au 06/01/2027 et attend une nouvelle validation."],
 ];
 
 const LINK = 'https://flotte.example/vehicles/VL%2018';
@@ -52,8 +57,8 @@ const UNSUBSCRIBE = 'https://flotte.example/desinscription-mails?token=abc.def';
 const render = (notice: MailNotice) => renderMail({ ...resolveNotice(notice), link: LINK, unsubscribeUrl: UNSUBSCRIBE });
 
 describe('textes des mails', () => {
-    it('couvre les 24 notifications', () => {
-        expect(MAIL_NOTICE_KINDS).toHaveLength(24);
+    it('couvre les 28 notifications (29 textes)', () => {
+        expect(MAIL_NOTICE_KINDS).toHaveLength(29);
         expect(TEXTS.map(([notice]) => notice.kind).sort()).toEqual([...MAIL_NOTICE_KINDS].sort());
     });
 
@@ -68,6 +73,14 @@ describe('textes des mails', () => {
         expect(resolveNotice({ kind: 'recurrence-validated', vehicle, slots: 3, skipped: 2 }).sentence)
             .toContain('2 créneaux en conflit ont été ignorés.');
         expect(resolveNotice({ kind: 'recurrence-cancelled', vehicle, slots: 1, start, end }).sentence).toMatch(/^1 créneau .* a été annulé\.$/);
+    });
+
+    it('réservation en attente : jamais annoncée comme validée', () => {
+        for (const kind of ['reservation-assigned', 'reservation-modified'] as const) {
+            const { sentence } = resolveNotice({ kind, vehicle, start, end, state: 'pending' });
+            expect(sentence).toMatch(/Elle est en attente de validation\.$/);
+            expect(sentence).not.toContain('validée');
+        }
     });
 
     it('note validée sans étape de paiement : la phrase s\'arrête là', () => {
@@ -87,7 +100,7 @@ describe('textes des mails', () => {
     it('range chaque notification dans la catégorie du catalogue', () => {
         const byCategory = Object.groupBy(TEXTS.map(([notice]) => resolveNotice(notice)), n => n.category);
         expect(Object.fromEntries(Object.entries(byCategory).map(([k, v]) => [k, v?.length])))
-            .toEqual({ reservations: 6, expenses: 7, vehicles: 9, missions: 1, inventory: 1 });
+            .toEqual({ reservations: 11, expenses: 7, vehicles: 9, missions: 1, inventory: 1 });
     });
 });
 

@@ -47,6 +47,6 @@ Container for vehicle reservation endpoints. Manages vehicle booking lifecycle: 
 - `Reservation` (main table: id, userEmail, userName, vehicleId, startTime, endTime, reason, status, recurrenceGroupId)
 - `User` (lookups for onBehalfOfUserId resolution)
 - `Vehicle` (name lookups for notifications)
-- `Notification` (insert on validation for user notification)
+- `Notification` (insert on validation, cancellation and edits by a third party; validators are notified when a dates change sends a reservation back to PENDING — see `[id]/AGENTS.md`)
 
 <!-- MANUAL: Any manually added notes below this line are preserved on regeneration -->

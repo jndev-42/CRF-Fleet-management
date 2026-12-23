@@ -9,6 +9,8 @@
 - Vous choisissez les mails que vous recevez : dans la cloche, « Réglages des mails » permet de tout couper ou de choisir par sujet (réservations, notes de frais, papiers, véhicules, missions, inventaire, selon vos rôles). Sans réglage, vous recevez tout. Ces choix valent pour votre compte sur tous vos appareils et ne changent ni les notifications de l'appli, ni les notifications push.
 - En bas de chaque mail, un lien permet de ne plus recevoir ce type de mails, ou aucun, sans se connecter. Rien ne change tant que vous n'avez pas confirmé.
 - Les super admins voient, en haut du « Journal d'audit », combien de mails l'appli a envoyés et combien ont été refusés, aujourd'hui et sur les 30 derniers jours, à côté de la limite d'environ 500 mails par jour.
+- Un chauffeur est désormais prévenu, dans l'appli, par notification push et par mail, quand quelqu'un d'autre fait une réservation ou une série à son nom, change les dates ou le motif de sa réservation, ou désigne un autre chauffeur à sa place. Le message précise si la réservation est validée ou en attente.
+- Quand un changement de dates remet en attente une réservation déjà validée, les responsables qui valident les réservations sont prévenus qu'elle est à revalider.
 
 ## [5.78.0] — 23 décembre 2026
 
