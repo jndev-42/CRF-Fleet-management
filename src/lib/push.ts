@@ -1,7 +1,10 @@
 import crypto from 'crypto';
 import webpush from 'web-push';
 import { db } from '@/lib/db';
+import { NOT_GLOBALLY_INACTIVE_SQL } from '@/lib/blockedAccounts';
 import { isDemoRequest } from '@/lib/demo/server';
+import type { MailNotice } from '@/lib/mail/notices';
+import { scheduleNotificationMail } from '@/lib/mail/send';
 import { getErrorMessage } from '@/lib/utils/error';
 import { findDtHolderIds, findDtRecipientIds, findHomeUlIds } from '@/lib/dt/recipients';
 import { getBackingDtId } from '@/lib/dt/backing';
@@ -18,20 +21,12 @@ export interface PushPayload {
 }
 
 /**
- * Exclut un compte bloqué par ses rôles globaux (`UserRole`) : INACTIF, ou GUEST
- * (valeur héritée équivalente). Même dominance que `isInactive` (`roles.ts`) — un
- * compte qui le porte ne reçoit rien, quels que soient ses autres rôles.
- */
-const NOT_GLOBALLY_INACTIVE_SQL = `NOT EXISTS (
-    SELECT 1 FROM "UserRole" uri
-    JOIN "Role" ri ON uri.roleId = ri.id
-    WHERE uri.userId = u.id AND ri.name IN ('INACTIF', 'GUEST')
-)`;
-
-/**
  * Notifie les utilisateurs porteurs d'au moins un des `roles` (dans l'UL `ulId` si fournie) :
  * une notification in-app (table `Notification`) par utilisateur, puis un envoi Web Push
- * (W3C, VAPID) vers chacun de ses appareils abonnés.
+ * (W3C, VAPID) vers chacun de ses appareils abonnés, et un mail neutre envoyé après la réponse.
+ *
+ * `mail` porte le type de notification et ses seules données autorisées par mail (`mail/notices.ts`) :
+ * ni nom de personne, ni montant, ni motif, ni texte libre. Le mail ne reprend jamais `headings` ni `contents`.
  *
  * `ADMIN` couvre aussi SUPER_ADMIN. `RESPO` désigne le responsable d'activité (notes de frais) :
  * pour joindre présidents et cadres, les nommer explicitement. `RESP_VEHICULE` (responsable véhicule)
@@ -47,6 +42,7 @@ export async function sendPushNotification({
     roles,
     headings,
     contents,
+    mail,
     url,
     ulId,
     userIds,
@@ -55,6 +51,7 @@ export async function sendPushNotification({
     roles: string[];
     headings: { [key: string]: string };
     contents: { [key: string]: string };
+    mail: MailNotice;
     url?: string;
     ulId?: string;
     userIds?: string[];
@@ -128,6 +125,7 @@ export async function sendPushNotification({
 
         targetedUserIds = uniqueRecipients([...targetedUserIds, ...(userIds ?? [])], excludeUserId);
         await insertNotifications(targetedUserIds, { title, message, url, ulId });
+        await scheduleNotificationMail({ userIds: targetedUserIds, mail, url, ulId });
 
         return await deliverWebPush(targetedUserIds, { title, body: message, url });
     } catch (error) {
@@ -137,7 +135,8 @@ export async function sendPushNotification({
 }
 
 /**
- * Notifie des utilisateurs nommés (in-app + Web Push), au plus une fois chacun.
+ * Notifie des utilisateurs nommés (in-app + Web Push + mail), au plus une fois chacun.
+ * `mail` : voir `sendPushNotification`.
  * `excludeUserId` écarte l'auteur de l'action : on ne notifie jamais quelqu'un de sa propre action.
  * Ne lève jamais : un échec ne doit pas faire échouer la route appelante.
  */
@@ -145,6 +144,7 @@ export async function notifyUsers({
     userIds,
     title,
     message,
+    mail,
     url,
     ulId,
     excludeUserId
@@ -152,6 +152,7 @@ export async function notifyUsers({
     userIds: string[];
     title: string;
     message: string;
+    mail: MailNotice;
     url?: string;
     ulId?: string;
     excludeUserId?: string | string[];
@@ -159,6 +160,7 @@ export async function notifyUsers({
     try {
         const recipients = uniqueRecipients(userIds, excludeUserId);
         await insertNotifications(recipients, { title, message, url, ulId });
+        await scheduleNotificationMail({ userIds: recipients, mail, url, ulId });
         return await deliverWebPush(recipients, { title, body: message, url });
     } catch (error) {
         console.error('Error sending push or in-app notification:', error);

@@ -241,7 +241,7 @@ describe('notifications vers les porteurs DT, par site d\'appel', () => {
 });
 
 describe('repli des destinataires', () => {
-    const args = { headings: { fr: 'T' }, contents: { fr: 'M' } };
+    const args = { headings: { fr: 'T' }, contents: { fr: 'M' }, mail: { kind: 'expense-submitted' as const } };
 
     it('aucun porteur DT : les SUPER_ADMIN sont notifiés (avertissement journalisé)', async () => {
         await db.execute(`DELETE FROM "UserUL" WHERE userId = 'dtholder'`);

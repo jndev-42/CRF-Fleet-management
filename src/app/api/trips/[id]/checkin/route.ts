@@ -310,6 +310,7 @@ async function patchHandler(
                             en: `Un incident a été signalé lors du retour de ${vName}. Problème: ${data.incident || 'Non spécifié'}`,
                             fr: `Un incident a été signalé lors du retour de ${vName}. Problème: ${data.incident || 'Non spécifié'}`
                         },
+                        mail: { kind: 'checkin-incident', vehicle: String(vName) },
                         url: `/vehicles/${encodeURIComponent(String(vName))}`,
                         ulId: vehicle.ulId as string || 'ul-paris-18',
                         excludeUserId: userId

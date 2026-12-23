@@ -1,0 +1,157 @@
+import { describe, it, expect } from 'vitest';
+import { MAIL_NOTICE_KINDS, resolveNotice, type MailNotice } from '@/lib/mail/notices';
+import { absoluteLink, renderMail } from '@/lib/mail/render';
+import type { StockDigest } from '@/lib/alerts/detect';
+
+const start = new Date('2027-01-05T08:00:00Z');
+const end = new Date('2027-01-06T17:00:00Z');
+const vehicle = 'VL 18';
+
+const batch = (itemName: string) => ({ batchId: `b-${itemName}`, itemId: `i-${itemName}`, itemName, ulId: 'ul-a', expiryDate: '2027-01-20' });
+const digest: StockDigest = {
+    ulId: 'ul-a',
+    soonBatches: [batch('Compresses'), batch('Gants')],
+    expiredBatches: [],
+    lowItems: [
+        { id: 'm', name: 'Masques', ulId: 'ul-a', quantity: 1, minStock: 5 },
+        { id: 'a', name: 'Attelles', ulId: 'ul-a', quantity: 1, minStock: 5 },
+    ],
+    keys: [],
+};
+
+/** Les 24 textes de `plan-1-envoi-notifications-mail-textes.md`. */
+const TEXTS: [MailNotice, string, string][] = [
+    [{ kind: 'reservation-requested', vehicle, start, end }, 'Demande de réservation à valider', 'Une demande de réservation de VL 18, du 05/01/2027 au 06/01/2027, attend une validation.'],
+    [{ kind: 'recurrence-requested', vehicle, slots: 4 }, 'Demande de réservation récurrente à valider', 'Une demande de réservation récurrente de VL 18 (4 créneaux) attend une validation.'],
+    [{ kind: 'reservation-validated', vehicle, start, end }, 'Réservation validée', 'Votre réservation de VL 18, du 05/01/2027 au 06/01/2027, a été validée.'],
+    [{ kind: 'recurrence-validated', vehicle, slots: 4, skipped: 1 }, 'Réservations récurrentes validées', '4 créneaux de votre réservation récurrente de VL 18 ont été validés. 1 créneau en conflit a été ignoré.'],
+    [{ kind: 'reservation-cancelled', vehicle, start, end }, 'Réservation annulée', 'Votre réservation de VL 18, du 05/01/2027 au 06/01/2027, a été annulée.'],
+    [{ kind: 'recurrence-cancelled', vehicle, slots: 4, start, end: new Date('2027-01-26T17:00:00Z') }, 'Réservation récurrente annulée', '4 créneaux de votre réservation récurrente de VL 18, du 05/01/2027 au 26/01/2027, ont été annulés.'],
+    [{ kind: 'expense-submitted' }, 'Note de frais à valider', 'Une note de frais attend votre validation.'],
+    [{ kind: 'expense-awaiting-president' }, 'Note de frais à valider', "Une note de frais validée par le responsable d'activité attend votre validation."],
+    [{ kind: 'expense-to-pay' }, 'Note de frais à payer', 'Une note de frais validée attend son paiement.'],
+    [{ kind: 'expense-approved-by-manager' }, 'Note de frais validée par le responsable', "Votre note de frais a été validée par le responsable d'activité. Elle attend la validation du président."],
+    [{ kind: 'expense-approved', awaitingPayment: true }, 'Note de frais validée', 'Votre note de frais a été validée. Elle attend son paiement.'],
+    [{ kind: 'expense-rejected' }, 'Note de frais refusée', "Votre note de frais a été refusée. Le motif est dans l'appli."],
+    [{ kind: 'expense-paid' }, 'Note de frais payée', 'Votre note de frais a été payée.'],
+    [{ kind: 'checkout-data-corrected', vehicle }, 'Données à vérifier : VL 18', 'Le kilométrage ou le niveau de VL 18 a été corrigé à la prise du véhicule.'],
+    [{ kind: 'checkout-incident', vehicle }, 'Incident signalé : VL 18', 'Un incident a été signalé à la prise de VL 18.'],
+    [{ kind: 'checkin-incident', vehicle }, 'Incident signalé : VL 18', 'Un incident a été signalé au retour de VL 18.'],
+    [{ kind: 'incident-declared', vehicle }, "Déclaration d'incident : VL 18", "Une déclaration d'incident a été envoyée pour VL 18."],
+    [{ kind: 'vehicle-metrics-updated', vehicle }, 'Mise à jour de VL 18', 'Le kilométrage ou le niveau de VL 18 a été modifié à la main.'],
+    [{ kind: 'suspicious-use', vehicle, distanceKm: 12 }, 'Utilisation à vérifier : VL 18', 'VL 18 a parcouru 12 km sans emprunt déclaré.'],
+    [{ kind: 'task-assigned' }, 'Nouvelle tâche attribuée', 'Une tâche du suivi technique vous a été attribuée.'],
+    [{ kind: 'desinfection-soon', vehicle, dueDate: '2027-01-05' }, 'Désinfection bientôt due : VL 18', 'La prochaine désinfection de VL 18 est à faire avant le 05/01/2027.'],
+    [{ kind: 'desinfection-overdue', vehicle, dueDate: '2027-01-05' }, 'Désinfection dépassée : VL 18', 'La désinfection de VL 18 devait être faite avant le 05/01/2027.'],
+    [{ kind: 'mission-incident' }, 'Incident de mission déclaré', "Un incident de mission a été déclaré. Le détail est dans l'appli."],
+    [{ kind: 'stock-digest', digest }, 'Inventaire : alertes du jour', '2 lots bientôt périmés, 2 produits sous le stock minimum. Compresses, Gants, Masques et 1 autre'],
+];
+
+const LINK = 'https://flotte.example/vehicles/VL%2018';
+const render = (notice: MailNotice) => renderMail({ ...resolveNotice(notice), link: LINK });
+
+describe('textes des mails', () => {
+    it('couvre les 24 notifications', () => {
+        expect(MAIL_NOTICE_KINDS).toHaveLength(24);
+        expect(TEXTS.map(([notice]) => notice.kind).sort()).toEqual([...MAIL_NOTICE_KINDS].sort());
+    });
+
+    it.each(TEXTS)('$kind : objet et phrase convenus', (notice, subject, sentence) => {
+        expect(resolveNotice(notice)).toMatchObject({ subject, sentence });
+    });
+
+    it('accorde au singulier', () => {
+        expect(resolveNotice({ kind: 'recurrence-requested', vehicle, slots: 1 }).sentence).toContain('(1 créneau)');
+        expect(resolveNotice({ kind: 'recurrence-validated', vehicle, slots: 1, skipped: 0 }).sentence)
+            .toBe('1 créneau de votre réservation récurrente de VL 18 a été validé.');
+        expect(resolveNotice({ kind: 'recurrence-validated', vehicle, slots: 3, skipped: 2 }).sentence)
+            .toContain('2 créneaux en conflit ont été ignorés.');
+        expect(resolveNotice({ kind: 'recurrence-cancelled', vehicle, slots: 1, start, end }).sentence).toMatch(/^1 créneau .* a été annulé\.$/);
+    });
+
+    it('note validée sans étape de paiement : la phrase s\'arrête là', () => {
+        expect(resolveNotice({ kind: 'expense-approved', awaitingPayment: false }).sentence).toBe('Votre note de frais a été validée.');
+    });
+
+    it('date une réservation de nuit au jour de Paris', () => {
+        const night = new Date('2027-01-05T23:30:00Z');
+        expect(resolveNotice({ kind: 'reservation-validated', vehicle, start: night, end: night }).sentence).toContain('du 06/01/2027');
+    });
+
+    it('seules les alertes calculées par une tâche planifiée portent cette origine', () => {
+        expect(TEXTS.filter(([notice]) => resolveNotice(notice).origin === 'scheduled').map(([notice]) => notice.kind))
+            .toEqual(['suspicious-use', 'desinfection-soon', 'desinfection-overdue', 'stock-digest']);
+    });
+
+    it('range chaque notification dans la catégorie du catalogue', () => {
+        const byCategory = Object.groupBy(TEXTS.map(([notice]) => resolveNotice(notice)), n => n.category);
+        expect(Object.fromEntries(Object.entries(byCategory).map(([k, v]) => [k, v?.length])))
+            .toEqual({ reservations: 6, expenses: 7, vehicles: 9, missions: 1, inventory: 1 });
+    });
+});
+
+describe('neutralité', () => {
+    /** Données qu'un appelant ne devrait pas transmettre : aucune ne doit atteindre le mail. */
+    const TRAPS = {
+        requesterName: 'Camille Durand', email: 'camille@croix-rouge.fr', total: '123.45 €',
+        reason: 'Motif confidentiel', title: 'Titre de tâche', missionName: 'Poste Gare du Nord', incident: 'ACR',
+    };
+
+    it.each(TEXTS)('$kind : ni nom, ni montant, ni motif, même transmis de force', (notice) => {
+        const mail = render({ ...notice, ...TRAPS } as MailNotice);
+        const content = [mail.subject, mail.text, mail.html].join('\n');
+        for (const trap of Object.values(TRAPS)) expect(content).not.toContain(trap);
+        expect(mail).toEqual(render(notice));
+    });
+
+    it.each(TEXTS.filter(([notice]) => 'vehicle' in notice))('$kind : nom de véhicule échappé, sur une seule ligne', (notice) => {
+        const mail = render({ ...notice, vehicle: '<img src=x onerror="a()">\r\nBcc: x@y.fr' } as MailNotice);
+        expect(mail.html).not.toContain('<img');
+        expect(mail.html).toContain('&lt;img src=x onerror=&quot;a()&quot;&gt; Bcc: x@y.fr');
+        expect(mail.subject).not.toMatch(/[\r\n]/);
+    });
+
+    it('nom d\'article échappé', () => {
+        const mail = render({ kind: 'stock-digest', digest: { ...digest, soonBatches: [batch('<b>Gants</b> & co')] } });
+        expect(mail.html).toContain('&lt;b&gt;Gants&lt;/b&gt; &amp; co');
+        expect(mail.html).not.toContain('<b>');
+    });
+});
+
+describe('gabarit', () => {
+    const notice = resolveNotice({ kind: 'task-assigned' });
+
+    it('porte la phrase, le lien et la mention finale, en texte et en HTML', () => {
+        const { subject, text, html } = renderMail({ ...notice, link: LINK });
+        expect(subject).toBe('Nouvelle tâche attribuée');
+        expect(text).toBe([
+            'Une tâche du suivi technique vous a été attribuée.',
+            `Ouvrir dans Martine : ${LINK}`,
+            'Mail automatique de Martine. Les réponses ne sont pas lues.',
+        ].join('\n\n'));
+        expect(html).toContain(`href="${LINK}"`);
+        expect(html).toContain('Ouvrir dans Martine');
+        expect(html).toContain('Les réponses ne sont pas lues.');
+        expect(html).not.toContain('Destinataires prévus');
+    });
+
+    it('mail de test : objet « [TEST] » et nombre de destinataires prévus', () => {
+        const { subject, text, html } = renderMail({ ...notice, link: LINK, plannedRecipients: 3 });
+        expect(subject).toBe('[TEST] Nouvelle tâche attribuée');
+        expect(text.endsWith('Destinataires prévus : 3')).toBe(true);
+        expect(html).toContain('Destinataires prévus : 3');
+    });
+
+    it('échappe le lien dans le HTML', () => {
+        const link = absoluteLink('/vehicles?vue=suivi&onglet=taches&tache=t1', 'https://flotte.example');
+        expect(renderMail({ ...notice, link }).html).toContain('href="https://flotte.example/vehicles?vue=suivi&amp;onglet=taches&amp;tache=t1"');
+    });
+
+    it('rend le lien absolu, sans jamais sortir de l\'appli', () => {
+        const origin = 'https://flotte.example';
+        expect(absoluteLink('/vehicles/VL%2018', origin)).toBe('https://flotte.example/vehicles/VL%2018');
+        for (const url of [undefined, '', '//evil.example/x', 'https://evil.example/', 'javascript:alert(1)', 'http://[']) {
+            expect(absoluteLink(url, origin)).toBe('https://flotte.example/');
+        }
+    });
+});

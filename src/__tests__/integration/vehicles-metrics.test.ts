@@ -122,6 +122,7 @@ describe('PATCH /api/vehicles/[id]/metrics', () => {
         expect(sendPushNotification).toHaveBeenCalledWith(expect.objectContaining({
             roles: ['ADMIN', 'RESP_VEHICULE'],
             url: '/vehicles/VL%20186',
+            mail: { kind: 'vehicle-metrics-updated', vehicle: 'VL 186' },
             excludeUserId: 'admin-1',
         }));
     });

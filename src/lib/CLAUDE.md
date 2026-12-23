@@ -92,6 +92,7 @@ Sans `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` / `VAPID_SUBJECT`, aucun push n'es
 const { sendPushNotification } = await import('@/lib/push');
 ```
 Also create a `Notification` DB row alongside every push so the in-app bell shows it.
+Le paramètre `mail` est obligatoire : chaque notification part aussi par mail neutre (`mail/`), voir « Notifications par mail » dans le `CLAUDE.md` racine.
 
 ## stats-trips.ts / stats-expenses.ts
 Split by domain: trip stats (`buildTripWhere`, `fetchStatsData`) vs expense-report stats (`fetchExpenseStatsData`).

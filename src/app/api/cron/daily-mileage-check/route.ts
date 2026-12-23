@@ -1,4 +1,4 @@
-import { NextResponse } from 'next/server';
+import { after, NextResponse } from 'next/server';
 import { db } from '@/lib/db';
 import { refreshDemoDatabase } from '@/lib/demo/refresh';
 import { getRenaultVehicleData } from '@/lib/vehicle-connection';
@@ -18,9 +18,10 @@ export async function GET(request: Request) {
         return unauthorizedResponse();
     }
 
-    // Contrôle kilométrique d'abord ; la recopie démo ne change jamais la réponse.
+    // Contrôle kilométrique d'abord ; la recopie démo ne change jamais la réponse. Après la réponse,
+    // comme les mails d'alerte : l'attendre ici les retarderait, voire les perdrait à `maxDuration`.
     const response = await runDailyChecks();
-    await refreshDemoDatabase();
+    after(refreshDemoDatabase);
     return response;
 }
 
@@ -137,6 +138,7 @@ async function runDailyChecks(): Promise<NextResponse> {
                                 en: `${name} a été déplacé sans emprunt. Mouvement inexpliqué de +${gap} km.`,
                                 fr: `${name} a été déplacé sans emprunt. Mouvement inexpliqué de +${gap} km.`
                             },
+                            mail: { kind: 'suspicious-use', vehicle: name, distanceKm: gap },
                             url: `/vehicles/${encodeURIComponent(name)}`,
                             ulId: v.ulId as string || 'ul-paris-18'
                         });

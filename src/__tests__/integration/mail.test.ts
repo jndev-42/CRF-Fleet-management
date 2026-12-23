@@ -1,0 +1,382 @@
+/**
+ * Tests d'intégration — canal mail des notifications (src/lib/mail/send.ts), via push.ts.
+ * DB réelle ; `nodemailer` (Gmail) et `after()` mockés : les envois partent quand `runAfter()` est appelé.
+ */
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+
+vi.mock('@/lib/db', async () => {
+    const { db } = await import('./setup');
+    return { db };
+});
+vi.mock('@/auth', () => ({ auth: vi.fn() }));
+vi.mock('@/lib/demo/server', () => ({ isDemoRequest: vi.fn(async () => false) }));
+
+const { afterTasks, sendMail, close, createTransport } = vi.hoisted(() => {
+    const sendMail = vi.fn();
+    const close = vi.fn();
+    return {
+        afterTasks: [] as (() => Promise<void>)[],
+        sendMail, close,
+        createTransport: vi.fn<(options: Record<string, unknown>) => unknown>(() => ({ sendMail, close })),
+    };
+});
+vi.mock('next/server', async (importOriginal) => ({
+    ...(await importOriginal<typeof import('next/server')>()),
+    after: vi.fn((task: () => Promise<void>) => { afterTasks.push(task); }),
+}));
+// Import statique dans send.ts : un import dynamique concurrent contournait ce mock et joignait Gmail.
+vi.mock('nodemailer', () => ({ createTransport }));
+
+import { after } from 'next/server';
+import { auth } from '@/auth';
+import { PATCH as patchReservation } from '@/app/api/reservations/[id]/route';
+import { notifyMissionIncident } from '@/lib/missions/incident-alert';
+import { isDemoRequest } from '@/lib/demo/server';
+import type { MailNotice } from '@/lib/mail/notices';
+import { notifyUsers, sendPushNotification } from '@/lib/push';
+import { db, seedRoles, seedUniteLocale, seedUser, seedUserRole, seedUserUL, seedVehicle } from './setup';
+
+interface SentMail {
+    from: { name: string; address: string };
+    to: { name: string; address: string };
+    subject: string;
+    text: string;
+    html: string;
+    headers: Record<string, string>;
+}
+
+const UL = 'ul-paris-18';
+const TEST_ADDRESS = 'jeannoel.durand@croix-rouge.fr';
+const sent = () => sendMail.mock.calls.map(([mail]) => mail as SentMail);
+const recipients = () => sent().map(mail => mail.to.address).sort();
+const notified = async () => (await db.execute(`SELECT userId FROM "Notification" ORDER BY userId`)).rows.map(r => r.userId);
+const runAfter = () => Promise.all(afterTasks.splice(0).map(task => task()));
+
+function asProduction() {
+    vi.stubEnv('NODE_ENV', 'production');
+    vi.stubEnv('VERCEL_ENV', 'production');
+    vi.stubEnv('VERCEL_PROJECT_PRODUCTION_URL', 'flotte.example');
+}
+function asPreview() {
+    vi.stubEnv('NODE_ENV', 'production');
+    vi.stubEnv('VERCEL_ENV', 'preview');
+    vi.stubEnv('NEXT_PUBLIC_APP_ENV', 'preview');
+    vi.stubEnv('VERCEL_URL', 'flotte-abc.vercel.app');
+}
+
+async function seedPeople(...ids: string[]) {
+    for (const id of ids) {
+        await seedUser({ id, email: `${id}@test.com` });
+        await seedUserUL({ userId: id, ulId: UL, roles: ['CHVL'] });
+    }
+}
+const notify = (userIds: string[], mail: MailNotice = { kind: 'task-assigned' }) =>
+    notifyUsers({ userIds, title: 'Titre de Camille', message: 'Message de Camille', mail, url: '/vehicles', ulId: UL });
+
+let errorSpy: ReturnType<typeof vi.spyOn>;
+let warnSpy: ReturnType<typeof vi.spyOn>;
+const logged = () => [...errorSpy.mock.calls, ...warnSpy.mock.calls].map(args => args.map(String).join(' '));
+const mailLogs = () => logged().filter(line => line.startsWith('[mail]'));
+
+beforeEach(async () => {
+    afterTasks.length = 0;
+    sendMail.mockReset();
+    sendMail.mockResolvedValue({ accepted: [] });
+    close.mockReset();
+    createTransport.mockClear();
+    vi.mocked(after).mockClear();
+    vi.mocked(isDemoRequest).mockResolvedValue(false);
+    errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    vi.stubEnv('GMAIL_USER', 'expediteur@example.test');
+    vi.stubEnv('GMAIL_APP_PASSWORD', 'mot-de-passe-factice');
+    await seedRoles();
+    await seedUniteLocale({ id: UL });
+});
+
+afterEach(() => {
+    vi.unstubAllEnvs();
+    errorSpy.mockRestore();
+    warnSpy.mockRestore();
+});
+
+describe('production', () => {
+    beforeEach(asProduction);
+
+    it('par rôle : un mail par valideur, même s\'il cumule des rôles, avec un lien absolu', async () => {
+        await seedUser({ id: 'cumul', email: 'cumul@test.com' });
+        await seedUserUL({ userId: 'cumul', ulId: UL, roles: ['ADMIN', 'PRESIDENT'] });
+        await seedUser({ id: 'cadre', email: 'cadre@test.com' });
+        await seedUserUL({ userId: 'cadre', ulId: UL, roles: ['CADRE'] });
+        await seedPeople('chauffeur');
+
+        await sendPushNotification({
+            roles: ['ADMIN', 'PRESIDENT', 'CADRE'],
+            headings: { fr: 'Nouvelle demande' }, contents: { fr: 'Camille Durand demande VL 18' },
+            mail: { kind: 'reservation-requested', vehicle: 'VL 18', start: new Date('2027-01-05T08:00:00Z'), end: new Date('2027-01-06T08:00:00Z') },
+            url: '/vehicles/VL%2018', ulId: UL,
+        });
+        await runAfter();
+
+        expect(recipients()).toEqual(['cadre@test.com', 'cumul@test.com']);
+        for (const mail of sent()) {
+            expect(mail.from).toEqual({ name: 'Martine', address: 'expediteur@example.test' });
+            expect(mail.subject).toBe('Demande de réservation à valider');
+            expect(mail.text).toContain('https://flotte.example/vehicles/VL%2018');
+            expect(JSON.stringify(mail)).not.toContain('Camille');
+            // Chacun son mail : aucune autre adresse visible.
+            const other = mail.to.address === 'cadre@test.com' ? 'cumul@test.com' : 'cadre@test.com';
+            expect(JSON.stringify(mail)).not.toContain(other);
+        }
+        expect(mailLogs()).toEqual([]);
+    });
+
+    it('envoie aussi les alertes des tâches planifiées', async () => {
+        await seedPeople('u1');
+        await notify(['u1'], { kind: 'suspicious-use', vehicle: 'VL 18', distanceKm: 12 });
+        await runAfter();
+        expect(recipients()).toEqual(['u1@test.com']);
+    });
+
+    it('n\'attend pas Gmail : la notification rend la main avant tout envoi', async () => {
+        await seedPeople('u1');
+        sendMail.mockReturnValue(new Promise(() => {}));
+        expect(await notify(['u1'])).toBe(true);
+        expect(await notified()).toEqual(['u1']);
+        expect(afterTasks).toHaveLength(1);
+        expect(sendMail).not.toHaveBeenCalled();
+    });
+
+    it('compte INACTIF ou GUEST, en global ou dans l\'UL : pas de mail, appli inchangée', async () => {
+        await db.execute(`INSERT INTO "Role" (id, name) VALUES ('guest', 'GUEST')`);
+        await seedUniteLocale({ id: 'ul-b', name: 'B', slug: 'b' });
+        const ids = ['actif', 'autre-ul', 'g-global', 'g-ul', 'i-global', 'i-home', 'i-ul'];
+        await seedPeople(...ids);
+        await seedUserRole('i-global', 'INACTIF');
+        await seedUserRole('g-global', 'GUEST');
+        await seedUserUL({ userId: 'i-ul', ulId: UL, isHome: false, roles: ['CHVL', 'INACTIF'] });
+        await seedUserUL({ userId: 'g-ul', ulId: UL, roles: ['GUEST'] });
+        // Bloqué dans son UL de rattachement : le compte entier l'est.
+        await seedUserUL({ userId: 'i-home', ulId: UL, isHome: false, roles: ['CHVL'] });
+        await seedUserUL({ userId: 'i-home', ulId: 'ul-b', isHome: true, roles: ['INACTIF'] });
+        // Bloqué dans une UL secondaire sans rapport avec la notification : il garde ses mails.
+        await seedUserUL({ userId: 'autre-ul', ulId: 'ul-b', isHome: false, roles: ['INACTIF'] });
+
+        await notify(ids);
+        await runAfter();
+
+        expect(recipients()).toEqual(['actif@test.com', 'autre-ul@test.com']);
+        expect(await notified()).toEqual(ids);
+    });
+
+    it('un refus isolé n\'arrête pas les autres ; l\'adresse n\'est pas journalisée', async () => {
+        await seedPeople('u1', 'u2', 'u3');
+        sendMail.mockImplementation(async (mail: SentMail) => {
+            if (mail.to.address !== 'u2@test.com') return {};
+            throw Object.assign(new Error('all recipients were rejected: u2@test.com'), {
+                code: 'EENVELOPE', responseCode: 550, response: '550-5.1.1 The email account u2@test.com does not exist', rejected: ['u2@test.com'],
+            });
+        });
+
+        await notify(['u1', 'u2', 'u3']);
+        await runAfter();
+
+        expect(sendMail).toHaveBeenCalledTimes(3);
+        expect(mailLogs()).toEqual(['[mail] mail refusé : EENVELOPE 550 5.1.1']);
+        expect(logged().join()).not.toContain('@');
+        expect(close).toHaveBeenCalledTimes(1);
+    });
+
+    it.each([
+        ['authentification refusée', { code: 'EAUTH', responseCode: 535, response: '535-5.7.8 Username and Password not accepted' }],
+        ['quota atteint', { code: 'EENVELOPE', responseCode: 550, response: '550-5.4.5 Daily user sending limit exceeded' }],
+        ['compte temporairement bloqué', { code: 'EMESSAGE', responseCode: 421, response: '421-4.7.0 Try again later' }],
+    ])('%s : le reste du lot est abandonné, une seule ligne de log', async (cause, error) => {
+        const ids = Array.from({ length: 10 }, (_, i) => `u${i}`);
+        await seedPeople(...ids);
+        sendMail.mockRejectedValue(Object.assign(new Error('u0@test.com'), error));
+
+        await notify(ids);
+        await runAfter();
+
+        // Les trois connexions ouvertes en même temps, puis plus rien.
+        expect(sendMail).toHaveBeenCalledTimes(3);
+        expect(mailLogs()).toHaveLength(1);
+        expect(mailLogs()[0]).toContain(cause);
+        expect(mailLogs()[0]).not.toContain('@');
+        expect(close).toHaveBeenCalledTimes(1);
+        expect(await notified()).toEqual(ids);
+    });
+
+    it('coupure passagère des trois connexions : seuls les mails touchés sont perdus', async () => {
+        const ids = Array.from({ length: 10 }, (_, i) => `u${i}`);
+        await seedPeople(...ids);
+        for (let i = 0; i < 3; i++) sendMail.mockRejectedValueOnce(Object.assign(new Error('reset'), { code: 'ESOCKET' }));
+
+        await notify(ids);
+        await runAfter();
+
+        expect(sendMail).toHaveBeenCalledTimes(10);
+        expect(mailLogs()).toEqual(Array(3).fill('[mail] mail refusé : ESOCKET'));
+    });
+
+    it('Gmail injoignable : abandon au sixième échec de connexion de suite', async () => {
+        const ids = Array.from({ length: 20 }, (_, i) => `u${i}`);
+        await seedPeople(...ids);
+        sendMail.mockRejectedValue(Object.assign(new Error('u0@test.com'), { code: 'ETIMEDOUT' }));
+
+        await notify(ids);
+        await runAfter();
+
+        // Au plus les deux autres connexions déjà en cours d'envoi au moment de l'abandon.
+        expect(sendMail.mock.calls.length).toBeLessThanOrEqual(8);
+        expect(mailLogs()).toHaveLength(6);
+        expect(mailLogs()[5]).toBe('[mail] envoi abandonné, Gmail injoignable : ETIMEDOUT');
+        expect(close).toHaveBeenCalledTimes(1);
+    });
+
+    it('trois connexions au plus, partagées par les lots simultanés et fermées avec le dernier', async () => {
+        await seedPeople('u1', 'u2');
+        for (let i = 0; i < 5; i++) await notify(['u1', 'u2']);
+        await runAfter();
+
+        expect(mailLogs()).toEqual([]);
+        expect(sendMail).toHaveBeenCalledTimes(10);
+        expect(createTransport).toHaveBeenCalledTimes(1);
+        expect(createTransport.mock.calls[0][0]).toMatchObject({
+            host: 'smtp.gmail.com', port: 465, secure: true, pool: true, maxConnections: 3,
+            connectionTimeout: 10_000, greetingTimeout: 10_000, socketTimeout: 10_000,
+        });
+        expect(close).toHaveBeenCalledTimes(1);
+
+        await notify(['u1']);
+        await runAfter();
+        expect(createTransport).toHaveBeenCalledTimes(2);
+        expect(close).toHaveBeenCalledTimes(2);
+    });
+
+    it('compte bloqué : la file des autres lots est vidée, une seule ligne de log', async () => {
+        await seedPeople('u1', 'u2');
+        // Comme nodemailer : le premier mail est refusé, les suivants attendent et échouent à la fermeture.
+        const waiting: ((e: Error) => void)[] = [];
+        sendMail.mockImplementation(() => new Promise((_resolve, reject) => { waiting.push(reject); }));
+        close.mockImplementation(() => waiting.splice(0).forEach(reject => reject(new Error('Connection pool was closed'))));
+
+        for (let i = 0; i < 4; i++) await notify(['u1', 'u2']);
+        const done = runAfter();
+        await vi.waitFor(() => expect(waiting).toHaveLength(8));
+        waiting.shift()?.(Object.assign(new Error('refus'), { code: 'EAUTH', responseCode: 535 }));
+        await done;
+
+        expect(sendMail).toHaveBeenCalledTimes(8);
+        expect(close).toHaveBeenCalledTimes(1);
+        expect(mailLogs()).toEqual(['[mail] envoi abandonné, authentification refusée : EAUTH 535']);
+    });
+
+    it('secret absent : appli et push comme avant, un avertissement', async () => {
+        vi.stubEnv('GMAIL_APP_PASSWORD', '');
+        await seedPeople('u1', 'u2');
+        expect(await notify(['u1', 'u2'])).toBe(true);
+        expect(after).not.toHaveBeenCalled();
+        expect(await notified()).toEqual(['u1', 'u2']);
+        expect(mailLogs()).toHaveLength(1);
+        expect(mailLogs()[0]).toContain('GMAIL_APP_PASSWORD');
+    });
+
+    it('hors contexte de requête, `after()` lève : rien ne part et la notification réussit', async () => {
+        vi.mocked(after).mockImplementationOnce(() => { throw new Error('outside a request scope'); });
+        await seedPeople('u1');
+        expect(await notify(['u1'])).toBe(true);
+        expect(await notified()).toEqual(['u1']);
+        expect(sendMail).not.toHaveBeenCalled();
+    });
+
+    it('incident de mission : ni « ACR » ni nom de mission', async () => {
+        await seedUser({ id: 'resp', email: 'resp@test.com' });
+        await seedUserUL({ userId: 'resp', ulId: UL, roles: ['RESP_MISSION'] });
+        await notifyMissionIncident({ id: 'm1', missionName: 'Poste Gare du Nord', ulId: UL, dtCode: null, submittedBy: null }, ['had_acr']);
+        await runAfter();
+
+        expect(recipients()).toEqual(['resp@test.com']);
+        expect(sent()[0].subject).toBe('Incident de mission déclaré');
+        expect(sent()[0].text).toContain('https://flotte.example/missions/m1');
+        expect(JSON.stringify(sent()[0])).not.toMatch(/ACR|cardio|Gare du Nord/);
+        // L'appli garde son texte.
+        const row = (await db.execute(`SELECT title, message FROM "Notification"`)).rows[0];
+        expect(row.title).toBe('Incident déclaré — Poste Gare du Nord');
+        expect(row.message).toContain('ACR');
+    });
+
+    it('requête démo : aucun mail', async () => {
+        vi.mocked(isDemoRequest).mockResolvedValue(true);
+        await seedPeople('u1');
+        await notify(['u1']);
+        expect(after).not.toHaveBeenCalled();
+    });
+});
+
+describe('hors production', () => {
+    it('preview, validation de la réservation d\'un autre : un seul mail, à l\'adresse de test', async () => {
+        asPreview();
+        await seedVehicle({ id: 'VL001', name: 'VL 18' });
+        await seedPeople('chauffeur');
+        await db.execute({
+            sql: `INSERT INTO "Reservation" (id, vehicleId, userEmail, userName, startTime, endTime, reason, status)
+                  VALUES ('res-1', 'VL001', 'chauffeur@test.com', 'Camille Durand', '2027-01-05T08:00:00.000Z', '2027-01-06T08:00:00.000Z', 'Motif privé', 'PENDING')`,
+            args: [],
+        });
+        vi.mocked(auth).mockResolvedValue({ user: { id: 'admin', email: 'admin@test.com', name: 'Admin', roles: ['ADMIN'], ulId: UL } } as never);
+
+        const res = await patchReservation(new Request('http://hote-forge.example/api/reservations/res-1', { method: 'PATCH' }), { params: Promise.resolve({ id: 'res-1' }) });
+        expect(res.status).toBe(200);
+        await runAfter();
+
+        expect(recipients()).toEqual([TEST_ADDRESS]);
+        const [mail] = sent();
+        expect(mail.subject).toBe('[TEST] Réservation validée');
+        expect(mail.text).toContain('Votre réservation de VL 18, du 05/01/2027 au 06/01/2027, a été validée.');
+        expect(mail.text).toContain('https://flotte-abc.vercel.app/vehicles/VL%2018');
+        expect(mail.text).toContain('Destinataires prévus : 1');
+        expect(JSON.stringify(mail)).not.toMatch(/Camille|Motif privé|chauffeur@test\.com|hote-forge/);
+    });
+
+    it.each([
+        ['preview', asPreview],
+        ['dev', () => vi.stubEnv('NODE_ENV', 'development')],
+        ['environnement non reconnu', () => vi.stubEnv('NODE_ENV', 'production')],
+    ])('%s : trois destinataires prévus, un seul mail de test ; rien pour une tâche planifiée', async (_label, setEnv) => {
+        setEnv();
+        await seedPeople('u1', 'u2', 'u3');
+        await notify(['u1', 'u2', 'u3']);
+        await runAfter();
+        expect(recipients()).toEqual([TEST_ADDRESS]);
+        expect(sent()[0].text).toContain('Destinataires prévus : 3');
+
+        sendMail.mockClear();
+        for (const mail of [
+            { kind: 'suspicious-use', vehicle: 'VL 18', distanceKm: 12 },
+            { kind: 'desinfection-soon', vehicle: 'VL 18', dueDate: '2027-01-05' },
+            { kind: 'desinfection-overdue', vehicle: 'VL 18', dueDate: '2027-01-05' },
+            { kind: 'stock-digest', digest: { ulId: UL, soonBatches: [], expiredBatches: [], lowItems: [], keys: [] } },
+        ] satisfies MailNotice[]) await notify(['u1'], mail);
+        await runAfter();
+        expect(sendMail).not.toHaveBeenCalled();
+    });
+
+    it('tous les destinataires exclus : aucun mail, même de test', async () => {
+        asPreview();
+        await seedPeople('bloque');
+        await seedUserRole('bloque', 'INACTIF');
+        await notify(['bloque']);
+        await notify([]);
+        await runAfter();
+        expect(sendMail).not.toHaveBeenCalled();
+    });
+
+    it('tests automatiques : aucun mail', async () => {
+        vi.stubEnv('VERCEL_ENV', 'production');
+        await seedPeople('u1');
+        await notify(['u1']);
+        expect(after).not.toHaveBeenCalled();
+    });
+});

@@ -106,6 +106,8 @@ src/
 | `VAPID_PUBLIC_KEY` | Clé publique VAPID (notifications push) — `npx web-push generate-vapid-keys` |
 | `VAPID_PRIVATE_KEY` | Clé privée VAPID (à ne jamais exposer) |
 | `VAPID_SUBJECT` | Contact VAPID, ex. `mailto:contact@croix-rouge.fr` |
+| `GMAIL_USER` | Compte Gmail qui envoie les notifications par mail |
+| `GMAIL_APP_PASSWORD` | Mot de passe d'application de ce compte (validation en deux étapes requise) |
 | `RENAULT_MAIL` | Email du compte Renault Connect (véhicules connectés) |
 | `RENAULT_PASS` | Mot de passe du compte Renault Connect |
 

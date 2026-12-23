@@ -5,6 +5,8 @@ vi.mock('@/lib/db', async () => {
     return { db };
 });
 vi.mock('@/auth', () => ({ auth: vi.fn() }));
+// Le contenu du mail est couvert par `mail.test.ts` : ici, on vérifie ce que la route lui transmet.
+vi.mock('@/lib/mail/send', () => ({ scheduleNotificationMail: vi.fn(async () => undefined) }));
 
 // R2 est un service externe : toujours mocké (règle src/__tests__/CLAUDE.md).
 vi.mock('@/lib/r2', async () => ({
@@ -77,6 +79,7 @@ vi.mock('@/lib/expenses/sealing', () => {
 const SIG = { mode: 'draw', image: 'data:image/png;base64,iVBORw0KGgo=', name: 'Testeur', date: '2026-08-28', hash: 'abc123' };
 
 import { auth } from '@/auth';
+import { scheduleNotificationMail } from '@/lib/mail/send';
 import { GET as getList, POST as createReport } from '@/app/api/expenses/route';
 import { GET as getReport, PATCH as updateReport, DELETE as deleteReport } from '@/app/api/expenses/[id]/route';
 import { POST as uploadReceipts } from '@/app/api/expenses/upload/route';
@@ -84,6 +87,9 @@ import { issueStagingId, isStagingIdSignedFor } from '@/lib/expenses/receipt-key
 import { seedRoles, seedUser, seedUserRole, seedExpenseBudget, seedExpenseBudgetFixtures, EXPENSE_BUDGET_FIXTURES, db } from './setup';
 
 const mockedAuth = vi.mocked(auth);
+
+/** Notifications confiées au canal mail, dans l'ordre des appels. */
+const sentMails = () => vi.mocked(scheduleNotificationMail).mock.calls.map(([call]) => call.mail);
 
 // Les identifiants de dépôt sont signés avec AUTH_SECRET (lu à l'appel).
 process.env.AUTH_SECRET ||= 'secret-de-test-expenses';
@@ -98,6 +104,7 @@ const BUDGET_18 = EXPENSE_BUDGET_FIXTURES['ul-paris-18'];
 const BUDGET_17 = EXPENSE_BUDGET_FIXTURES['ul-paris-17'];
 
 beforeEach(async () => {
+    vi.mocked(scheduleNotificationMail).mockClear();
     // Clear and seed base data
     await db.execute('DELETE FROM "ExpenseReport"');
     await db.execute('DELETE FROM "UserUL"');
@@ -299,6 +306,7 @@ describe('Expense Report integration tests', () => {
             });
             expect(notifs.rows.length).toBeGreaterThanOrEqual(1);
             expect(notifs.rows[0].title).toContain('Note de frais à valider');
+            expect(sentMails()).toEqual([{ kind: 'expense-submitted' }]);
         });
     });
 
@@ -1213,6 +1221,7 @@ describe('Expense Report integration tests', () => {
             expect(mine[0].message).toBe('Votre note de frais a été validée.');
             expect(mine[0].url).toBe('/expenses');
             expect(await notifsFor('user-tresorier')).toHaveLength(0);
+            expect(sentMails()).toEqual([{ kind: 'expense-approved', awaitingPayment: false }]);
         });
 
         it('validation avec remboursement : « validée, en attente de paiement » + notification au trésorier', async () => {
@@ -1225,6 +1234,7 @@ describe('Expense Report integration tests', () => {
             expect(mine).toHaveLength(1);
             expect(mine[0].message).toContain('en attente de paiement');
             expect(await notifsFor('user-tresorier')).toHaveLength(1);
+            expect(sentMails()).toEqual([{ kind: 'expense-to-pay' }, { kind: 'expense-approved', awaitingPayment: true }]);
         });
 
         it('paiement : le demandeur est prévenu', async () => {
@@ -1236,6 +1246,7 @@ describe('Expense Report integration tests', () => {
             const mine = await notifsFor('user-standard');
             expect(mine).toHaveLength(1);
             expect(mine[0].message).toBe('Votre note de frais a été payée.');
+            expect(sentMails()).toEqual([{ kind: 'expense-paid' }]);
         });
 
         it('refus : le demandeur reçoit le motif', async () => {
@@ -1250,6 +1261,8 @@ describe('Expense Report integration tests', () => {
             const mine = await notifsFor('user-standard');
             expect(mine).toHaveLength(1);
             expect(mine[0].message).toContain('Justificatif manquant');
+            // Le motif reste dans l'appli : le mail ne le reçoit pas.
+            expect(sentMails()).toEqual([{ kind: 'expense-rejected' }]);
         });
 
         // D2 : on ne valide plus sa propre note — ni validation, ni notification.
@@ -1317,6 +1330,7 @@ describe('Expense Report integration tests', () => {
             expect(notified).toContain('user-president');
             expect(notified).not.toContain('user-respo2');
             expect(notified).not.toContain('user-tresorier');
+            expect(sentMails()).toEqual([{ kind: 'expense-awaiting-president' }, { kind: 'expense-approved-by-manager' }]);
         });
 
         it('président finalise une note validée par le RESPO : révision président, push au trésorier', async () => {

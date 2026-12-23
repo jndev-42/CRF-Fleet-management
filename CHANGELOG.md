@@ -1,5 +1,12 @@
 # Changelog
 
+## [5.79.0] — 23 décembre 2026
+
+### ✨ Ajouté
+
+- Les notifications arrivent aussi par mail, en plus de l'appli et des notifications push : demandes et réponses de réservation, notes de frais, alertes véhicule, tâches du suivi technique, incidents de mission et alertes d'inventaire. Pas besoin d'avoir activé les notifications sur un appareil pour être prévenu.
+- Ces mails restent neutres : ils disent ce qui se passe et pour quel véhicule, sans nom, montant ni motif. Le bouton « Ouvrir dans Martine » mène à la page concernée, où se trouve le détail.
+
 ## [5.78.0] — 23 décembre 2026
 
 ### ✨ Ajouté

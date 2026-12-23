@@ -1,0 +1,262 @@
+/**
+ * Textes des notifications par mail — module pur.
+ *
+ * Un mail passe par un compte Gmail personnel : il ne porte que le type de notification, le
+ * véhicule, des dates, des articles de stock et des nombres. Jamais un nom de personne, un
+ * montant, un motif, un titre de tâche, un nom de mission ni un texte saisi librement. Ce sont
+ * les types ci-dessous qui le garantissent : une notification n'a de champ que pour ses données
+ * autorisées, et le titre ou le message du push n'arrivent jamais ici.
+ *
+ * Ajouter une notification : une entrée dans `NoticeData`, une dans `NOTICES`.
+ */
+import { buildStockDigestMessage, formatFrDay, type StockDigest } from '@/lib/alerts/detect';
+
+export type MailCategory = 'reservations' | 'expenses' | 'vehicles' | 'missions' | 'inventory';
+
+/** `action` : déclenchée par un utilisateur ; `scheduled` : par une tâche planifiée (`/api/cron/*`). */
+export type MailOrigin = 'action' | 'scheduled';
+
+type NoData = Record<never, never>;
+interface VehicleData { vehicle: string }
+interface PeriodData extends VehicleData { start: Date; end: Date }
+/** Échéance au format `YYYY-MM-DD`. */
+interface DueData extends VehicleData { dueDate: string }
+
+/** Données autorisées de chaque notification (N1 à N24 du catalogue). */
+interface NoticeData {
+    /** N1 */ 'reservation-requested': PeriodData;
+    /** N2 */ 'recurrence-requested': VehicleData & { slots: number };
+    /** N3 */ 'reservation-validated': PeriodData;
+    /** N4 */ 'recurrence-validated': VehicleData & { slots: number; skipped: number };
+    /** N5 */ 'reservation-cancelled': PeriodData;
+    /** N6 */ 'recurrence-cancelled': PeriodData & { slots: number };
+    /** N7 */ 'expense-submitted': NoData;
+    /** N8 */ 'expense-awaiting-president': NoData;
+    /** N9 */ 'expense-to-pay': NoData;
+    /** N10 */ 'expense-approved-by-manager': NoData;
+    /** N11 */ 'expense-approved': { awaitingPayment: boolean };
+    /** N12 */ 'expense-rejected': NoData;
+    /** N13 */ 'expense-paid': NoData;
+    /** N14 */ 'checkout-data-corrected': VehicleData;
+    /** N15 */ 'checkout-incident': VehicleData;
+    /** N16 */ 'checkin-incident': VehicleData;
+    /** N17 */ 'incident-declared': VehicleData;
+    /** N18 */ 'vehicle-metrics-updated': VehicleData;
+    /** N19 */ 'suspicious-use': VehicleData & { distanceKm: number };
+    /** N20 */ 'task-assigned': NoData;
+    /** N21 */ 'desinfection-soon': DueData;
+    /** N22 */ 'desinfection-overdue': DueData;
+    /** N23 */ 'mission-incident': NoData;
+    /** N24 */ 'stock-digest': { digest: StockDigest };
+}
+
+export type MailNoticeKind = keyof NoticeData;
+
+/** Notification à envoyer par mail : son type et ses seules données autorisées. */
+export type MailNotice = { [K in MailNoticeKind]: { kind: K } & NoticeData[K] }[MailNoticeKind];
+
+export interface MailText {
+    subject: string;
+    sentence: string;
+}
+
+interface NoticeDefinition<K extends MailNoticeKind> {
+    category: MailCategory;
+    origin: MailOrigin;
+    text: (data: NoticeData[K]) => MailText;
+}
+
+const frDate = (date: Date) => date.toLocaleDateString('fr-FR', {
+    timeZone: 'Europe/Paris', day: '2-digit', month: '2-digit', year: 'numeric',
+});
+const period = ({ start, end }: { start: Date; end: Date }) => `du ${frDate(start)} au ${frDate(end)}`;
+const slotCount = (count: number) => `${count} créneau${count > 1 ? 'x' : ''}`;
+
+const NOTICES: { [K in MailNoticeKind]: NoticeDefinition<K> } = {
+    'reservation-requested': {
+        category: 'reservations', origin: 'action',
+        text: d => ({
+            subject: 'Demande de réservation à valider',
+            sentence: `Une demande de réservation de ${d.vehicle}, ${period(d)}, attend une validation.`,
+        }),
+    },
+    'recurrence-requested': {
+        category: 'reservations', origin: 'action',
+        text: d => ({
+            subject: 'Demande de réservation récurrente à valider',
+            sentence: `Une demande de réservation récurrente de ${d.vehicle} (${slotCount(d.slots)}) attend une validation.`,
+        }),
+    },
+    'reservation-validated': {
+        category: 'reservations', origin: 'action',
+        text: d => ({
+            subject: 'Réservation validée',
+            sentence: `Votre réservation de ${d.vehicle}, ${period(d)}, a été validée.`,
+        }),
+    },
+    'recurrence-validated': {
+        category: 'reservations', origin: 'action',
+        text: d => {
+            const validated = `${slotCount(d.slots)} de votre réservation récurrente de ${d.vehicle} ${d.slots > 1 ? 'ont été validés' : 'a été validé'}.`;
+            const skipped = `${slotCount(d.skipped)} en conflit ${d.skipped > 1 ? 'ont été ignorés' : 'a été ignoré'}.`;
+            return {
+                subject: 'Réservations récurrentes validées',
+                sentence: d.skipped > 0 ? `${validated} ${skipped}` : validated,
+            };
+        },
+    },
+    'reservation-cancelled': {
+        category: 'reservations', origin: 'action',
+        text: d => ({
+            subject: 'Réservation annulée',
+            sentence: `Votre réservation de ${d.vehicle}, ${period(d)}, a été annulée.`,
+        }),
+    },
+    'recurrence-cancelled': {
+        category: 'reservations', origin: 'action',
+        text: d => ({
+            subject: 'Réservation récurrente annulée',
+            sentence: `${slotCount(d.slots)} de votre réservation récurrente de ${d.vehicle}, ${period(d)}, ${d.slots > 1 ? 'ont été annulés' : 'a été annulé'}.`,
+        }),
+    },
+    'expense-submitted': {
+        category: 'expenses', origin: 'action',
+        text: () => ({
+            subject: 'Note de frais à valider',
+            sentence: 'Une note de frais attend votre validation.',
+        }),
+    },
+    'expense-awaiting-president': {
+        category: 'expenses', origin: 'action',
+        text: () => ({
+            subject: 'Note de frais à valider',
+            sentence: "Une note de frais validée par le responsable d'activité attend votre validation.",
+        }),
+    },
+    'expense-to-pay': {
+        category: 'expenses', origin: 'action',
+        text: () => ({
+            subject: 'Note de frais à payer',
+            sentence: 'Une note de frais validée attend son paiement.',
+        }),
+    },
+    'expense-approved-by-manager': {
+        category: 'expenses', origin: 'action',
+        text: () => ({
+            subject: 'Note de frais validée par le responsable',
+            sentence: "Votre note de frais a été validée par le responsable d'activité. Elle attend la validation du président.",
+        }),
+    },
+    'expense-approved': {
+        category: 'expenses', origin: 'action',
+        text: d => ({
+            subject: 'Note de frais validée',
+            sentence: `Votre note de frais a été validée.${d.awaitingPayment ? ' Elle attend son paiement.' : ''}`,
+        }),
+    },
+    'expense-rejected': {
+        category: 'expenses', origin: 'action',
+        text: () => ({
+            subject: 'Note de frais refusée',
+            sentence: "Votre note de frais a été refusée. Le motif est dans l'appli.",
+        }),
+    },
+    'expense-paid': {
+        category: 'expenses', origin: 'action',
+        text: () => ({
+            subject: 'Note de frais payée',
+            sentence: 'Votre note de frais a été payée.',
+        }),
+    },
+    'checkout-data-corrected': {
+        category: 'vehicles', origin: 'action',
+        text: d => ({
+            subject: `Données à vérifier : ${d.vehicle}`,
+            sentence: `Le kilométrage ou le niveau de ${d.vehicle} a été corrigé à la prise du véhicule.`,
+        }),
+    },
+    'checkout-incident': {
+        category: 'vehicles', origin: 'action',
+        text: d => ({
+            subject: `Incident signalé : ${d.vehicle}`,
+            sentence: `Un incident a été signalé à la prise de ${d.vehicle}.`,
+        }),
+    },
+    'checkin-incident': {
+        category: 'vehicles', origin: 'action',
+        text: d => ({
+            subject: `Incident signalé : ${d.vehicle}`,
+            sentence: `Un incident a été signalé au retour de ${d.vehicle}.`,
+        }),
+    },
+    // Ni accident ni amende : avec la date et le véhicule, la nature désignerait parfois le chauffeur.
+    'incident-declared': {
+        category: 'vehicles', origin: 'action',
+        text: d => ({
+            subject: `Déclaration d'incident : ${d.vehicle}`,
+            sentence: `Une déclaration d'incident a été envoyée pour ${d.vehicle}.`,
+        }),
+    },
+    'vehicle-metrics-updated': {
+        category: 'vehicles', origin: 'action',
+        text: d => ({
+            subject: `Mise à jour de ${d.vehicle}`,
+            sentence: `Le kilométrage ou le niveau de ${d.vehicle} a été modifié à la main.`,
+        }),
+    },
+    'suspicious-use': {
+        category: 'vehicles', origin: 'scheduled',
+        text: d => ({
+            subject: `Utilisation à vérifier : ${d.vehicle}`,
+            sentence: `${d.vehicle} a parcouru ${Math.round(d.distanceKm)} km sans emprunt déclaré.`,
+        }),
+    },
+    'task-assigned': {
+        category: 'vehicles', origin: 'action',
+        text: () => ({
+            subject: 'Nouvelle tâche attribuée',
+            sentence: 'Une tâche du suivi technique vous a été attribuée.',
+        }),
+    },
+    'desinfection-soon': {
+        category: 'vehicles', origin: 'scheduled',
+        text: d => ({
+            subject: `Désinfection bientôt due : ${d.vehicle}`,
+            sentence: `La prochaine désinfection de ${d.vehicle} est à faire avant le ${formatFrDay(d.dueDate)}.`,
+        }),
+    },
+    'desinfection-overdue': {
+        category: 'vehicles', origin: 'scheduled',
+        text: d => ({
+            subject: `Désinfection dépassée : ${d.vehicle}`,
+            sentence: `La désinfection de ${d.vehicle} devait être faite avant le ${formatFrDay(d.dueDate)}.`,
+        }),
+    },
+    'mission-incident': {
+        category: 'missions', origin: 'action',
+        text: () => ({
+            subject: 'Incident de mission déclaré',
+            sentence: "Un incident de mission a été déclaré. Le détail est dans l'appli.",
+        }),
+    },
+    'stock-digest': {
+        category: 'inventory', origin: 'scheduled',
+        text: d => ({
+            subject: 'Inventaire : alertes du jour',
+            sentence: buildStockDigestMessage(d.digest),
+        }),
+    },
+};
+
+export const MAIL_NOTICE_KINDS = Object.keys(NOTICES) as MailNoticeKind[];
+
+export interface ResolvedNotice extends MailText {
+    category: MailCategory;
+    origin: MailOrigin;
+}
+
+/** Catégorie, origine et texte d'une notification. */
+export function resolveNotice<K extends MailNoticeKind>(notice: { kind: K } & NoticeData[K]): ResolvedNotice {
+    const { category, origin, text } = NOTICES[notice.kind];
+    return { category, origin, ...text(notice) };
+}

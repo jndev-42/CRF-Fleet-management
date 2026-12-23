@@ -111,6 +111,7 @@ async function patchHandler(
                 roles: ['ADMIN', ROLES.RESP_VEHICULE],
                 headings: { en: notificationTitle, fr: notificationTitle },
                 contents: { en: notificationMessage, fr: notificationMessage },
+                mail: { kind: 'vehicle-metrics-updated', vehicle: vName },
                 url: notificationUrl,
                 ulId: vehicle.ulId as string || 'ul-paris-18',
                 excludeUserId: session.user.id

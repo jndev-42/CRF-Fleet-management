@@ -120,6 +120,11 @@ export async function GET(request: Request) {
                     roles: ['ADMIN', ROLES.RESP_VEHICULE, 'CHVPSP'],
                     headings: { fr: title, en: title },
                     contents: { fr: message, en: message },
+                    mail: {
+                        kind: alert.stage === 'overdue' ? 'desinfection-overdue' : 'desinfection-soon',
+                        vehicle: alert.vehicle.name,
+                        dueDate: alert.vehicle.nextDesinfMaxDate,
+                    },
                     url: `/vehicles/${encodeURIComponent(alert.vehicle.name)}`,
                     ulId: alert.vehicle.ulId,
                 });
@@ -147,6 +152,7 @@ export async function GET(request: Request) {
                     roles: [ROLES.ADMIN, ROLES.RESP_INVENTAIRE],
                     headings: { fr: title, en: title },
                     contents: { fr: message, en: message },
+                    mail: { kind: 'stock-digest', digest: mine },
                     url: '/inventory',
                     ulId: digest.ulId,
                 });

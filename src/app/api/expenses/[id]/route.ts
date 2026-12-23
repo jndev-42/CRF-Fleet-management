@@ -10,6 +10,7 @@ import {
     validationStage, canSignStage, signsBothSteps, canViewExpense, activeUlId, workflowVersionOf,
     type ValidationStage,
 } from '@/lib/expenses/workflow';
+import type { MailNotice } from '@/lib/mail/notices';
 import { withAudit } from '@/lib/audit/log';
 import { normalizeReceiptKeys, parseStoredReceiptKeys, receiptKeysError } from '@/lib/expenses/receipt-keys';
 
@@ -257,7 +258,7 @@ export async function GET(
 }
 
 /**
- * Prévient le demandeur d'une décision sur sa note de frais (in-app + push).
+ * Prévient le demandeur d'une décision sur sa note de frais (in-app + push + mail).
  * Jamais bloquant pour la route ; l'auteur de la décision n'est pas notifié de sa propre action.
  */
 async function notifyRequester(
@@ -265,6 +266,7 @@ async function notifyRequester(
     actorId: string,
     title: string,
     message: string,
+    mail: MailNotice,
 ): Promise<void> {
     try {
         const { notifyUsers } = await import('@/lib/push');
@@ -272,6 +274,7 @@ async function notifyRequester(
             userIds: [report.userId as string],
             title,
             message,
+            mail,
             url: `/expenses`,
             ulId: (report.ulId as string) || 'ul-paris-18',
             excludeUserId: actorId,
@@ -389,6 +392,7 @@ async function patchHandler(
                             fr: `La note de frais de ${requesterName} (${expenseTotal.toFixed(2)} €) a été validée par le responsable d'activité et attend votre validation.`,
                             en: `Expense report from ${requesterName} (${expenseTotal.toFixed(2)} €) was approved by the activity manager and awaits your approval.`
                         },
+                        mail: { kind: 'expense-awaiting-president' },
                         url: `/expenses`,
                         ulId: reportUlId,
                         excludeUserId: session.user.id
@@ -406,6 +410,7 @@ async function patchHandler(
                             fr: `La note de frais de ${requesterName} (${expenseTotal.toFixed(2)} €) a été validée et est en attente de paiement.`,
                             en: `Expense report from ${requesterName} (${expenseTotal.toFixed(2)} €) was approved and is pending payment.`
                         },
+                        mail: { kind: 'expense-to-pay' },
                         url: `/expenses`,
                         ulId: reportUlId,
                         excludeUserId: session.user.id
@@ -423,6 +428,9 @@ async function patchHandler(
                     : nextStatus === 'en_attente_paiement'
                     ? `Votre note de frais a été validée, en attente de paiement.`
                     : `Votre note de frais a été validée.`,
+                nextStatus === 'valide_respo'
+                    ? { kind: 'expense-approved-by-manager' }
+                    : { kind: 'expense-approved', awaitingPayment: nextStatus === 'en_attente_paiement' },
             );
 
             return NextResponse.json({ success: true, status: nextStatus });
@@ -473,6 +481,7 @@ async function patchHandler(
                 report, session.user.id,
                 `❌ Note de frais refusée`,
                 `Votre note de frais a été refusée : ${rejectionComment.trim()}`,
+                { kind: 'expense-rejected' },
             );
 
             return NextResponse.json({ success: true, status: 'refusé' });
@@ -515,6 +524,7 @@ async function patchHandler(
                 report, session.user.id,
                 `💶 Note de frais payée`,
                 `Votre note de frais a été payée.`,
+                { kind: 'expense-paid' },
             );
 
             return NextResponse.json({ success: true, status: 'traité' });
@@ -682,6 +692,7 @@ async function patchHandler(
                             fr: `${requesterName} a soumis une note de frais (${finalTotal.toFixed(2)} €) à valider.`,
                             en: `${requesterName} submitted an expense report (${finalTotal.toFixed(2)} €) pending approval.`
                         },
+                        mail: { kind: 'expense-submitted' },
                         url: `/expenses`,
                         ulId: reportUlId,
                         excludeUserId: session.user.id

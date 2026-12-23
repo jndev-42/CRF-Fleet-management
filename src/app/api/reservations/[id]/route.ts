@@ -86,6 +86,7 @@ async function deleteHandler(request: Request, props: { params: Promise<{ id: st
                         userIds: [ownerResult.rows[0].id as string],
                         title: `❌ Réservation annulée`,
                         message: `Votre réservation de ${vehicleName} du ${start.toLocaleDateString('fr-FR', { timeZone: 'Europe/Paris' })} au ${endTime.toLocaleDateString('fr-FR', { timeZone: 'Europe/Paris' })} a été annulée.`,
+                        mail: { kind: 'reservation-cancelled', vehicle: vehicleName, start, end: endTime },
                         url: `/vehicles/${encodeURIComponent(vehicleName)}`,
                         ulId: vehicleUlId,
                         excludeUserId: session.user.id,
@@ -304,7 +305,7 @@ async function patchHandler(request: Request, props: { params: Promise<{ id: str
                 args: [reservationId]
             });
 
-            // Notifier le demandeur (in-app + push), sauf s'il valide lui-même sa réservation
+            // Notifier le demandeur (in-app + push + mail), sauf s'il valide lui-même sa réservation
             try {
                 const vehicleResult = await db.execute({
                     sql: `SELECT name, ulId FROM "Vehicle" WHERE id = ?`,
@@ -327,6 +328,7 @@ async function patchHandler(request: Request, props: { params: Promise<{ id: str
                         userIds: [userResult.rows[0].id as string],
                         title: `✅ Réservation validée`,
                         message: `Votre réservation de ${vehicleName} du ${start.toLocaleDateString('fr-FR', { timeZone: 'Europe/Paris' })} au ${end.toLocaleDateString('fr-FR', { timeZone: 'Europe/Paris' })} a été validée.`,
+                        mail: { kind: 'reservation-validated', vehicle: vehicleName, start, end },
                         url: `/vehicles/${encodeURIComponent(vehicleName)}`,
                         ulId: vehicleUlId,
                         excludeUserId: session.user.id,

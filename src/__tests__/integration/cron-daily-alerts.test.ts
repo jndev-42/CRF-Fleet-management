@@ -68,6 +68,7 @@ describe('GET /api/cron/daily-alerts', () => {
             roles: ['ADMIN', 'RESP_VEHICULE', 'CHVPSP'],
             ulId: 'ul-paris-18',
             url: `/vehicles/${encodeURIComponent('VPSP 182')}`,
+            mail: { kind: 'desinfection-soon', vehicle: 'VPSP 182', dueDate: addDays(today(), 10) },
         });
 
         mockedPush.mockClear();
@@ -83,6 +84,7 @@ describe('GET /api/cron/daily-alerts', () => {
         await GET(makeRequest());
         expect(mockedPush).toHaveBeenCalledTimes(1);
         expect(mockedPush.mock.calls[0][0].headings.fr).toContain('dépassée');
+        expect(mockedPush.mock.calls[0][0].mail).toEqual({ kind: 'desinfection-overdue', vehicle: 'VPSP 182', dueDate: date });
         expect(await sentKeys()).toContain(`desinf-overdue:v1:${date}`);
     });
 
@@ -120,6 +122,7 @@ describe('GET /api/cron/daily-alerts', () => {
         for (const call of calls) {
             expect(call.roles).toEqual(['ADMIN', 'RESP_INVENTAIRE']);
             expect(call.url).toBe('/inventory');
+            expect(call.mail).toMatchObject({ kind: 'stock-digest', digest: { ulId: call.ulId } });
         }
         const a = calls.find(c => c.ulId === 'ul-a')!;
         expect(a.contents.fr).toContain('1 lot bientôt périmé, 1 lot périmé, 1 produit sous le stock minimum');

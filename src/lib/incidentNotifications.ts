@@ -48,6 +48,7 @@ export async function notifyIncidentSubmitted({
                 fr: `${label} déclaré sur ${vehicleName}.`,
                 en: `Incident reported on ${vehicleName}.`,
             },
+            mail: { kind: 'incident-declared', vehicle: vehicleName },
             url: `/vehicles/${encodeURIComponent(vehicleName)}`,
             ulId,
             excludeUserId: actorId ? [authorId, actorId] : authorId,

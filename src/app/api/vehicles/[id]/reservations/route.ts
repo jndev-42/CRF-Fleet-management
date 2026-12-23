@@ -339,6 +339,7 @@ async function postHandler(request: Request, props: { params: Promise<{ id: stri
                         roles: ['ADMIN', 'PRESIDENT', 'CADRE', ROLES.RESP_VEHICULE],
                         headings: { fr: `📋 Nouvelle réservation récurrente`, en: `📋 New recurring reservation` },
                         contents: notifMsg,
+                        mail: { kind: 'recurrence-requested', vehicle: vehicleName, slots: created.length },
                         url: `/vehicles/${encodeURIComponent(vehicleName)}`,
                         ulId: vehicleUlId,
                     });
@@ -463,6 +464,7 @@ async function postHandler(request: Request, props: { params: Promise<{ id: stri
                         fr: `${requesterName} demande ${vehicleName} du ${start.toLocaleDateString('fr-FR', { timeZone: 'Europe/Paris' })} au ${end.toLocaleDateString('fr-FR', { timeZone: 'Europe/Paris' })}. En attente de validation.`,
                         en: `${requesterName} requests ${vehicleName} from ${start.toLocaleDateString('fr-FR', { timeZone: 'Europe/Paris' })} to ${end.toLocaleDateString('fr-FR', { timeZone: 'Europe/Paris' })}. Pending validation.`
                     },
+                    mail: { kind: 'reservation-requested', vehicle: vehicleName, start, end },
                     url: `/vehicles/${encodeURIComponent(vehicleName)}`,
                     ulId: vehicleUlId
                 });

@@ -393,6 +393,7 @@ async function postHandler(request: Request) {
                         fr: `${requesterName} a soumis une note de frais (${total.toFixed(2)} €) à valider.`,
                         en: `${requesterName} submitted an expense report (${total.toFixed(2)} €) pending approval.`
                     },
+                    mail: { kind: 'expense-submitted' },
                     url: `/expenses`,
                     ulId,
                     excludeUserId: session.user.id
