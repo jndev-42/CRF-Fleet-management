@@ -25,6 +25,7 @@ export const MCP_API_CATALOG: readonly CatalogRoute[] = [
     { path: "/api/expenses/[id]/pdf", methods: ['GET'] },
     { path: "/api/expenses/upload", methods: ['POST'] },
     { path: "/api/fleet-tracking/assignees", methods: ['GET'] },
+    { path: "/api/fleet-tracking/attention", methods: ['GET'] },
     { path: "/api/fleet-tracking/contacts", methods: ['GET', 'POST'] },
     { path: "/api/fleet-tracking/contacts/[id]", methods: ['PATCH', 'DELETE'] },
     { path: "/api/fleet-tracking/contacts/vcard", methods: ['GET'] },

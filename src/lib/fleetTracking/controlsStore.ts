@@ -60,21 +60,33 @@ async function listUlAppointments(ulId: string, filter: { id?: string; vehicleId
     });
 }
 
-/**
- * Lignes « Contrôles » de l'UL (véhicules de l'UL, échéances calculées, rendez-vous) ;
- * `vehicleId` restreint au véhicule (de l'UL) indiqué.
- */
-export async function loadUlControls(ulId: string, today: string = parisDay(), vehicleId?: string): Promise<ControlRow[]> {
-    // Véhicules de l'UL, y compris ceux de la DT attribués à l'UL.
-    const ownScope = vehicleUlScope(null, ulId);
-    const joinScope = vehicleUlScope('v', ulId);
+/** Périmètre de lecture : une UL (véhicules propres et attribués) ou les UL d'une DT, UL d'appui comprise. */
+export type ControlScope = { ulId: string } | { dtUlIds: readonly string[] };
+
+/** Condition SQL du périmètre. DT : `ulId` seul, un véhicule attribué ne compte ainsi qu'une fois. */
+export function controlScopeSql(alias: string | null, scope: ControlScope): { sql: string; args: string[] } {
+    if ('ulId' in scope) return vehicleUlScope(alias, scope.ulId);
+    const p = alias ? `${alias}.` : '';
+    return { sql: `${p}ulId IN (${scope.dtUlIds.map(() => '?').join(', ')})`, args: [...scope.dtUlIds] };
+}
+
+export interface ScopedControlVehicle extends ControlVehicle {
+    ulId: string | null;
+    assignedUlId: string | null;
+}
+
+/** Véhicules du périmètre et leurs passages d'entretien ; `vehicleId` restreint au véhicule indiqué. */
+export async function loadControlSources(scope: ControlScope, vehicleId?: string): Promise<{ vehicles: ScopedControlVehicle[]; records: MaintenanceRecord[] }> {
+    const ownScope = controlScopeSql(null, scope);
+    const joinScope = controlScopeSql('v', scope);
     const vehicleFilter = vehicleId ? ' AND id = ?' : '';
     const recordFilter = vehicleId ? ' AND v.id = ?' : '';
     const args = vehicleId ? [...ownScope.args, vehicleId] : ownScope.args;
-    const [vehiclesRes, recordsRes, appointments] = await Promise.all([
+    const [vehiclesRes, recordsRes] = await Promise.all([
         db.execute({
             sql: `SELECT id, name, plate, type, mileage, firstRegistrationDate, revisionKmInterval, revisionYearInterval,
-                         desinfTracking, nextDesinfMaxDate, pollutionTracking, nextCtDateOverride, nextPollutionDateOverride
+                         desinfTracking, nextDesinfMaxDate, pollutionTracking, nextCtDateOverride, nextPollutionDateOverride,
+                         ulId, assignedUlId
                   FROM "Vehicle" WHERE ${ownScope.sql}${vehicleFilter}`,
             args,
         }),
@@ -84,9 +96,8 @@ export async function loadUlControls(ulId: string, today: string = parisDay(), v
                   WHERE ${joinScope.sql}${recordFilter}`,
             args,
         }),
-        listUlAppointments(ulId, { vehicleId }),
     ]);
-    const vehicles: ControlVehicle[] = vehiclesRes.rows.map(r => ({
+    const vehicles: ScopedControlVehicle[] = vehiclesRes.rows.map(r => ({
         id: String(r.id),
         name: String(r.name),
         plate: r.plate ? String(r.plate) : null,
@@ -100,6 +111,8 @@ export async function loadUlControls(ulId: string, today: string = parisDay(), v
         pollutionTracking: Number(r.pollutionTracking) === 1,
         nextCtDateOverride: r.nextCtDateOverride ? String(r.nextCtDateOverride) : null,
         nextPollutionDateOverride: r.nextPollutionDateOverride ? String(r.nextPollutionDateOverride) : null,
+        ulId: r.ulId ? String(r.ulId) : null,
+        assignedUlId: r.assignedUlId ? String(r.assignedUlId) : null,
     }));
     const records: MaintenanceRecord[] = recordsRes.rows.map(r => ({
         id: String(r.id),
@@ -109,6 +122,18 @@ export async function loadUlControls(ulId: string, today: string = parisDay(), v
         mileage: num(r.mileage),
         createdAt: String(r.createdAt ?? ''),
     }));
+    return { vehicles, records };
+}
+
+/**
+ * Lignes « Contrôles » de l'UL (véhicules de l'UL, échéances calculées, rendez-vous) ;
+ * `vehicleId` restreint au véhicule (de l'UL) indiqué.
+ */
+export async function loadUlControls(ulId: string, today: string = parisDay(), vehicleId?: string): Promise<ControlRow[]> {
+    const [{ vehicles, records }, appointments] = await Promise.all([
+        loadControlSources({ ulId }, vehicleId),
+        listUlAppointments(ulId, { vehicleId }),
+    ]);
     return computeControls(vehicles, records, appointments, today);
 }
 

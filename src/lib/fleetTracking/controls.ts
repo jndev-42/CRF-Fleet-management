@@ -1,5 +1,7 @@
 import { z } from 'zod';
-import { getCtSchedule, getPollutionSchedule, getNextRevision, parisDay, addYears } from '@/lib/maintenanceUtils';
+import { ctCycleYears, getCtSchedule, getPollutionSchedule, getNextRevision, parisDay, addYears } from '@/lib/maintenanceUtils';
+import { isVpspVehicleType } from '@/lib/mission-types';
+import { canonicalVehicleType } from '@/lib/vehicleTypes';
 import type { MaintenanceRecord } from '@/app/vehicles/[id]/types';
 import { isValidIsoDate } from './tasks';
 
@@ -194,6 +196,27 @@ function vehicleDues(v: ControlVehicle, records: MaintenanceRecord[]): { type: C
     if (pollution && !Number.isNaN(pollution.getTime())) out.push({ type: 'POLLUTION', dueDate: parisDay(pollution), remainingKm: null });
 
     return out;
+}
+
+/** Le contrôle est-il suivi sur ce véhicule, que son échéance soit calculable ou non ? */
+function isControlTracked(v: ControlVehicle, type: ControlType): boolean {
+    switch (type) {
+        case 'CT': return ctCycleYears(v.type) !== null;
+        // Suivie au seul kilométrage, une révision n'a pas d'échéance datée : non traitée.
+        case 'REVISION': return v.revisionYearInterval !== null;
+        // Hors VPSP, `desinfTracking` demande une désinfection à chaque retour, sans échéance périodique.
+        case 'DESINFECTION': return v.desinfTracking && isVpspVehicleType(v.type);
+        case 'POLLUTION': return v.pollutionTracking && canonicalVehicleType(v.type) !== 'Remorque';
+    }
+}
+
+/**
+ * Contrôles suivis dont l'échéance n'est pas calculable, que `computeControls` omet.
+ * `records` : passages d'entretien de CE véhicule.
+ */
+export function unknownDueControls(v: ControlVehicle, records: MaintenanceRecord[]): ControlType[] {
+    const dated = new Set(vehicleDues(v, records).map(d => d.type));
+    return CONTROL_TYPES.filter(type => isControlTracked(v, type) && !dated.has(type));
 }
 
 /** Prochaines échéances d'un véhicule (`YYYY-MM-DD`, `null` si non calculable ou non suivie). */

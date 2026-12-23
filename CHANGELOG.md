@@ -1,5 +1,17 @@
 # Changelog
 
+## [5.78.0] — 23 décembre 2026
+
+### ✨ Ajouté
+
+- Nouvelle vue « ⚠️ Points d'attention » dans Véhicules, pour les responsables véhicule, les admins et la Direction Territoriale : elle réunit, véhicule par véhicule et du plus au moins urgent, les contrôles dépassés, les déclarations d'incident dont le dossier n'est pas clos, les contrôles à faire sous 30 jours et ceux dont aucune date n'est connue. Le bouton indique le nombre de véhicules concernés.
+- Chaque point montre l'essentiel : échéance et retard, kilomètres restants avant une révision, date du rendez-vous s'il est fixé, lieu de l'incident, état de son dossier et accès au rapport PDF. L'en-tête d'un véhicule ouvre sa fiche.
+- Quand la Direction Territoriale est active, la vue couvre ses propres véhicules et ceux de toutes ses unités locales. Un filtre la limite à une unité locale ou aux véhicules de la DT ; il reste en place quand on recharge ou partage la page.
+
+### 🔧 Modifié
+
+- Deux véhicules ne peuvent plus porter le même nom à une espace près : les espaces au début et à la fin du nom sont retirées à la création comme au renommage.
+
 ## [5.77.0] — 23 décembre 2026
 
 ### ✨ Ajouté

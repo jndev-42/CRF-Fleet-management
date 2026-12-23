@@ -31,7 +31,7 @@ Vehicle-specific endpoints: fetch full details (including trip history, active m
 ### Working In This Directory
 **GET /api/vehicles/[id]** — Any authenticated user. Resolves `[id]` (vehicle name) to UUID. Returns full vehicle object including trips (last 20), active maintenance (if any), and computed `effectiveStatus` (syncs DB if out of date). Includes fields: `id`, `name`, `plate`, `type`, `status`, `mileage`, `fuelLevel`, `hasDSA`, `desinfTracking`, `vin`, `fuelType`, `maxFuelCapacity`, `maxBatteryCapacityKwh`, `firstRegistrationDate`, `revisionKmInterval`, `revisionYearInterval`, `createdAt`, `updatedAt`.
 
-**PATCH /api/vehicles/[id]** — ADMIN only. Updates optional fields (name, plate, status, fuel, mileage, DSA, desinfTracking, etc.). Validates unique name/plate across other vehicles. If `hasDSA` changes, adds/removes DSA checkout checklist item. Returns updated vehicle (or message if no changes).
+**PATCH /api/vehicles/[id]** — ADMIN only. Updates optional fields (name, plate, status, fuel, mileage, DSA, desinfTracking, etc.). Validates unique name/plate across other vehicles, all ULs (name trimmed before being stored, compared with `UPPER(TRIM(name))`). If `hasDSA` changes, adds/removes DSA checkout checklist item. Returns updated vehicle (or message if no changes).
 
 **DELETE /api/vehicles/[id]** — ADMIN only. Deletes vehicle, all its trips, and their R2 photos (`deleteMediaRefIfUnshared`, non-blocking). Resolves vehicle name to UUID first. Returns `{ success: true }` or 404 if vehicle not found.
 

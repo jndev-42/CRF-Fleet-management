@@ -1,0 +1,42 @@
+- id: "1"
+  title: Noms de véhicule uniques
+  description: >-
+    Couvre CAP-9 de SPEC.md : un nom déjà pris, y compris entouré d'espaces, est refusé à la création et au renommage, toutes UL confondues.
+    La création et le renommage contrôlent déjà les doublons ; seul le contournement par les espaces reste à fermer (brownfield.md).
+  invoke_dev_with: >-
+    Tests d'intégration sur POST /api/vehicles et PATCH /api/vehicles/[id] : espaces au début et à la fin, casse différente, véhicule d'une autre UL, nom fait seulement d'espaces (400), nom déjà enregistré en base avec une espace finale.
+    Lister en lecture seule les noms en double d'une base, sans rien corriger ; ne pas interroger la production sans l'accord de JN.
+    Si un schéma Zod change, lancer npm run mcp:catalog. npm run lint sans erreur ni avertissement.
+    Les 4 stories partagent une seule PR : une seule version (package.json et package-lock.json) et une seule entrée de CHANGELOG.md, en français, côté utilisateur, complétée au fil des stories.
+- id: "2"
+  title: Vue Points d'attention de l'UL, contrôles et dates inconnues
+  description: >-
+    Couvre CAP-1, CAP-3, CAP-4, CAP-6 et CAP-7 de SPEC.md dans le périmètre de l'UL : la vue sur /vehicles, ses contrôles dépassés, sous 30 jours ou à date inconnue, et l'accès à la fiche.
+    Pose la structure d'écran et d'API que les stories 3 et 4 complètent ; contenu et ordre selon issue-rules.md, écran selon DESIGN.md et EXPERIENCE.md, sans incidents ni périmètre DT.
+  invoke_dev_with: >-
+    Invoquer /component-templates et /api-route-template pour les nouveaux fichiers. Tant que la story 4 n'est pas faite, la vue n'est pas proposée quand la DT est active.
+    Tests d'intégration : 401, 403 (CHVL, INACTIF), 400 sans UL active, véhicule attribué présent, véhicule d'une autre UL absent, échéance à 30 et 31 jours, dépassée avec rendez-vous, révision au kilométrage atteint, mêmes contrôles datés que l'onglet Contrôles.
+    Tests unitaires : ordre d'issue-rules.md, date inconnue pour chaque type de contrôle, remorque. L'onglet Contrôles et ses compteurs ne changent pas.
+    Test RTL : vue proposée à un responsable non chauffeur d'une UL sans DT, absente pour un chauffeur, conservée au rechargement, état vide, compteur du bouton égal au nombre de véhicules listés, compteur en erreur sans effet sur la page.
+    Lancer npm run mcp:catalog. npm run lint sans erreur ni avertissement. Même PR, même version et même entrée de changelog que la story 1.
+- id: "3"
+  title: Incidents au dossier ouvert dans les points d'attention
+  description: >-
+    Couvre CAP-2 de SPEC.md et complète CAP-1 : chaque véhicule montre ses déclarations d'incident dont le dossier n'est pas clos, avec leur PDF.
+    Présence, contenu et rang selon issue-rules.md.
+  invoke_dev_with: >-
+    Joindre le dossier par sourceType et sourceId, pas par son UL : celui d'un véhicule attribué appartient à l'UL attributaire. Réutiliser src/lib/incidentAccess.ts et la route PDF existante.
+    Tests d'intégration : dossier Nouveau, En cours, En attente, clos puis rouvert, supprimé, déclaration sans dossier, brouillon, dossier portant sur plusieurs véhicules, véhicule attribué, incident sans date, heure de Paris.
+    Tests unitaires : rang d'un incident face aux contrôles dépassés et à venir, dans un véhicule et entre véhicules.
+    Lancer npm run mcp:catalog si une route ou un schéma change. npm run lint sans erreur ni avertissement. Même PR, même version et même entrée de changelog que la story 1.
+- id: "4"
+  title: Points d'attention de la DT et filtre par UL
+  description: >-
+    Couvre CAP-5 et CAP-8 de SPEC.md et le critère DT de CAP-6 : DT active, la vue réunit les véhicules propres de la DT et ceux de ses UL, avec l'UL de chacun et un filtre par UL.
+    Le filtre suit la section « Filtre par UL » d'issue-rules.md ; seules les données permises par les Constraints de SPEC.md arrivent à la DT.
+  invoke_dev_with: >-
+    Périmètre tiré de session.user.dtUlIds, filtré sur Vehicle.ulId seul, sans doublon ; session.user.ulId est l'UL d'appui et ne suffit pas.
+    Tests d'intégration : véhicule propre, véhicules de deux UL, véhicule attribué présent une seule fois, autre DT absente, UL hors DT refusée si le filtre passe par l'API, filtre d'une UL identique à la vue de cette UL, nombre de requêtes SQL identique pour une et plusieurs UL.
+    Vérifier que la réponse ne contient ni contenu de dossier, ni tâche, note de rendez-vous, pièce jointe ou contact.
+    Test RTL : filtre absent hors DT active, nombre en tête qui suit le filtre, compteur du bouton qui ne le suit pas, lien de fiche sans dtView=true.
+    Lancer npm run mcp:catalog si une route ou un schéma change. npm run lint sans erreur ni avertissement. Même PR, même version et même entrée de changelog que la story 1.
