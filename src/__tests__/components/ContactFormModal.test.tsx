@@ -109,8 +109,11 @@ describe('ContactFormModal — création', () => {
         expect(onClose).not.toHaveBeenCalled();
         release(new Response(JSON.stringify({ error: 'Erreur serveur' }), { status: 500 }));
         expect((await screen.findByRole('alert')).textContent).toBe('Erreur serveur');
-        fireEvent.keyDown(document, { key: 'Escape' });
-        expect(onClose).toHaveBeenCalled();
+        // L'écoute du clavier est réactivée par un effet, parfois juste après l'affichage de l'erreur.
+        await waitFor(() => {
+            fireEvent.keyDown(document, { key: 'Escape' });
+            expect(onClose).toHaveBeenCalled();
+        });
     });
 });
 
