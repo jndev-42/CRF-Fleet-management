@@ -5,27 +5,29 @@
 - **Issue** : `#227`
 - **Story** : `_bmad-output/backlog/story-activer-desactiver-features-par-ul.md`
 - **Base comparée (`origin/main`)** : `edd3ec560c3517ae9754968fd3fb5d50c59ed0a4`
-- **Commit relu (`HEAD`)** : `6c0f2e4215e3670b68d91f4d42a428ea4a7e166c`
+- **Commit relu (`HEAD`)** : `c51806363aa3d8bf668215440ae6744102f5a8de`
 - **Mode de revue** : `bmad-code-review` (`quick`, `no-code`, non interactive — inspection statique seule)
-- **Synthèse triage** : `0 decision-needed`, `3 patch` (1 bloquant, 2 mineurs), `0 defer`, `0 rejected`
+- **Synthèse triage** : `0 decision-needed`, `1 patch` (0 bloquant, 1 mineur), `0 defer`, `0 rejected`
+
+---
+
+## Vérification des corrections de la boucle précédente
+
+- **Bloquant (`src/proxy.ts:72-77,96,113-114`)** : corrigé dans `c518063`. `ulFeatureGuard` lit désormais `token.userId` (sans repli sur `token.id`/`token.sub`) et préserve `token.roles` sans appeler `resolveSessionRoles` pour les sessions `@dev.local`. Tests ajoutés dans `src/__tests__/unit/proxy-ul-features.test.ts` (couvrant `userId` distinct de `sub` et `@dev.local`).
+- **Mineur (`CLAUDE.md:29`)** : corrigé dans `c518063`. `npx tsx scripts/add-ul-enabled-features.ts` est documenté dans la section `Commands`.
+- **Mineur (`src/__tests__/components/UlFeatureRouteGuard.test.tsx`)** : corrigé dans `c518063`. Test composant React Testing Library ajouté (redirection sur module désactivé ou restreint globalement, maintien sur `/vehicles`, absence de redirection pendant `loading` ou session non authentifiée).
 
 ---
 
 ## Constats bloquants
 
-1. **`src/proxy.ts:71,108-109` (et `src/__tests__/unit/proxy-ul-features.test.ts:48,59`) — Régression sur les menus globaux `admin_only` / `super_admin_only` (`token.id` lu au lieu de `token.userId`)**
-   - **Problème** : dans `ulFeatureGuard`, `userId` est extrait via `token.id ?? token.sub`. Or `src/auth.ts` (`245-246`, `426`, `455`) enregistre l'identifiant base `User.id` dans `token.userId` (jamais dans `token.id`), tandis que `token.sub` porte l'identifiant OAuth du fournisseur (Google). Dès qu'un module (`expenses`, `missions`, `inventory`, `uniforms`) est configuré en `admin_only` ou `super_admin_only` dans « Administration → Menus », `resolveSessionRoles(client, userId, ulId)` interroge `UserRole`/`UserUL` avec `token.sub`, ne trouve aucune ligne, renvoie `[]`, et `canSeeFeatureMenu` bloque tous les `ADMIN` et `SUPER_ADMIN` légitimes (HTTP `403` sur les API, redirection `/vehicles` sur les pages).
-   - **Cas `@dev.local`** : pour les comptes de dev (`src/auth.ts:416`), les rôles proviennent du JWT (`token.roles` / `devRoles`) et contournent la base ; appeler `resolveSessionRoles` écrase ces rôles dev.
-   - **Test masquant le défaut** : `src/__tests__/unit/proxy-ul-features.test.ts:48,59` mocke `getToken` avec `{ id: 'u1', ... }` au lieu de `{ userId: 'u1', ... }`.
-   - **Correction attendue** : lire `token.userId` dans `src/proxy.ts:71` (sans utiliser `token.id`, et en ne remplaçant pas `token.roles` par `resolveSessionRoles` pour les sessions `@dev.local`), puis mettre à jour `src/__tests__/unit/proxy-ul-features.test.ts` pour utiliser `userId` (et couvrir un token réaliste ayant `userId` distinct de `sub` ainsi que le cas `@dev.local`).
-   - **Motif de blocage** : régression manifeste et écart avec le critère 7 et la limite « Must not change : le fonctionnement de l'onglet global Menus réservé au Super Admin » de la story.
+Aucun.
 
 ---
 
 ## Critères de la story non couverts
 
-- **Critère 7 (Combinaison avec les réglages globaux des menus — Super Admin)** et **limite sur l'onglet global « Menus »** : en échec lorsque la visibilité globale d'un des 4 modules est `admin_only` ou `super_admin_only`, à cause de la lecture de `token.id`/`token.sub` au lieu de `token.userId` dans `src/proxy.ts:71,108-109`.
-- Les critères 1, 2, 3, 4, 5, 6 et 8 sont couverts par le diff.
+Aucun. Les critères 1 à 8 ainsi que les contraintes et limites de la story sont couverts par le diff.
 
 ---
 
@@ -37,8 +39,7 @@
 
 ## Mineurs
 
-- `CLAUDE.md:20-65` : ajouter `npx tsx scripts/add-ul-enabled-features.ts` dans la section `Commands` (règle `scripts/AGENTS.md:37-38`), avec une courte description (`UniteLocale.enabledFeatures`, idempotente, dry-run / `--apply` / `--env`, à exécuter avant le déploiement de la v5.80.0).
-- `src/components/UlFeatureRouteGuard.tsx:1-36` : ajouter un test composant React Testing Library (ex. `src/__tests__/components/UlFeatureRouteGuard.test.tsx`) couvrant la redirection vers `/vehicles` lorsqu'un module est désactivé sur l'UL ou restreint globalement, ainsi que l'absence de redirection sur `/vehicles` ou pendant `loading` (règle `CLAUDE.md` `## Testing`).
+- `src/proxy.ts:114` : passer `prodDb` au lieu de `client` à `resolveSessionRoles(prodDb, userId, ulId)` dans `ulFeatureGuard` (conserver `client` pour `getUlFeatures` et `getGlobalMenuVisibility`) afin de rester aligné sur `src/auth.ts:4` et `src/lib/demo/AGENTS.md:27` (les rôles de session sont toujours résolus sur `prodDb`, même en mode démo), et ajouter un test unitaire dans `src/__tests__/unit/proxy-ul-features.test.ts` vérifiant que `resolveSessionRoles` reçoit `prodDb` en mode démo lorsque `visibility` est `admin_only` ou `super_admin_only`.
 
 ---
 
@@ -47,7 +48,7 @@
 Aucune nouvelle hypothèse `ob-ci-init` n'a été ajoutée dans le plan (`.openbot/deploy.toml` existait déjà sur `origin/main` et n'a pas été modifié).
 
 Vérification contre le code :
-- `[db] migrations = "scripts/add-*.ts"` couvre bien le fichier de migration ajouté par la PR (`scripts/add-ul-enabled-features.ts`).
+- `[db] migrations = "scripts/add-*.ts"` couvre le fichier de migration ajouté par la PR (`scripts/add-ul-enabled-features.ts`).
 - `env_url = "TURSO_DATABASE_URL"` et `env_token = "TURSO_AUTH_TOKEN"` correspondent aux variables lues par `scripts/add-ul-enabled-features.ts` et l'application de production.
 - `scripts/ob-migrate.ts` n'applique que les fichiers passés en arguments, ne fait rien sans argument et échoue si le `sha256` d'une migration déjà journalisée dans `_ob_migrations` a changé.
 - `scripts/add-ul-enabled-features.ts` est strictement additive (`ALTER TABLE "UniteLocale" ADD COLUMN "enabledFeatures" TEXT`), idempotente et ne casse pas le code de `origin/main`.
@@ -58,7 +59,7 @@ Vérification contre le code :
 
 - **Dernière ligne d'`ob-ci-check`** : `ob-ci-check: PASS (gabarit, avec deploy.toml)`
 - **Sortie d'`ob-ci-init --dry-run`** : `ob-ci-init: deploy.toml présent, gardé ; CI conforme, gardée : rien à écrire`
-- **Contrôles complémentaires** : `vercel.json` contient `"git": {"deploymentEnabled": false}`, `.github/CODEOWNERS` non modifié, `graphify-out/` non modifié, aucun jeton ni secret détecté.
+- **Contrôles complémentaires** : `vercel.json` contient `"git": {"deploymentEnabled": false}`, `.github/CODEOWNERS` non modifié, `graphify-out/graph.json` mis à jour uniquement par le commit `c16b844` (`graphe graphify à jour (ob-graph)`), aucun jeton ni secret détecté.
 
 ### Questions
 
@@ -79,12 +80,12 @@ aucune
 
 ## Corrections demandées
 
-Aucune (`ob-guard reason` : `aucun motif enregistré`).
+Aucune demande de correction sur PR (`ob-guard reason` indique uniquement la reprise après la revue bloquante #1).
 
 ---
 
 ## Conclusion
 
-à corriger
+rien de bloquant
 
-Bloquant : oui
+Bloquant : non
