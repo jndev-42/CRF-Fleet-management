@@ -46,6 +46,9 @@ export const CONTROL_STATE_LABELS: Record<ControlState, string> = {
     TO_SCHEDULE: 'À dater',
 };
 
+/** Lien vers l'onglet Contrôles (notification). */
+export const CONTROLS_TAB_URL = '/vehicles?vue=suivi&onglet=controles';
+
 /** Seuil « Sous 30 jours » (dépassées comprises). */
 export const CONTROL_SOON_DAYS = 30;
 export const MAX_APPOINTMENT_NOTES = 500;
@@ -246,6 +249,14 @@ export function computeVehicleDueDates(v: ControlVehicle, records: MaintenanceRe
 }
 
 /**
+ * Échéance passée ou, pour une révision, kilométrage atteint — indépendamment du rendez-vous, qui
+ * change l'état affiché (« RDV fixé ») mais pas le dépassement.
+ */
+export function isControlOverdue(due: Pick<ControlRow, 'dueDate' | 'remainingKm'>, today: string): boolean {
+    return due.dueDate < today || (due.remainingKm !== null && due.remainingKm <= 0);
+}
+
+/**
  * Lignes « Contrôles » d'une flotte, triées par échéance croissante.
  * État, dans cet ordre : « RDV fixé » si un rendez-vous a une date ≥ aujourd'hui ;
  * sinon « Dépassée » si l'échéance < aujourd'hui (ou, pour une révision, si le
@@ -273,10 +284,10 @@ export function computeControls(
             const key = `${v.id}:${due.type}`;
             const appointment = appointmentByKey.get(key) ?? null;
             const appointmentPast = !!appointment && appointment.appointmentDate < today;
-            const kmReached = due.remainingKm !== null && due.remainingKm <= 0;
+            const overdue = isControlOverdue(due, today);
             const state: ControlState = appointment && !appointmentPast
                 ? 'SCHEDULED'
-                : due.dueDate < today || kmReached ? 'OVERDUE' : 'TO_SCHEDULE';
+                : overdue ? 'OVERDUE' : 'TO_SCHEDULE';
             rows.push({
                 key,
                 vehicle: { id: v.id, name: v.name, plate: v.plate, type: v.type },
@@ -287,7 +298,7 @@ export function computeControls(
                 appointment,
                 appointmentPast,
                 state,
-                soon: due.dueDate <= soonLimit || kmReached,
+                soon: due.dueDate <= soonLimit || overdue,
             });
         }
     }

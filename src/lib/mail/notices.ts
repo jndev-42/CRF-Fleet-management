@@ -10,6 +10,7 @@
  * Ajouter une notification : une entrée dans `NoticeData`, une dans `NOTICES`.
  */
 import { buildStockDigestMessage, formatFrDay, type StockDigest } from '@/lib/alerts/detect';
+import { buildControlsDigestMessage, CONTROLS_DIGEST_TITLE, type ControlsDigest } from '@/lib/alerts/controls';
 import type { MailCategory } from './categories';
 
 /** `action` : déclenchée par un utilisateur ; `scheduled` : par une tâche planifiée (`/api/cron/*`). */
@@ -33,7 +34,7 @@ export const RESERVATION_STATE_TEXT: Record<ReservationState, string> = {
     reopened: 'Elle est repassée en attente de validation.',
 };
 
-/** Données autorisées de chaque notification (N1 à N32 du catalogue). */
+/** Données autorisées de chaque notification (N1 à N34 du catalogue). */
 interface NoticeData {
     /** N1 */ 'reservation-requested': PeriodData;
     /** N2 */ 'recurrence-requested': VehicleData & { slots: number };
@@ -68,6 +69,7 @@ interface NoticeData {
     /** N30 */ 'papers-block-soon': BlockData & { daysLeft: number };
     /** N31 */ 'papers-blocked': BlockData;
     /** N32 */ 'papers-validated': NoData;
+    /** N33 et N34, un seul résumé */ 'controls-digest': { digest: ControlsDigest };
 }
 
 export type MailNoticeKind = keyof NoticeData;
@@ -331,6 +333,13 @@ const NOTICES: { [K in MailNoticeKind]: NoticeDefinition<K> } = {
         text: () => ({
             subject: 'Papiers validés',
             sentence: 'Vos papiers ont été validés. Vous pouvez emprunter un véhicule.',
+        }),
+    },
+    'controls-digest': {
+        category: 'vehicles', origin: 'scheduled',
+        text: d => ({
+            subject: CONTROLS_DIGEST_TITLE,
+            sentence: buildControlsDigestMessage(d.digest),
         }),
     },
 };

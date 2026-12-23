@@ -12,6 +12,7 @@
 - Un chauffeur est désormais prévenu, dans l'appli, par notification push et par mail, quand quelqu'un d'autre fait une réservation ou une série à son nom, change les dates ou le motif de sa réservation, ou désigne un autre chauffeur à sa place. Le message précise si la réservation est validée ou en attente.
 - Quand un changement de dates remet en attente une réservation déjà validée, les responsables qui valident les réservations sont prévenus qu'elle est à revalider.
 - Un chauffeur est prévenu, dans l'appli, par notification push et par mail, quand ses papiers sont à faire revalider, avec la date à partir de laquelle il ne pourra plus emprunter de véhicule. Un rappel arrive trois jours avant, puis un message le jour du blocage. Un message confirme aussi la validation de ses papiers.
+- Les admins et les responsables véhicule reçoivent le matin un seul résumé des contrôles techniques, contrôles pollution et révisions à prévoir sous 30 jours ou dépassés, dans l'appli, par notification push et par mail. Chaque contrôle y figure une fois quand il approche, sauf si son rendez-vous est déjà fixé, puis une fois s'il est dépassé. Pour un véhicule de la Direction Territoriale, c'est l'unité locale à qui il est attribué qui est prévenue, sinon la Direction Territoriale.
 
 ### 🔧 Modifié
 

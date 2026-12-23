@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { MAIL_NOTICE_KINDS, resolveNotice, type MailNotice } from '@/lib/mail/notices';
 import { absoluteLink, renderMail } from '@/lib/mail/render';
+import type { ControlsDigest } from '@/lib/alerts/controls';
 import type { StockDigest } from '@/lib/alerts/detect';
 
 const start = new Date('2027-01-05T08:00:00Z');
@@ -19,7 +20,15 @@ const digest: StockDigest = {
     keys: [],
 };
 
-/** Textes convenus : N1 à N32 (N25 a deux textes, réservation et série). */
+const controls: ControlsDigest = {
+    overdue: [
+        { vehicle, controlType: 'CT', dueDate: '2027-01-05' },
+        { vehicle: 'VPSP 753', controlType: 'REVISION', dueDate: null },
+    ],
+    soon: [{ vehicle: 'VL 20', controlType: 'POLLUTION', dueDate: '2027-01-30' }],
+};
+
+/** Textes convenus : N1 à N34 (N25 a deux textes, réservation et série ; N33 et N34 partagent un résumé). */
 const TEXTS: [MailNotice, string, string][] = [
     [{ kind: 'reservation-requested', vehicle, start, end }, 'Demande de réservation à valider', 'Une demande de réservation de VL 18, du 05/01/2027 au 06/01/2027, attend une validation.'],
     [{ kind: 'recurrence-requested', vehicle, slots: 4 }, 'Demande de réservation récurrente à valider', 'Une demande de réservation récurrente de VL 18 (4 créneaux) attend une validation.'],
@@ -54,6 +63,7 @@ const TEXTS: [MailNotice, string, string][] = [
     [{ kind: 'papers-block-soon', blockDate: '2027-01-06', daysLeft: 3 }, 'Papiers : blocage dans 3 jours', 'Vos papiers ne sont toujours pas validés. Présentez-les à votre DLUS/DLAS ou à votre bureau local. Sans validation, vous ne pourrez plus emprunter de véhicule dans 3 jours, à partir du 06/01/2027.'],
     [{ kind: 'papers-blocked', blockDate: '2027-01-06' }, 'Emprunt bloqué', "Vos papiers n'ont pas été validés à temps : vous ne pouvez plus emprunter de véhicule depuis le 06/01/2027. Présentez-les à votre DLUS/DLAS ou à votre bureau local."],
     [{ kind: 'papers-validated' }, 'Papiers validés', 'Vos papiers ont été validés. Vous pouvez emprunter un véhicule.'],
+    [{ kind: 'controls-digest', digest: controls }, 'Contrôles des véhicules : alertes du jour', '2 contrôles dépassés : VL 18 (contrôle technique, 05/01/2027), VPSP 753 (révision, kilométrage atteint). 1 contrôle à prévoir sous 30 jours : VL 20 (contrôle pollution, 30/01/2027).'],
 ];
 
 const LINK = 'https://flotte.example/vehicles/VL%2018';
@@ -61,8 +71,8 @@ const UNSUBSCRIBE = 'https://flotte.example/desinscription-mails?token=abc.def';
 const render = (notice: MailNotice) => renderMail({ ...resolveNotice(notice), link: LINK, unsubscribeUrl: UNSUBSCRIBE });
 
 describe('textes des mails', () => {
-    it('couvre les 32 notifications (33 textes)', () => {
-        expect(MAIL_NOTICE_KINDS).toHaveLength(33);
+    it('couvre les 34 notifications (34 textes)', () => {
+        expect(MAIL_NOTICE_KINDS).toHaveLength(34);
         expect(TEXTS.map(([notice]) => notice.kind).sort()).toEqual([...MAIL_NOTICE_KINDS].sort());
     });
 
@@ -99,13 +109,13 @@ describe('textes des mails', () => {
 
     it('seules les alertes calculées par une tâche planifiée portent cette origine', () => {
         expect(TEXTS.filter(([notice]) => resolveNotice(notice).origin === 'scheduled').map(([notice]) => notice.kind))
-            .toEqual(['suspicious-use', 'desinfection-soon', 'desinfection-overdue', 'stock-digest', 'papers-expired', 'papers-block-soon', 'papers-blocked']);
+            .toEqual(['suspicious-use', 'desinfection-soon', 'desinfection-overdue', 'stock-digest', 'papers-expired', 'papers-block-soon', 'papers-blocked', 'controls-digest']);
     });
 
     it('range chaque notification dans la catégorie du catalogue', () => {
         const byCategory = Object.groupBy(TEXTS.map(([notice]) => resolveNotice(notice)), n => n.category);
         expect(Object.fromEntries(Object.entries(byCategory).map(([k, v]) => [k, v?.length])))
-            .toEqual({ reservations: 11, expenses: 7, vehicles: 9, missions: 1, inventory: 1, papers: 4 });
+            .toEqual({ reservations: 11, expenses: 7, vehicles: 10, missions: 1, inventory: 1, papers: 4 });
     });
 });
 
@@ -128,6 +138,12 @@ describe('neutralité', () => {
         expect(mail.html).not.toContain('<img');
         expect(mail.html).toContain('&lt;img src=x onerror=&quot;a()&quot;&gt; Bcc: x@y.fr');
         expect(mail.subject).not.toMatch(/[\r\n]/);
+    });
+
+    it('résumé des contrôles : nom de véhicule échappé, sur une seule ligne', () => {
+        const mail = render({ kind: 'controls-digest', digest: { overdue: [], soon: [{ ...controls.soon[0], vehicle: '<b>VL</b>\r\nBcc: x' }] } });
+        expect(mail.html).toContain('&lt;b&gt;VL&lt;/b&gt; Bcc: x');
+        expect(mail.html).not.toContain('<b>');
     });
 
     it('nom d\'article échappé', () => {
