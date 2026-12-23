@@ -1,5 +1,12 @@
 # Changelog
 
+## [5.78.0] — 23 décembre 2026
+
+### ✨ Ajouté
+
+- Nouveau carnet de bord pour chaque véhicule : le bouton « 📖 Carnet de bord », dans « Historique des sorties » de la fiche, ouvre la liste de toutes les sorties du véhicule, de la plus récente à la plus ancienne. Choisir une sortie affiche son détail complet : départ et retour côte à côte (kilométrage, carburant, état, propreté, place), points de checklist cochés ou non, désinfection, commentaires et photos. Le carnet se consulte aussi sur téléphone et ne modifie rien.
+- Le carnet est réservé aux responsables véhicule et aux admins de l'unité locale, ainsi qu'à la Direction Territoriale, pour les véhicules qu'ils gèrent.
+
 ## [5.77.0] — 23 décembre 2026
 
 ### ✨ Ajouté

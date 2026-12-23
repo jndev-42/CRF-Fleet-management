@@ -1,0 +1,162 @@
+/** Lecture du carnet de bord — **serveur uniquement**, aucune écriture. */
+import type { Row } from '@libsql/client';
+import type { Session } from 'next-auth';
+import { db } from '@/lib/db';
+import { isOutsideVehicleAccess } from '@/lib/apiAuth';
+import { readChecklist } from '@/lib/checklistLabels';
+import { displayDesinfType } from '@/lib/desinfOnReturn';
+import { isR2Ref } from '@/lib/media/refs';
+import { parseUtc } from './time';
+import type { LogbookTripDetail, LogbookTripRow, LogbookVehicle } from './types';
+
+const str = (v: unknown): string | null => (v === null || v === undefined || v === '' ? null : String(v));
+const num = (v: unknown): number | null => (v === null || v === undefined ? null : Number(v));
+const iso = (v: unknown): string | null => {
+    const ms = parseUtc(str(v));
+    return ms === null ? null : new Date(ms).toISOString();
+};
+
+export interface AccessibleVehicle extends LogbookVehicle {
+    ulId: string | null;
+    assignedUlId: string | null;
+    hasDSA: boolean;
+    fuelType: string | null;
+}
+
+/**
+ * Véhicule du carnet, dans le périmètre de gestion de la session. `ref` est l'identifiant du
+ * véhicule (lien de la fiche) ou, à défaut, son nom : un nom n'est unique que dans son UL, donc un
+ * homonyme hors périmètre est écarté et un nom qui reste ambigu ne désigne aucun véhicule.
+ */
+export async function findLogbookVehicle(ref: string, user: Session['user']): Promise<AccessibleVehicle | null> {
+    const { rows } = await db.execute({
+        sql: `SELECT v.id, v.name, v.plate, v.type, v.ulId, v.assignedUlId, v.hasDSA, v.fuelType,
+                     ul.name AS ulName
+              FROM Vehicle v LEFT JOIN UniteLocale ul ON ul.id = COALESCE(v.assignedUlId, v.ulId)
+              WHERE v.id = ? OR v.name = ?`,
+        args: [ref, ref],
+    });
+    const visible = rows.filter(r => !isOutsideVehicleAccess(user.roles || [], user.ulId, r.ulId, r.assignedUlId, user.dtUlIds));
+    const row = visible.find(r => r.id === ref) ?? (visible.length === 1 ? visible[0] : null);
+    if (!row) return null;
+    return {
+        id: String(row.id),
+        name: String(row.name),
+        plate: str(row.plate),
+        type: str(row.type),
+        ulName: str(row.ulName),
+        ulId: str(row.ulId),
+        assignedUlId: str(row.assignedUlId),
+        hasDSA: Number(row.hasDSA ?? 0) === 1,
+        fuelType: str(row.fuelType),
+    };
+}
+
+/** Partie du véhicule envoyée au navigateur. */
+export function publicVehicle({ id, name, plate, type, ulName }: AccessibleVehicle): LogbookVehicle {
+    return { id, name, plate, type, ulName };
+}
+
+function distance(row: Row): number | null {
+    const out = num(row.mileageOut);
+    const back = num(row.mileageIn);
+    return row.checkInAt && out !== null && back !== null ? back - out : null;
+}
+
+function toTripRow(row: Row): LogbookTripRow {
+    const points = [
+        ...(readChecklist(str(row.checklistOut), null, {}) ?? []),
+        ...(readChecklist(str(row.checklistIn), null, {}) ?? []),
+    ];
+    return {
+        kind: 'trip',
+        id: String(row.id),
+        checkOutAt: iso(row.checkOutAt) ?? '',
+        checkInAt: iso(row.checkInAt),
+        driverName: str(row.driverName),
+        secondDriverName: str(row.secondDriverName),
+        missionType: str(row.missionType),
+        missionName: str(row.missionName),
+        distanceKm: distance(row),
+        checklist: points.length > 0 ? { checked: points.filter(p => p.checked).length, total: points.length } : null,
+        desinfType: row.checkInAt ? displayDesinfType(str(row.missionType), str(row.desinfType)) : null,
+    };
+}
+
+/** Toutes les sorties du véhicule, de la plus récente à la plus ancienne. Ni photo ni commentaire. */
+export async function listTrips(vehicleId: string): Promise<LogbookTripRow[]> {
+    const { rows } = await db.execute({
+        sql: `SELECT t.id, t.checkOutAt, t.checkInAt, t.missionType, t.missionName, t.mileageOut, t.mileageIn,
+                     t.checklistOut, t.checklistIn, t.desinfType,
+                     COALESCE(u.name, u.email) AS driverName, COALESCE(u2.name, u2.email) AS secondDriverName
+              FROM Trip t
+              LEFT JOIN "User" u ON u.id = t.driverId
+              LEFT JOIN "User" u2 ON u2.id = t.secondDriverId
+              WHERE t.vehicleId = ?`,
+        args: [vehicleId],
+    });
+    return rows.map(toTripRow)
+        .sort((a, b) => b.checkOutAt.localeCompare(a.checkOutAt) || b.id.localeCompare(a.id));
+}
+
+/** Détail complet d'une sortie du véhicule, ou `null` si elle n'est pas de ce véhicule. */
+export async function getTripDetail(vehicle: AccessibleVehicle, tripId: string): Promise<LogbookTripDetail | null> {
+    const [tripRes, itemsRes] = await Promise.all([
+        db.execute({
+            sql: `SELECT t.*, COALESCE(u.name, u.email) AS driverName, COALESCE(u2.name, u2.email) AS secondDriverName
+                  FROM Trip t
+                  LEFT JOIN "User" u ON u.id = t.driverId
+                  LEFT JOIN "User" u2 ON u2.id = t.secondDriverId
+                  WHERE t.id = ? AND t.vehicleId = ?`,
+            args: [tripId, vehicle.id],
+        }),
+        db.execute({ sql: `SELECT id, label FROM "VehicleChecklistItem" WHERE vehicleId = ?`, args: [vehicle.id] }),
+    ]);
+    const row = tripRes.rows[0];
+    if (!row) return null;
+
+    const currentLabels = Object.fromEntries(itemsRes.rows.map(r => [String(r.id), String(r.label)]));
+    const returned = Boolean(row.checkInAt);
+    const desinfType = returned ? displayDesinfType(str(row.missionType), str(row.desinfType)) : null;
+    const lot = str(row.desinfLotNumber);
+    const responsable = str(row.desinfResponsable);
+
+    return {
+        id: String(row.id),
+        driverName: str(row.driverName),
+        secondDriverName: str(row.secondDriverName),
+        missionType: str(row.missionType),
+        missionName: str(row.missionName),
+        missionLeadName: str(row.missionLeadName),
+        fuelLabel: vehicle.fuelType === 'Électrique' ? 'Batterie' : 'Carburant',
+        out: {
+            at: iso(row.checkOutAt),
+            mileage: num(row.mileageOut),
+            fuel: num(row.fuelOut),
+            condition: str(row.conditionOut),
+            cleanliness: str(row.cleanlinessOut),
+            parking: str(row.parkingOut),
+            comments: str(row.commentsOut),
+            withoutPhoto: Number(row.photosSkipped ?? 0) === 1,
+            checklist: readChecklist(str(row.checklistOut), str(row.checklistOutLabels), currentLabels),
+        },
+        in: {
+            at: iso(row.checkInAt),
+            mileage: num(row.mileageIn),
+            fuel: num(row.fuelIn),
+            condition: str(row.conditionIn),
+            cleanliness: str(row.cleanlinessIn),
+            parking: str(row.parkingIn),
+            comments: str(row.commentsIn),
+            withoutPhoto: Number(row.photosSkippedIn ?? 0) === 1,
+            checklist: readChecklist(str(row.checklistIn), str(row.checklistInLabels), currentLabels),
+        },
+        distanceKm: distance(row),
+        pendingValidation: returned && num(row.renaultDataValidated) === 0,
+        dsaChecked: vehicle.hasDSA ? Number(row.dsaChecked ?? 0) === 1 : null,
+        desinfection: desinfType || lot || responsable ? { type: desinfType, lot, responsable } : null,
+        incidentText: str(row.incident),
+        photosRef: isR2Ref(str(row.driveFolderId)) ? str(row.driveFolderId) : null,
+        parkingPhoto: str(row.parkingPhoto),
+    };
+}

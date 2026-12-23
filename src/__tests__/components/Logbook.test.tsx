@@ -1,0 +1,178 @@
+/** Page « Carnet de bord » : registre, volet, URL, clavier et téléphone. */
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import type { LogbookResponse, LogbookTripDetail, LogbookTripRow } from '@/lib/logbook/types';
+
+const nav = vi.hoisted(() => ({ search: '', listeners: new Set<() => void>(), calls: [] as string[] }));
+vi.mock('next/navigation', async () => {
+  const { useSyncExternalStore, useMemo } = await import('react');
+  const go = (mode: string) => (url: string) => {
+    nav.calls.push(`${mode} ${url}`);
+    nav.search = url.split('?')[1] ?? '';
+    nav.listeners.forEach(l => l());
+  };
+  const router = { push: go('push'), replace: go('replace') };
+  return {
+    useRouter: () => router,
+    usePathname: () => '/vehicles/VL001/carnet',
+    useParams: () => ({ id: 'VL001' }),
+    useSearchParams: () => {
+      const search = useSyncExternalStore(l => { nav.listeners.add(l); return () => nav.listeners.delete(l); }, () => nav.search);
+      return useMemo(() => new URLSearchParams(search), [search]);
+    },
+  };
+});
+vi.mock('next-auth/react', () => ({ useSession: () => ({ status: 'authenticated', data: { user: {} } }) }));
+vi.mock('@/components/PhotoViewer', () => ({ default: () => <div>visionneuse</div> }));
+
+import LogbookPage from '@/app/vehicles/[id]/carnet/page';
+
+const row = (over: Partial<LogbookTripRow>): LogbookTripRow => ({
+  kind: 'trip', id: 't1', checkOutAt: '2026-12-12T06:45:00.000Z', checkInAt: '2026-12-12T18:20:00.000Z',
+  driverName: 'Thomas B.', secondDriverName: null, missionType: 'DPS', missionName: null, distanceKm: 42,
+  checklist: { checked: 6, total: 7 }, desinfType: 'simple', ...over,
+});
+const side = { at: null, mileage: null, fuel: null, condition: null, cleanliness: null, parking: null, comments: null, withoutPhoto: false, checklist: null };
+const tripDetail = (id: string, over: Partial<LogbookTripDetail> = {}): LogbookTripDetail => ({
+  id, driverName: 'Thomas B.', secondDriverName: null, missionType: 'DPS', missionName: `Mission ${id}`, missionLeadName: null,
+  fuelLabel: 'Carburant', out: { ...side, at: '2026-12-12T06:45:00.000Z' }, in: { ...side, at: '2026-12-12T18:20:00.000Z' },
+  distanceKm: 42, pendingValidation: false, dsaChecked: null, desinfection: null, incidentText: null, photosRef: null, parkingPhoto: null, ...over,
+});
+
+let listBody: LogbookResponse;
+let details: Record<string, LogbookTripDetail | number>;
+let listStatus: number;
+let narrow: boolean;
+const requested: string[] = [];
+
+beforeEach(() => {
+  nav.search = '';
+  nav.calls.length = 0;
+  requested.length = 0;
+  narrow = false;
+  listStatus = 200;
+  listBody = {
+    vehicle: { id: 'VL001', name: '75-188', plate: 'GA-123-BC', type: 'VPSP', ulName: 'UL Paris 18' },
+    entries: [row({ id: 't2', checkOutAt: '2026-12-19T07:10:00.000Z', checkInAt: null, driverName: null, distanceKm: null, checklist: null, desinfType: null }), row({})],
+    page: 1, totalPages: 2, totals: { trips: 22 },
+  };
+  details = { t1: tripDetail('t1'), t2: tripDetail('t2') };
+  vi.stubGlobal('matchMedia', (query: string) => ({ matches: narrow, media: query, addEventListener: vi.fn(), removeEventListener: vi.fn() }));
+  vi.stubGlobal('scrollTo', vi.fn());
+  vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+    requested.push(url);
+    const tripId = /\/logbook\/([^?]+)/.exec(url)?.[1];
+    const answer = tripId ? details[tripId] : listStatus === 200 ? listBody : listStatus;
+    return typeof answer === 'number'
+      ? new Response(JSON.stringify({ error: 'Oups' }), { status: answer })
+      : new Response(JSON.stringify(answer), { status: 200 });
+  }));
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+});
+afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
+
+const rows = () => within(screen.getByRole('grid')).getAllByRole('row').slice(1);
+
+describe('Carnet de bord', () => {
+  it('affiche le registre et choisit d\'office la ligne la plus récente', async () => {
+    render(<LogbookPage />);
+    await screen.findByRole('heading', { name: 'Carnet de bord · 75-188' });
+    expect(rows()).toHaveLength(2);
+    expect(rows()[0].textContent).toContain('En cours');
+    expect(rows()[0].textContent).toContain('Conducteur inconnu');
+    expect(rows()[1].textContent).toContain('07:45 → 19:20');
+    expect(rows()[1].textContent).toContain('6/7');
+    expect(rows()[0].getAttribute('aria-selected')).toBe('true');
+    expect(await screen.findByText(/Mission t2/)).toBeTruthy();
+    expect(screen.getByText('22 sorties')).toBeTruthy();
+    expect(screen.getByRole('link', { name: /Retour à la fiche/ }).getAttribute('href')).toBe('/vehicles/75-188');
+  });
+
+  it('un clic ouvre le détail et l\'écrit dans l\'URL ; les flèches passent à la ligne voisine', async () => {
+    render(<LogbookPage />);
+    await screen.findByRole('grid');
+    fireEvent.click(rows()[1]);
+    expect(await screen.findByText(/Mission t1/)).toBeTruthy();
+    expect(nav.search).toBe('ligne=trip%3At1');
+    fireEvent.keyDown(rows()[1], { key: 'ArrowUp' });
+    expect(document.activeElement).toBe(rows()[0]);
+    expect(rows()[0].getAttribute('aria-selected')).toBe('true');
+  });
+
+  it('page et ligne sont relues depuis l\'URL ; changer de page oublie la ligne', async () => {
+    nav.search = 'page=2&ligne=trip:t1';
+    listBody = { ...listBody, page: 2 };
+    render(<LogbookPage />);
+    expect(await screen.findByText(/Mission t1/)).toBeTruthy();
+    expect(requested).toContain('/api/vehicles/VL001/logbook?page=2');
+    fireEvent.click(screen.getByRole('button', { name: 'Page précédente' }));
+    expect(nav.search).toBe('');
+  });
+
+  it('checklist : points non cochés d\'abord, avec leur nom ; jamais « 0 » sans checklist', async () => {
+    details.t2 = tripDetail('t2', { out: { ...side, checklist: [{ id: 'a', label: 'Oxygène', checked: true }, { id: 'b', label: 'Gilets', checked: false }] } });
+    render(<LogbookPage />);
+    expect(await screen.findByText('Checklist · 1 point non coché')).toBeTruthy();
+    expect(screen.getAllByRole('listitem').map(li => li.textContent)).toEqual([
+      '✗ Départ : Gilets (non coché)', '✓ Départ : Oxygène (coché)',
+    ]);
+    fireEvent.click(rows()[1]);
+    expect(await screen.findByText('Pas de checklist enregistrée')).toBeTruthy();
+  });
+
+  it('sections vides masquées ; données présentes affichées', async () => {
+    details.t1 = tripDetail('t1', {
+      out: { ...side, comments: 'RAS', withoutPhoto: true }, desinfection: { type: 'simple', lot: '24-118', responsable: 'Thomas B.' },
+      incidentText: 'Pare-chocs', photosRef: 'trip-photos/x', dsaChecked: true, pendingValidation: true,
+    });
+    render(<LogbookPage />);
+    await screen.findByText(/Mission t2/);
+    for (const title of ['Désinfection', 'Commentaires', 'Photos', 'Incidents']) expect(screen.queryByRole('heading', { name: title })).toBeNull();
+    fireEvent.click(rows()[1]);
+    expect(await screen.findByText('Simple · lot 24-118 · par Thomas B.')).toBeTruthy();
+    expect(screen.getByText('Départ : RAS')).toBeTruthy();
+    expect(screen.getByText('📷 Départ sans photo')).toBeTruthy();
+    expect(screen.getByText(/Pare-chocs/)).toBeTruthy();
+    expect(screen.getByText('DSA vérifié')).toBeTruthy();
+    expect(screen.getAllByText('⏳ Vérification…')).toHaveLength(2);
+    fireEvent.click(screen.getByRole('button', { name: 'Voir les photos' }));
+    expect(screen.getByText('visionneuse')).toBeTruthy();
+  });
+
+  it('erreur du volet : le registre reste, « Réessayer » recharge', async () => {
+    details.t2 = 500;
+    render(<LogbookPage />);
+    const alert = await screen.findByRole('alert');
+    expect(alert.textContent).toContain('Oups');
+    expect(rows()).toHaveLength(2);
+    details.t2 = tripDetail('t2');
+    fireEvent.click(within(alert).getByRole('button', { name: 'Réessayer' }));
+    expect(await screen.findByText(/Mission t2/)).toBeTruthy();
+  });
+
+  it('véhicule inaccessible et véhicule sans sortie', async () => {
+    listStatus = 404;
+    const { unmount } = render(<LogbookPage />);
+    expect(await screen.findByText('Véhicule non trouvé')).toBeTruthy();
+    unmount();
+    listStatus = 200;
+    listBody = { ...listBody, entries: [], totalPages: 1, totals: { trips: 0 } };
+    render(<LogbookPage />);
+    expect(await screen.findByText('Aucune sortie enregistrée pour ce véhicule.')).toBeTruthy();
+    expect(screen.queryByLabelText('Détail de la ligne choisie')).toBeNull();
+  });
+
+  it('téléphone : le détail remplace la liste, Échap y revient et rend le focus à la ligne', async () => {
+    narrow = true;
+    render(<LogbookPage />);
+    await screen.findByRole('grid');
+    expect(screen.queryByLabelText('Détail de la ligne choisie')).toBeNull();
+    fireEvent.click(rows()[1]);
+    const pane = await screen.findByLabelText('Détail de la ligne choisie');
+    expect(document.activeElement).toBe(pane);
+    expect(screen.queryByRole('grid')).toBeNull();
+    act(() => { fireEvent.keyDown(window, { key: 'Escape' }); });
+    await waitFor(() => expect(document.activeElement).toBe(rows()[1]));
+    expect(nav.search).toBe('');
+  });
+});
