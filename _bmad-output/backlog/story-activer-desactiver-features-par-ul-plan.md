@@ -110,9 +110,10 @@ deferred: []
 
 ## Tests
 
-- **Commande** : `NODE_OPTIONS="--localstorage-file=/tmp/vitest-ls" ob-verdict -- npx vitest run src/__tests__/unit/ulFeatures.test.ts src/__tests__/unit/proxy-ul-features.test.ts src/__tests__/unit/proxy-dt.test.ts src/__tests__/unit/proxy-demo.test.ts src/__tests__/integration/ul-enabled-features.test.ts src/__tests__/components/ULsTab.test.tsx src/__tests__/components/Navbar.test.tsx src/__tests__/components/GuidedTour.test.tsx src/__tests__/components/StatsPage.test.tsx src/__tests__/components/UlFeatureRouteGuard.test.tsx src/__tests__/unit/mcp-catalog.test.ts` (11/11 fichiers, 204/204 tests)
+- **Commande** : `NODE_OPTIONS="--localstorage-file=/tmp/vitest-ls" ob-verdict -- npx vitest run src/__tests__/integration/inventory-stocks-lib.test.ts src/__tests__/integration/ul-enabled-features.test.ts src/__tests__/unit/ulFeatures.test.ts src/__tests__/unit/proxy-ul-features.test.ts` (4/4 fichiers, 83/83 tests)
 - **Verdict** : `VERDICT: PASS (exit 0)`
-- **Tests ajoutés** :
+- **Tests ajoutés / mis à jour** :
+  - `src/__tests__/integration/inventory-stocks-lib.test.ts` — mise à jour des assertions sur `resolveStockByQrToken` pour inclure `ulId` (correspondant au nouveau contrat `{ id, name, ulId }` requis par le contrôle `requireUlFeature(stock.ulId, 'inventory')` des routes QR stock).
   - `src/__tests__/unit/ulFeatures.test.ts` — `parseUlFeatures` (NULL/vide/corrompu/partiel/complet), `isUlFeatureEnabled`, `ulFeaturesPatchSchema` (`.strict()`, rejet `vehicles` et clés inconnues), `featureForPagePath` / `featureForApiPath` (4 modules + sous-pages/APIs, `null` pour Véhicules/stats/QR), `canSeeFeatureMenu` et `disabledFeatureMessage`.
   - `src/__tests__/unit/proxy-ul-features.test.ts` — redirection 307 vers `/vehicles` sur pages/sous-pages désactivées (y compris ADMIN/SUPER_ADMIN), 403 explicite sur APIs désactivées (dont `/api/stats/expenses*` et `/api/expense-budgets`), Véhicules intouchés sans lecture DB, priorité intersection `MenuSetting` × UL, lecture de `token.userId` distinct de `token.sub` pour `resolveSessionRoles`, passage de `prodDb` (et non du client démo) à `resolveSessionRoles` en mode démo pour `admin_only`/`super_admin_only`, conservation de `token.roles` sans appel DB pour `@dev.local`, mode DT inchangé, assertion MCP.
   - `src/__tests__/integration/ul-enabled-features.test.ts` — défaut tout activé (`GET`/`POST /api/ul`), fusion partielle + `AuditLog` (`PATCH /api/ul/[id]`), 403 hors UL / rôles non-admin, 400 sur `vehicles` ou clé inconnue, `GET /api/settings/menus` multi-UL, blocage 403 des QR publics (`qr-ul`, `qr-stock`, `qr-uniforms`) et `GET /api/ul/[id]/qr-token` (`DELETE` conservé), préservation des données après désactivation/réactivation.
@@ -137,6 +138,8 @@ Review: none (pinned)
 
 ## Review Triage Log
 
+- **Boucle CI #1 (`inventory-stocks-lib.test.ts`)** :
+  - Mise à jour des deux assertions `resolveStockByQrToken` dans `src/__tests__/integration/inventory-stocks-lib.test.ts` pour inclure `ulId` (`'ul-paris-18'` et `'ul-lyon-3'`), aligné sur le retour `{ id, name, ulId }` introduit pour `requireUlFeature(stock.ulId, 'inventory')`.
 - **Boucle revue #1 (`story-activer-desactiver-features-par-ul-review.md`)** :
   - **Bloquant (`src/proxy.ts`)** : lecture de `token.userId` (au lieu de `token.id ?? token.sub`) et préservation de `token.roles` sans appel à `resolveSessionRoles` pour les sessions `@dev.local` ; tests mis à jour dans `src/__tests__/unit/proxy-ul-features.test.ts` (couvrant `userId` distinct de `sub` et le cas `@dev.local`).
   - **Mineur (`CLAUDE.md`)** : ajout de `npx tsx scripts/add-ul-enabled-features.ts` dans la section `Commands`.
