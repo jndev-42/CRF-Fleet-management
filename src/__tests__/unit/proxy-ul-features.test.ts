@@ -10,6 +10,9 @@ const getGlobalMenuVisibilityMock = vi.hoisted(() => vi.fn());
 const resolveSessionRolesMock = vi.hoisted(() => vi.fn());
 const verifyMcpAssertionMock = vi.hoisted(() => vi.fn());
 const loadMcpPrincipalMock = vi.hoisted(() => vi.fn());
+const prodDbMock = vi.hoisted(() => ({ __db: 'prod' }));
+const demoDbMock = vi.hoisted(() => ({ __db: 'demo' }));
+const getDemoClientMock = vi.hoisted(() => vi.fn());
 
 vi.mock('next-auth', () => ({ default: () => ({ auth: authMock }) }));
 vi.mock('next-auth/jwt', () => ({ getToken: getTokenMock }));
@@ -27,6 +30,12 @@ vi.mock('@/lib/mcp/assertion', () => ({
 }));
 vi.mock('@/lib/mcp/tokens', () => ({
     loadMcpPrincipal: loadMcpPrincipalMock,
+}));
+vi.mock('@/lib/db', () => ({
+    prodDb: prodDbMock,
+}));
+vi.mock('@/lib/demo/server', () => ({
+    getDemoClient: getDemoClientMock,
 }));
 
 import { NextRequest } from 'next/server';
@@ -51,6 +60,7 @@ beforeEach(() => {
     resolveSessionRolesMock.mockResolvedValue(['ADMIN']);
     verifyMcpAssertionMock.mockReturnValue(null);
     loadMcpPrincipalMock.mockResolvedValue(null);
+    getDemoClientMock.mockReturnValue(null);
 });
 
 describe('proxy — fonctionnalités par UL', () => {
@@ -168,5 +178,31 @@ describe('proxy — fonctionnalités par UL', () => {
         const res = await run(req('/api/missions', 'GET', null, { 'x-crf-mcp-assertion': 'valid.sig' })) as Response;
         expect(res.status).toBe(403);
         expect((await res.json()).error).toContain('Missions');
+    });
+
+    it('passe prodDb (et non le client démo) à resolveSessionRoles en mode démo pour admin_only et super_admin_only', async () => {
+        vi.stubEnv('TURSO_DATABASE_URL', 'libsql://prod.turso.io');
+        vi.stubEnv('TURSO_DEMO_DATABASE_URL', 'libsql://demo.turso.io');
+        getDemoClientMock.mockReturnValue(demoDbMock);
+        const demoCookie = `${SESSION}; crf_demo_mode=1`;
+
+        try {
+            for (const visibility of ['admin_only', 'super_admin_only'] as const) {
+                vi.clearAllMocks();
+                getDemoClientMock.mockReturnValue(demoDbMock);
+                getTokenMock.mockResolvedValue({ userId: 'u1', sub: 'google-oauth-sub-1', ulId: 'ul-1', roles: ['SUPER_ADMIN'] });
+                getUlFeaturesMock.mockResolvedValue({ ...DEFAULT_UL_FEATURES });
+                getGlobalMenuVisibilityMock.mockResolvedValue(visibility);
+                resolveSessionRolesMock.mockResolvedValue(['SUPER_ADMIN']);
+
+                const res = await run(req('/api/expenses', 'GET', demoCookie)) as Response;
+                expect(res.status).toBe(200);
+                expect(getUlFeaturesMock).toHaveBeenCalledWith('ul-1', demoDbMock);
+                expect(getGlobalMenuVisibilityMock).toHaveBeenCalledWith('expenses', demoDbMock);
+                expect(resolveSessionRolesMock).toHaveBeenCalledWith(prodDbMock, 'u1', 'ul-1');
+            }
+        } finally {
+            vi.unstubAllEnvs();
+        }
     });
 });

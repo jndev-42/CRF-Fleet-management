@@ -111,7 +111,7 @@ async function ulFeatureGuard(
 
         let effectiveRoles = roles;
         if (!isDevSession && (visibility === "admin_only" || visibility === "super_admin_only") && userId) {
-            effectiveRoles = await resolveSessionRoles(client, userId, ulId);
+            effectiveRoles = await resolveSessionRoles(prodDb, userId, ulId);
         }
 
         if (!canSeeFeatureMenu(feature, visibility, effectiveRoles)) {
