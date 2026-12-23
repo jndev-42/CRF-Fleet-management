@@ -27,14 +27,17 @@ export default function LogbookPane({ apiBase, selectedKey, entry, onOpenTrip, f
         if (!fullScreen) return;
         ref.current?.focus({ preventScroll: true });
         window.scrollTo(0, 0);
+    }, [fullScreen]);
+
+    useEffect(() => {
+        if (!fullScreen) return;
         const onKeyDown = (e: KeyboardEvent) => {
             // Échap ferme d'abord la visionneuse de photos si elle est ouverte.
             if (e.key === 'Escape' && !document.querySelector('.modal-overlay')) onClose();
         };
         window.addEventListener('keydown', onKeyDown);
         return () => window.removeEventListener('keydown', onKeyDown);
-        // eslint-disable-next-line react-hooks/exhaustive-deps -- onClose change à chaque rendu ; seul le passage en plein écran doit reprendre le focus
-    }, [fullScreen]);
+    }, [fullScreen, onClose]);
 
     return (
         <aside ref={ref} tabIndex={-1} aria-label="Détail de la ligne choisie" className={styles.pane}>

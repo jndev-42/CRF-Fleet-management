@@ -1,5 +1,12 @@
 # Changelog
 
+## [5.81.0] — 23 décembre 2026
+
+### ✨ Ajouté
+
+- Le carnet de bord d'un véhicule se limite à une période : 30 jours, 3 mois (par défaut), 12 mois, tout l'historique, ou des dates de début et de fin au choix.
+- Il peut n'afficher que les sorties avec incident, les sorties à vérifier (point de checklist non coché, problème signalé, incident noté au retour ou photo manquante), les désinfections ou l'entretien. Ces choix se combinent avec la période et restent en place quand on recharge ou partage la page.
+
 ## [5.80.0] — 23 décembre 2026
 
 ### ✨ Ajouté

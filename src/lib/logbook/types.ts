@@ -85,6 +85,9 @@ export interface LogbookResponse {
     entries: LogbookEntry[];
     page: number;
     totalPages: number;
+    /** Le véhicule n'a aucune entrée, quels que soient la période et le filtre. */
+    empty: boolean;
+    /** Entrées retenues, toutes pages confondues. */
     totals: { trips: number; incidents: number; upkeep: number };
 }
 

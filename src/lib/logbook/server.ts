@@ -4,12 +4,13 @@ import type { Session } from 'next-auth';
 import { db } from '@/lib/db';
 import { isOutsideVehicleAccess } from '@/lib/apiAuth';
 import { readChecklist } from '@/lib/checklistLabels';
-import { displayDesinfType } from '@/lib/desinfOnReturn';
+import { displayDesinfType, NO_DESINF } from '@/lib/desinfOnReturn';
 import { isR2Ref } from '@/lib/media/refs';
 import { canRevealIncidentAuthor, canViewIncident, type IncidentViewer } from '@/lib/incidentAccess';
 import { calendarDay, parseParisLocal, parseUtc } from './time';
 import { placeIncidents, type RawIncident } from './timeline';
 import type { LogbookTripDetail, LogbookTripRow, LogbookUpkeep, LogbookVehicle } from './types';
+import type { TripFlags } from './view';
 
 const str = (v: unknown): string | null => (v === null || v === undefined || v === '' ? null : String(v));
 const num = (v: unknown): number | null => (v === null || v === undefined ? null : Number(v));
@@ -85,11 +86,29 @@ function toTripRow(row: Row): LogbookTripRow {
     };
 }
 
-/** Toutes les sorties du véhicule. Ni photo ni commentaire. */
-export async function listTrips(vehicleId: string): Promise<LogbookTripRow[]> {
+/** Sorties à vérifier ou désinfectées : seulement une fois le véhicule rendu. */
+function tripFlags(row: Row, trip: LogbookTripRow): TripFlags {
+    const returned = trip.checkInAt !== null;
+    const hasIncidentText = Boolean(str(row.incident)?.trim());
+    return {
+        hasIncidentText,
+        toCheck: returned && (
+            hasIncidentText
+            || (trip.checklist !== null && trip.checklist.checked < trip.checklist.total)
+            || row.conditionIn === 'Problème signalé'
+            || Number(row.photosSkipped ?? 0) === 1
+            || Number(row.photosSkippedIn ?? 0) === 1
+        ),
+        disinfected: returned && trip.desinfType !== NO_DESINF && Boolean(trip.desinfType || str(row.desinfLotNumber)),
+    };
+}
+
+/** Toutes les sorties du véhicule, et de quoi les filtrer. Ni photo ni commentaire. */
+export async function listTrips(vehicleId: string): Promise<{ trips: LogbookTripRow[]; flags: Map<string, TripFlags> }> {
     const { rows } = await db.execute({
         sql: `SELECT t.id, t.checkOutAt, t.checkInAt, t.missionType, t.missionName, t.mileageOut, t.mileageIn,
-                     t.checklistOut, t.checklistIn, t.desinfType,
+                     t.checklistOut, t.checklistIn, t.desinfType, t.desinfLotNumber,
+                     t.incident, t.conditionIn, t.photosSkipped, t.photosSkippedIn,
                      COALESCE(u.name, u.email) AS driverName, COALESCE(u2.name, u2.email) AS secondDriverName
               FROM Trip t
               LEFT JOIN "User" u ON u.id = t.driverId
@@ -97,7 +116,8 @@ export async function listTrips(vehicleId: string): Promise<LogbookTripRow[]> {
               WHERE t.vehicleId = ?`,
         args: [vehicleId],
     });
-    return rows.map(toTripRow);
+    const trips = rows.map(toTripRow);
+    return { trips, flags: new Map(trips.map((trip, i) => [trip.id, tripFlags(rows[i], trip)])) };
 }
 
 /** Incidents du véhicule (tous, ou ceux liés à une sortie), selon les règles d'`incidentAccess`. */

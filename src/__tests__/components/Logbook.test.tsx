@@ -59,7 +59,7 @@ beforeEach(() => {
   listBody = {
     vehicle: { id: 'VL001', name: '75-188', plate: 'GA-123-BC', type: 'VPSP', ulName: 'UL Paris 18' },
     entries: [row({ id: 't2', checkOutAt: '2026-12-19T07:10:00.000Z', checkInAt: null, driverName: null, distanceKm: null, checklist: null, desinfType: null }), row({})],
-    page: 1, totalPages: 2, totals: { trips: 22, incidents: 0, upkeep: 0 },
+    page: 1, totalPages: 2, empty: false, totals: { trips: 22, incidents: 0, upkeep: 0 },
   };
   details = { t1: tripDetail('t1'), t2: tripDetail('t2') };
   vi.stubGlobal('matchMedia', (query: string) => ({ matches: narrow, media: query, addEventListener: vi.fn(), removeEventListener: vi.fn() }));
@@ -109,7 +109,7 @@ describe('Carnet de bord', () => {
     listBody = { ...listBody, page: 2 };
     render(<LogbookPage />);
     expect(await screen.findByText(/Mission t1/)).toBeTruthy();
-    expect(requested).toContain('/api/vehicles/VL001/logbook?page=2');
+    expect(requested).toContain('/api/vehicles/VL001/logbook?page=2&filter=all&period=3m');
     fireEvent.click(screen.getByRole('button', { name: 'Page précédente' }));
     expect(nav.search).toBe('');
   });
@@ -161,7 +161,7 @@ describe('Carnet de bord', () => {
     expect(await screen.findByText('Véhicule non trouvé')).toBeTruthy();
     unmount();
     listStatus = 200;
-    listBody = { ...listBody, entries: [], totalPages: 1, totals: { trips: 0, incidents: 0, upkeep: 0 } };
+    listBody = { ...listBody, entries: [], empty: true, totalPages: 1, totals: { trips: 0, incidents: 0, upkeep: 0 } };
     render(<LogbookPage />);
     expect(await screen.findByText('Aucune sortie enregistrée pour ce véhicule.')).toBeTruthy();
     expect(screen.queryByLabelText('Détail de la ligne choisie')).toBeNull();
@@ -231,5 +231,61 @@ describe('Carnet de bord', () => {
     expect(pane.getByText('En cours')).toBeTruthy();
     fireEvent.click(rows()[3]);
     expect(within(screen.getByLabelText('Détail de la ligne choisie')).getByText('30 nov. 2026')).toBeTruthy();
+  });
+
+  it('période et filtre : dans l\'URL, retour à la page 1, relus au rechargement', async () => {
+    nav.search = 'page=2&ligne=trip:t1';
+    const { unmount } = render(<LogbookPage />);
+    await screen.findByRole('grid');
+    expect(screen.getByRole('button', { name: '3 mois' }).getAttribute('aria-pressed')).toBe('true');
+    fireEvent.click(screen.getByRole('button', { name: 'Avec incident' }));
+    expect(nav.search).toBe('afficher=incident');
+    fireEvent.click(screen.getByRole('button', { name: '12 mois' }));
+    expect(nav.search).toBe('afficher=incident&periode=12m');
+    await waitFor(() => expect(requested).toContain('/api/vehicles/VL001/logbook?page=1&filter=incident&period=12m'));
+    unmount();
+    render(<LogbookPage />);
+    await screen.findByRole('grid');
+    expect(screen.getByRole('button', { name: '12 mois' }).getAttribute('aria-pressed')).toBe('true');
+    expect(screen.getByRole('button', { name: 'Avec incident' }).getAttribute('aria-pressed')).toBe('true');
+  });
+
+  it('dates : désactivent le raccourci ; début après la fin : message, liste conservée, rien demandé', async () => {
+    nav.search = 'periode=all';
+    render(<LogbookPage />);
+    await screen.findByRole('grid');
+    fireEvent.change(screen.getByLabelText('au'), { target: { value: '2026-12-15' } });
+    expect(nav.search).toBe('au=2026-12-15');
+    expect(screen.getByRole('button', { name: 'Tout', pressed: false })).toBeTruthy();
+    await waitFor(() => expect(requested).toContain('/api/vehicles/VL001/logbook?page=1&filter=all&to=2026-12-15'));
+    const before = requested.filter(u => u.includes('logbook?')).length;
+    // Année en cours de frappe : rien ne part.
+    fireEvent.change(screen.getByLabelText('du'), { target: { value: '0202-12-20' } });
+    expect(nav.search).toBe('au=2026-12-15');
+    fireEvent.change(screen.getByLabelText('du'), { target: { value: '2026-12-20' } });
+    expect(screen.getByText('La date de début est après la date de fin.')).toBeTruthy();
+    expect(rows()).toHaveLength(2);
+    expect(requested.filter(u => u.includes('logbook?'))).toHaveLength(before);
+  });
+
+  it('rien sur la période : « Tout afficher » lève la période et le filtre', async () => {
+    nav.search = 'afficher=check&du=2026-12-01';
+    listBody = { ...listBody, entries: [], totalPages: 1, totals: { trips: 0, incidents: 0, upkeep: 0 } };
+    render(<LogbookPage />);
+    expect(await screen.findByText('Rien sur cette période.')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Tout afficher' }));
+    expect(nav.search).toBe('periode=all');
+  });
+
+  it('erreur du registre au changement de filtre : liste et filtres conservés, « Réessayer »', async () => {
+    render(<LogbookPage />);
+    await screen.findByText(/Mission t2/);
+    listStatus = 500;
+    fireEvent.click(screen.getByRole('button', { name: 'Entretien' }));
+    const alert = await screen.findByRole('alert');
+    expect(rows()).toHaveLength(2);
+    listStatus = 200;
+    fireEvent.click(within(alert).getByRole('button', { name: 'Réessayer' }));
+    await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
   });
 });

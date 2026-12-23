@@ -16,9 +16,10 @@ import { db, seedVehicle, seedUser, seedTrip, seedChecklistItem, seedIncident } 
 const as = (roles: string[], ulId = 'ul-paris-18', extra: Record<string, unknown> = {}) =>
   vi.mocked(auth).mockResolvedValue({ user: { id: 'me', email: 'me@test.com', roles, ulId, ...extra }, expires: '2099-01-01' } as never);
 
-const list = (id = 'VL001', query = '') =>
+/** « Tout » sauf mention contraire : la période par défaut dépend de la date du jour. */
+const list = (id = 'VL001', query = '?period=all') =>
   LIST(new Request(`http://localhost/api/vehicles/${id}/logbook${query}`), { params: Promise.resolve({ id }) });
-const listBody = async (id = 'VL001', query = ''): Promise<LogbookResponse> => (await list(id, query)).json();
+const listBody = async (id = 'VL001', query = '?period=all'): Promise<LogbookResponse> => (await list(id, query)).json();
 const detail = (tripId: string, id = 'VL001') =>
   DETAIL(new Request('http://localhost/x'), { params: Promise.resolve({ id, tripId }) });
 const set = (table: string, id: string, values: Record<string, string | number | null>) => db.execute({
@@ -45,7 +46,10 @@ describe('accès au carnet de bord', () => {
     expect((await detail('trip-1')).status).toBe(403);
   });
 
-  it('400 pour une page invalide', async () => {
+  it('400 pour une page, une date, une période ou un filtre invalide, et un début après la fin', async () => {
+    for (const q of ['?from=2026-02-30', '?to=hier', '?period=2ans', '?filter=x', '?from=2026-12-15&to=2026-12-01']) {
+      expect((await list('VL001', q)).status, q).toBe(400);
+    }
     expect((await list('VL001', '?page=0')).status).toBe(400);
     expect((await list('VL001', '?page=abc')).status).toBe(400);
   });
@@ -99,14 +103,14 @@ describe('registre', () => {
     // Conducteur sans compte (les clés étrangères ne sont pas appliquées en prod).
     await set('Trip', 't10', { driverId: null });
 
-    const pages = [await listBody(), await listBody('VL001', '?page=2'), await listBody('VL001', '?page=3')];
+    const pages = [await listBody(), await listBody('VL001', '?period=all&page=2'), await listBody('VL001', '?period=all&page=3')];
     const ids = pages.flatMap(p => p.entries.map(e => e.id));
     expect(ids).toEqual(Array.from({ length: 45 }, (_, i) => `t${44 - i}`));
     expect(pages[0]).toMatchObject({ page: 1, totalPages: 3, totals: { trips: 45, incidents: 0, upkeep: 0 } });
     expect(pages[0].entries[0]).toMatchObject({ checkInAt: null, distanceKm: null, desinfType: null });
     expect(pages.flatMap(p => p.entries).find(e => e.id === 't10')).toMatchObject({ driverName: null });
     // Au-delà de la dernière page : la dernière.
-    expect((await listBody('VL001', '?page=99')).page).toBe(3);
+    expect((await listBody('VL001', '?period=all&page=99')).page).toBe(3);
   });
 
   it('ligne légère : checklist additionnée, désinfection affichée, sans photo ni commentaire', async () => {
@@ -123,7 +127,7 @@ describe('registre', () => {
   });
 
   it('véhicule sans sortie', async () => {
-    expect(await listBody()).toMatchObject({ entries: [], page: 1, totalPages: 1, totals: { trips: 0, incidents: 0, upkeep: 0 } });
+    expect(await listBody()).toMatchObject({ entries: [], empty: true, page: 1, totalPages: 1, totals: { trips: 0, incidents: 0, upkeep: 0 } });
   });
 });
 
@@ -212,7 +216,7 @@ describe('incidents', () => {
     for (let i = 0; i < 20; i++) await seedTrip({ id: `n${i}`, checkOutAt: `2026-12-15T${String(i).padStart(2, '0')}:00:00.000Z`, checkInAt: `2026-12-15T${String(i).padStart(2, '0')}:30:00.000Z` });
     await incident('flash', { occurredAt: '2026-12-08T11:05' });
     expect((await listBody()).entries.some(e => e.id === 'flash')).toBe(false);
-    expect((await listBody('VL001', '?page=2')).entries.map(e => e.id)).toEqual(['t12', 'flash', 't6']);
+    expect((await listBody('VL001', '?period=all&page=2')).entries.map(e => e.id)).toEqual(['t12', 'flash', 't6']);
   });
 });
 
@@ -232,5 +236,52 @@ describe('entretiens et immobilisations', () => {
     expect(body.entries[1]).toMatchObject({ day: '2026-12-03', endDay: '2026-12-05' });
     expect(body.entries[4]).toMatchObject({ kind: 'maintenance', type: 'CT', day: '2026-11-30', mileage: 48160 });
     expect(body.totals).toEqual({ trips: 2, incidents: 0, upkeep: 4 });
+  });
+});
+
+describe('période et filtres', () => {
+  const returned = (id: string, day: string) => seedTrip({ id, checkOutAt: `${day}T09:00:00.000Z`, checkInAt: `${day}T10:00:00.000Z` });
+  const ids = async (query: string) => (await listBody('VL001', query)).entries.map(e => e.id);
+
+  it('3 mois par défaut ; « Rien » n\'est pas « aucune entrée »', async () => {
+    const ago = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString().slice(0, 10);
+    await returned('vieille', ago(200));
+    expect(await listBody('VL001', '')).toMatchObject({ entries: [], empty: false, totals: { trips: 0 } });
+    await returned('recente', ago(40));
+    expect(await ids('')).toEqual(['recente']);
+    expect(await ids('?period=30d')).toEqual([]);
+    expect(await ids('?period=12m')).toEqual(['recente', 'vieille']);
+  });
+
+  it('chaque filtre, combiné à une plage', async () => {
+    for (const day of ['01', '02', '03', '04', '05', '06', '07', '08']) await returned(`d${day}`, `2026-12-${day}`);
+    await seedTrip({ id: 'ouverte', checkOutAt: '2026-12-09T09:00:00.000Z' });
+    await set('Trip', 'ouverte', { checklistOut: '{"a":false}', photosSkipped: 1 });
+    await set('Trip', 'd01', { checklistOut: '{"a":true,"b":false}' });
+    await set('Trip', 'd02', { conditionIn: 'Problème signalé' });
+    await set('Trip', 'd03', { incident: 'Rayure' });
+    await set('Trip', 'd04', { photosSkippedIn: 1 });
+    await set('Trip', 'd05', { desinfType: 'simple', checklistOut: '{"a":true}' });
+    await set('Trip', 'd06', { missionType: 'Désinfection' });
+    await set('Trip', 'd07', { desinfType: 'aucune' });
+    await set('Trip', 'd08', { desinfLotNumber: '24-118' });
+    await seedIncident({ id: 'lie', userId: 'user-driver', tripId: 'd05', status: 'SUBMITTED' });
+    await set('IncidentReport', 'lie', { occurredAt: '2026-12-05T10:30' });
+    await seedIncident({ id: 'seul', userId: 'user-driver', status: 'SUBMITTED' });
+    await set('IncidentReport', 'seul', { occurredAt: '2026-12-07T18:00' });
+    await db.execute(`INSERT INTO "VehicleMaintenanceRecord" (id, vehicleId, date, type) VALUES ('ct', 'VL001', '2026-12-02', 'CT')`);
+
+    const all = '?from=2026-12-01&to=2026-12-31';
+    expect(await ids(`${all}&filter=incident`)).toEqual(['seul', 'd05', 'lie', 'd03']);
+    expect(await ids(`${all}&filter=check`)).toEqual(['d04', 'd03', 'd02', 'd01']);
+    expect(await ids(`${all}&filter=desinf`)).toEqual(['d08', 'd06', 'd05', 'lie']);
+    expect(await ids(`${all}&filter=upkeep`)).toEqual(['ct']);
+
+    const first = '?from=2026-12-01&to=2026-12-03';
+    expect(await ids(`${first}&filter=incident`)).toEqual(['d03']);
+    expect(await ids(`${first}&filter=check`)).toEqual(['d03', 'd02', 'd01']);
+    expect(await ids(`${first}&filter=desinf`)).toEqual([]);
+    expect(await ids('?from=2026-12-03&filter=upkeep')).toEqual([]);
+    expect(await ids(first)).toEqual(['d03', 'ct', 'd02', 'd01']);
   });
 });

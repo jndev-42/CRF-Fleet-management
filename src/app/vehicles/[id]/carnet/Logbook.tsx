@@ -4,10 +4,11 @@ import Pagination from '@/components/Pagination';
 import type { LogbookResponse } from '@/lib/logbook/types';
 import { plural } from './format';
 import LoadError from './LoadError';
+import LogbookFilters from './LogbookFilters';
 import LogbookRegister, { entryKey, rowDomId, targetKey } from './LogbookRegister';
 import LogbookPane from './LogbookPane';
 import { useJson } from './useJson';
-import { useLogbookUrl } from './useLogbookUrl';
+import { apiQuery, useLogbookUrl } from './useLogbookUrl';
 import { useNarrow } from './useNarrow';
 import styles from './carnet.module.css';
 
@@ -19,11 +20,14 @@ interface Props {
 }
 
 export default function Logbook({ vehicleRef, skeleton, notFound }: Props) {
-    const { page, selected, update } = useLogbookUrl();
+    const { view, update, refine } = useLogbookUrl();
+    const { selected } = view;
     const narrow = useNarrow();
     // Le segment dynamique arrive encodé : on le décode avant de le ré-encoder.
     const apiBase = `/api/vehicles/${encodeURIComponent(safeDecode(vehicleRef))}/logbook`;
-    const { data, error, loading, reload } = useJson<LogbookResponse>(`${apiBase}?page=${page}`);
+    // Dates inversées : rien n'est demandé, la liste précédente reste.
+    const invalidRange = view.from !== null && view.to !== null && view.from > view.to;
+    const { data, error, loading, reload } = useJson<LogbookResponse>(invalidRange ? null : `${apiBase}?${apiQuery(view)}`);
 
     // Sur ordinateur, la ligne la plus récente est choisie d'office.
     const first = data?.entries[0];
@@ -47,44 +51,47 @@ export default function Logbook({ vehicleRef, skeleton, notFound }: Props) {
     };
 
     if (error && (error.status === 404 || error.status === 403)) return notFound;
-    if (!data) {
-        return error ? <LoadError message={error.message} onRetry={reload} /> : skeleton;
-    }
+    if (!data && !error && !invalidRange) return skeleton;
 
-    const { vehicle, entries, totals } = data;
+    const vehicle = data?.vehicle;
+    const entries = data?.entries ?? [];
     return (
         <>
             <div hidden={showDetailOnly}>
-                <Link href={`/vehicles/${encodeURIComponent(vehicle.name)}`} className="back-link">← Retour à la fiche {vehicle.name}</Link>
+                <Link href={vehicle ? `/vehicles/${encodeURIComponent(vehicle.name)}` : '/vehicles'} className="back-link">
+                    ← {vehicle ? `Retour à la fiche ${vehicle.name}` : 'Retour aux véhicules'}
+                </Link>
                 <div className={styles.head}>
-                    <h1 className="page-title">Carnet de bord · {vehicle.name}</h1>
-                    <p className={styles.summary}>{[vehicle.type, vehicle.plate, vehicle.ulName].filter(Boolean).join(' · ')}</p>
+                    <h1 className="page-title">Carnet de bord{vehicle && ` · ${vehicle.name}`}</h1>
+                    <p className={styles.summary}>{[vehicle?.type, vehicle?.plate, vehicle?.ulName].filter(Boolean).join(' · ')}</p>
                 </div>
+                <LogbookFilters view={view} refine={refine} />
             </div>
 
             <div className={styles.layout}>
                 <div hidden={showDetailOnly} className={styles.registerCard}>
                     {error && <LoadError message={error.message} onRetry={reload} />}
-                    {entries.length === 0 ? (
+                    {data && (entries.length > 0 ? (
+                        <>
+                            <LogbookRegister entries={entries} selectedKey={selectedKey} onSelect={select} busy={loading} />
+                            <div className={styles.footer}>
+                                <Pagination
+                                    label="Pagination du carnet de bord"
+                                    summary={totalsLabel(data.totals)}
+                                    page={data.page}
+                                    totalPages={data.totalPages}
+                                    onChange={p => update({ page: p === 1 ? null : String(p), ligne: null })}
+                                />
+                            </div>
+                        </>
+                    ) : data.empty ? (
                         <div className="empty-state"><div className="empty-state-title">Aucune sortie enregistrée pour ce véhicule.</div></div>
                     ) : (
-                        <LogbookRegister entries={entries} selectedKey={selectedKey} onSelect={select} busy={loading} />
-                    )}
-                    {entries.length > 0 && (
-                        <div className={styles.footer}>
-                            <Pagination
-                                label="Pagination du carnet de bord"
-                                summary={[
-                                    plural(totals.trips, 'sortie'),
-                                    totals.incidents > 0 && plural(totals.incidents, 'incident'),
-                                    totals.upkeep > 0 && plural(totals.upkeep, 'entretien'),
-                                ].filter(Boolean).join(' · ')}
-                                page={data.page}
-                                totalPages={data.totalPages}
-                                onChange={p => update({ page: p === 1 ? null : String(p), ligne: null })}
-                            />
+                        <div className="empty-state">
+                            <div className="empty-state-title">Rien sur cette période.</div>
+                            <button type="button" className={`btn btn-secondary ${styles.action}`} onClick={() => refine({ periode: 'all', du: null, au: null, afficher: null })}>Tout afficher</button>
                         </div>
-                    )}
+                    ))}
                 </div>
                 {selectedKey && (
                     <LogbookPane
@@ -100,6 +107,14 @@ export default function Logbook({ vehicleRef, skeleton, notFound }: Props) {
             </div>
         </>
     );
+}
+
+function totalsLabel({ trips, incidents, upkeep }: LogbookResponse['totals']): string {
+    return [
+        (trips > 0 || incidents + upkeep === 0) && plural(trips, 'sortie'),
+        incidents > 0 && plural(incidents, 'incident'),
+        upkeep > 0 && plural(upkeep, 'entretien'),
+    ].filter(Boolean).join(' · ');
 }
 
 function safeDecode(value: string): string {

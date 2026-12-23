@@ -28,6 +28,11 @@
 .pane:focus { outline: none; }
 .pane p { margin: 0; }
 
+.filters { margin-bottom: 16px; }
+.filterRow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 8px; }
+.filterLabel { display: inline-flex; align-items: center; gap: 6px; color: var(--text-secondary); font-size: 13px; }
+.date { width: auto; padding: 6px 10px; font-size: 13px; }
+
 /* ── Registre ── */
 .register { width: 100%; border-collapse: collapse; font-size: 13px; }
 .busy { opacity: 0.6; }
@@ -124,7 +129,7 @@ td .badge:first-child { margin-left: 0; }
 @media (max-width: 899px) {
     .layout { grid-template-columns: minmax(0, 1fr); }
     .pane { position: static; max-height: none; }
-    .action, .back { min-height: 44px; }
+    .action, .back, .chip, .date { min-height: 44px; }
 
     /* Cartes empilées ; les rôles ARIA explicites gardent la lecture en tableau. */
     .registerCard { background: none; border: none; }
