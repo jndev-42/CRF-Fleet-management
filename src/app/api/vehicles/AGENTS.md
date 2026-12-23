@@ -29,7 +29,7 @@ Manages the fleet: list all vehicles for a user's UL (or DT if DT-role user), an
 ### Working In This Directory
 **GET /api/vehicles** — Any authenticated user. Returns vehicles for their UL (or DT's ULs if `?view=dt`). DT role requires the active UL to be attached to a DT (`UniteLocale.dtId`; 400 otherwise). Optional `?vehicleType=VPSP|VL` filters by type. Response includes active trip data and active maintenance status. Users without UL get empty list.
 
-**POST /api/vehicles** — ADMIN only. Creates vehicle with name, type, plate, and optional fields (fuel type, capacity, DSA flag, VIN, registration date, revision intervals). Validates unique name/plate (case-insensitive). Automatically assigns to user's UL if present. If `hasDSA=true`, creates DSA checkout checklist item. Returns `{ success: true, id, ... }` 201.
+**POST /api/vehicles** — ADMIN only. Creates vehicle with name, type, plate, and optional fields (fuel type, capacity, DSA flag, VIN, registration date, revision intervals). Validates unique name/plate across all ULs (case-insensitive; the name is trimmed before being stored and compared with `UPPER(TRIM(name))`). Automatically assigns to user's UL if present. If `hasDSA=true`, creates DSA checkout checklist item. Returns `{ success: true, id, ... }` 201.
 
 **Key business rules:**
 - Vehicle status synced with active maintenance: if maintenance active and status ≠ IN_USE, sets to MAINTENANCE

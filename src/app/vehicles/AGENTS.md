@@ -10,6 +10,10 @@ Fleet overview (`/vehicles`) — the app's main landing surface for drivers. Sho
 | File | Description |
 |------|-------------|
 | `page.tsx` | `VehiclesPage` — vehicle fetch + per-vehicle Renault fetch, UL/DT view toggle, stats, filters, card grid, add-vehicle modal. |
+| `FleetScopeToggle.tsx` | View group « Vue UL / Vue globale / Points d'attention » (count on the last button), hidden in Suivi technique. |
+| `AttentionView.tsx`, `AttentionVehicleBlock.tsx`, `attention.module.css` | « Points d'attention » view (v5.78.0): loading, error, empty states, UL filter (active DT only), one block per vehicle. The block header opens the vehicle page **without** `?dtView=true`. |
+| `useAttentionView.ts` | URL state: `?vue=attention&ul=<UL id>` (`ul=dt` = the DT's own vehicles). `useDtFilters` and `useFleetTrackingView` drop `ul` when leaving the view. |
+| `useAttention.ts` | Loads `GET /api/fleet-tracking/attention` apart from the fleet: one response for the count and the view. A failed load leaves the button without a count. |
 
 ## Subdirectories
 | Directory | Purpose |
@@ -19,8 +23,9 @@ Fleet overview (`/vehicles`) — the app's main landing surface for drivers. Sho
 ## For AI Agents
 
 ### Working In This Directory
-**Minimum role: any authenticated user** — unauthenticated users are pushed to `/login` and the page returns `null`. Two capability gates:
-- `isAdmin` (`isAdminOrAbove`) → "Ajouter un véhicule" button, hidden while in DT view.
+**Minimum role: any authenticated user** — unauthenticated users are pushed to `/login` and the page returns `null`. Capability gates:
+- `isAdmin` (`canManageVehicles`: ADMIN+, RESP_VEHICULE, DT) → "Ajouter un véhicule" button, hidden while in DT view.
+- `isAdmin` also opens « Points d'attention », even without global view (`?vue=attention` is ignored otherwise).
 - `canAccessDtView` = `canViewGlobalFleet(userRoles) && Boolean(activeUL?.dtId ?? activeUL?.dtCode)` → the UL/DT toggle. **Both conditions matter:** a DT-role user whose active UL has no DT gets no toggle.
 
 **DT active (sélecteur d'UL).** Quand `session.user.dtId` est posé, `session.user.ulId` est l'UL d'appui de la DT (jamais un id de DT) et `activeUL` (ULContext) la représente. La page propose « Véhicules de la DT » (vue normale : ajout, suivi technique) et « Vue globale » (`isDtView`, toutes les UL + la DT) ; en DT active les fiches s'ouvrent en gestion (`manageable` → pas de `?dtView=true`, `isDtManager` sur la fiche). Le menu se limite à Véhicules (`Navbar`) et `src/proxy.ts` refuse les autres routes (403 / redirection).

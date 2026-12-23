@@ -41,6 +41,7 @@ export function useFleetTrackingView(canUse: boolean) {
         params.delete('dossier');
         params.delete('filtre');
         params.delete('vehicule');
+        params.delete('ul');
         if (next.tracking) {
             const nextTab = next.tab ?? DEFAULT_FLEET_TRACKING_TAB;
             params.set('vue', 'suivi');
@@ -54,7 +55,11 @@ export function useFleetTrackingView(canUse: boolean) {
         router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
     }, [searchParams, router, pathname]);
 
-    const setTracking = useCallback((on: boolean) => write({ tracking: on, tab }), [write, tab]);
+    const setTracking = useCallback((on: boolean) => {
+        // « Flotte » déjà active : ne pas quitter la vue de flotte ouverte (Points d'attention).
+        if (!on && !isTracking) return;
+        write({ tracking: on, tab });
+    }, [write, tab, isTracking]);
     /** Change d'onglet, avec éventuellement un filtre d'ouverture (`filtre`, `vehicule`). */
     const setTab = useCallback((next: FleetTrackingTab, filter?: FleetTabFilter) => write({ tracking: true, tab: next, filter }), [write]);
     /**
