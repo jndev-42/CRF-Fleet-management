@@ -53,6 +53,7 @@ vi.mock('@/lib/push', () => ({ sendPushNotification: vi.fn().mockResolvedValue(u
 // module — la poser ici suffit pour `encryptSecret` comme pour `decryptSecret`.
 process.env.CREDENTIALS_ENCRYPTION_KEY = 'a'.repeat(64);
 
+import { parisDay } from '@/lib/maintenanceUtils';
 import { GET as cronGet } from '@/app/api/cron/daily-mileage-check/route';
 import { BrandAuthError, BrandTransientError, fetchRenaultVehicleData, type RenaultVehicleData } from '@/lib/renault';
 import { encryptSecret } from '@/lib/crypto';
@@ -189,6 +190,31 @@ describe('GET /api/cron/daily-mileage-check', () => {
         expect(res.status).toBe(200);
         const rows = await db.execute(`SELECT id FROM "AuditLog"`);
         expect(rows.rows.map(r => r.id)).toEqual(['recent']);
+    });
+
+    it('purge le compteur de mails selon la même rétention', async () => {
+        delete process.env.CRON_SECRET;
+        const days = [0, 29, 31, 200].map(age => parisDay(new Date(Date.now() - age * 24 * 60 * 60 * 1000)));
+        for (const day of days) await db.execute({ sql: `INSERT INTO "MailDailyCount" (day, sent) VALUES (?, 1)`, args: [day] });
+
+        expect((await GET(makeRequest())).status).toBe(200);
+        const rows = await db.execute(`SELECT day FROM "MailDailyCount" ORDER BY day DESC`);
+        expect(rows.rows.map(r => r.day)).toEqual(days.slice(0, 2));
+    });
+
+    it("compteur de mails absent (avant la migration) : le cron continue et le journal d'audit est purgé", async () => {
+        delete process.env.CRON_SECRET;
+        await db.execute(`INSERT INTO "AuditLog" (id, createdAt, method, path, action, status) VALUES ('old', '2020-01-01T00:00:00.000Z', 'POST', '/api/x', 'X', 200)`);
+        const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
+        await db.execute(`ALTER TABLE "MailDailyCount" RENAME TO "MailDailyCount_hidden"`);
+        try {
+            expect((await GET(makeRequest())).status).toBe(200);
+            expect(spy).toHaveBeenCalledWith('[mail] purge du compteur impossible :', expect.any(String));
+            expect((await db.execute(`SELECT id FROM "AuditLog"`)).rows).toHaveLength(0);
+        } finally {
+            await db.execute(`ALTER TABLE "MailDailyCount_hidden" RENAME TO "MailDailyCount"`);
+            spy.mockRestore();
+        }
     });
 
     it("un échec de purge du journal d'audit n'interrompt pas le cron", async () => {

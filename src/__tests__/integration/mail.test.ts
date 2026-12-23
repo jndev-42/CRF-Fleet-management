@@ -82,6 +82,10 @@ const unsubscribeTarget = (mail: SentMail) => {
 const setPreference = (id: string, value: string | null) =>
     db.execute({ sql: `UPDATE "User" SET mailPreference = ? WHERE id = ?`, args: [value, id] });
 
+/** Lignes du compteur journalier : jour, envoyés, refusés. */
+const counts = async () => (await db.execute(`SELECT day, sent, refused FROM "MailDailyCount" ORDER BY day`)).rows
+    .map(r => [r.day, r.sent, r.refused]);
+
 let errorSpy: ReturnType<typeof vi.spyOn>;
 let warnSpy: ReturnType<typeof vi.spyOn>;
 const logged = () => [...errorSpy.mock.calls, ...warnSpy.mock.calls].map(args => args.map(String).join(' '));
@@ -373,6 +377,112 @@ describe('production', () => {
         await seedPeople('u1');
         await notify(['u1']);
         expect(after).not.toHaveBeenCalled();
+    });
+});
+
+describe('compteur journalier', () => {
+    const refusal = Object.assign(new Error('refus'), { code: 'EENVELOPE', responseCode: 550, response: '550-5.1.1 unknown' });
+
+    beforeEach(() => {
+        asProduction();
+        // Seule la date est simulée : les minuteries et la base restent réelles.
+        vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-23T12:00:00Z') });
+    });
+    afterEach(() => { vi.useRealTimers(); });
+
+    it('trois envoyés et un refusé, en une seule écriture et sans adresse', async () => {
+        await seedPeople('u1', 'u2', 'u3', 'u4');
+        sendMail.mockRejectedValueOnce(refusal);
+        const execute = vi.spyOn(db, 'execute');
+        try {
+            await notify(['u1', 'u2', 'u3', 'u4']);
+            await runAfter();
+            const writes = execute.mock.calls.map(([stmt]) => stmt as unknown as { sql?: string; args?: unknown[] })
+                .filter(stmt => stmt.sql?.includes('MailDailyCount'));
+            expect(writes).toHaveLength(1);
+            expect(writes[0].args).toEqual(['2026-12-23', 3, 1]);
+        } finally {
+            execute.mockRestore();
+        }
+        expect(await counts()).toEqual([['2026-12-23', 3, 1]]);
+    });
+
+    it.each([
+        ['hiver', '2026-12-23T22:59:59Z', '2026-12-23T23:00:00Z', '2026-12-23', '2026-12-24'],
+        ['été', '2026-07-14T21:59:59Z', '2026-07-14T22:00:00Z', '2026-07-14', '2026-07-15'],
+    ])('change de jour à minuit heure de Paris, au sein d\'un même lot (%s)', async (_label, before, after, dayBefore, dayAfter) => {
+        await seedPeople('u1', 'u2');
+        sendMail.mockImplementationOnce(async () => { vi.setSystemTime(new Date(before)); });
+        sendMail.mockImplementationOnce(async () => {
+            await new Promise(resolve => setTimeout(resolve, 20));
+            vi.setSystemTime(new Date(after));
+        });
+        await notify(['u1', 'u2']);
+        await runAfter();
+        expect(await counts()).toEqual([[dayBefore, 1, 0], [dayAfter, 1, 0]]);
+    });
+
+    it('lots simultanés : tous comptés', async () => {
+        await seedPeople('u1', 'u2', 'u3');
+        for (let i = 0; i < 12; i++) await notify(['u1', 'u2', 'u3']);
+        await runAfter();
+        expect(await counts()).toEqual([['2026-12-23', 36, 0]]);
+    });
+
+    it('compte bloqué : seuls les mails présentés à Gmail comptent, pas ceux restés en file', async () => {
+        await seedPeople(...Array.from({ length: 10 }, (_, i) => `u${i}`));
+        // Trois connexions : un envoi réussi, un refus du compte, un mail encore en file que la fermeture vide.
+        let drain: (e: Error) => void = () => {};
+        close.mockImplementation(() => drain(new Error('Connection pool was closed')));
+        sendMail
+            .mockResolvedValueOnce({})
+            .mockImplementationOnce(() => new Promise((_resolve, reject) => { drain = reject; }))
+            .mockRejectedValue(Object.assign(new Error('refus'), { code: 'EAUTH', responseCode: 535 }));
+        await notify(Array.from({ length: 10 }, (_, i) => `u${i}`));
+        await runAfter();
+
+        const [[, sentCount, refused]] = await counts();
+        expect(sentCount).toBe(1);
+        // Tous les appels, sauf l'envoi réussi et celui vidé de la file.
+        expect(refused).toBe(sendMail.mock.calls.length - 2);
+        expect(sendMail.mock.calls.length).toBeLessThan(10);
+    });
+
+    it('lot interrompu avant la fin : ce qui est parti est déjà compté', async () => {
+        await seedPeople('u1', 'u2');
+        let finish: () => void = () => {};
+        sendMail.mockResolvedValueOnce({});
+        sendMail.mockImplementationOnce(() => new Promise<void>(resolve => { finish = resolve; }));
+        await notify(['u1', 'u2']);
+        const done = runAfter();
+        // Gmail ne répond pas au second mail : le premier est écrit sans attendre la fin du lot.
+        await vi.waitFor(async () => expect(await counts()).toEqual([['2026-12-23', 1, 0]]), { timeout: 4_000, interval: 100 });
+        finish();
+        await done;
+        expect(await counts()).toEqual([['2026-12-23', 2, 0]]);
+    });
+
+    it('table absente (avant la migration) : les mails partent, l\'échec est journalisé', async () => {
+        await seedPeople('u1', 'u2');
+        await db.execute(`ALTER TABLE "MailDailyCount" RENAME TO "MailDailyCount_hidden"`);
+        try {
+            await notify(['u1', 'u2']);
+            await runAfter();
+            expect(recipients()).toEqual(['u1@test.com', 'u2@test.com']);
+            expect(close).toHaveBeenCalledTimes(1);
+            expect(mailLogs()).toEqual([expect.stringContaining('compteur journalier non mis à jour')]);
+            expect(logged().join()).not.toContain('@');
+        } finally {
+            await db.execute(`ALTER TABLE "MailDailyCount_hidden" RENAME TO "MailDailyCount"`);
+        }
+    });
+
+    it('preview : le mail de test compte pour un, quel que soit le nombre de destinataires', async () => {
+        asPreview();
+        await seedPeople('u1', 'u2', 'u3');
+        await notify(['u1', 'u2', 'u3']);
+        await runAfter();
+        expect(await counts()).toEqual([['2026-12-23', 1, 0]]);
     });
 });
 

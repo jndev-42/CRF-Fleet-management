@@ -6,6 +6,7 @@ import { unauthorizedResponse } from '@/lib/apiAuth';
 import { getErrorMessage } from '@/lib/utils/error';
 import { ROLES } from '@/lib/roles';
 import { purgeAuditLogs } from '@/lib/audit/log';
+import { purgeMailCounts } from '@/lib/mail/dailyCount';
 
 // Le contrôle kilométrique, puis la recopie prod → démo (plusieurs minutes possibles).
 export const maxDuration = 300;
@@ -34,6 +35,14 @@ async function runDailyChecks(): Promise<NextResponse> {
         console.log(`Cron: ${purged} entrée(s) du journal d'audit purgée(s)`);
     } catch (e: unknown) {
         console.error('[audit] purge impossible :', getErrorMessage(e));
+    }
+
+    // Compteur journalier de mails : même rétention, isolé de la même façon.
+    try {
+        const purged = await purgeMailCounts();
+        console.log(`Cron: ${purged} jour(s) du compteur de mails purgé(s)`);
+    } catch (e: unknown) {
+        console.error('[mail] purge du compteur impossible :', getErrorMessage(e));
     }
 
     try {

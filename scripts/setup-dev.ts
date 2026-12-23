@@ -10,6 +10,7 @@ import crypto from 'crypto';
 import { DEFAULT_EXPENSE_BUDGETS, seedDefaultBudgets } from '../src/lib/expenses/budgets';
 import { REFERENTIEL_FTS_DDL, REFERENTIEL_TABLES } from '../src/lib/referentiel/schema';
 import { AUDIT_LOG_DDL, AUDIT_LOG_INDEXES, AUDIT_LOG_VIA_COLUMN_DDL } from '../src/lib/audit/schema';
+import { MAIL_DAILY_COUNT_DDL } from '../src/lib/mail/dailyCountSchema';
 import { MCP_TOKEN_DDL, MCP_TOKEN_INDEXES } from '../src/lib/mcp/schema';
 import { SEASONAL_THEME_DDL, SEASONAL_THEME_UL_DDL } from '../src/lib/themes/schema';
 import { PUSH_SUBSCRIPTION_DDL, PUSH_SUBSCRIPTION_USER_INDEX_DDL } from '../src/lib/push/schema';
@@ -871,6 +872,10 @@ async function main() {
     if (!auditCols.rows.some(r => r.name === 'via')) {
         await db.execute(AUDIT_LOG_VIA_COLUMN_DDL);
     }
+
+    // ── Compteur journalier de mails ──────────────────────────────
+
+    await db.execute(MAIL_DAILY_COUNT_DDL);
 
     // ── Jetons d'accès IA (serveur MCP) ───────────────────────────
 

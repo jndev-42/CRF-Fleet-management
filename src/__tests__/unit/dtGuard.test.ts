@@ -15,7 +15,7 @@ describe('isDtAllowedApi — liste blanche véhicules', () => {
 
     it.each([
         '/api/expenses', '/api/expenses/e1', '/api/inventory/items', '/api/uniforms/items', '/api/missions',
-        '/api/referentiel/search', '/api/users', '/api/stats/expenses', '/api/stats/expenses/csv', '/api/stats/expenses/pdf', '/api/stats/other', '/api/audit-logs', '/api/mcp',
+        '/api/referentiel/search', '/api/users', '/api/stats/expenses', '/api/stats/expenses/csv', '/api/stats/expenses/pdf', '/api/stats/other', '/api/audit-logs', '/api/audit-logs/mail-counts', '/api/mcp',
         '/api/vehiclesx', '/api/dtx', '/api/mail-unsubscribe/x',
     ])('refuse %s', (path) => {
         expect(isDtAllowedApi(path, 'GET')).toBe(false);

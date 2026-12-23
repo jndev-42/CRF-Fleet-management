@@ -9,6 +9,7 @@ import type { CatalogRoute } from './routes';
 
 export const MCP_API_CATALOG: readonly CatalogRoute[] = [
     { path: "/api/audit-logs", methods: ['GET'] },
+    { path: "/api/audit-logs/mail-counts", methods: ['GET'] },
     { path: "/api/banners", methods: ['GET', 'POST'] },
     { path: "/api/banners/[id]", methods: ['PATCH', 'DELETE'] },
     { path: "/api/brand-credentials", methods: ['GET'] },

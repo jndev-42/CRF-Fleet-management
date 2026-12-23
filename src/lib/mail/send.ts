@@ -13,6 +13,7 @@ import { isDemoRequest } from '@/lib/demo/server';
 import { getErrorMessage } from '@/lib/utils/error';
 import { mailMode, mailOrigin, TEST_RECIPIENT, type MailEnv } from './mode';
 import type { MailCategory } from './categories';
+import { openMailCounter } from './dailyCount';
 import { resolveNotice, type MailNotice } from './notices';
 import { acceptsMail } from './preference';
 import { absoluteLink, renderMail, type RenderedMail } from './render';
@@ -168,6 +169,11 @@ function accountFailure(e: unknown): string | null {
     return null;
 }
 
+/** Mail vidé de la file à la fermeture du pool (nodemailer) : il n'a jamais été présenté à Gmail. */
+function wasNeverTried(e: unknown): boolean {
+    return e instanceof Error && e.message === 'Connection pool was closed';
+}
+
 function isConnectionError(e: unknown): boolean {
     const { code } = (e ?? {}) as MailError;
     return code !== undefined && CONNECTION_ERRORS.has(code);
@@ -227,6 +233,7 @@ interface AddressedMail {
 /** Envoie chaque mail à son destinataire, un par message. Un refus isolé n'arrête pas les autres. */
 async function sendBatch(auth: { user: string; pass: string }, mails: AddressedMail[]): Promise<void> {
     const pool = acquirePool(auth);
+    const counter = openMailCounter();
     const queue = [...mails];
     const worker = async () => {
         while (!pool.blocked) {
@@ -240,8 +247,10 @@ async function sendBatch(auth: { user: string; pass: string }, mails: AddressedM
                     headers: { 'Auto-Submitted': 'auto-generated' },
                     ...next.mail,
                 });
+                counter.add('sent');
                 pool.connectionFailures = 0;
             } catch (e: unknown) {
+                if (!wasNeverTried(e)) counter.add('refused');
                 // Cause déjà journalisée : les mails encore en file échouent à la fermeture du pool.
                 if (pool.blocked) return;
                 pool.connectionFailures = isConnectionError(e) ? pool.connectionFailures + 1 : 0;
@@ -263,5 +272,6 @@ async function sendBatch(auth: { user: string; pass: string }, mails: AddressedM
         await Promise.all(Array.from({ length: Math.min(MAX_CONNECTIONS, mails.length) }, worker));
     } finally {
         releasePool(pool);
+        await counter.close();
     }
 }
