@@ -107,7 +107,7 @@ describe('/api/me/mail-preferences', () => {
     it('voit les catégories de ses rôles globaux', async () => {
         await seedUserRole('moi', 'ADMIN');
         signIn('moi');
-        expect((await view()).on).toEqual(['reservations', 'expenses', 'papers', 'vehicles', 'inventory']);
+        expect((await view()).on).toEqual(['reservations', 'expenses', 'papers', 'vehicles', 'missions', 'inventory']);
     });
 
     it('coupe une catégorie, pour ce seul compte', async () => {

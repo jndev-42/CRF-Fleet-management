@@ -166,7 +166,9 @@ describe('modification', () => {
         // Mail neutre : ni nom, ni adresse, ni motif dans ce que la route transmet.
         const notices = JSON.stringify(mails().map(call => call.mail));
         for (const forbidden of ['Nom ', '@', REASON, 'Poste']) expect(notices).not.toContain(forbidden);
-        expect(mails().flatMap(call => call.userIds).sort()).toEqual(Object.keys(expected).sort());
+        // « À revalider » ne part par mail qu'au responsable véhicule ; un chauffeur reçoit toujours le sien.
+        const mailed = Object.keys(expected).filter(id => id === 'respveh' || expected[id].some(title => title !== REVALIDATE));
+        expect(mails().flatMap(call => call.userIds).sort()).toEqual(mailed.sort());
     });
 
     it('par le chauffeur : rien pour lui, valideurs prévenus si les dates changent', async () => {

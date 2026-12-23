@@ -17,7 +17,7 @@ sources: []
 ## Capabilities
 
 - **CAP-1**
-  - **intent:** Un utilisateur reçoit par mail, en plus de l'appli et du push, chaque notification dont il est destinataire.
+  - **intent:** Un utilisateur reçoit par mail, en plus de l'appli et du push, chaque notification dont il est destinataire ; une notification adressée à des rôles ne part par mail qu'au responsable de la fonction, ou à son remplaçant (tableau « Destinataires des mails » du catalogue).
   - **success:** Une demande de réservation envoie un mail à chaque valideur de l'UL du véhicule, une seule fois même s'il cumule des rôles, avec `crf.martine@gmail.com` comme expéditeur ; son lien ouvre la page de la notification, après connexion si besoin. Un valideur sans push activé le reçoit aussi.
 - **CAP-2**
   - **intent:** Un utilisateur coupe ou rétablit ses mails, en totalité ou par catégorie.
@@ -69,7 +69,7 @@ sources: []
 - Lire ou traiter les réponses reçues sur `crf.martine@gmail.com`.
 - Envoyer des annonces ou des mails rédigés à la main depuis l'appli.
 - Joindre des fichiers (PDF de note de frais, rapport d'incident) aux mails.
-- Changer les destinataires ou les textes des 24 notifications existantes.
+- Changer les destinataires ou les textes des 24 notifications existantes dans l'appli et le push.
 - Les cas examinés et écartés, listés en fin de catalogue.
 
 ## Success signal

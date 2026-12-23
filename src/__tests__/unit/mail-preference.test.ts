@@ -10,9 +10,9 @@ describe('catégories visibles', () => {
     /** Tableau « Catégories de mail » du catalogue, hors Réservations et Notes de frais (tous). */
     const EXTRA: Record<string, string[]> = {
         CHVL: ['papers'],
-        CHVPSP: ['papers', 'vehicles'],
-        ADMIN: ['vehicles', 'inventory'],
-        SUPER_ADMIN: ['vehicles', 'inventory'],
+        CHVPSP: ['papers'],
+        ADMIN: ['vehicles', 'missions', 'inventory'],
+        SUPER_ADMIN: ['vehicles', 'missions', 'inventory'],
         PRESIDENT: ['vehicles'],
         RESP_VEHICULE: ['vehicles'],
         DT: ['vehicles'],
@@ -26,7 +26,7 @@ describe('catégories visibles', () => {
 
     it('sans rôle : les catégories ouvertes à tous ; rôles cumulés : l\'union, dans l\'ordre d\'affichage', () => {
         expect(visibleMailCategories([])).toEqual(['reservations', 'expenses']);
-        expect(visibleMailCategories(['RESP_INVENTAIRE', 'RESP_MISSION', 'CHVPSP'])).toEqual([...MAIL_CATEGORIES]);
+        expect(visibleMailCategories(['RESP_INVENTAIRE', 'RESP_MISSION', 'RESP_VEHICULE', 'CHVPSP'])).toEqual([...MAIL_CATEGORIES]);
     });
 
     it('chaque catégorie a un libellé', () => {

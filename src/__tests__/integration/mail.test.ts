@@ -117,22 +117,22 @@ afterEach(() => {
 describe('production', () => {
     beforeEach(asProduction);
 
-    it('par rôle : un mail par valideur, même s\'il cumule des rôles, avec un lien absolu', async () => {
+    it('par rôle : un mail par responsable véhicule, même s\'il cumule des rôles, avec un lien absolu', async () => {
         await seedUser({ id: 'cumul', email: 'cumul@test.com' });
-        await seedUserUL({ userId: 'cumul', ulId: UL, roles: ['ADMIN', 'PRESIDENT'] });
-        await seedUser({ id: 'cadre', email: 'cadre@test.com' });
-        await seedUserUL({ userId: 'cadre', ulId: UL, roles: ['CADRE'] });
+        await seedUserUL({ userId: 'cumul', ulId: UL, roles: ['RESP_VEHICULE', 'PRESIDENT'] });
+        await seedUser({ id: 'resp', email: 'resp@test.com' });
+        await seedUserUL({ userId: 'resp', ulId: UL, roles: ['RESP_VEHICULE'] });
         await seedPeople('chauffeur');
 
         await sendPushNotification({
-            roles: ['ADMIN', 'PRESIDENT', 'CADRE'],
+            roles: ['ADMIN', 'PRESIDENT', 'CADRE', 'RESP_VEHICULE'],
             headings: { fr: 'Nouvelle demande' }, contents: { fr: 'Camille Durand demande VL 18' },
             mail: { kind: 'reservation-requested', vehicle: 'VL 18', start: new Date('2027-01-05T08:00:00Z'), end: new Date('2027-01-06T08:00:00Z') },
             url: '/vehicles/VL%2018', ulId: UL,
         });
         await runAfter();
 
-        expect(recipients()).toEqual(['cadre@test.com', 'cumul@test.com']);
+        expect(recipients()).toEqual(['cumul@test.com', 'resp@test.com']);
         for (const mail of sent()) {
             expect(mail.from).toEqual({ name: 'Martine', address: 'expediteur@example.test' });
             expect(mail.subject).toBe('Demande de réservation à valider');

@@ -34,7 +34,7 @@ import {
 import { deleteKeys, sendOnce } from './store';
 
 /**
- * Destinataires prévenus par passage pour ce qui peut attendre (demandes de réservation non imminentes,
+ * Destinataires prévenus par mail et par passage pour ce qui peut attendre (demandes de réservation non imminentes,
  * notes de frais) : le surplus part les jours suivants. Avec les rappels des papiers (300), le premier
  * passage reste sous la limite de Gmail (environ 500 mails par jour).
  */
@@ -80,10 +80,13 @@ function groupBy<T>(items: T[], keyOf: (item: T) => string): Map<string, T[]> {
 }
 
 /** Même texte neutre dans l'appli, le push et le mail, sauf `message` fourni. */
-async function notify(userIds: string[], mail: MailNotice, url: string, ulId: string, message?: string): Promise<boolean> {
+async function notify(
+    userIds: string[], mail: MailNotice, url: string, ulId: string,
+    { message, mailUserIds }: { message?: string; mailUserIds?: string[] } = {},
+): Promise<boolean> {
     const { subject, sentence } = resolveNotice(mail);
     const { notifyUsers } = await import('@/lib/push');
-    return notifyUsers({ userIds, title: subject, message: message ?? sentence, mail, url, ulId });
+    return notifyUsers({ userIds, mailUserIds, title: subject, message: message ?? sentence, mail, url, ulId });
 }
 
 // ── N35 ──────────────────────────────────────────────────────────
@@ -132,7 +135,7 @@ async function remindTasks({ tomorrow, sentKeys, result }: Run): Promise<void> {
                     { kind: 'task-due-tomorrow', count: mine.length, dueDate: tomorrow },
                     mine.length === 1 ? taskDeepLink(mine[0].id) : TASKS_TAB_URL,
                     ulId,
-                    buildTasksMessage(mine.map(task => task.title), tomorrow),
+                    { message: buildTasksMessage(mine.map(task => task.title), tomorrow) },
                 );
             });
             if (sent) result.recipients++;
@@ -178,9 +181,10 @@ async function remindAppointments({ today, tomorrow, sentKeys, result }: Run): P
 
     for (const [ulId, group] of groupBy(appointments.filter(a => !sentKeys.has(a.key)), a => a.ulId)) {
         await isolated('rappel de rendez-vous non envoyé', async () => {
-            const { findRoleRecipients, sendPushNotification } = await import('@/lib/push');
+            const { findMailRecipients, findRoleRecipients, sendPushNotification } = await import('@/lib/push');
             const roles = [ROLES.ADMIN, ROLES.RESP_VEHICULE];
-            if ((await findRoleRecipients(roles, ulId)).length === 0) return;
+            if ((await findRoleRecipients(roles, ulId)).length === 0
+                && (await findMailRecipients('appointment-tomorrow', roles, ulId)).length === 0) return;
             // Un contrôle qui n'est plus suivi garde son rendez-vous en base, mais l'onglet ne le montre plus.
             const shown = new Set((await loadUlControls(ulId, today)).flatMap(row => (row.appointment ? [row.appointment.id] : [])));
             const claims = group.filter(a => shown.has(a.id)).map(a => ({
@@ -335,10 +339,11 @@ async function remindReservations(run: Run): Promise<void> {
             continue;
         }
         await isolated('rappel de réservation non envoyé', async () => {
-            const { findRoleRecipients } = await import('@/lib/push');
+            const { findMailRecipients, findRoleRecipients } = await import('@/lib/push');
             const { vehicle, ulId, requests } = group;
             const recipients = await findRoleRecipients(RESERVATION_VALIDATOR_ROLES, ulId);
             if (recipients.length === 0) return;
+            const mailUserIds = await findMailRecipients('reservation-waiting', RESERVATION_VALIDATOR_ROLES, ulId);
             const claims = requests.map(({ key, target }) => ({
                 key,
                 condition: `SELECT 1 FROM "Reservation" WHERE ${target.column} = ? AND status = 'PENDING' AND julianday(startTime) > julianday(?)`,
@@ -353,10 +358,11 @@ async function remindReservations(run: Run): Promise<void> {
                 },
                 `/vehicles/${encodeURIComponent(vehicle)}`,
                 ulId,
+                { mailUserIds },
             ));
             if (!sent) return;
             result.recipients += recipients.length;
-            run.room -= recipients.length;
+            run.room -= mailUserIds.length;
         });
     }
 }
@@ -406,13 +412,17 @@ async function remindExpenses(run: Run): Promise<void> {
             continue;
         }
         await isolated('rappel de notes de frais non envoyé', async () => {
-            const { findRoleRecipients } = await import('@/lib/push');
+            const { findMailRecipients, findRoleRecipients } = await import('@/lib/push');
             const byRoles = new Map<string, string[]>();
             const actors = new Map<string, string[]>();
-            for (const { key, roles, authorId } of expenses) {
+            const mailed = new Map<string, string[]>();
+            for (const { key, roles, step, authorId } of expenses) {
                 const holders = byRoles.get(roles.join()) ?? await findRoleRecipients(roles, ulId);
                 byRoles.set(roles.join(), holders);
-                actors.set(key, holders.filter(id => id !== authorId));
+                const byMail = await findMailRecipients(step, roles, ulId, authorId);
+                mailed.set(key, byMail);
+                // Celui qui remplace un responsable absent est prévenu partout.
+                actors.set(key, Array.from(new Set([...holders.filter(id => id !== authorId), ...byMail])));
             }
             // Personne pour agir : la note reste à signaler, le jour où l'UL aura un responsable.
             const claims = expenses.filter(expense => actors.get(expense.key)?.length).map(({ key, id, status }) => ({
@@ -422,11 +432,15 @@ async function remindExpenses(run: Run): Promise<void> {
             }));
             await sendOnce(claims, async claimed => {
                 let delivered = 0;
-                for (const { userIds, toValidate, toPay } of shareExpenses(expenses.filter(e => claimed.has(e.key)), actors)) {
-                    if (await notify(userIds, { kind: 'expense-waiting', toValidate, toPay }, '/expenses', ulId)) delivered += userIds.length;
+                const mine = expenses.filter(e => claimed.has(e.key));
+                const mailedNow = new Set(mine.flatMap(e => mailed.get(e.key) ?? []));
+                for (const { userIds, toValidate, toPay } of shareExpenses(mine, actors)) {
+                    const mailUserIds = userIds.filter(id => mailedNow.has(id));
+                    if (!(await notify(userIds, { kind: 'expense-waiting', toValidate, toPay }, '/expenses', ulId, { mailUserIds }))) continue;
+                    delivered += userIds.length;
+                    run.room -= mailUserIds.length;
                 }
                 result.recipients += delivered;
-                run.room -= delivered;
                 // Un envoi partiel ne se rejoue pas : ceux qui l'ont reçu l'auraient deux fois.
                 return delivered > 0;
             });

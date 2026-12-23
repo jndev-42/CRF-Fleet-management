@@ -4,7 +4,8 @@ import { db } from '@/lib/db';
 import { NOT_GLOBALLY_INACTIVE_SQL } from '@/lib/blockedAccounts';
 import { isDemoRequest } from '@/lib/demo/server';
 import { currentMailEnv, staysInApp } from '@/lib/mail/mode';
-import { resolveNotice, type MailNotice } from '@/lib/mail/notices';
+import { mailAudience } from '@/lib/mail/audience';
+import { resolveNotice, type MailNotice, type MailNoticeKind } from '@/lib/mail/notices';
 import { scheduleNotificationMail } from '@/lib/mail/send';
 import { getErrorMessage } from '@/lib/utils/error';
 import { findDtHolderIds, findDtRecipientIds, findHomeUlIds } from '@/lib/dt/recipients';
@@ -75,9 +76,31 @@ export async function findRoleRecipients(roles: string[], ulId?: string): Promis
 }
 
 /**
+ * Comptes qui reçoivent par mail une notification adressée aux `roles` : le responsable de la
+ * fonction, sinon le rang suivant (`mail/audience.ts`). `excludeUserId` : auteur de l'action.
+ */
+export async function findMailRecipients(
+    kind: MailNoticeKind,
+    roles: string[],
+    ulId?: string,
+    excludeUserId?: string | string[],
+): Promise<string[]> {
+    if (roles.length === 0) return [];
+    const audience = mailAudience(kind);
+    for (const rank of audience?.ranks ?? [roles]) {
+        const holders = await findRoleRecipients([...rank], ulId);
+        const others = uniqueRecipients(holders, excludeUserId);
+        // Un responsable désigné suffit, même s'il est l'auteur de l'action, sauf s'il ne peut pas la traiter.
+        if (others.length > 0 || (holders.length > 0 && !audience?.authorCannotAct)) return others;
+    }
+    return [];
+}
+
+/**
  * Notifie les utilisateurs porteurs d'au moins un des `roles` (dans l'UL `ulId` si fournie) :
  * une notification in-app (table `Notification`) par utilisateur, puis un envoi Web Push
  * (W3C, VAPID) vers chacun de ses appareils abonnés, et un mail neutre envoyé après la réponse.
+ * Le mail ne part qu'au responsable de la fonction (`findMailRecipients`) et aux `userIds` nommés.
  *
  * `mail` porte le type de notification et ses seules données autorisées par mail (`mail/notices.ts`) :
  * ni nom de personne, ni montant, ni motif, ni texte libre. Le mail ne reprend jamais `headings` ni `contents`.
@@ -116,8 +139,10 @@ export async function sendPushNotification({
         const message = contents.fr || contents.en || '';
         const byRole = await findRoleRecipients(roles, ulId);
         const targetedUserIds = uniqueRecipients([...byRole, ...(userIds ?? [])], excludeUserId);
+        const mailedByRole = await findMailRecipients(mail.kind, roles, ulId, excludeUserId);
+        const mailedUserIds = uniqueRecipients([...mailedByRole, ...(userIds ?? [])], excludeUserId);
         await insertNotifications(targetedUserIds, { title, message, url, ulId });
-        await scheduleNotificationMail({ userIds: targetedUserIds, mail, url, ulId });
+        await scheduleNotificationMail({ userIds: mailedUserIds, mail, url, ulId });
 
         return await deliverWebPush(targetedUserIds, { title, body: message, url }, mail);
     } catch (error) {
@@ -128,12 +153,13 @@ export async function sendPushNotification({
 
 /**
  * Notifie des utilisateurs nommés (in-app + Web Push + mail), au plus une fois chacun.
- * `mail` : voir `sendPushNotification`.
+ * `mail` : voir `sendPushNotification`. `mailUserIds` : qui reçoit le mail, si ce ne sont pas tous les `userIds`.
  * `excludeUserId` écarte l'auteur de l'action : on ne notifie jamais quelqu'un de sa propre action.
  * Ne lève jamais : un échec ne doit pas faire échouer la route appelante.
  */
 export async function notifyUsers({
     userIds,
+    mailUserIds,
     title,
     message,
     mail,
@@ -142,6 +168,7 @@ export async function notifyUsers({
     excludeUserId
 }: {
     userIds: string[];
+    mailUserIds?: string[];
     title: string;
     message: string;
     mail: MailNotice;
@@ -152,7 +179,9 @@ export async function notifyUsers({
     try {
         const recipients = uniqueRecipients(userIds, excludeUserId);
         await insertNotifications(recipients, { title, message, url, ulId });
-        await scheduleNotificationMail({ userIds: recipients, mail, url, ulId });
+        await scheduleNotificationMail({
+            userIds: mailUserIds ? uniqueRecipients(mailUserIds, excludeUserId) : recipients, mail, url, ulId,
+        });
         return await deliverWebPush(recipients, { title, body: message, url }, mail);
     } catch (error) {
         console.error('Error sending push or in-app notification:', error);

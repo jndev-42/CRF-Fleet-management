@@ -117,6 +117,8 @@ export interface ExpenseStep {
     key: string;
     /** Rôles qui peuvent agir à cette étape. */
     roles: string[];
+    /** Notification d'origine de l'étape : le rappel part par mail aux mêmes personnes. */
+    step: 'expense-submitted' | 'expense-awaiting-president' | 'expense-to-pay';
     action: 'toValidate' | 'toPay';
     /** À cette étape depuis au moins 7 jours. */
     due: boolean;
@@ -136,6 +138,7 @@ export function expenseStep(row: Record<string, unknown>, today: string): Expens
     return {
         key: `expense-waiting:${row.id}:${row.status}:${since.toISOString()}`,
         roles: paying ? [ROLES.TRESORIER] : stage === 'respo' ? [ROLES.RESPO, ROLES.PRESIDENT] : [ROLES.PRESIDENT],
+        step: paying ? 'expense-to-pay' : stage === 'respo' ? 'expense-submitted' : 'expense-awaiting-president',
         action: paying ? 'toPay' : 'toValidate',
         due: addDays(parisDay(since), EXPENSE_WAITING_DAYS) <= today,
         since,

@@ -9,11 +9,26 @@ Destinataires : toujours ceux de l'UL du véhicule, de la note, du stock ou du r
 | Réservations | tous |
 | Notes de frais | tous |
 | Papiers | CHVL, CHVPSP |
-| Véhicules | ADMIN, SUPER_ADMIN, PRESIDENT, RESP_VEHICULE, CHVPSP, DT |
-| Missions | RESP_MISSION |
+| Véhicules | ADMIN, SUPER_ADMIN, PRESIDENT, RESP_VEHICULE, DT |
+| Missions | ADMIN, SUPER_ADMIN, RESP_MISSION |
 | Inventaire | ADMIN, SUPER_ADMIN, RESP_INVENTAIRE |
 
 Une catégorie est montrée si un rôle de l'utilisateur, dans n'importe laquelle de ses UL, y donne droit.
+
+## Destinataires des mails
+
+Les colonnes « Destinataires » plus bas valent pour l'appli et le push. Le mail d'une notification adressée à des rôles ne part qu'au responsable de la fonction ; si l'UL n'en a pas, au rang suivant. Les personnes nommées (chauffeur, demandeur, assigné) reçoivent toujours le leur.
+
+| Fonction | Notifications | Mail à | À défaut | En dernier recours |
+|---|---|---|---|---|
+| Véhicules et réservations | N1, N2, N14 à N19, N21, N22, N28, N33, N34, N36 à N38 | RESP_VEHICULE | PRESIDENT | Admins |
+| Missions | N23 | RESP_MISSION | Admins | |
+| Inventaire | N24 | RESP_INVENTAIRE | Admins | |
+| Note de frais à valider | N7, N39 | RESPO | PRESIDENT | SUPER_ADMIN |
+| Note de frais, étape du président | N8, N39 | PRESIDENT | SUPER_ADMIN | |
+| Note de frais à payer | N9, N39 | TRESORIER | SUPER_ADMIN | |
+
+Un responsable désigné suffit, même s'il est l'auteur de l'action ou a coupé ses mails : le rang suivant ne reçoit rien. Exception : l'auteur d'une note de frais, qui ne peut pas valider la sienne.
 
 ## Contenu des mails
 

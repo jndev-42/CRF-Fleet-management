@@ -15,9 +15,9 @@ const DEFINITIONS: Record<MailCategory, { label: string; roles: readonly Role[] 
     papers: { label: 'Papiers', roles: [ROLES.CHVL, ROLES.CHVPSP] },
     vehicles: {
         label: 'Véhicules',
-        roles: [ROLES.ADMIN, ROLES.SUPER_ADMIN, ROLES.PRESIDENT, ROLES.RESP_VEHICULE, ROLES.CHVPSP, ROLES.DT],
+        roles: [ROLES.ADMIN, ROLES.SUPER_ADMIN, ROLES.PRESIDENT, ROLES.RESP_VEHICULE, ROLES.DT],
     },
-    missions: { label: 'Missions', roles: [ROLES.RESP_MISSION] },
+    missions: { label: 'Missions', roles: [ROLES.ADMIN, ROLES.SUPER_ADMIN, ROLES.RESP_MISSION] },
     inventory: { label: 'Inventaire', roles: [ROLES.ADMIN, ROLES.SUPER_ADMIN, ROLES.RESP_INVENTAIRE] },
 };
 

@@ -62,9 +62,10 @@ async function sendUlDigest(ul: NotifiedUl, rows: ControlRow[], today: string, s
 
     const alerts = detectControlAlerts(rows, today, sentKeys);
     if (alerts.length === 0) return false;
-    const { findRoleRecipients, sendPushNotification } = await import('@/lib/push');
+    const { findMailRecipients, findRoleRecipients, sendPushNotification } = await import('@/lib/push');
     // Personne à prévenir : rien n'est marqué, l'alerte partira quand l'UL aura un responsable.
-    if ((await findRoleRecipients(DIGEST_ROLES, ul.id)).length === 0) return false;
+    if ((await findRoleRecipients(DIGEST_ROLES, ul.id)).length === 0
+        && (await findMailRecipients('controls-digest', DIGEST_ROLES, ul.id)).length === 0) return false;
     const claimed = new Set(await claimKeys(alerts.map(a => a.key)));
     if (claimed.size === 0) return false;
     const digest = toControlsDigest(alerts.filter(a => claimed.has(a.key)));

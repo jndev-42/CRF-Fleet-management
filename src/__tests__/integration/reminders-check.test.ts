@@ -536,6 +536,22 @@ describe('N39 : note de frais en attente', () => {
         expect(await who()).toEqual([]);
     });
 
+    it('mail : au responsable d\'activité, pas au président, qui garde sa notification', async () => {
+        await note('n', -10);
+        await check(D);
+        expect(await who()).toEqual(['pre', 'res']);
+        expect(vi.mocked(notifyUsers).mock.calls.map(([call]) => call.mailUserIds)).toEqual([['res']]);
+    });
+
+    it('note à payer sans trésorier : le super admin, qui peut payer', async () => {
+        await run(`DELETE FROM "UserUL" WHERE userId = 'tre'`);
+        await member('sup', ['SUPER_ADMIN']);
+        await note('n', -20);
+        await run(`UPDATE "ExpenseReport" SET status = 'en_attente_paiement', validatedAt = ?`, `${day(-10)}T10:00:00.000Z`);
+        await check(D);
+        expect(await who()).toEqual(['sup']);
+    });
+
     it('personne pour agir : rien n\'est marqué comme envoyé', async () => {
         await note('n', -10, 'pre', 1);
         await check(D);
@@ -546,6 +562,8 @@ describe('N39 : note de frais en attente', () => {
     it('au-delà de la place du jour : le reste part le lendemain', async () => {
         for (let i = 0; i < DEFERRABLE_RECIPIENTS_PER_RUN; i++) await member(`p${i}`, ['PRESIDENT']);
         await member('pre-b', ['PRESIDENT'], B);
+        // Sans responsable d'activité, le mail va aux présidents : ce sont eux qui prennent la place du jour.
+        await run(`DELETE FROM "UserUL" WHERE userId = 'res'`);
         await note('vieille', -20);
         await note('recente', -10, 'ben', 2, B);
         await check(D);
