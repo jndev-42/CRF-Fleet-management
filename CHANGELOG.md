@@ -11,6 +11,11 @@
 - Les super admins voient, en haut du « Journal d'audit », combien de mails l'appli a envoyés et combien ont été refusés, aujourd'hui et sur les 30 derniers jours, à côté de la limite d'environ 500 mails par jour.
 - Un chauffeur est désormais prévenu, dans l'appli, par notification push et par mail, quand quelqu'un d'autre fait une réservation ou une série à son nom, change les dates ou le motif de sa réservation, ou désigne un autre chauffeur à sa place. Le message précise si la réservation est validée ou en attente.
 - Quand un changement de dates remet en attente une réservation déjà validée, les responsables qui valident les réservations sont prévenus qu'elle est à revalider.
+- Un chauffeur est prévenu, dans l'appli, par notification push et par mail, quand ses papiers sont à faire revalider, avec la date à partir de laquelle il ne pourra plus emprunter de véhicule. Un rappel arrive trois jours avant, puis un message le jour du blocage. Un message confirme aussi la validation de ses papiers.
+
+### 🔧 Modifié
+
+- L'expiration des papiers d'un chauffeur est désormais constatée chaque matin, et non plus quand il ouvre l'appli : les 14 jours pour les faire revalider démarrent à ce moment-là, même s'il ne se connecte pas. Un chauffeur déjà dans ce délai ou déjà bloqué garde sa date de blocage.
 
 ## [5.78.0] — 23 décembre 2026
 

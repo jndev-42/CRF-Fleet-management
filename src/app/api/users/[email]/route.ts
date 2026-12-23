@@ -7,6 +7,7 @@ import { listsDtRole } from '@/lib/dt/roleList';
 import { forbiddenResponse } from '@/lib/apiAuth';
 import { withAudit } from '@/lib/audit/log';
 import { holdsDriverRole, applyDriverRoleTransition } from '@/lib/licenseLifecycle';
+import { parisDay } from '@/lib/maintenanceUtils';
 
 const updateRolesSchema = z.object({
     roles: z.array(z.string()),
@@ -165,7 +166,7 @@ async function patchHandler(
             // démarre le délai de grâce, cesser de l'être efface tout état de validation.
             // Manipulation de DONNÉE (présence brute des rôles), pas décision d'accès.
             const isDriver = await holdsDriverRole(tx, userId as string);
-            await applyDriverRoleTransition(tx, userId as string, wasDriver, isDriver, new Date().toISOString().slice(0, 10));
+            await applyDriverRoleTransition(tx, userId as string, wasDriver, isDriver, parisDay());
 
             await tx.commit();
             return NextResponse.json({ success: true });

@@ -11,7 +11,7 @@ import { db } from '@/lib/db';
 import { NOT_GLOBALLY_INACTIVE_SQL } from '@/lib/blockedAccounts';
 import { isDemoRequest } from '@/lib/demo/server';
 import { getErrorMessage } from '@/lib/utils/error';
-import { mailMode, mailOrigin, TEST_RECIPIENT, type MailEnv } from './mode';
+import { currentMailEnv, mailMode, mailOrigin, staysInApp, TEST_RECIPIENT } from './mode';
 import type { MailCategory } from './categories';
 import { openMailCounter } from './dailyCount';
 import { resolveNotice, type MailNotice } from './notices';
@@ -33,28 +33,17 @@ export interface NotificationMail {
     ulId?: string;
 }
 
-/** Lecture littérale : `NEXT_PUBLIC_*` et `NODE_ENV` sont figés à la compilation par Next. */
-function currentEnv(): MailEnv {
-    return {
-        NODE_ENV: process.env.NODE_ENV,
-        VERCEL_ENV: process.env.VERCEL_ENV,
-        NEXT_PUBLIC_APP_ENV: process.env.NEXT_PUBLIC_APP_ENV,
-        VERCEL_PROJECT_PRODUCTION_URL: process.env.VERCEL_PROJECT_PRODUCTION_URL,
-        VERCEL_URL: process.env.VERCEL_URL,
-    };
-}
-
 /**
  * Programme l'envoi d'une notification par mail, une fois la réponse rendue. Ne lève jamais.
  * Hors contexte de requête (script, test), `after()` lève : rien ne part.
  */
 export async function scheduleNotificationMail({ userIds, mail, url, ulId }: NotificationMail): Promise<void> {
     try {
-        const env = currentEnv();
+        const env = currentMailEnv();
         const mode = mailMode(env);
         if (mode === 'off' || userIds.length === 0) return;
         const notice = resolveNotice(mail);
-        if (mode === 'test' && notice.origin === 'scheduled') return;
+        if (staysInApp(notice.origin, env)) return;
         // À lire avant after() : la base démo recopie les adresses réelles.
         if (await isDemoRequest()) return;
 

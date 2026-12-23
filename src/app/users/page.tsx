@@ -13,6 +13,7 @@ import AuditLogTab from '@/components/admin/AuditLogTab';
 import ThemesTab from '@/components/admin/ThemesTab';
 import McpTokensTab from '@/components/admin/McpTokensTab';
 import { isSuperAdmin, isAdminOrAbove, isReadOnlyManager, canAccessAdminPanel } from '@/lib/roles';
+import { parisDay } from '@/lib/maintenanceUtils';
 
 interface User {
     id: string;
@@ -161,7 +162,7 @@ function AdminPageContent() {
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || 'Erreur');
         const effectiveUlId = ulId || session?.user?.ulId || null;
-        const today = new Date().toISOString().slice(0, 10);
+        const today = parisDay();
         const newUser: User = {
             id: data.id,
             email,

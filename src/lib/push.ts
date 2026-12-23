@@ -3,7 +3,8 @@ import webpush from 'web-push';
 import { db } from '@/lib/db';
 import { NOT_GLOBALLY_INACTIVE_SQL } from '@/lib/blockedAccounts';
 import { isDemoRequest } from '@/lib/demo/server';
-import type { MailNotice } from '@/lib/mail/notices';
+import { currentMailEnv, staysInApp } from '@/lib/mail/mode';
+import { resolveNotice, type MailNotice } from '@/lib/mail/notices';
 import { scheduleNotificationMail } from '@/lib/mail/send';
 import { getErrorMessage } from '@/lib/utils/error';
 import { findDtHolderIds, findDtRecipientIds, findHomeUlIds } from '@/lib/dt/recipients';
@@ -127,7 +128,7 @@ export async function sendPushNotification({
         await insertNotifications(targetedUserIds, { title, message, url, ulId });
         await scheduleNotificationMail({ userIds: targetedUserIds, mail, url, ulId });
 
-        return await deliverWebPush(targetedUserIds, { title, body: message, url });
+        return await deliverWebPush(targetedUserIds, { title, body: message, url }, mail);
     } catch (error) {
         console.error('Error sending push or in-app notification:', error);
         return false;
@@ -161,7 +162,7 @@ export async function notifyUsers({
         const recipients = uniqueRecipients(userIds, excludeUserId);
         await insertNotifications(recipients, { title, message, url, ulId });
         await scheduleNotificationMail({ userIds: recipients, mail, url, ulId });
-        return await deliverWebPush(recipients, { title, body: message, url });
+        return await deliverWebPush(recipients, { title, body: message, url }, mail);
     } catch (error) {
         console.error('Error sending push or in-app notification:', error);
         return false;
@@ -218,9 +219,11 @@ function truncateForPush(body: string): string {
  * seuls les abonnements expirés (404/410) sont purgés.
  * En mode démo, rien n'est envoyé : la base démo recopie les abonnements réels, un push
  * atteindrait de vrais appareils. La notification in-app (en base démo) suffit.
+ * De même, une tâche planifiée lancée en preview ou en dev, sur une copie de la production, n'envoie rien.
  */
-async function deliverWebPush(userIds: string[], payload: PushPayload): Promise<boolean> {
+async function deliverWebPush(userIds: string[], payload: PushPayload, notice: MailNotice): Promise<boolean> {
     if (await isDemoRequest()) return true;
+    if (staysInApp(resolveNotice(notice).origin, currentMailEnv())) return true;
 
     const publicKey = process.env.VAPID_PUBLIC_KEY;
     const privateKey = process.env.VAPID_PRIVATE_KEY;

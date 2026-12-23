@@ -233,6 +233,8 @@ describe('notifications vers les porteurs DT, par site d\'appel', () => {
 
     it('cron quotidien : échéance de désinfection d\'un VPSP de la DT', async () => {
         await db.execute(SCHEDULED_ALERT_DDL);
+        // Papiers à jour : le même cron préviendrait sinon chaque chauffeur que les siens sont à revalider.
+        await db.execute({ sql: `UPDATE "User" SET last_validation = ?`, args: [iso(0).slice(0, 10)] });
         const res = await cron(new Request('http://localhost/api/cron/daily-alerts'));
         expect(res.status).toBe(200);
         expect((await res.json()).desinfAlerts).toBe(1);

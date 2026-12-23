@@ -20,6 +20,8 @@ interface VehicleData { vehicle: string }
 interface PeriodData extends VehicleData { start: Date; end: Date }
 /** Échéance au format `YYYY-MM-DD`. */
 interface DueData extends VehicleData { dueDate: string }
+/** Premier jour où l'emprunt est refusé, au format `YYYY-MM-DD`. */
+interface BlockData { blockDate: string }
 
 /** État d'une réservation annoncé au chauffeur ; `reopened` : validée, puis remise en attente. */
 export type ReservationState = 'validated' | 'pending' | 'reopened';
@@ -31,7 +33,7 @@ export const RESERVATION_STATE_TEXT: Record<ReservationState, string> = {
     reopened: 'Elle est repassée en attente de validation.',
 };
 
-/** Données autorisées de chaque notification (N1 à N28 du catalogue). */
+/** Données autorisées de chaque notification (N1 à N32 du catalogue). */
 interface NoticeData {
     /** N1 */ 'reservation-requested': PeriodData;
     /** N2 */ 'recurrence-requested': VehicleData & { slots: number };
@@ -62,6 +64,10 @@ interface NoticeData {
     /** N26 */ 'reservation-modified': PeriodData & { state: ReservationState };
     /** N27 */ 'reservation-withdrawn': PeriodData;
     /** N28 */ 'reservation-to-revalidate': PeriodData;
+    /** N29 */ 'papers-expired': BlockData;
+    /** N30 */ 'papers-block-soon': BlockData & { daysLeft: number };
+    /** N31 */ 'papers-blocked': BlockData;
+    /** N32 */ 'papers-validated': NoData;
 }
 
 export type MailNoticeKind = keyof NoticeData;
@@ -84,6 +90,7 @@ const frDate = (date: Date) => date.toLocaleDateString('fr-FR', {
     timeZone: 'Europe/Paris', day: '2-digit', month: '2-digit', year: 'numeric',
 });
 const period = ({ start, end }: { start: Date; end: Date }) => `du ${frDate(start)} au ${frDate(end)}`;
+const PAPERS_WHERE = 'Présentez-les à votre DLUS/DLAS ou à votre bureau local.';
 const slotCount = (count: number) => `${count} créneau${count > 1 ? 'x' : ''}`;
 
 const NOTICES: { [K in MailNoticeKind]: NoticeDefinition<K> } = {
@@ -293,6 +300,37 @@ const NOTICES: { [K in MailNoticeKind]: NoticeDefinition<K> } = {
         text: d => ({
             subject: 'Réservation à revalider',
             sentence: `Les dates d'une réservation de ${d.vehicle} ont été modifiées. Elle va désormais ${period(d)} et attend une nouvelle validation.`,
+        }),
+    },
+    'papers-expired': {
+        category: 'papers', origin: 'scheduled',
+        text: d => ({
+            subject: 'Papiers à faire revalider',
+            sentence: `Vos papiers doivent être revalidés. ${PAPERS_WHERE} Sans validation, vous ne pourrez plus emprunter de véhicule à partir du ${formatFrDay(d.blockDate)}.`,
+        }),
+    },
+    'papers-block-soon': {
+        category: 'papers', origin: 'scheduled',
+        text: d => {
+            const delay = `dans ${d.daysLeft} jour${d.daysLeft > 1 ? 's' : ''}`;
+            return {
+                subject: `Papiers : blocage ${delay}`,
+                sentence: `Vos papiers ne sont toujours pas validés. ${PAPERS_WHERE} Sans validation, vous ne pourrez plus emprunter de véhicule ${delay}, à partir du ${formatFrDay(d.blockDate)}.`,
+            };
+        },
+    },
+    'papers-blocked': {
+        category: 'papers', origin: 'scheduled',
+        text: d => ({
+            subject: 'Emprunt bloqué',
+            sentence: `Vos papiers n'ont pas été validés à temps : vous ne pouvez plus emprunter de véhicule depuis le ${formatFrDay(d.blockDate)}. ${PAPERS_WHERE}`,
+        }),
+    },
+    'papers-validated': {
+        category: 'papers', origin: 'action',
+        text: () => ({
+            subject: 'Papiers validés',
+            sentence: 'Vos papiers ont été validés. Vous pouvez emprunter un véhicule.',
         }),
     },
 };

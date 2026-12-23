@@ -19,7 +19,7 @@ const digest: StockDigest = {
     keys: [],
 };
 
-/** Textes convenus : N1 à N24, puis N25 à N28 (N25 a deux textes, réservation et série). */
+/** Textes convenus : N1 à N32 (N25 a deux textes, réservation et série). */
 const TEXTS: [MailNotice, string, string][] = [
     [{ kind: 'reservation-requested', vehicle, start, end }, 'Demande de réservation à valider', 'Une demande de réservation de VL 18, du 05/01/2027 au 06/01/2027, attend une validation.'],
     [{ kind: 'recurrence-requested', vehicle, slots: 4 }, 'Demande de réservation récurrente à valider', 'Une demande de réservation récurrente de VL 18 (4 créneaux) attend une validation.'],
@@ -50,6 +50,10 @@ const TEXTS: [MailNotice, string, string][] = [
     [{ kind: 'reservation-modified', vehicle, start, end, state: 'reopened' }, 'Réservation modifiée', 'Votre réservation de VL 18, du 05/01/2027 au 06/01/2027, a été modifiée. Elle est repassée en attente de validation.'],
     [{ kind: 'reservation-withdrawn', vehicle, start, end }, 'Réservation retirée', "Vous n'êtes plus le chauffeur de la réservation de VL 18, du 05/01/2027 au 06/01/2027."],
     [{ kind: 'reservation-to-revalidate', vehicle, start, end }, 'Réservation à revalider', "Les dates d'une réservation de VL 18 ont été modifiées. Elle va désormais du 05/01/2027 au 06/01/2027 et attend une nouvelle validation."],
+    [{ kind: 'papers-expired', blockDate: '2027-01-06' }, 'Papiers à faire revalider', 'Vos papiers doivent être revalidés. Présentez-les à votre DLUS/DLAS ou à votre bureau local. Sans validation, vous ne pourrez plus emprunter de véhicule à partir du 06/01/2027.'],
+    [{ kind: 'papers-block-soon', blockDate: '2027-01-06', daysLeft: 3 }, 'Papiers : blocage dans 3 jours', 'Vos papiers ne sont toujours pas validés. Présentez-les à votre DLUS/DLAS ou à votre bureau local. Sans validation, vous ne pourrez plus emprunter de véhicule dans 3 jours, à partir du 06/01/2027.'],
+    [{ kind: 'papers-blocked', blockDate: '2027-01-06' }, 'Emprunt bloqué', "Vos papiers n'ont pas été validés à temps : vous ne pouvez plus emprunter de véhicule depuis le 06/01/2027. Présentez-les à votre DLUS/DLAS ou à votre bureau local."],
+    [{ kind: 'papers-validated' }, 'Papiers validés', 'Vos papiers ont été validés. Vous pouvez emprunter un véhicule.'],
 ];
 
 const LINK = 'https://flotte.example/vehicles/VL%2018';
@@ -57,8 +61,8 @@ const UNSUBSCRIBE = 'https://flotte.example/desinscription-mails?token=abc.def';
 const render = (notice: MailNotice) => renderMail({ ...resolveNotice(notice), link: LINK, unsubscribeUrl: UNSUBSCRIBE });
 
 describe('textes des mails', () => {
-    it('couvre les 28 notifications (29 textes)', () => {
-        expect(MAIL_NOTICE_KINDS).toHaveLength(29);
+    it('couvre les 32 notifications (33 textes)', () => {
+        expect(MAIL_NOTICE_KINDS).toHaveLength(33);
         expect(TEXTS.map(([notice]) => notice.kind).sort()).toEqual([...MAIL_NOTICE_KINDS].sort());
     });
 
@@ -67,6 +71,7 @@ describe('textes des mails', () => {
     });
 
     it('accorde au singulier', () => {
+        expect(resolveNotice({ kind: 'papers-block-soon', blockDate: '2027-01-06', daysLeft: 1 }).subject).toBe('Papiers : blocage dans 1 jour');
         expect(resolveNotice({ kind: 'recurrence-requested', vehicle, slots: 1 }).sentence).toContain('(1 créneau)');
         expect(resolveNotice({ kind: 'recurrence-validated', vehicle, slots: 1, skipped: 0 }).sentence)
             .toBe('1 créneau de votre réservation récurrente de VL 18 a été validé.');
@@ -94,13 +99,13 @@ describe('textes des mails', () => {
 
     it('seules les alertes calculées par une tâche planifiée portent cette origine', () => {
         expect(TEXTS.filter(([notice]) => resolveNotice(notice).origin === 'scheduled').map(([notice]) => notice.kind))
-            .toEqual(['suspicious-use', 'desinfection-soon', 'desinfection-overdue', 'stock-digest']);
+            .toEqual(['suspicious-use', 'desinfection-soon', 'desinfection-overdue', 'stock-digest', 'papers-expired', 'papers-block-soon', 'papers-blocked']);
     });
 
     it('range chaque notification dans la catégorie du catalogue', () => {
         const byCategory = Object.groupBy(TEXTS.map(([notice]) => resolveNotice(notice)), n => n.category);
         expect(Object.fromEntries(Object.entries(byCategory).map(([k, v]) => [k, v?.length])))
-            .toEqual({ reservations: 11, expenses: 7, vehicles: 9, missions: 1, inventory: 1 });
+            .toEqual({ reservations: 11, expenses: 7, vehicles: 9, missions: 1, inventory: 1, papers: 4 });
     });
 });
 

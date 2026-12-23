@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { mailMode, mailOrigin } from '@/lib/mail/mode';
+import { mailMode, mailOrigin, staysInApp } from '@/lib/mail/mode';
 
 const PRODUCTION = {
     NODE_ENV: 'production', VERCEL_ENV: 'production',
@@ -28,6 +28,15 @@ describe('mailMode', () => {
 
     it('tests automatiques : rien ne part, même avec les variables de production', () => {
         expect(mailMode({ ...PRODUCTION, NODE_ENV: 'test' })).toBe('off');
+    });
+});
+
+describe('staysInApp', () => {
+    it('une tâche planifiée ne sort de l\'appli qu\'en production ; une action, partout', () => {
+        expect(staysInApp('scheduled', PREVIEW)).toBe(true);
+        expect(staysInApp('scheduled', {})).toBe(true);
+        expect(staysInApp('scheduled', PRODUCTION)).toBe(false);
+        expect(staysInApp('action', PREVIEW)).toBe(false);
     });
 });
 

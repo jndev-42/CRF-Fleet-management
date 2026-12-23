@@ -4,6 +4,8 @@ import { auth } from '@/auth';
 import { canAccessAdminPanel, isSuperAdmin } from '@/lib/roles';
 import { unauthorizedResponse, forbiddenResponse } from '@/lib/apiAuth';
 import { withAudit } from '@/lib/audit/log';
+import { notifyPapersValidated } from '@/lib/alerts/papersCheck';
+import { parisDay } from '@/lib/maintenanceUtils';
 
 /** PATCH /api/users/[email]/validate-papers
  *
@@ -22,7 +24,8 @@ import { withAudit } from '@/lib/audit/log';
  * Effets :
  * - papiers_valides = 1
  * - last_validation = aujourd'hui (YYYY-MM-DD)
- * - start_date_invalidation_process = NULL
+ * - start_date_invalidation_process = NULL, ce qui arrête les rappels (N29 à N31)
+ * - le chauffeur est prévenu (N32), sauf si ses papiers étaient déjà validés aujourd'hui
  */
 async function patchHandler(
     _request: Request,
@@ -47,7 +50,7 @@ async function patchHandler(
         }
 
         const userRes = await db.execute({
-            sql: `SELECT id FROM "User" WHERE id = ?`,
+            sql: `SELECT papiers_valides, last_validation FROM "User" WHERE id = ?`,
             args: [userId],
         });
 
@@ -69,7 +72,7 @@ async function patchHandler(
             }
         }
 
-        const today = new Date().toISOString().slice(0, 10); // YYYY-MM-DD
+        const today = parisDay();
         const validatedBy = session.user.name ?? session.user.email ?? null;
 
         await db.execute({
@@ -81,6 +84,11 @@ async function patchHandler(
                   WHERE id = ?`,
             args: [today, validatedBy, userId],
         });
+
+        // Un second clic le même jour ne change rien : pas de second message.
+        const { papiers_valides, last_validation } = userRes.rows[0];
+        const alreadyValidatedToday = Number(papiers_valides) === 1 && last_validation === today;
+        if (!alreadyValidatedToday) await notifyPapersValidated(userId, session.user.id);
 
         return NextResponse.json({ success: true, last_validation: today, validated_by: validatedBy });
     } catch (error) {

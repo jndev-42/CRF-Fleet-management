@@ -1,5 +1,5 @@
 /**
- * Où partent les mails, selon l'environnement — module pur.
+ * Où partent les mails, selon l'environnement — sans accès base ni réseau.
  *
  * Les bases de preview et de dev contiennent les vraies adresses : un vrai destinataire n'est
  * joint que si TOUT désigne la production. Le moindre doute bascule en `test`, jamais l'inverse.
@@ -26,6 +26,22 @@ export function mailMode(env: MailEnv): MailMode {
         && env.NODE_ENV === 'production'
         && env.NEXT_PUBLIC_APP_ENV !== 'preview';
     return isProduction ? 'real' : 'test';
+}
+
+/** Lecture littérale : `NEXT_PUBLIC_*` et `NODE_ENV` sont figés à la compilation par Next. */
+export function currentMailEnv(): MailEnv {
+    return {
+        NODE_ENV: process.env.NODE_ENV,
+        VERCEL_ENV: process.env.VERCEL_ENV,
+        NEXT_PUBLIC_APP_ENV: process.env.NEXT_PUBLIC_APP_ENV,
+        VERCEL_PROJECT_PRODUCTION_URL: process.env.VERCEL_PROJECT_PRODUCTION_URL,
+        VERCEL_URL: process.env.VERCEL_URL,
+    };
+}
+
+/** Une notification de tâche planifiée ne sort pas de l'appli hors production : ni mail, ni push. */
+export function staysInApp(origin: 'action' | 'scheduled', env: MailEnv): boolean {
+    return origin === 'scheduled' && mailMode(env) === 'test';
 }
 
 /** Origine des liens, tirée de l'environnement et jamais de la requête (en-tête Host forgé). */
