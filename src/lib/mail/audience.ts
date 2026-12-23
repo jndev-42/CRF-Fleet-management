@@ -20,7 +20,7 @@ export interface MailAudience {
 const VEHICLES: MailAudience = { ranks: [[ROLES.RESP_VEHICULE], [ROLES.PRESIDENT], [ROLES.ADMIN]] };
 /**
  * Notes de frais : le remplaçant est le président, sinon l'admin, jamais le super admin (choix de JN).
- * Il relaie l'alerte sans pouvoir toujours agir : un admin ne valide ni ne paie, un président ne paie pas.
+ * Un admin prévenu ne peut pas valider : il relaie l'alerte. Sans trésorier, un mail à part demande d'en définir un.
  */
 const EXPENSE_BACKUPS: Role[][] = [[ROLES.PRESIDENT], [ROLES.ADMIN]];
 
@@ -45,7 +45,7 @@ const AUDIENCES: Partial<Record<MailNoticeKind, MailAudience>> = {
     'stock-digest': { ranks: [[ROLES.RESP_INVENTAIRE], [ROLES.ADMIN]] },
     'expense-submitted': { ranks: [[ROLES.RESPO], ...EXPENSE_BACKUPS], authorCannotAct: true, withoutSuperAdmins: true },
     'expense-awaiting-president': { ranks: EXPENSE_BACKUPS, withoutSuperAdmins: true },
-    'expense-to-pay': { ranks: [[ROLES.TRESORIER], ...EXPENSE_BACKUPS], withoutSuperAdmins: true },
+    'expense-no-treasurer': { ranks: [EXPENSE_BACKUPS.flat()], withoutSuperAdmins: true },
 };
 
 export const mailAudience = (kind: MailNoticeKind): MailAudience | undefined => AUDIENCES[kind];

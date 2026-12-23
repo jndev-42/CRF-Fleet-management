@@ -39,7 +39,7 @@ export const RESERVATION_STATE_TEXT: Record<ReservationState, string> = {
 /** Demande en attente ; `slots` : créneaux à venir d'une série, absent pour une réservation simple. */
 export interface WaitingRequest { start: Date; end: Date; slots?: number }
 
-/** Données autorisées de chaque notification (N1 à N39 du catalogue). */
+/** Données autorisées de chaque notification (N1 à N40 du catalogue). */
 interface NoticeData {
     /** N1 */ 'reservation-requested': PeriodData;
     /** N2 */ 'recurrence-requested': VehicleData & { slots: number };
@@ -81,6 +81,8 @@ interface NoticeData {
     /** N37 */ 'vehicle-not-returned': VehicleData & { end: Date };
     /** N38 */ 'reservation-waiting': VehicleData & { requests: WaitingRequest[] };
     /** N39 */ 'expense-waiting': { toValidate: number; toPay: number };
+    /** N40 */ 'expense-no-treasurer': NoData;
+    /** N40, rappel */ 'expense-waiting-no-treasurer': { count: number };
 }
 
 export type MailNoticeKind = keyof NoticeData;
@@ -104,6 +106,7 @@ const frDate = (date: Date) => date.toLocaleDateString('fr-FR', {
 });
 const period = ({ start, end }: { start: Date; end: Date }) => `du ${frDate(start)} au ${frDate(end)}`;
 const PAPERS_WHERE = 'Présentez-les à votre DLUS/DLAS ou à votre bureau local.';
+const NO_TREASURER = "mais aucun trésorier n'est défini dans l'unité locale. Il faut en définir un dans la gestion des utilisateurs.";
 const slotCount = (count: number) => `${count} créneau${count > 1 ? 'x' : ''}`;
 
 /** Éléments nommés dans un message ; au-delà, leur nombre. */
@@ -427,6 +430,20 @@ const NOTICES: { [K in MailNoticeKind]: NoticeDefinition<K> } = {
                 ].join(' '),
             };
         },
+    },
+    'expense-no-treasurer': {
+        category: 'expenses', origin: 'action',
+        text: () => ({
+            subject: 'Note de frais en attente : trésorier à définir',
+            sentence: `Une note de frais validée attend son paiement, ${NO_TREASURER}`,
+        }),
+    },
+    'expense-waiting-no-treasurer': {
+        category: 'expenses', origin: 'scheduled',
+        text: d => ({
+            subject: `${d.count > 1 ? 'Notes' : 'Note'} de frais en attente : trésorier à définir`,
+            sentence: `${d.count > 1 ? `${d.count} notes de frais attendent leur` : 'Une note de frais attend son'} paiement depuis au moins ${EXPENSE_WAITING_DAYS} jours, ${NO_TREASURER}`,
+        }),
     },
 };
 

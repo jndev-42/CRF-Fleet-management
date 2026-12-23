@@ -12,6 +12,7 @@ vi.mock('@/lib/demo/server', () => ({ isDemoRequest: vi.fn(async () => false) })
 vi.mock('@/lib/mail/send', () => ({ scheduleNotificationMail: vi.fn(async () => undefined) }));
 
 import { MAIL_NOTICE_KINDS, type MailNotice, type MailNoticeKind } from '@/lib/mail/notices';
+import { mailMissingTreasurer } from '@/lib/expenses/missingTreasurer';
 import { mailAudience } from '@/lib/mail/audience';
 import { scheduleNotificationMail } from '@/lib/mail/send';
 import { findMailRecipients, notifyUsers, sendPushNotification } from '@/lib/push';
@@ -52,12 +53,11 @@ const EXPECTED: Partial<Record<MailNoticeKind, string[]>> = {
     'stock-digest': ['RESP_INVENTAIRE', 'ADMIN'],
     'expense-submitted': ['RESPO', 'PRESIDENT', 'ADMIN'],
     'expense-awaiting-president': ['PRESIDENT', 'ADMIN'],
-    'expense-to-pay': ['TRESORIER', 'PRESIDENT', 'ADMIN'],
 };
 
 describe('rangs', () => {
     it('chaque notification adressée à des rôles a les siens, les autres aucun', () => {
-        for (const kind of MAIL_NOTICE_KINDS) expect(mailAudience(kind)?.ranks.flat(), kind).toEqual(EXPECTED[kind]);
+        for (const kind of MAIL_NOTICE_KINDS) expect(mailAudience(kind)?.ranks.flat(), kind).toEqual(kind === 'expense-no-treasurer' ? ['PRESIDENT', 'ADMIN'] : EXPECTED[kind]);
     });
 
     it.each(Object.entries(EXPECTED))('%s : le premier rang pourvu, et lui seul', async (kind, ranks) => {
@@ -106,11 +106,24 @@ describe('envoi', () => {
         expect(mailed()).toEqual(['pre']);
     });
 
-    it.each(['expense-submitted', 'expense-awaiting-president', 'expense-to-pay'] as const)('%s : jamais le super admin, sauf s\'il est aussi admin', async kind => {
+    it.each(['expense-submitted', 'expense-awaiting-president', 'expense-no-treasurer'] as const)('%s : jamais le super admin, sauf s\'il est aussi admin', async kind => {
         await people({ sup: ['SUPER_ADMIN'] });
         expect(await findMailRecipients(kind, ALL, UL)).toEqual([]);
         await people({ adm: ['ADMIN'], deux: ['SUPER_ADMIN', 'ADMIN'] });
         expect((await findMailRecipients(kind, ALL, UL)).sort()).toEqual(['adm', 'deux']);
+    });
+
+    it('trésorier à définir : président et admins ensemble, par mail seulement ; rien si un trésorier existe', async () => {
+        await people({ pre: ['PRESIDENT'], adm: ['ADMIN'], sup: ['SUPER_ADMIN'], cad: ['CADRE'], ancien: ['TRESORIER', 'INACTIF'] });
+        await mailMissingTreasurer(UL);
+        expect(mailed()).toEqual(['adm', 'pre']);
+        expect(vi.mocked(scheduleNotificationMail).mock.calls[0][0]).toMatchObject({ mail: { kind: 'expense-no-treasurer' }, url: '/users', ulId: UL });
+        expect(await inApp()).toEqual([]);
+
+        vi.mocked(scheduleNotificationMail).mockClear();
+        await people({ tre: ['TRESORIER'] });
+        await mailMissingTreasurer(UL);
+        expect(mailed()).toEqual([]);
     });
 
     it('un utilisateur nommé reçoit toujours le mail, une seule fois', async () => {

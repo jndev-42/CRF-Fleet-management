@@ -39,7 +39,7 @@ sources: []
   - **success:** Un CT dû dans 30 jours figure une fois dans le résumé du jour de l'UL, puis une fois à son dépassement ; dû dans 31 jours, il n'y figure pas. Une nouvelle échéance relance le cycle. Les contrôles cités sont ceux de l'onglet Contrôles.
 - **CAP-8**
   - **intent:** La personne qui doit agir reçoit un rappel quand une échéance arrive ou qu'une action traîne.
-  - **success:** Chaque cas N35 à N39 du catalogue part à son seuil, une seule fois par échéance ; rien ne part si l'action a été faite entre-temps. Un véhicule encore sorti après la fin de sa réservation déclenche N37 même si la réservation a été supprimée par le nettoyage nocturne.
+  - **success:** Chaque cas N35 à N40 du catalogue part à son seuil, une seule fois par échéance ; rien ne part si l'action a été faite entre-temps. Un véhicule encore sorti après la fin de sa réservation déclenche N37 même si la réservation a été supprimée par le nettoyage nocturne.
 - **CAP-9**
   - **intent:** Un super admin voit dans le journal d'audit combien de mails l'appli envoie chaque jour.
   - **success:** Après trois mails envoyés et un refusé aujourd'hui, l'onglet « Journal d'audit » affiche pour ce jour 3 envoyés et 1 refusé, à côté de la limite de 500, ainsi que les 30 derniers jours. Un admin d'UL n'y a pas accès.

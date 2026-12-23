@@ -26,9 +26,9 @@ Les colonnes « Destinataires » plus bas valent pour l'appli et le push. Le mai
 | Inventaire | N24 | RESP_INVENTAIRE | Admins | |
 | Note de frais à valider | N7, N39 | RESPO | PRESIDENT | ADMIN |
 | Note de frais, étape du président | N8, N39 | PRESIDENT | ADMIN | |
-| Note de frais à payer | N9, N39 | TRESORIER | PRESIDENT | ADMIN |
+| Note de frais à payer | N9, N39 | TRESORIER | PRESIDENT et ADMIN, par un mail à part (N40) | |
 
-Un responsable désigné suffit, même s'il est l'auteur de l'action ou a coupé ses mails : le rang suivant ne reçoit rien. Pour les notes de frais, un super admin qui n'est pas aussi admin n'est jamais remplaçant ; le remplaçant relaie l'alerte, même s'il ne peut pas valider ou payer. Exception : l'auteur d'une note de frais, qui ne peut pas valider la sienne.
+Un responsable désigné suffit, même s'il est l'auteur de l'action ou a coupé ses mails : le rang suivant ne reçoit rien. Pour les notes de frais, un super admin qui n'est pas aussi admin n'est jamais remplaçant ; un admin relaie l'alerte, même s'il ne peut pas valider. Exception : l'auteur d'une note de frais, qui ne peut pas valider la sienne.
 
 ## Contenu des mails
 
@@ -84,7 +84,7 @@ Les colonnes ci-dessous décrivent la notification de l'appli et du push, dont l
 
 L'auteur de l'action est exclu, sauf N1 et N2 où il n'est pas valideur.
 
-## Nouvelles (15)
+## Nouvelles (16)
 
 | N° | Notification | Déclencheur | Destinataires | Catégorie |
 |---|---|---|---|---|
@@ -103,6 +103,7 @@ L'auteur de l'action est exclu, sauf N1 et N2 où il n'est pas valideur.
 | N37 | Véhicule non rendu | Réservation terminée, véhicule toujours sorti par ce chauffeur | Chauffeur, RESP_VEHICULE | Réservations |
 | N38 | Demande de réservation sans réponse | En attente depuis 48 heures, ou début le lendemain | Comme N1 | Réservations |
 | N39 | Note de frais en attente | 7 jours à la même étape | Acteurs de l'étape (N7, N8 ou N9) | Notes de frais |
+| N40 | Note de frais en attente : trésorier à définir | Note à payer dans une UL sans trésorier : à la validation (mail seul, validateur compris), puis un rappel à 7 jours (appli, push et mail) | PRESIDENT et ADMIN (pas SUPER_ADMIN) | Notes de frais |
 
 La désinfection reste portée par N21 et N22 : N33 et N34 ne la reprennent pas.
 

@@ -5,6 +5,7 @@ import { auth } from '@/auth';
 import { unauthorizedResponse, forbiddenResponse } from '@/lib/apiAuth';
 import { MAX_ITEMS_SINGLE_PAGE } from '@/lib/expenses/signature-layout';
 import { validateItemBudgets } from '@/lib/expenses/budgets';
+import { mailMissingTreasurer } from '@/lib/expenses/missingTreasurer';
 import { canPayExpense, canValidateExpenseAsRespo, isPresident, isSuperAdmin as isSuperAdminRole } from '@/lib/roles';
 import {
     validationStage, canSignStage, signsBothSteps, canViewExpense, activeUlId, workflowVersionOf,
@@ -418,6 +419,7 @@ async function patchHandler(
                 } catch (notifErr) {
                     console.error('Failed to send expense payment notification to tresorier:', notifErr);
                 }
+                await mailMissingTreasurer(reportUlId);
             }
 
             await notifyRequester(

@@ -543,13 +543,20 @@ describe('N39 : note de frais en attente', () => {
         expect(vi.mocked(notifyUsers).mock.calls.map(([call]) => call.mailUserIds)).toEqual([['res']]);
     });
 
-    it('note à payer sans trésorier : le président, pas le super admin', async () => {
+    it('notes à payer sans trésorier : président et admins, une fois ; le trésorier nommé ensuite reçoit le rappel ordinaire', async () => {
         await run(`DELETE FROM "UserUL" WHERE userId = 'tre'`);
         await member('sup', ['SUPER_ADMIN']);
         await note('n', -20);
         await run(`UPDATE "ExpenseReport" SET status = 'en_attente_paiement', validatedAt = ?`, `${day(-10)}T10:00:00.000Z`);
         await check(D);
-        expect(await who()).toEqual(['pre']);
+        const list = await received();
+        expect(list.map(n => n.userId)).toEqual(['adm', 'pre']);
+        expect(list[0]).toMatchObject({ title: 'Note de frais en attente : trésorier à définir', url: '/users' });
+        await check(day(1));
+        expect(await who()).toEqual([]);
+        await member('neuf', ['TRESORIER']);
+        await check(day(2));
+        expect(await who()).toEqual(['neuf']);
     });
 
     it('personne pour agir : rien n\'est marqué comme envoyé', async () => {

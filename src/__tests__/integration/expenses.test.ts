@@ -540,6 +540,16 @@ describe('Expense Report integration tests', () => {
             });
             expect(notifs.rows.length).toBeGreaterThanOrEqual(1);
             expect(notifs.rows[0].title).toContain('Note de frais à payer');
+            expect(sentMails()).not.toContainEqual({ kind: 'expense-no-treasurer' });
+        });
+
+        it.each([['exp-submitted-refund', true], ['exp-submitted-norefund', false]])('sans trésorier, %s : mail « trésorier à définir » au président qui valide = %s', async (id, expected) => {
+            await db.execute(`DELETE FROM "UserUL" WHERE userId = 'user-tresorier'`);
+            mockedAuth.mockResolvedValue({ user: { id: 'user-president', email: 'president@test.com', roles: ['PRESIDENT'] } } as never);
+            const res = await updateReport(makePatchRequest({ action: 'validate', validatorSignature: SIG }), { params: Promise.resolve({ id }) });
+            expect(res.status).toBe(200);
+            const calls = vi.mocked(scheduleNotificationMail).mock.calls.map(([call]) => call).filter(call => call.mail.kind === 'expense-no-treasurer');
+            expect(calls.map(call => call.userIds)).toEqual(expected ? [['user-president']] : []);
         });
     });
 

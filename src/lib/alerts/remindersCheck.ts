@@ -1,5 +1,5 @@
 /**
- * Rappels et retards du matin (N35 à N39 du catalogue, serveur uniquement), appelés par
+ * Rappels et retards du matin (N35 à N40 du catalogue, serveur uniquement), appelés par
  * `/api/cron/daily-alerts`. Règles et clés : `reminders.ts` ; repères posés ailleurs : `markers.ts`.
  *
  * Chaque rappel est réservé par une requête qui revérifie sa condition : rien ne part si l'action a
@@ -7,6 +7,7 @@
  */
 import { db } from '@/lib/db';
 import { HOME_INACTIVE_SQL, NOT_GLOBALLY_INACTIVE_SQL } from '@/lib/blockedAccounts';
+import { findTreasurerNaming, USERS_URL } from '@/lib/expenses/missingTreasurer';
 import { CONTROLS_TAB_URL, type ControlType } from '@/lib/fleetTracking/controls';
 import { loadUlControls } from '@/lib/fleetTracking/controlsStore';
 import { TASKS_TAB_URL, taskDeepLink } from '@/lib/fleetTracking/tasks';
@@ -392,6 +393,25 @@ function shareExpenses(expenses: WaitingExpense[], actors: ReadonlyMap<string, s
     );
 }
 
+/** Clé à part : le trésorier nommé ensuite reçoit le rappel ordinaire. */
+const noTreasurerKey = (stepKey: string) => `${stepKey}:no-treasurer`;
+
+/** N40 : notes à payer d'une UL sans trésorier, un message au président et aux admins. */
+async function remindMissingTreasurer(ulId: string, expenses: WaitingExpense[], { sentKeys, result, ...run }: Run): Promise<number> {
+    const toPay = expenses.filter(e => e.action === 'toPay' && !sentKeys.has(noTreasurerKey(e.key)));
+    if (toPay.length === 0 || run.room <= 0) return 0;
+    const recipients = await findTreasurerNaming(ulId);
+    if (!recipients?.length) return 0;
+    const sent = await sendOnce(toPay.map(({ key, id, status }) => ({
+        key: noTreasurerKey(key),
+        condition: `SELECT 1 FROM "ExpenseReport" WHERE id = ? AND status = ?`,
+        args: [id, status],
+    })), claimed => notify(recipients, { kind: 'expense-waiting-no-treasurer', count: claimed.size }, USERS_URL, ulId));
+    if (!sent) return 0;
+    result.recipients += recipients.length;
+    return recipients.length;
+}
+
 /** N39 : un message par personne et par UL, qui compte les notes en attente de son action. */
 async function remindExpenses(run: Run): Promise<void> {
     const { today, sentKeys, result } = run;
@@ -402,6 +422,7 @@ async function remindExpenses(run: Run): Promise<void> {
         const step = expenseStep(row as unknown as Record<string, unknown>, today);
         if (!step) return [];
         result.activeKeys.add(step.key);
+        if (step.action === 'toPay') result.activeKeys.add(noTreasurerKey(step.key));
         return [{ ...step, id: String(row.id), status: String(row.status), authorId: String(row.userId), ulId: String(row.ulId || DEFAULT_UL_ID) }];
     }).filter(expense => expense.due && !sentKeys.has(expense.key))
         .sort((a, b) => a.since.getTime() - b.since.getTime());
@@ -411,6 +432,9 @@ async function remindExpenses(run: Run): Promise<void> {
             result.postponed++;
             continue;
         }
+        await isolated('rappel de trésorier à définir non envoyé', async () => {
+            run.room -= await remindMissingTreasurer(ulId, expenses, run);
+        });
         await isolated('rappel de notes de frais non envoyé', async () => {
             const { findMailRecipients, findRoleRecipients } = await import('@/lib/push');
             const byRoles = new Map<string, string[]>();

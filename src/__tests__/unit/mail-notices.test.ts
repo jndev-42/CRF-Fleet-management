@@ -28,7 +28,7 @@ const controls: ControlsDigest = {
     soon: [{ vehicle: 'VL 20', controlType: 'POLLUTION', dueDate: '2027-01-30' }],
 };
 
-/** Textes convenus : N1 à N39 (N25 a deux textes, réservation et série ; N21 et N22 un résumé en plus ; N33 et N34 partagent un résumé). */
+/** Textes convenus : N1 à N40 (N25 a deux textes, réservation et série ; N21 et N22 un résumé en plus ; N33 et N34 partagent un résumé ; N40 a un rappel). */
 const TEXTS: [MailNotice, string, string][] = [
     [{ kind: 'reservation-requested', vehicle, start, end }, 'Demande de réservation à valider', 'Une demande de réservation de VL 18, du 05/01/2027 au 06/01/2027, attend une validation.'],
     [{ kind: 'recurrence-requested', vehicle, slots: 4 }, 'Demande de réservation récurrente à valider', 'Une demande de réservation récurrente de VL 18 (4 créneaux) attend une validation.'],
@@ -79,6 +79,8 @@ const TEXTS: [MailNotice, string, string][] = [
     [{ kind: 'vehicle-not-returned', vehicle, end }, 'Véhicule non rendu : VL 18', "La réservation de VL 18 s'est terminée le 06/01/2027, mais le retour du véhicule n'est pas enregistré dans l'appli."],
     [{ kind: 'reservation-waiting', vehicle, requests: [{ start, end }] }, 'Demande de réservation sans réponse', 'La demande de réservation de VL 18, du 05/01/2027 au 06/01/2027, attend toujours une validation.'],
     [{ kind: 'expense-waiting', toValidate: 1, toPay: 0 }, 'Note de frais en attente', 'Une note de frais attend votre validation depuis au moins 7 jours.'],
+    [{ kind: 'expense-no-treasurer' }, 'Note de frais en attente : trésorier à définir', "Une note de frais validée attend son paiement, mais aucun trésorier n'est défini dans l'unité locale. Il faut en définir un dans la gestion des utilisateurs."],
+    [{ kind: 'expense-waiting-no-treasurer', count: 2 }, 'Notes de frais en attente : trésorier à définir', "2 notes de frais attendent leur paiement depuis au moins 7 jours, mais aucun trésorier n'est défini dans l'unité locale. Il faut en définir un dans la gestion des utilisateurs."],
 ];
 
 const LINK = 'https://flotte.example/vehicles/VL%2018';
@@ -86,8 +88,8 @@ const UNSUBSCRIBE = 'https://flotte.example/desinscription-mails?token=abc.def';
 const render = (notice: MailNotice) => renderMail({ ...resolveNotice(notice), link: LINK, unsubscribeUrl: UNSUBSCRIBE });
 
 describe('textes des mails', () => {
-    it('couvre les 39 notifications (40 textes)', () => {
-        expect(MAIL_NOTICE_KINDS).toHaveLength(40);
+    it('couvre les 40 notifications (42 textes)', () => {
+        expect(MAIL_NOTICE_KINDS).toHaveLength(42);
         expect(TEXTS.map(([notice]) => notice.kind).sort()).toEqual([...MAIL_NOTICE_KINDS].sort());
     });
 
@@ -143,13 +145,13 @@ describe('textes des mails', () => {
 
     it('seules les alertes calculées par une tâche planifiée portent cette origine', () => {
         expect(TEXTS.filter(([notice]) => resolveNotice(notice).origin === 'scheduled').map(([notice]) => notice.kind))
-            .toEqual(['suspicious-use', 'desinfection-soon', 'desinfection-overdue', 'desinfection-digest', 'stock-digest', 'papers-expired', 'papers-block-soon', 'papers-blocked', 'controls-digest', 'task-due-tomorrow', 'appointment-tomorrow', 'vehicle-not-returned', 'reservation-waiting', 'expense-waiting']);
+            .toEqual(['suspicious-use', 'desinfection-soon', 'desinfection-overdue', 'desinfection-digest', 'stock-digest', 'papers-expired', 'papers-block-soon', 'papers-blocked', 'controls-digest', 'task-due-tomorrow', 'appointment-tomorrow', 'vehicle-not-returned', 'reservation-waiting', 'expense-waiting', 'expense-waiting-no-treasurer']);
     });
 
     it('range chaque notification dans la catégorie du catalogue', () => {
         const byCategory = Object.groupBy(TEXTS.map(([notice]) => resolveNotice(notice)), n => n.category);
         expect(Object.fromEntries(Object.entries(byCategory).map(([k, v]) => [k, v?.length])))
-            .toEqual({ reservations: 13, expenses: 8, vehicles: 13, missions: 1, inventory: 1, papers: 4 });
+            .toEqual({ reservations: 13, expenses: 10, vehicles: 13, missions: 1, inventory: 1, papers: 4 });
     });
 });
 
