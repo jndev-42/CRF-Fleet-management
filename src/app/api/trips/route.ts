@@ -9,6 +9,7 @@ import { isLicenseBlocked, LICENSE_BLOCKED_MESSAGE, secondDriverLicenseError } f
 import { UNASSIGNED_DRIVER_NAME } from '@/lib/reservationDriver';
 import { checkOutSchema } from './schema';
 import { withAudit } from '@/lib/audit/log';
+import { freezeChecklistLabels } from '@/lib/checklistLabels';
 import { secondDriverError } from '@/lib/eligibleDrivers';
 import { applyCheckoutCorrection, readCheckoutBaseline, sendCheckoutAlerts } from '@/lib/checkout';
 import { omitVehicleR2Keys } from '@/lib/vehiclePhoto';
@@ -192,12 +193,14 @@ async function postHandler(request: Request) {
         const timestamp = new Date().toISOString();
 
         try {
+            const checklistOutLabels = await freezeChecklistLabels(tx, data.vehicleId, data.checklistOut);
+
             await tx.execute({
                 sql: `INSERT INTO Trip (
                         id, vehicleId, driverId, secondDriverId, missionType, missionName, missionLeadName,
                         checkOutAt, mileageOut, fuelOut, conditionOut, cleanlinessOut, parkingOut, dsaChecked, commentsOut,
-                        driveFolderId, checklistOut, photosSkipped, createdAt
-                      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+                        driveFolderId, checklistOut, checklistOutLabels, photosSkipped, createdAt
+                      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
                 args: [
                     tripId,
                     data.vehicleId,
@@ -216,6 +219,7 @@ async function postHandler(request: Request) {
                     data.commentsOut || null,
                     data.driveFolderId || null,
                     data.checklistOut ? JSON.stringify(data.checklistOut) : null,
+                    checklistOutLabels,
                     data.photosSkipped && !data.driveFolderId ? 1 : 0,
                     timestamp // createdAt
                 ]

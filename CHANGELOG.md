@@ -1,5 +1,11 @@
 # Changelog
 
+## [5.77.0] — 23 décembre 2026
+
+### ✨ Ajouté
+
+- À chaque prise et à chaque retour d'un véhicule, depuis la fiche ou par QR code, Martine conserve désormais l'intitulé des points de checklist tels qu'ils étaient au moment où ils ont été remplis : renommer ou supprimer un point ne fait plus perdre la trace de ce que le chauffeur a vérifié. Ces intitulés ne sont pas encore affichés dans l'application, et les sorties déjà enregistrées ne sont pas modifiées.
+
 ## [5.76.0] — 22 décembre 2026
 
 ### ✨ Ajouté

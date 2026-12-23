@@ -14,6 +14,7 @@ import {
     negativeMileageMessage,
 } from '@/lib/utils/mileageAnomaly';
 import { withAudit } from '@/lib/audit/log';
+import { freezeChecklistLabels } from '@/lib/checklistLabels';
 import { MAINTENANCE_MISSION_TYPE } from '@/lib/mission-types';
 import { requiresDesinfOnReturn, allowedDesinfChoicesAtReturn, NO_DESINF } from '@/lib/desinfOnReturn';
 import { insertCompletedMaintenance } from '@/lib/maintenanceRecords';
@@ -220,11 +221,13 @@ async function patchHandler(
         }
 
         try {
+            const checklistInLabels = await freezeChecklistLabels(tx, String(trip.vehicleId), data.checklistIn);
+
             await tx.execute({
                 sql: `UPDATE Trip SET
                         checkInAt = ?, mileageIn = ?, fuelIn = ?, parkingIn = ?, conditionIn = ?, cleanlinessIn = ?,
                         incident = ?,
-                        commentsIn = ?, parkingPhoto = ?, driveFolderId = ?, checklistIn = ?,
+                        commentsIn = ?, parkingPhoto = ?, driveFolderId = ?, checklistIn = ?, checklistInLabels = ?,
                         renaultDataValidated = ?, renaultLastCheckedAt = ?,
                         desinfResponsable = ?, desinfLotNumber = ?, desinfType = ?,
                         photosSkippedIn = ?
@@ -241,6 +244,7 @@ async function patchHandler(
                     data.parkingPhoto || null,
                     nextDriveFolderId,
                     data.checklistIn ? JSON.stringify(data.checklistIn) : null,
+                    checklistInLabels,
                     renaultDataValidated,
                     renaultDataValidated !== null ? timestamp : null,
                     // Désinfection au rendu : le responsable est toujours l'utilisateur qui rend le véhicule
