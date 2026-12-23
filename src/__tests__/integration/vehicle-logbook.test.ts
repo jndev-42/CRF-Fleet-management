@@ -11,7 +11,7 @@ import { GET as LIST } from '@/app/api/vehicles/[id]/logbook/route';
 import { GET as DETAIL } from '@/app/api/vehicles/[id]/logbook/[tripId]/route';
 import { auth } from '@/auth';
 import type { LogbookResponse, LogbookTripDetail } from '@/lib/logbook/types';
-import { db, seedVehicle, seedUser, seedTrip, seedChecklistItem } from './setup';
+import { db, seedVehicle, seedUser, seedTrip, seedChecklistItem, seedIncident } from './setup';
 
 const as = (roles: string[], ulId = 'ul-paris-18', extra: Record<string, unknown> = {}) =>
   vi.mocked(auth).mockResolvedValue({ user: { id: 'me', email: 'me@test.com', roles, ulId, ...extra }, expires: '2099-01-01' } as never);
@@ -102,7 +102,7 @@ describe('registre', () => {
     const pages = [await listBody(), await listBody('VL001', '?page=2'), await listBody('VL001', '?page=3')];
     const ids = pages.flatMap(p => p.entries.map(e => e.id));
     expect(ids).toEqual(Array.from({ length: 45 }, (_, i) => `t${44 - i}`));
-    expect(pages[0]).toMatchObject({ page: 1, totalPages: 3, totals: { trips: 45 } });
+    expect(pages[0]).toMatchObject({ page: 1, totalPages: 3, totals: { trips: 45, incidents: 0 } });
     expect(pages[0].entries[0]).toMatchObject({ checkInAt: null, distanceKm: null, desinfType: null });
     expect(pages.flatMap(p => p.entries).find(e => e.id === 't10')).toMatchObject({ driverName: null });
     // Au-delà de la dernière page : la dernière.
@@ -123,7 +123,7 @@ describe('registre', () => {
   });
 
   it('véhicule sans sortie', async () => {
-    expect(await listBody()).toMatchObject({ entries: [], page: 1, totalPages: 1, totals: { trips: 0 } });
+    expect(await listBody()).toMatchObject({ entries: [], page: 1, totalPages: 1, totals: { trips: 0, incidents: 0 } });
   });
 });
 
@@ -169,5 +169,49 @@ describe('détail d\'une sortie', () => {
     await seedTrip({ id: 't2', vehicleId: 'VL002' });
     expect((await detail('inconnue')).status).toBe(404);
     expect((await detail('t2')).status).toBe(404);
+  });
+});
+
+describe('incidents', () => {
+  const incident = async (id: string, values: Record<string, string | null>) => {
+    await seedIncident({ id, userId: 'user-driver', status: 'SUBMITTED' });
+    await set('IncidentReport', id, values);
+  };
+
+  beforeEach(async () => {
+    await seedTrip({ id: 't6', checkOutAt: '2026-12-06T12:00:00.000Z', checkInAt: '2026-12-06T21:15:00.000Z' });
+    await seedTrip({ id: 't12', checkOutAt: '2026-12-12T06:45:00.000Z', checkInAt: '2026-12-12T18:20:00.000Z' });
+  });
+
+  it('deux rapports liés sous leur sortie et dans son détail ; non lié près de la plus proche ; rien n\'est écrit', async () => {
+    await incident('a', { tripId: 't12', occurredAt: '2026-12-12T16:30' });
+    await incident('b', { tripId: 't12', occurredAt: '2026-12-20T10:00' });
+    await incident('flash', { occurredAt: '2026-12-08T11:05' });
+    const body = await listBody();
+    expect(body.entries.map(e => e.id)).toEqual(['t12', 'b', 'a', 'flash', 't6']);
+    expect(body.totals).toMatchObject({ trips: 2, incidents: 3 });
+    expect(body.entries[3]).toMatchObject({ linked: false, at: '2026-12-08T10:05:00.000Z', gap: { tripId: 't6', relation: 'after' } });
+    const trip: LogbookTripDetail = await (await detail('t12')).json();
+    expect(trip.incidents.map(i => [i.id, i.linked, i.gap?.relation])).toEqual([['a', true, 'during'], ['b', true, 'after']]);
+    expect((await db.execute(`SELECT tripId FROM IncidentReport WHERE id = 'flash'`)).rows[0].tripId).toBeNull();
+  });
+
+  it('sortie liée supprimée ou d\'un autre véhicule : non lié, jamais perdu ; sans date : date de déclaration ; brouillon visible', async () => {
+    await seedVehicle({ id: 'VL002', name: 'VL2' });
+    await seedTrip({ id: 'ailleurs', vehicleId: 'VL002' });
+    await db.execute('PRAGMA foreign_keys = OFF');
+    await incident('perdu', { tripId: 'supprimee', occurredAt: null, createdAt: '2026-12-07 08:00:00', status: 'DRAFT', userId: 'parti' });
+    await incident('etranger', { tripId: 'ailleurs', occurredAt: '2026-12-12T10:00' });
+    const { entries } = await listBody();
+    expect(entries.map(e => e.id)).toEqual(['t12', 'etranger', 'perdu', 't6']);
+    expect(entries[2]).toMatchObject({ linked: false, atIsDeclaration: true, at: '2026-12-07T08:00:00.000Z', status: 'DRAFT', authorName: null });
+    expect(entries[1]).toMatchObject({ linked: false, gap: { tripId: 't12', relation: 'during' }, authorName: 'Inès M.' });
+  });
+
+  it('proche d\'une sortie d\'une autre page : suit cette page', async () => {
+    for (let i = 0; i < 20; i++) await seedTrip({ id: `n${i}`, checkOutAt: `2026-12-15T${String(i).padStart(2, '0')}:00:00.000Z`, checkInAt: `2026-12-15T${String(i).padStart(2, '0')}:30:00.000Z` });
+    await incident('flash', { occurredAt: '2026-12-08T11:05' });
+    expect((await listBody()).entries.some(e => e.id === 'flash')).toBe(false);
+    expect((await listBody('VL001', '?page=2')).entries.map(e => e.id)).toEqual(['t12', 'flash', 't6']);
   });
 });

@@ -1,7 +1,7 @@
 /** Page « Carnet de bord » : registre, volet, URL, clavier et téléphone. */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import type { LogbookResponse, LogbookTripDetail, LogbookTripRow } from '@/lib/logbook/types';
+import type { LogbookIncident, LogbookResponse, LogbookTripDetail, LogbookTripRow } from '@/lib/logbook/types';
 
 const nav = vi.hoisted(() => ({ search: '', listeners: new Set<() => void>(), calls: [] as string[] }));
 vi.mock('next/navigation', async () => {
@@ -36,7 +36,12 @@ const side = { at: null, mileage: null, fuel: null, condition: null, cleanliness
 const tripDetail = (id: string, over: Partial<LogbookTripDetail> = {}): LogbookTripDetail => ({
   id, driverName: 'Thomas B.', secondDriverName: null, missionType: 'DPS', missionName: `Mission ${id}`, missionLeadName: null,
   fuelLabel: 'Carburant', out: { ...side, at: '2026-12-12T06:45:00.000Z' }, in: { ...side, at: '2026-12-12T18:20:00.000Z' },
-  distanceKm: 42, pendingValidation: false, dsaChecked: null, desinfection: null, incidentText: null, photosRef: null, parkingPhoto: null, ...over,
+  distanceKm: 42, pendingValidation: false, dsaChecked: null, desinfection: null, incidents: [], incidentText: null, photosRef: null, parkingPhoto: null, ...over,
+});
+
+const incident = (over: Partial<LogbookIncident>): LogbookIncident => ({
+  kind: 'incident', id: 'i1', type: 'ACCIDENT', status: 'SUBMITTED', at: '2026-12-12T15:30:00.000Z', atIsDeclaration: false,
+  location: 'Vincennes', authorName: 'Thomas B.', linked: true, gap: { tripId: 't1', relation: 'during', minutes: 0, tripAt: '2026-12-12T06:45:00.000Z' }, ...over,
 });
 
 let listBody: LogbookResponse;
@@ -54,7 +59,7 @@ beforeEach(() => {
   listBody = {
     vehicle: { id: 'VL001', name: '75-188', plate: 'GA-123-BC', type: 'VPSP', ulName: 'UL Paris 18' },
     entries: [row({ id: 't2', checkOutAt: '2026-12-19T07:10:00.000Z', checkInAt: null, driverName: null, distanceKm: null, checklist: null, desinfType: null }), row({})],
-    page: 1, totalPages: 2, totals: { trips: 22 },
+    page: 1, totalPages: 2, totals: { trips: 22, incidents: 0 },
   };
   details = { t1: tripDetail('t1'), t2: tripDetail('t2') };
   vi.stubGlobal('matchMedia', (query: string) => ({ matches: narrow, media: query, addEventListener: vi.fn(), removeEventListener: vi.fn() }));
@@ -156,7 +161,7 @@ describe('Carnet de bord', () => {
     expect(await screen.findByText('Véhicule non trouvé')).toBeTruthy();
     unmount();
     listStatus = 200;
-    listBody = { ...listBody, entries: [], totalPages: 1, totals: { trips: 0 } };
+    listBody = { ...listBody, entries: [], totalPages: 1, totals: { trips: 0, incidents: 0 } };
     render(<LogbookPage />);
     expect(await screen.findByText('Aucune sortie enregistrée pour ce véhicule.')).toBeTruthy();
     expect(screen.queryByLabelText('Détail de la ligne choisie')).toBeNull();
@@ -174,5 +179,37 @@ describe('Carnet de bord', () => {
     act(() => { fireEvent.keyDown(window, { key: 'Escape' }); });
     await waitFor(() => expect(document.activeElement).toBe(rows()[1]));
     expect(nav.search).toBe('');
+  });
+
+  it('incident lié : sous sa sortie, ouvre le détail de la sortie avec son PDF ; brouillon signalé, sans PDF', async () => {
+    const draft = incident({ id: 'i2', type: null, status: 'DRAFT', authorName: null });
+    listBody = { ...listBody, entries: [...listBody.entries, incident({}), draft], totals: { trips: 22, incidents: 2 } };
+    details.t1 = tripDetail('t1', { incidents: [incident({}), draft] });
+    render(<LogbookPage />);
+    await screen.findByText(/Mission t2/);
+    expect(screen.getByText('22 sorties · 2 incidents')).toBeTruthy();
+    expect(rows()[2].textContent).toContain('↳ Accident · 12 déc. 2026 à 16:30 · pendant cette sortie');
+    expect(rows()[3].textContent).toContain('Brouillon');
+    fireEvent.click(rows()[2]);
+    await screen.findByText(/Mission t1/);
+    expect(nav.search).toBe('ligne=trip%3At1');
+    const pane = within(screen.getByLabelText('Détail de la ligne choisie'));
+    expect(pane.getAllByRole('link', { name: 'Rapport PDF' }).map(l => l.getAttribute('href'))).toEqual(['/api/incidents/i1/pdf']);
+    expect(pane.getByText('Incident non défini')).toBeTruthy();
+    expect(pane.getByText(/une personne inconnue/)).toBeTruthy();
+  });
+
+  it('incident non lié : mention écrite, détail propre et sortie la plus proche cliquable', async () => {
+    const flash = incident({ id: 'i3', type: 'FLASH', at: '2026-12-14T09:00:00.000Z', atIsDeclaration: true, linked: false, gap: { tripId: 't1', relation: 'after', minutes: 38.7 * 60, tripAt: '2026-12-12T18:20:00.000Z' } });
+    listBody = { ...listBody, entries: [listBody.entries[0], flash, listBody.entries[1]] };
+    render(<LogbookPage />);
+    await screen.findByText(/Mission t2/);
+    expect(rows()[1].textContent).toContain('Flash radar · 14 déc. 2026 à 10:00 (date de déclaration) · Non lié · 39 h après le retour du 12 déc.');
+    fireEvent.click(rows()[1]);
+    const pane = within(screen.getByLabelText('Détail de la ligne choisie'));
+    expect(pane.getByRole('heading', { name: 'Flash radar' })).toBeTruthy();
+    expect(pane.getByRole('link', { name: 'Rapport PDF' })).toBeTruthy();
+    fireEvent.click(pane.getByRole('button', { name: 'Voir cette sortie' }));
+    expect(await screen.findByText(/Mission t1/)).toBeTruthy();
   });
 });

@@ -4,7 +4,7 @@ import Pagination from '@/components/Pagination';
 import type { LogbookResponse } from '@/lib/logbook/types';
 import { plural } from './format';
 import LoadError from './LoadError';
-import LogbookRegister, { entryKey, rowDomId } from './LogbookRegister';
+import LogbookRegister, { entryKey, rowDomId, targetKey } from './LogbookRegister';
 import LogbookPane from './LogbookPane';
 import { useJson } from './useJson';
 import { useLogbookUrl } from './useLogbookUrl';
@@ -27,7 +27,7 @@ export default function Logbook({ vehicleRef, skeleton, notFound }: Props) {
 
     // Sur ordinateur, la ligne la plus récente est choisie d'office.
     const first = data?.entries[0];
-    const selectedKey = selected ?? (!narrow && first ? entryKey(first) : null);
+    const selectedKey = selected ?? (!narrow && first ? targetKey(first) : null);
     const showDetailOnly = narrow && selected !== null;
 
     // Téléphone : en revenant du détail, la liste retrouve sa position et la ligne son focus.
@@ -40,9 +40,9 @@ export default function Logbook({ vehicleRef, skeleton, notFound }: Props) {
         window.scrollTo(0, scrollY);
     }, [showDetailOnly]);
 
-    const select = (key: string) => {
+    const select = (key: string, rowKey: string) => {
         if (key === selected) return;
-        if (narrow && !selected) returnTo.current = { key, scrollY: window.scrollY };
+        if (narrow && !selected) returnTo.current = { key: rowKey, scrollY: window.scrollY };
         update({ ligne: key }, narrow ? 'push' : 'replace');
     };
 
@@ -74,7 +74,7 @@ export default function Logbook({ vehicleRef, skeleton, notFound }: Props) {
                         <div className={styles.footer}>
                             <Pagination
                                 label="Pagination du carnet de bord"
-                                summary={plural(totals.trips, 'sortie')}
+                                summary={[plural(totals.trips, 'sortie'), totals.incidents > 0 && plural(totals.incidents, 'incident')].filter(Boolean).join(' · ')}
                                 page={data.page}
                                 totalPages={data.totalPages}
                                 onChange={p => update({ page: p === 1 ? null : String(p), ligne: null })}
@@ -87,6 +87,8 @@ export default function Logbook({ vehicleRef, skeleton, notFound }: Props) {
                         key={selectedKey}
                         apiBase={apiBase}
                         selectedKey={selectedKey}
+                        entry={entries.find(e => entryKey(e) === selectedKey)}
+                        onOpenTrip={tripId => update({ ligne: `trip:${tripId}` })}
                         fullScreen={showDetailOnly}
                         onClose={() => update({ ligne: null }, 'replace')}
                     />

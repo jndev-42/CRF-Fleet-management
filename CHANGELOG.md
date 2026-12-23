@@ -1,5 +1,12 @@
 # Changelog
 
+## [5.79.0] — 23 décembre 2026
+
+### ✨ Ajouté
+
+- Le carnet de bord d'un véhicule montre désormais les rapports d'incident : un rapport lié à une sortie apparaît juste sous elle et dans son détail, avec l'accès au rapport PDF.
+- Un incident déclaré sans sortie est placé à côté de la sortie la plus proche dans le temps, avec la mention « Non lié » et l'écart (par exemple « 37 h après le retour du 6 déc. »). Les rapports non terminés sont signalés « Brouillon ».
+
 ## [5.78.0] — 23 décembre 2026
 
 ### ✨ Ajouté

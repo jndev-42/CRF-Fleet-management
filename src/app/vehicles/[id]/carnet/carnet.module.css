@@ -54,6 +54,10 @@
 .selected td { background: var(--bg-card-hover); }
 .selected td:first-child { box-shadow: inset 3px 0 var(--crf-red); }
 
+.incident td { background: var(--status-maintenance-bg); }
+.incident:not(.unlinked) td { padding-left: 28px; }
+.unlinked td { border: 1px dashed var(--status-maintenance); }
+
 .sub { display: block; color: var(--text-secondary); font-size: 12px; }
 
 .badge {
@@ -141,6 +145,10 @@ td .badge:first-child { margin-left: 0; }
     .row td { padding: 0; border: none; }
     .row:hover td, .selected td { background: none; }
     .selected td:first-child { box-shadow: none; }
+    .incident { background: var(--status-maintenance-bg); }
+    .incident:not(.unlinked) { margin-left: 16px; }
+    .unlinked { border-style: dashed; border-color: var(--status-maintenance); }
+    .row.incident td { flex-basis: 100%; padding: 0; background: none; border: none; }
     .row td:first-child, .row td:nth-child(2) { flex: 1 1 40%; }
     .row td:nth-child(3) { flex-basis: 100%; }
     .row td[data-label]::before { content: attr(data-label) ' '; color: var(--text-secondary); font-size: 12px; }

@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react';
 import PhotoViewer from '@/components/PhotoViewer';
 import type { LogbookTripDetail, LogbookTripSide } from '@/lib/logbook/types';
 import { desinfLabel, duration, longDay, number, plural, shortDay, time } from './format';
+import { LinkedIncident } from './IncidentDetail';
 import styles from './carnet.module.css';
 
 const PROBLEM = 'Problème signalé';
@@ -60,9 +61,10 @@ export default function TripDetail({ trip }: { trip: LogbookTripDetail }) {
                 </tbody>
             </table>
 
-            {trip.incidentText && (
+            {(trip.incidents.length > 0 || trip.incidentText) && (
                 <Section title="Incidents">
-                    <div className={styles.incidentBox}><strong>Saisi au retour :</strong> {trip.incidentText}</div>
+                    {trip.incidents.map(incident => <LinkedIncident key={incident.id} incident={incident} />)}
+                    {trip.incidentText && <div className={styles.incidentBox}><strong>Saisi au retour :</strong> {trip.incidentText}</div>}
                 </Section>
             )}
 

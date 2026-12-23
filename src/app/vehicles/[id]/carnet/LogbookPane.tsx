@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { Skeleton } from '@/components/ui/Skeleton';
-import type { LogbookTripDetail } from '@/lib/logbook/types';
+import type { LogbookEntry, LogbookTripDetail } from '@/lib/logbook/types';
+import IncidentDetail from './IncidentDetail';
 import LoadError from './LoadError';
 import TripDetail from './TripDetail';
 import { useJson } from './useJson';
@@ -9,13 +10,16 @@ import styles from './carnet.module.css';
 interface Props {
     apiBase: string;
     selectedKey: string;
+    /** Ligne choisie ; `undefined` pour une sortie d'une autre page. */
+    entry: LogbookEntry | undefined;
+    onOpenTrip: (tripId: string) => void;
     /** Téléphone : le détail remplace la liste. */
     fullScreen: boolean;
     onClose: () => void;
 }
 
 /** Volet de détail de la ligne choisie ; il se charge séparément du registre. */
-export default function LogbookPane({ apiBase, selectedKey, fullScreen, onClose }: Props) {
+export default function LogbookPane({ apiBase, selectedKey, entry, onOpenTrip, fullScreen, onClose }: Props) {
     const ref = useRef<HTMLElement>(null);
 
     useEffect(() => {
@@ -34,7 +38,9 @@ export default function LogbookPane({ apiBase, selectedKey, fullScreen, onClose 
     return (
         <aside ref={ref} tabIndex={-1} aria-label="Détail de la ligne choisie" className={styles.pane}>
             {fullScreen && <button type="button" className={`back-link ${styles.back}`} onClick={onClose}>← Carnet de bord</button>}
-            <TripPane apiBase={apiBase} tripId={selectedKey.replace(/^trip:/, '')} />
+            {selectedKey.startsWith('trip:') ? <TripPane apiBase={apiBase} tripId={selectedKey.slice('trip:'.length)} />
+                : entry?.kind === 'incident' ? <IncidentDetail incident={entry} onOpenTrip={onOpenTrip} />
+                    : <p>Cette ligne ne fait plus partie de la page affichée.</p>}
         </aside>
     );
 }

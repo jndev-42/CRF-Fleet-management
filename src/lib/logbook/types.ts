@@ -30,14 +30,41 @@ export interface LogbookTripRow {
     desinfType: string | null;
 }
 
-export type LogbookEntry = LogbookTripRow;
+/** Écart entre un incident et une sortie. */
+export interface IncidentGap {
+    tripId: string;
+    relation: 'before' | 'during' | 'after';
+    /** Minutes jusqu'à la borne la plus proche ; 0 pendant la sortie. */
+    minutes: number;
+    /** Borne la plus proche : départ (`before`, `during`) ou retour (`after`) de la sortie. */
+    tripAt: string;
+}
+
+export interface LogbookIncident {
+    kind: 'incident';
+    id: string;
+    type: string | null;
+    status: 'DRAFT' | 'SUBMITTED';
+    at: string;
+    /** Sans date d'incident : `at` est la date de déclaration. */
+    atIsDeclaration: boolean;
+    location: string | null;
+    /** `null` : déclarant sans compte ou masqué. */
+    authorName: string | null;
+    /** Rattaché à une sortie existante du véhicule ; sinon seulement placé à côté. */
+    linked: boolean;
+    /** Sortie liée, ou la plus proche ; `null` sans aucune sortie. */
+    gap: IncidentGap | null;
+}
+
+export type LogbookEntry = LogbookTripRow | LogbookIncident;
 
 export interface LogbookResponse {
     vehicle: LogbookVehicle;
     entries: LogbookEntry[];
     page: number;
     totalPages: number;
-    totals: { trips: number };
+    totals: { trips: number; incidents: number };
 }
 
 /** Un côté de la sortie (départ ou retour). */
@@ -69,6 +96,9 @@ export interface LogbookTripDetail {
     /** `null` : véhicule sans DSA. */
     dsaChecked: boolean | null;
     desinfection: { type: string | null; lot: string | null; responsable: string | null } | null;
+    /** Rapports liés à cette sortie. */
+    incidents: LogbookIncident[];
+    /** Texte saisi au retour. */
     incidentText: string | null;
     photosRef: string | null;
     parkingPhoto: string | null;

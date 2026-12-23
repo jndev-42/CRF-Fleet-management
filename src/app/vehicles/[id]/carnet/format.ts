@@ -1,5 +1,6 @@
 /** Textes du carnet de bord, toujours en heure de Paris. */
 import { NO_DESINF } from '@/lib/desinfOnReturn';
+import type { LogbookIncident } from '@/lib/logbook/types';
 
 const PARIS = 'Europe/Paris';
 const fmt = (options: Intl.DateTimeFormatOptions) => {
@@ -45,3 +46,27 @@ export function desinfLabel(type: string): string {
 }
 
 export const plural = (n: number, singular: string, many = `${singular}s`): string => `${number(n)} ${n > 1 ? many : singular}`;
+
+const INCIDENT_LABELS: Record<string, string> = { ACCIDENT: 'Accident', FLASH: 'Flash radar' };
+export const incidentLabel = (type: string | null): string => INCIDENT_LABELS[type ?? ''] ?? 'Incident non défini';
+
+/** « 37 h » : minutes sous 1 h, heures arrondies sous 48 h, jours arrondis au-delà. */
+export function gapLabel(minutes: number): string {
+    if (minutes < 60) return `${Math.floor(minutes)} min`;
+    if (minutes < 48 * 60) return `${Math.round(minutes / 60)} h`;
+    return `${Math.round(minutes / 1440)} jours`;
+}
+
+/** « 8 déc. 2026 à 11:05 », avec la mention d'une date de déclaration. */
+export function incidentDate({ at, atIsDeclaration }: LogbookIncident): string {
+    return `${shortDay(at)} à ${time(at)}${atIsDeclaration ? ' (date de déclaration)' : ''}`;
+}
+
+/** Lien entre l'incident et sa sortie, toujours écrit en toutes lettres. */
+export function incidentMention({ linked, gap }: LogbookIncident): string {
+    if (linked) return gap?.relation === 'during' ? 'pendant cette sortie' : 'lié à cette sortie';
+    if (!gap) return 'Non lié · aucune sortie enregistrée';
+    const day = dayMonth(gap.tripAt);
+    if (gap.relation === 'during') return `Non lié · pendant la sortie du ${day}`;
+    return `Non lié · ${gapLabel(gap.minutes)} ${gap.relation === 'after' ? 'après le retour' : 'avant le départ'} du ${day}`;
+}

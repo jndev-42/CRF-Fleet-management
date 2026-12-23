@@ -1,18 +1,22 @@
 import type { KeyboardEvent } from 'react';
-import type { LogbookEntry, LogbookTripRow } from '@/lib/logbook/types';
+import type { LogbookEntry, LogbookIncident, LogbookTripRow } from '@/lib/logbook/types';
 import { NO_DESINF } from '@/lib/desinfOnReturn';
-import { desinfLabel, hours, number, shortDay } from './format';
+import { desinfLabel, hours, incidentDate, incidentLabel, incidentMention, number, shortDay } from './format';
 import styles from './carnet.module.css';
 
 /** Identifiant d'une ligne dans l'URL et dans le registre. */
 export const entryKey = (entry: { kind: string; id: string }): string => `${entry.kind}:${entry.id}`;
 /** Identifiant DOM de la ligne, pour lui rendre le focus. */
 export const rowDomId = (key: string): string => `carnet-${key}`;
+/** Détail ouvert par une ligne : un incident lié ouvre celui de sa sortie. */
+export const targetKey = (entry: LogbookEntry): string =>
+    entry.kind === 'incident' && entry.linked && entry.gap ? `trip:${entry.gap.tripId}` : entryKey(entry);
 
 interface Props {
     entries: LogbookEntry[];
     selectedKey: string | null;
-    onSelect: (key: string) => void;
+    /** `rowKey` : ligne d'origine, à qui rendre le focus. */
+    onSelect: (key: string, rowKey: string) => void;
     busy: boolean;
 }
 
@@ -23,10 +27,12 @@ export default function LogbookRegister({ entries, selectedKey, onSelect, busy }
     // Une seule ligne dans l'ordre de tabulation ; les flèches passent de l'une à l'autre.
     const tabKey = entries.some(e => entryKey(e) === selectedKey) ? selectedKey : entries[0] && entryKey(entries[0]);
 
+    const choose = (entry: LogbookEntry) => onSelect(targetKey(entry), entryKey(entry));
+
     const handleKeyDown = (e: KeyboardEvent<HTMLTableRowElement>, index: number) => {
         if (e.key === 'Enter' || e.key === ' ') {
             e.preventDefault();
-            onSelect(entryKey(entries[index]));
+            choose(entries[index]);
             return;
         }
         const step = e.key === 'ArrowDown' ? 1 : e.key === 'ArrowUp' ? -1 : 0;
@@ -34,7 +40,7 @@ export default function LogbookRegister({ entries, selectedKey, onSelect, busy }
         if (!next) return;
         e.preventDefault();
         document.getElementById(rowDomId(entryKey(next)))?.focus();
-        if (e.currentTarget.dataset.follow === 'true') onSelect(entryKey(next));
+        if (e.currentTarget.dataset.follow === 'true') choose(next);
     };
 
     return (
@@ -56,16 +62,31 @@ export default function LogbookRegister({ entries, selectedKey, onSelect, busy }
                             aria-selected={selected}
                             tabIndex={key === tabKey ? 0 : -1}
                             data-follow={selectedKey !== null}
-                            className={`${styles.row} ${selected ? styles.selected : ''}`}
-                            onClick={() => onSelect(key)}
+                            className={`${styles.row} ${rowStyle(entry)} ${selected ? styles.selected : ''}`}
+                            onClick={() => choose(entry)}
                             onKeyDown={e => handleKeyDown(e, index)}
                         >
-                            <TripCells trip={entry} />
+                            {entry.kind === 'trip' ? <TripCells trip={entry} /> : <IncidentCell incident={entry} />}
                         </tr>
                     );
                 })}
             </tbody>
         </table>
+    );
+}
+
+function rowStyle(entry: LogbookEntry): string {
+    if (entry.kind === 'incident') return entry.linked ? styles.incident : `${styles.incident} ${styles.unlinked}`;
+    return '';
+}
+
+function IncidentCell({ incident }: { incident: LogbookIncident }) {
+    return (
+        <td role="gridcell" colSpan={COLUMNS.length}>
+            <span aria-hidden="true">{incident.linked ? '↳' : '⚠'}</span> <strong>{incidentLabel(incident.type)}</strong>
+            {incident.status === 'DRAFT' && <span className={`${styles.badge} ${styles.warn}`}>Brouillon</span>}
+            {' '}· {incidentDate(incident)} · {incidentMention(incident)}
+        </td>
     );
 }
 

@@ -17,7 +17,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
         const vehicle = await findLogbookVehicle(id, session.user);
         if (!vehicle) return NextResponse.json({ error: 'Véhicule non trouvé' }, { status: 404 });
 
-        const trip = await getTripDetail(vehicle, tripId);
+        const trip = await getTripDetail(vehicle, tripId, session.user);
         if (!trip) return NextResponse.json({ error: 'Sortie non trouvée' }, { status: 404 });
         return NextResponse.json(trip);
     } catch (error) {

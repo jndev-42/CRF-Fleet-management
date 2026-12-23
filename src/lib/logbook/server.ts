@@ -6,7 +6,9 @@ import { isOutsideVehicleAccess } from '@/lib/apiAuth';
 import { readChecklist } from '@/lib/checklistLabels';
 import { displayDesinfType } from '@/lib/desinfOnReturn';
 import { isR2Ref } from '@/lib/media/refs';
-import { parseUtc } from './time';
+import { canRevealIncidentAuthor, canViewIncident, type IncidentViewer } from '@/lib/incidentAccess';
+import { parseParisLocal, parseUtc } from './time';
+import { placeIncidents, type RawIncident } from './timeline';
 import type { LogbookTripDetail, LogbookTripRow, LogbookVehicle } from './types';
 
 const str = (v: unknown): string | null => (v === null || v === undefined || v === '' ? null : String(v));
@@ -83,7 +85,7 @@ function toTripRow(row: Row): LogbookTripRow {
     };
 }
 
-/** Toutes les sorties du véhicule, de la plus récente à la plus ancienne. Ni photo ni commentaire. */
+/** Toutes les sorties du véhicule. Ni photo ni commentaire. */
 export async function listTrips(vehicleId: string): Promise<LogbookTripRow[]> {
     const { rows } = await db.execute({
         sql: `SELECT t.id, t.checkOutAt, t.checkInAt, t.missionType, t.missionName, t.mileageOut, t.mileageIn,
@@ -95,13 +97,45 @@ export async function listTrips(vehicleId: string): Promise<LogbookTripRow[]> {
               WHERE t.vehicleId = ?`,
         args: [vehicleId],
     });
-    return rows.map(toTripRow)
-        .sort((a, b) => b.checkOutAt.localeCompare(a.checkOutAt) || b.id.localeCompare(a.id));
+    return rows.map(toTripRow);
+}
+
+/** Incidents du véhicule (tous, ou ceux liés à une sortie), selon les règles d'`incidentAccess`. */
+export async function listIncidents(vehicle: AccessibleVehicle, user: Session['user'], tripId?: string): Promise<RawIncident[]> {
+    const { rows } = await db.execute({
+        sql: `SELECT ir.id, ir.userId, ir.tripId, ir.type, ir.status, ir.occurredAt, ir.createdAt, ir.location,
+                     COALESCE(u.name, u.email) AS authorName
+              FROM IncidentReport ir LEFT JOIN "User" u ON u.id = ir.userId
+              WHERE ir.vehicleId = ? ${tripId ? 'AND ir.tripId = ?' : ''}`,
+        args: tripId ? [vehicle.id, tripId] : [vehicle.id],
+    });
+    const viewer: IncidentViewer = { userId: user.id, ulId: user.ulId, dtUlIds: user.dtUlIds, roles: user.roles || [] };
+    return rows.flatMap(row => {
+        const subject = {
+            authorId: String(row.userId),
+            vehicleUlId: vehicle.ulId,
+            vehicleAssignedUlId: vehicle.assignedUlId,
+            status: String(row.status),
+        };
+        if (!canViewIncident(viewer, subject)) return [];
+        const occurred = parseParisLocal(str(row.occurredAt));
+        return [{
+            kind: 'incident' as const,
+            id: String(row.id),
+            type: str(row.type),
+            status: row.status === 'SUBMITTED' ? 'SUBMITTED' as const : 'DRAFT' as const,
+            at: new Date(occurred ?? parseUtc(str(row.createdAt)) ?? 0).toISOString(),
+            atIsDeclaration: occurred === null,
+            location: str(row.location),
+            authorName: canRevealIncidentAuthor(viewer, subject) ? str(row.authorName) : null,
+            tripId: str(row.tripId),
+        }];
+    });
 }
 
 /** Détail complet d'une sortie du véhicule, ou `null` si elle n'est pas de ce véhicule. */
-export async function getTripDetail(vehicle: AccessibleVehicle, tripId: string): Promise<LogbookTripDetail | null> {
-    const [tripRes, itemsRes] = await Promise.all([
+export async function getTripDetail(vehicle: AccessibleVehicle, tripId: string, user: Session['user']): Promise<LogbookTripDetail | null> {
+    const [tripRes, itemsRes, incidents] = await Promise.all([
         db.execute({
             sql: `SELECT t.*, COALESCE(u.name, u.email) AS driverName, COALESCE(u2.name, u2.email) AS secondDriverName
                   FROM Trip t
@@ -111,6 +145,7 @@ export async function getTripDetail(vehicle: AccessibleVehicle, tripId: string):
             args: [tripId, vehicle.id],
         }),
         db.execute({ sql: `SELECT id, label FROM "VehicleChecklistItem" WHERE vehicleId = ?`, args: [vehicle.id] }),
+        listIncidents(vehicle, user, tripId),
     ]);
     const row = tripRes.rows[0];
     if (!row) return null;
@@ -155,6 +190,7 @@ export async function getTripDetail(vehicle: AccessibleVehicle, tripId: string):
         pendingValidation: returned && num(row.renaultDataValidated) === 0,
         dsaChecked: vehicle.hasDSA ? Number(row.dsaChecked ?? 0) === 1 : null,
         desinfection: desinfType || lot || responsable ? { type: desinfType, lot, responsable } : null,
+        incidents: placeIncidents([toTripRow(row)], incidents, Date.now()).sort((a, b) => a.at.localeCompare(b.at)),
         incidentText: str(row.incident),
         photosRef: isR2Ref(str(row.driveFolderId)) ? str(row.driveFolderId) : null,
         parkingPhoto: str(row.parkingPhoto),
