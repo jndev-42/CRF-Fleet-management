@@ -25,15 +25,20 @@ export interface PushPayload {
 /**
  * Comptes visés par un envoi aux `roles` dans l'UL `ulId` : règles de `sendPushNotification`. Sert aux
  * appelants dont le texte dépend du destinataire ; ils envoient ensuite par `notifyUsers`.
+ * `withSuperAdmins: false` : `ADMIN` ne couvre pas SUPER_ADMIN.
  */
-export async function findRoleRecipients(roles: string[], ulId?: string): Promise<string[]> {
+export async function findRoleRecipients(
+    roles: string[],
+    ulId?: string,
+    { withSuperAdmins = true }: { withSuperAdmins?: boolean } = {},
+): Promise<string[]> {
     if (roles.length === 0) return [];
     // UL d'appui d'une DT (véhicule propre de la DT) : personne n'y est rattaché, les
     // destinataires sont les porteurs du rôle DT de cette DT, quels que soient les rôles demandés.
     const backingDtId = ulId ? await getBackingDtId(ulId) : null;
     if (backingDtId) return findDtRecipientIds(backingDtId);
 
-    const roleNames = Array.from(new Set(roles.flatMap(role => (role === 'ADMIN' ? ['ADMIN', 'SUPER_ADMIN'] : [role]))));
+    const roleNames = Array.from(new Set(roles.flatMap(role => (role === 'ADMIN' && withSuperAdmins ? ['ADMIN', 'SUPER_ADMIN'] : [role]))));
     const placeholders = roleNames.map(() => '?').join(',');
     if (!ulId || ulId === 'default') {
         const res = await db.execute({
@@ -88,7 +93,7 @@ export async function findMailRecipients(
     if (roles.length === 0) return [];
     const audience = mailAudience(kind);
     for (const rank of audience?.ranks ?? [roles]) {
-        const holders = await findRoleRecipients([...rank], ulId);
+        const holders = await findRoleRecipients([...rank], ulId, { withSuperAdmins: !audience?.withoutSuperAdmins });
         const others = uniqueRecipients(holders, excludeUserId);
         // Un responsable désigné suffit, même s'il est l'auteur de l'action, sauf s'il ne peut pas la traiter.
         if (others.length > 0 || (holders.length > 0 && !audience?.authorCannotAct)) return others;

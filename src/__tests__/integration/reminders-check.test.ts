@@ -543,13 +543,13 @@ describe('N39 : note de frais en attente', () => {
         expect(vi.mocked(notifyUsers).mock.calls.map(([call]) => call.mailUserIds)).toEqual([['res']]);
     });
 
-    it('note à payer sans trésorier : le super admin, qui peut payer', async () => {
+    it('note à payer sans trésorier : le président, pas le super admin', async () => {
         await run(`DELETE FROM "UserUL" WHERE userId = 'tre'`);
         await member('sup', ['SUPER_ADMIN']);
         await note('n', -20);
         await run(`UPDATE "ExpenseReport" SET status = 'en_attente_paiement', validatedAt = ?`, `${day(-10)}T10:00:00.000Z`);
         await check(D);
-        expect(await who()).toEqual(['sup']);
+        expect(await who()).toEqual(['pre']);
     });
 
     it('personne pour agir : rien n\'est marqué comme envoyé', async () => {

@@ -50,9 +50,9 @@ const EXPECTED: Partial<Record<MailNoticeKind, string[]>> = {
     ].map(kind => [kind, VEHICLES])),
     'mission-incident': ['RESP_MISSION', 'ADMIN'],
     'stock-digest': ['RESP_INVENTAIRE', 'ADMIN'],
-    'expense-submitted': ['RESPO', 'PRESIDENT', 'SUPER_ADMIN'],
-    'expense-awaiting-president': ['PRESIDENT', 'SUPER_ADMIN'],
-    'expense-to-pay': ['TRESORIER', 'SUPER_ADMIN'],
+    'expense-submitted': ['RESPO', 'PRESIDENT', 'ADMIN'],
+    'expense-awaiting-president': ['PRESIDENT', 'ADMIN'],
+    'expense-to-pay': ['TRESORIER', 'PRESIDENT', 'ADMIN'],
 };
 
 describe('rangs', () => {
@@ -104,6 +104,13 @@ describe('envoi', () => {
         await people({ res: ['RESPO'], pre: ['PRESIDENT'] });
         await send({ kind: 'expense-submitted' }, { excludeUserId: 'res' });
         expect(mailed()).toEqual(['pre']);
+    });
+
+    it.each(['expense-submitted', 'expense-awaiting-president', 'expense-to-pay'] as const)('%s : jamais le super admin, sauf s\'il est aussi admin', async kind => {
+        await people({ sup: ['SUPER_ADMIN'] });
+        expect(await findMailRecipients(kind, ALL, UL)).toEqual([]);
+        await people({ adm: ['ADMIN'], deux: ['SUPER_ADMIN', 'ADMIN'] });
+        expect((await findMailRecipients(kind, ALL, UL)).sort()).toEqual(['adm', 'deux']);
     });
 
     it('un utilisateur nommé reçoit toujours le mail, une seule fois', async () => {

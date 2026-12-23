@@ -24,11 +24,11 @@ Les colonnes « Destinataires » plus bas valent pour l'appli et le push. Le mai
 | Véhicules et réservations | N1, N2, N14 à N19, N21, N22, N28, N33, N34, N36 à N38 | RESP_VEHICULE | PRESIDENT | Admins |
 | Missions | N23 | RESP_MISSION | Admins | |
 | Inventaire | N24 | RESP_INVENTAIRE | Admins | |
-| Note de frais à valider | N7, N39 | RESPO | PRESIDENT | SUPER_ADMIN |
-| Note de frais, étape du président | N8, N39 | PRESIDENT | SUPER_ADMIN | |
-| Note de frais à payer | N9, N39 | TRESORIER | SUPER_ADMIN | |
+| Note de frais à valider | N7, N39 | RESPO | PRESIDENT | ADMIN |
+| Note de frais, étape du président | N8, N39 | PRESIDENT | ADMIN | |
+| Note de frais à payer | N9, N39 | TRESORIER | PRESIDENT | ADMIN |
 
-Un responsable désigné suffit, même s'il est l'auteur de l'action ou a coupé ses mails : le rang suivant ne reçoit rien. Exception : l'auteur d'une note de frais, qui ne peut pas valider la sienne.
+Un responsable désigné suffit, même s'il est l'auteur de l'action ou a coupé ses mails : le rang suivant ne reçoit rien. Pour les notes de frais, un super admin qui n'est pas aussi admin n'est jamais remplaçant ; le remplaçant relaie l'alerte, même s'il ne peut pas valider ou payer. Exception : l'auteur d'une note de frais, qui ne peut pas valider la sienne.
 
 ## Contenu des mails
 
