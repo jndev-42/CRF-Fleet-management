@@ -994,6 +994,8 @@ async function main() {
         ['Trip', 'checklistInLabels', 'TEXT'],
         // Préférence d'affichage de /vehicles (miroir de scripts/add-user-fleet-view-preference.ts)
         ['User', 'fleetViewPreference', 'TEXT'],
+        // Réglage des mails (miroir de scripts/add-user-mail-preference.ts)
+        ['User', 'mailPreference', 'TEXT'],
     ] as const) {
         const cols = await db.execute(`PRAGMA table_info("${table}")`);
         if (!cols.rows.some(r => r.name === column)) {

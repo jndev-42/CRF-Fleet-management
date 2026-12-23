@@ -10,9 +10,13 @@ import { createTransport, type Transporter } from 'nodemailer';
 import { db } from '@/lib/db';
 import { NOT_GLOBALLY_INACTIVE_SQL } from '@/lib/blockedAccounts';
 import { isDemoRequest } from '@/lib/demo/server';
+import { getErrorMessage } from '@/lib/utils/error';
 import { mailMode, mailOrigin, TEST_RECIPIENT, type MailEnv } from './mode';
+import type { MailCategory } from './categories';
 import { resolveNotice, type MailNotice } from './notices';
+import { acceptsMail } from './preference';
 import { absoluteLink, renderMail, type RenderedMail } from './render';
+import { unsubscribeLink } from './unsubscribe';
 
 const SENDER_NAME = 'Martine';
 const MAX_CONNECTIONS = 3;
@@ -60,17 +64,23 @@ export async function scheduleNotificationMail({ userIds, mail, url, ulId }: Not
             return;
         }
 
-        const link = absoluteLink(url, mailOrigin(env));
+        const origin = mailOrigin(env);
+        const link = absoluteLink(url, origin);
         after(async () => {
             try {
-                const planned = await findMailAddresses(userIds, ulId);
+                const planned = await findRecipients(userIds, ulId, notice.category);
                 if (planned.length === 0) return;
                 const isTest = mode !== 'real';
-                await sendBatch(
-                    { user, pass },
-                    isTest ? [TEST_RECIPIENT] : planned,
-                    renderMail({ ...notice, link, plannedRecipients: isTest ? planned.length : undefined }),
-                );
+                // Hors production, un seul mail : celui du premier destinataire prévu, à l'adresse de test.
+                await sendBatch({ user, pass }, (isTest ? planned.slice(0, 1) : planned).map(({ userId, address }) => ({
+                    address: isTest ? TEST_RECIPIENT : address,
+                    mail: renderMail({
+                        ...notice,
+                        link,
+                        unsubscribeUrl: unsubscribeLink(origin, { userId, category: notice.category }),
+                        plannedRecipients: isTest ? planned.length : undefined,
+                    }),
+                })));
             } catch (e: unknown) {
                 console.error('[mail] envoi impossible :', describeError(e));
             }
@@ -80,15 +90,21 @@ export async function scheduleNotificationMail({ userIds, mail, url, ulId }: Not
     }
 }
 
+interface Recipient {
+    userId: string;
+    address: string;
+}
+
 /**
- * Adresses des destinataires, sans les comptes bloqués (INACTIF ou GUEST) : dans les rôles
+ * Destinataires dans l'ordre de `userIds`, sans ceux qui ont coupé cette catégorie ou tous leurs
+ * mails (`User.mailPreference`), ni les comptes bloqués (INACTIF ou GUEST) : dans les rôles
  * globaux, dans l'UL de rattachement (le blocage est une propriété du compte, cf.
  * `session-roles.ts`) ou dans l'UL de la notification.
  */
-async function findMailAddresses(userIds: string[], ulId: string | undefined): Promise<string[]> {
-    const res = await db.execute({
+async function findRecipients(userIds: string[], ulId: string | undefined, category: MailCategory): Promise<Recipient[]> {
+    const query = (preferenceColumn: string) => db.execute({
         sql: `
-            SELECT u.email
+            SELECT u.id, u.email, ${preferenceColumn}
             FROM "User" u
             WHERE u.id IN (${userIds.map(() => '?').join(',')})
               AND ${NOT_GLOBALLY_INACTIVE_SQL}
@@ -101,7 +117,25 @@ async function findMailAddresses(userIds: string[], ulId: string | undefined): P
         `,
         args: [...userIds, ulId ?? ''],
     });
-    return Array.from(new Set(res.rows.map(row => String(row.email ?? '').trim().toLowerCase()).filter(Boolean)));
+    let res: Awaited<ReturnType<typeof query>>;
+    try {
+        res = await query('u.mailPreference');
+    } catch (e: unknown) {
+        // Avant la migration, personne n'a pu couper ses mails.
+        if (!/no such column/i.test(getErrorMessage(e))) throw e;
+        console.warn('[mail] colonne User.mailPreference absente (scripts/add-user-mail-preference.ts) : réglages des mails ignorés.');
+        res = await query('NULL AS mailPreference');
+    }
+
+    const rowsById = new Map(res.rows.map(row => [String(row.id), row]));
+    const byAddress = new Map<string, Recipient>();
+    for (const userId of userIds) {
+        const row = rowsById.get(userId);
+        const address = String(row?.email ?? '').trim().toLowerCase();
+        if (!row || !address || byAddress.has(address) || !acceptsMail(row.mailPreference, category)) continue;
+        byAddress.set(address, { userId, address });
+    }
+    return Array.from(byAddress.values());
 }
 
 interface MailError {
@@ -185,21 +219,26 @@ function releasePool(pool: MailPool): void {
     if (!pool.blocked) pool.transporter.close();
 }
 
-/** Envoie le même mail à chaque adresse, une par message. Un refus isolé n'arrête pas les autres. */
-async function sendBatch(auth: { user: string; pass: string }, addresses: string[], mail: RenderedMail): Promise<void> {
+interface AddressedMail {
+    address: string;
+    mail: RenderedMail;
+}
+
+/** Envoie chaque mail à son destinataire, un par message. Un refus isolé n'arrête pas les autres. */
+async function sendBatch(auth: { user: string; pass: string }, mails: AddressedMail[]): Promise<void> {
     const pool = acquirePool(auth);
-    const queue = [...addresses];
+    const queue = [...mails];
     const worker = async () => {
         while (!pool.blocked) {
-            const address = queue.shift();
-            if (!address) return;
+            const next = queue.shift();
+            if (!next) return;
             try {
                 await pool.transporter.sendMail({
                     from: { name: SENDER_NAME, address: auth.user },
-                    to: { name: '', address },
+                    to: { name: '', address: next.address },
                     // Évite les réponses automatiques d'absence.
                     headers: { 'Auto-Submitted': 'auto-generated' },
-                    ...mail,
+                    ...next.mail,
                 });
                 pool.connectionFailures = 0;
             } catch (e: unknown) {
@@ -221,7 +260,7 @@ async function sendBatch(auth: { user: string; pass: string }, addresses: string
         }
     };
     try {
-        await Promise.all(Array.from({ length: Math.min(MAX_CONNECTIONS, addresses.length) }, worker));
+        await Promise.all(Array.from({ length: Math.min(MAX_CONNECTIONS, mails.length) }, worker));
     } finally {
         releasePool(pool);
     }

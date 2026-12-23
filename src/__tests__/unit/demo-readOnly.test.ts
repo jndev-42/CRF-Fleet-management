@@ -22,7 +22,7 @@ describe('demo readOnly', () => {
 
     it('isDemoExemptApi', () => {
         for (const p of ['/api/auth/session', '/api/qr/abc', '/api/qr-ul/abc/x', '/api/qr-stock/t', '/api/qr-uniforms/t',
-            '/api/stats/csv', '/api/stats/pdf', '/api/stats/expenses/csv', '/api/stats/expenses/pdf', '/api/bugs/report']) {
+            '/api/stats/csv', '/api/stats/pdf', '/api/stats/expenses/csv', '/api/stats/expenses/pdf', '/api/bugs/report', '/api/mail-unsubscribe']) {
             expect(isDemoExemptApi(p), p).toBe(true);
         }
         for (const p of ['/api/trips', '/api/users/x', '/api/stats', '/api/stats/csv/extra', '/api/qrcode', '/api/vehicles/1/reservations']) {
@@ -31,7 +31,7 @@ describe('demo readOnly', () => {
     });
 
     it('isQrPage', () => {
-        for (const p of ['/qr/abc', '/qr-ul/abc', '/qr-stock/abc', '/qr-uniforms/abc', '/qr']) expect(isQrPage(p), p).toBe(true);
+        for (const p of ['/qr/abc', '/qr-ul/abc', '/qr-stock/abc', '/qr-uniforms/abc', '/qr', '/desinscription-mails']) expect(isQrPage(p), p).toBe(true);
         for (const p of ['/', '/vehicles', '/qrcode', '/aide', null, undefined]) expect(isQrPage(p), String(p)).toBe(false);
     });
 
@@ -109,7 +109,7 @@ describe('demo readOnly', () => {
 
     it('isDemoEligibleApi : jamais les API QR publiques ni l\'authentification', () => {
         for (const p of ['/api/vehicles', '/api/trips/1', '/api/qrcode', '/api/authz']) expect(isDemoEligibleApi(p), p).toBe(true);
-        for (const p of ['/api/qr/t', '/api/qr', '/api/qr-ul/t/x', '/api/qr-stock/t', '/api/qr-uniforms/t', '/api/auth/session', '/vehicles']) {
+        for (const p of ['/api/qr/t', '/api/qr', '/api/qr-ul/t/x', '/api/qr-stock/t', '/api/qr-uniforms/t', '/api/mail-unsubscribe', '/api/auth/session', '/vehicles']) {
             expect(isDemoEligibleApi(p), p).toBe(false);
         }
     });

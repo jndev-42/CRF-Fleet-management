@@ -8,6 +8,7 @@ User-context endpoints for authenticated session. Currently includes the license
 
 ## Subdirectories
 - `license-check` — GET endpoint to verify license/papers validity and blocking status of the session account (drivers only; non-drivers get `required: false`)
+- `mail-preferences` — GET / PATCH the account's mail settings (master switch and categories visible to the roles held in any UL); 403 for an INACTIF account
 
 ## For AI Agents
 

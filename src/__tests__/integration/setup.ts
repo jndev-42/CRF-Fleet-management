@@ -104,7 +104,8 @@ async function createTables() {
     last_validation TEXT,
     start_date_invalidation_process TEXT,
     validated_by TEXT,
-    fleetViewPreference TEXT
+    fleetViewPreference TEXT,
+    mailPreference TEXT
   )`);
 
   await db.execute(`CREATE TABLE IF NOT EXISTS "Trip" (

@@ -33,6 +33,7 @@ import { PATCH as patchReservation } from '@/app/api/reservations/[id]/route';
 import { notifyMissionIncident } from '@/lib/missions/incident-alert';
 import { isDemoRequest } from '@/lib/demo/server';
 import type { MailNotice } from '@/lib/mail/notices';
+import { verifyUnsubscribeToken } from '@/lib/mail/unsubscribe';
 import { notifyUsers, sendPushNotification } from '@/lib/push';
 import { db, seedRoles, seedUniteLocale, seedUser, seedUserRole, seedUserUL, seedVehicle } from './setup';
 
@@ -73,6 +74,14 @@ async function seedPeople(...ids: string[]) {
 const notify = (userIds: string[], mail: MailNotice = { kind: 'task-assigned' }) =>
     notifyUsers({ userIds, title: 'Titre de Camille', message: 'Message de Camille', mail, url: '/vehicles', ulId: UL });
 
+/** Compte et catégorie visés par le lien de désinscription d'un mail. */
+const unsubscribeTarget = (mail: SentMail) => {
+    const url = new URL(/Ne plus recevoir ces mails : (\S+)/.exec(mail.text)?.[1] ?? '');
+    return { page: url.origin + url.pathname, claims: verifyUnsubscribeToken(url.searchParams.get('token')) };
+};
+const setPreference = (id: string, value: string | null) =>
+    db.execute({ sql: `UPDATE "User" SET mailPreference = ? WHERE id = ?`, args: [value, id] });
+
 let errorSpy: ReturnType<typeof vi.spyOn>;
 let warnSpy: ReturnType<typeof vi.spyOn>;
 const logged = () => [...errorSpy.mock.calls, ...warnSpy.mock.calls].map(args => args.map(String).join(' '));
@@ -88,6 +97,7 @@ beforeEach(async () => {
     vi.mocked(isDemoRequest).mockResolvedValue(false);
     errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
     warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    vi.stubEnv('AUTH_SECRET', 'secret-de-test');
     vi.stubEnv('GMAIL_USER', 'expediteur@example.test');
     vi.stubEnv('GMAIL_APP_PASSWORD', 'mot-de-passe-factice');
     await seedRoles();
@@ -307,6 +317,57 @@ describe('production', () => {
         expect(row.message).toContain('ACR');
     });
 
+    it('chaque mail porte le lien de désinscription de son destinataire, sans son adresse', async () => {
+        await seedPeople('u1', 'u2');
+        await notify(['u1', 'u2'], { kind: 'expense-paid' });
+        await runAfter();
+
+        expect(sent()).toHaveLength(2);
+        for (const mail of sent()) {
+            const userId = mail.to.address.split('@')[0];
+            expect(unsubscribeTarget(mail)).toEqual({
+                page: 'https://flotte.example/desinscription-mails', claims: { userId, category: 'expenses' },
+            });
+            expect(mail.html).toContain('/desinscription-mails?token=');
+            expect(mail.text + mail.html).not.toContain(mail.to.address);
+        }
+    });
+
+    it('réglages : catégorie coupée, tout coupé, autre catégorie, NULL ou illisible', async () => {
+        const settings: Record<string, string | null> = {
+            'rien-regle': null, 'illisible': '{cassé', 'pas-un-objet': '[false]', 'pas-un-booleen': '{"enabled":0,"expenses":"non"}',
+            'autre-coupee': '{"vehicles":false}', 'frais-coupes': '{"expenses":false}',
+            'tout-coupe': '{"enabled":false,"expenses":true}',
+        };
+        const ids = Object.keys(settings);
+        await seedPeople(...ids);
+        for (const id of ids) await setPreference(id, settings[id]);
+
+        await notify(ids, { kind: 'expense-paid' });
+        await runAfter();
+        expect(recipients()).toEqual(['autre-coupee', 'illisible', 'pas-un-booleen', 'pas-un-objet', 'rien-regle'].map(id => `${id}@test.com`));
+        // L'appli n'est pas concernée.
+        expect(await notified()).toEqual([...ids].sort());
+
+        sendMail.mockClear();
+        await notify(['frais-coupes', 'autre-coupee'], { kind: 'task-assigned' });
+        await runAfter();
+        expect(recipients()).toEqual(['frais-coupes@test.com']);
+    });
+
+    it('colonne absente (avant la migration) : les mails partent, avec un avertissement', async () => {
+        await seedPeople('u1');
+        await db.execute(`ALTER TABLE "User" DROP COLUMN mailPreference`);
+        try {
+            await notify(['u1']);
+            await runAfter();
+            expect(recipients()).toEqual(['u1@test.com']);
+            expect(mailLogs()).toEqual([expect.stringContaining('User.mailPreference absente')]);
+        } finally {
+            await db.execute(`ALTER TABLE "User" ADD COLUMN mailPreference TEXT`);
+        }
+    });
+
     it('requête démo : aucun mail', async () => {
         vi.mocked(isDemoRequest).mockResolvedValue(true);
         await seedPeople('u1');
@@ -351,6 +412,8 @@ describe('hors production', () => {
         await runAfter();
         expect(recipients()).toEqual([TEST_ADDRESS]);
         expect(sent()[0].text).toContain('Destinataires prévus : 3');
+        // Le lien vise le premier destinataire prévu, jamais l'adresse de test.
+        expect(unsubscribeTarget(sent()[0]).claims).toEqual({ userId: 'u1', category: 'vehicles' });
 
         sendMail.mockClear();
         for (const mail of [
@@ -359,6 +422,24 @@ describe('hors production', () => {
             { kind: 'desinfection-overdue', vehicle: 'VL 18', dueDate: '2027-01-05' },
             { kind: 'stock-digest', digest: { ulId: UL, soonBatches: [], expiredBatches: [], lowItems: [], keys: [] } },
         ] satisfies MailNotice[]) await notify(['u1'], mail);
+        await runAfter();
+        expect(sendMail).not.toHaveBeenCalled();
+    });
+
+    it('catégorie coupée : hors du décompte et du lien ; coupée par tous, aucun mail de test', async () => {
+        asPreview();
+        await seedPeople('u1', 'u2', 'u3');
+        await setPreference('u1', '{"vehicles":false}');
+        await notify(['u1', 'u2', 'u3']);
+        await runAfter();
+        expect(sent()).toHaveLength(1);
+        expect(sent()[0].text).toContain('Destinataires prévus : 2');
+        expect(unsubscribeTarget(sent()[0]).claims?.userId).toBe('u2');
+
+        sendMail.mockClear();
+        await setPreference('u2', '{"vehicles":false}');
+        await setPreference('u3', '{"enabled":false}');
+        await notify(['u1', 'u2', 'u3']);
         await runAfter();
         expect(sendMail).not.toHaveBeenCalled();
     });

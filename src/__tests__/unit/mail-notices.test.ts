@@ -48,7 +48,8 @@ const TEXTS: [MailNotice, string, string][] = [
 ];
 
 const LINK = 'https://flotte.example/vehicles/VL%2018';
-const render = (notice: MailNotice) => renderMail({ ...resolveNotice(notice), link: LINK });
+const UNSUBSCRIBE = 'https://flotte.example/desinscription-mails?token=abc.def';
+const render = (notice: MailNotice) => renderMail({ ...resolveNotice(notice), link: LINK, unsubscribeUrl: UNSUBSCRIBE });
 
 describe('textes des mails', () => {
     it('couvre les 24 notifications', () => {
@@ -122,21 +123,23 @@ describe('gabarit', () => {
     const notice = resolveNotice({ kind: 'task-assigned' });
 
     it('porte la phrase, le lien et la mention finale, en texte et en HTML', () => {
-        const { subject, text, html } = renderMail({ ...notice, link: LINK });
+        const { subject, text, html } = renderMail({ ...notice, link: LINK, unsubscribeUrl: UNSUBSCRIBE });
         expect(subject).toBe('Nouvelle tâche attribuée');
         expect(text).toBe([
             'Une tâche du suivi technique vous a été attribuée.',
             `Ouvrir dans Martine : ${LINK}`,
             'Mail automatique de Martine. Les réponses ne sont pas lues.',
+            `Ne plus recevoir ces mails : ${UNSUBSCRIBE}`,
         ].join('\n\n'));
         expect(html).toContain(`href="${LINK}"`);
         expect(html).toContain('Ouvrir dans Martine');
+        expect(html).toContain(`href="${UNSUBSCRIBE}"`);
         expect(html).toContain('Les réponses ne sont pas lues.');
         expect(html).not.toContain('Destinataires prévus');
     });
 
     it('mail de test : objet « [TEST] » et nombre de destinataires prévus', () => {
-        const { subject, text, html } = renderMail({ ...notice, link: LINK, plannedRecipients: 3 });
+        const { subject, text, html } = renderMail({ ...notice, link: LINK, unsubscribeUrl: UNSUBSCRIBE, plannedRecipients: 3 });
         expect(subject).toBe('[TEST] Nouvelle tâche attribuée');
         expect(text.endsWith('Destinataires prévus : 3')).toBe(true);
         expect(html).toContain('Destinataires prévus : 3');
@@ -144,7 +147,7 @@ describe('gabarit', () => {
 
     it('échappe le lien dans le HTML', () => {
         const link = absoluteLink('/vehicles?vue=suivi&onglet=taches&tache=t1', 'https://flotte.example');
-        expect(renderMail({ ...notice, link }).html).toContain('href="https://flotte.example/vehicles?vue=suivi&amp;onglet=taches&amp;tache=t1"');
+        expect(renderMail({ ...notice, link, unsubscribeUrl: UNSUBSCRIBE }).html).toContain('href="https://flotte.example/vehicles?vue=suivi&amp;onglet=taches&amp;tache=t1"');
     });
 
     it('rend le lien absolu, sans jamais sortir de l\'appli', () => {

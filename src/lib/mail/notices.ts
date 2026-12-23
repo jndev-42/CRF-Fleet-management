@@ -10,8 +10,7 @@
  * Ajouter une notification : une entrée dans `NoticeData`, une dans `NOTICES`.
  */
 import { buildStockDigestMessage, formatFrDay, type StockDigest } from '@/lib/alerts/detect';
-
-export type MailCategory = 'reservations' | 'expenses' | 'vehicles' | 'missions' | 'inventory';
+import type { MailCategory } from './categories';
 
 /** `action` : déclenchée par un utilisateur ; `scheduled` : par une tâche planifiée (`/api/cron/*`). */
 export type MailOrigin = 'action' | 'scheduled';

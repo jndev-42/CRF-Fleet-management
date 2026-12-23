@@ -6,6 +6,8 @@
 
 - Les notifications arrivent aussi par mail, en plus de l'appli et des notifications push : demandes et réponses de réservation, notes de frais, alertes véhicule, tâches du suivi technique, incidents de mission et alertes d'inventaire. Pas besoin d'avoir activé les notifications sur un appareil pour être prévenu.
 - Ces mails restent neutres : ils disent ce qui se passe et pour quel véhicule, sans nom, montant ni motif. Le bouton « Ouvrir dans Martine » mène à la page concernée, où se trouve le détail.
+- Vous choisissez les mails que vous recevez : dans la cloche, « Réglages des mails » permet de tout couper ou de choisir par sujet (réservations, notes de frais, papiers, véhicules, missions, inventaire, selon vos rôles). Sans réglage, vous recevez tout. Ces choix valent pour votre compte sur tous vos appareils et ne changent ni les notifications de l'appli, ni les notifications push.
+- En bas de chaque mail, un lien permet de ne plus recevoir ce type de mails, ou aucun, sans se connecter. Rien ne change tant que vous n'avez pas confirmé.
 
 ## [5.78.0] — 23 décembre 2026
 
