@@ -1,0 +1,49 @@
+<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Carnet de bord : maquette</title>
+<style>
+/* Sections de référence : EXPERIENCE.md (Component Patterns, State Patterns, Responsive), DESIGN.md (Components). Les documents l'emportent en cas d'écart. */
+*{box-sizing:border-box}body{margin:0;background:#ECEEF1;color:#111827;font:14px/1.45 Inter,-apple-system,"Segoe UI",sans-serif}
+main{max-width:1240px;margin:0 auto;padding:28px 20px 60px}h1{font-size:24px;margin:0 0 4px}h2{font-size:18px;margin:36px 0 10px}p{margin:0 0 12px;color:#4B5563;max-width:80ch}
+.f{background:#F9FAFB;border:1px solid #D1D5DB;border-radius:12px;padding:22px}.back{color:#4B5563;font-size:13px}.t{font-size:26px;font-weight:800;margin-top:6px}.s{color:#4B5563;font-size:13px}
+.btn,.in{display:inline-flex;align-items:center;min-height:36px;border:1px solid #E5E7EB;background:#fff;border-radius:8px;padding:6px 12px;font-weight:600;font-size:13px;white-space:nowrap}.in{font-weight:400}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:12px 0}.ch{border:1px solid #E5E7EB;border-radius:20px;padding:7px 14px;font-size:13px;color:#4B5563;background:#fff;white-space:nowrap}.on{background:#E30613;color:#fff;border-color:#E30613}
+.c{background:#fff;border:1px solid #E5E7EB;border-radius:12px;padding:16px}.b{display:inline-block;border-radius:20px;padding:2px 9px;font-size:12px;font-weight:600;white-space:nowrap}
+.g{background:#E7F8EE;color:#15803D}.a{background:#FEF3DC;color:#B45309}.r{background:#FDECEC;color:#B91C1C}.n{background:#F3F4F6;color:#4B5563}.u{background:#E8F0FE;color:#1D4ED8}
+.l{font-size:11px;color:#6B7280;text-transform:uppercase;letter-spacing:.4px;margin-top:14px}.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.sp{justify-content:space-between}
+.sb{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(340px,1fr);gap:16px;align-items:start}table{width:100%;border-collapse:collapse;font-size:13px}th{text-align:left;font-size:11px;color:#6B7280;text-transform:uppercase;padding:10px;border-bottom:1px solid #E5E7EB}td{padding:10px;border-bottom:1px solid #EEF0F2;vertical-align:top}
+.sel td{background:#FEF2F2}.sel td:first-child{box-shadow:inset 3px 0 #E30613}.i td{background:#FFF7F7;color:#B91C1C;padding-left:28px}.x td{border-top:1px dashed #F5B5B5;border-bottom:1px dashed #F5B5B5;padding-left:10px}.w td{background:#F5F8FF;color:#1D4ED8}
+.k2{display:grid;grid-template-columns:auto 1fr 1fr;gap:6px 14px;margin-top:12px;font-size:13px}.ko{color:#B91C1C;font-weight:600}ul{list-style:none;margin:4px 0 0;padding:0}li{padding:2px 0}
+.inc{border:1px solid #F5B5B5;background:#FFF7F7;border-radius:10px;padding:10px 12px;margin-top:8px}.foot{display:flex;justify-content:space-between;padding:12px;color:#4B5563;font-size:13px}
+.ph{display:flex;gap:28px;flex-wrap:wrap}.p{width:360px;max-width:100%;border:8px solid #1F2937;border-radius:30px;background:#F9FAFB;padding:18px 14px}.p .c{padding:12px;margin-bottom:8px}.p .t{font-size:20px}.dash{border-style:dashed}.wk{background:#F5F8FF;color:#1D4ED8}
+@media(max-width:900px){.sb{grid-template-columns:minmax(0,1fr)}.sb>.c{overflow-x:auto}}
+</style></head><body><main>
+<h1>Carnet de bord : registre avec volet</h1><p>Données fictives. La liste va du plus récent au plus ancien. À gauche tout ce qui est arrivé au véhicule, à droite le détail de la ligne choisie.</p>
+<h2>1. Ordinateur</h2>
+<div class="f"><div class="back">← Retour à la fiche 75-188</div><div class="t">Carnet de bord · 75-188</div><div class="s">VPSP · GA-123-BC · UL Paris 18</div>
+<div class="bar"><span class="s">Période</span><span class="ch">30 jours</span><span class="ch on">3 mois</span><span class="ch">12 mois</span><span class="ch">Tout</span><span class="s">ou du</span><span class="in">23/09/2026</span><span class="s">au</span><span class="in">23/12/2026</span></div>
+<div class="bar"><span class="s">Afficher</span><span class="ch on">Tout</span><span class="ch">Avec incident</span><span class="ch">À vérifier</span><span class="ch">Désinfections</span><span class="ch">Entretien</span></div>
+<div class="sb"><div class="c" style="padding:0"><table><tr><th>Date</th><th>Mission</th><th>Conducteur</th><th>Km</th><th>Checklist</th><th>Désinf.</th></tr>
+<tr><td><b>19 déc.</b><br>08:10 → …</td><td>DPS <span class="b a">En cours</span><br><span class="s">Marché de Noël</span></td><td>Camille R.<br><span class="s">Hugo L.</span></td><td>—</td><td><span class="b g">4/4</span></td><td>—</td></tr>
+<tr class="w"><td colspan="6">🔧 <b>Immobilisation</b> · du 14 au 17 déc. · Pare-chocs à remplacer</td></tr>
+<tr class="sel"><td><b>12 déc.</b><br>07:45 → 19:20</td><td>DPS<br><span class="s">Semi de Vincennes</span></td><td>Thomas B.</td><td>42</td><td><span class="b a">6/7</span></td><td><span class="b g">Simple</span></td></tr>
+<tr class="i"><td colspan="6">↳ <b>Accident</b> · 12 déc. à 16:30 · pendant cette sortie</td></tr>
+<tr class="i x"><td colspan="6">⚠ <b>Flash radar</b> · 8 déc. à 11:05 · non lié · 37 h après le retour du 6 déc.</td></tr>
+<tr><td><b>6 déc.</b><br>13:00 → 22:15</td><td>Maraude</td><td>Inès M.</td><td>31</td><td><span class="b g">7/7</span></td><td><span class="b n">Aucune</span></td></tr>
+<tr><td><b>2 déc.</b><br>18:30 → 20:10</td><td>Désinfection</td><td>Paul D.</td><td>0</td><td><span class="b g">7/7</span></td><td><span class="b g">Complète</span></td></tr>
+<tr class="w"><td colspan="6">🔧 <b>Contrôle technique et révision</b> · 30 nov. · 48 160 km</td></tr></table>
+<div class="foot"><span>31 sorties · 2 incidents · 3 entretiens</span><span>Page 1 sur 2 ›</span></div></div>
+<div class="c"><div class="row sp"><b style="font-size:17px">Samedi 12 décembre</b><span class="b g">Terminé</span></div><div class="s">DPS, Semi de Vincennes · 11 h 35 · 42 km<br>Thomas B. · Responsable de la mission : Léa V.</div>
+<div class="k2"><span></span><span class="l" style="margin:0">Départ</span><span class="l" style="margin:0">Retour</span><span class="s">Heure</span><span>07:45</span><span>19:20</span><span class="s">Km</span><span>48 210</span><span>48 252</span><span class="s">Carburant</span><span>80 %</span><span>65 %</span><span class="s">État</span><span>Bon</span><span class="ko">Problème signalé</span><span class="s">Propreté</span><span>Propre</span><span>Propre</span><span class="s">Place</span><span>Box 4</span><span>Box 4</span></div>
+<div class="l">Incidents</div><div class="inc"><div class="row sp"><b>Accident · 16:30</b><span class="btn">Rapport PDF</span></div><div class="s">Déclaré par Thomas B.</div></div>
+<div class="l">Checklist · 1 point non coché</div><ul><li class="ko">✗ Départ : Gilets haute visibilité</li><li>✓ Départ : Oxygène vérifié</li><li>✓ Départ : DSA présent</li><li>✓ Départ : Radio chargée</li><li>✓ Retour : Poubelles vidées</li><li>✓ Retour : Brancard rangé</li><li>✓ Retour : Clés remises</li></ul>
+<div class="l">Désinfection</div>Simple · lot 24-118 · par Thomas B.
+<div class="l">Commentaires</div>Retour : « Pare-chocs avant enfoncé, voir le rapport. »<br><br><span class="btn">Voir les photos</span></div></div></div>
+<h2>2. Téléphone : liste, puis détail en plein écran</h2>
+<div class="ph"><div class="p"><div class="back">← Fiche 75-188</div><div class="t">Carnet de bord</div><div class="bar"><span class="btn">3 derniers mois ▾</span><span class="btn">Afficher : tout ▾</span></div>
+<div class="c"><div class="row sp"><b>19 déc. · 08:10 → …</b><span class="b a">En cours</span></div><div class="s">DPS · Camille R.</div></div>
+<div class="c wk">🔧 <b>Immobilisation</b> · 14 au 17 déc.</div>
+<div class="c"><div class="row sp"><b>12 déc. · 07:45 → 19:20</b><span>›</span></div><div class="s">DPS · Thomas B. · 42 km</div><div class="row" style="margin-top:6px"><span class="b a">Checklist 6/7</span><span class="b g">Simple</span></div><div class="inc"><b>Accident</b> · 16:30</div></div>
+<div class="inc dash" style="margin:0 0 8px"><b>Flash radar</b> · 8 déc. à 11:05<div class="s">Non lié · 37 h après le retour du 6 déc.</div></div>
+<div class="c"><div class="row sp"><b>6 déc. · 13:00 → 22:15</b><span>›</span></div><div class="s">Maraude · Inès M. · 31 km</div></div></div>
+<div class="p"><div class="back">← Carnet de bord</div><div class="t">Samedi 12 décembre</div><div class="s">DPS, Semi de Vincennes · Thomas B.</div><div class="c" style="margin-top:12px"><div class="k2" style="margin:0"><span></span><b>Départ</b><b>Retour</b><span class="s">Heure</span><span>07:45</span><span>19:20</span><span class="s">Km</span><span>48 210</span><span>48 252</span><span class="s">Carburant</span><span>80 %</span><span>65 %</span><span class="s">État</span><span>Bon</span><span class="ko">Problème signalé</span></div></div>
+<div class="inc" style="margin-bottom:8px"><b>Accident · 16:30</b><br><br><span class="btn">Rapport PDF</span></div><div class="c"><b>Checklist · 1 point non coché</b><ul><li class="ko">✗ Départ : Gilets haute visibilité</li><li>✓ Départ : Oxygène vérifié</li><li>✓ Retour : Clés remises</li></ul></div></div></div>
+</main></body></html>

@@ -1,5 +1,16 @@
 # Changelog
 
+## [5.77.0] — 23 décembre 2026
+
+### ✨ Ajouté
+
+- Nouveau carnet de bord pour chaque véhicule : le bouton « 📖 Carnet de bord », dans « Historique des sorties » de la fiche, ouvre la liste de toutes les sorties du véhicule, de la plus récente à la plus ancienne. Choisir une sortie affiche son détail complet : départ et retour côte à côte (kilométrage, carburant, état, propreté, place), points de checklist cochés ou non, désinfection, commentaires et photos. Le carnet se consulte aussi sur téléphone et ne modifie rien.
+- Les rapports d'incident y figurent : sous leur sortie s'ils y sont liés, avec l'accès au rapport PDF ; sinon à côté de la sortie la plus proche dans le temps, avec la mention « Non lié » et l'écart (par exemple « 37 h après le retour du 6 déc. »). Les rapports non terminés sont signalés « Brouillon ».
+- Les entretiens (contrôle technique, révision, contrôle pollution) et les immobilisations y apparaissent à leur date, entre les sorties.
+- Le carnet se limite à une période (30 jours, 3 mois par défaut, 12 mois, tout l'historique ou des dates au choix) et peut n'afficher que les sorties avec incident, les sorties à vérifier (point de checklist non coché, problème signalé, incident noté au retour ou photo manquante), les désinfections ou l'entretien. Ces choix restent en place quand on recharge ou partage la page.
+- Il est réservé aux responsables véhicule et aux admins de l'unité locale, ainsi qu'à la Direction Territoriale, pour les véhicules qu'ils gèrent.
+- À chaque prise et à chaque retour, depuis la fiche ou par QR code, l'intitulé des points de checklist est désormais conservé tel qu'il était : renommer ou supprimer un point ne fait plus perdre la trace de ce que le chauffeur a vérifié. Les sorties déjà enregistrées ne sont pas modifiées.
+
 ## [5.76.0] — 22 décembre 2026
 
 ### ✨ Ajouté

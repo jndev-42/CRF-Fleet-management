@@ -285,6 +285,8 @@ async function main() {
             "commentsIn"             TEXT,
             "checklistOut"           TEXT,
             "checklistIn"            TEXT,
+            "checklistOutLabels"     TEXT,
+            "checklistInLabels"      TEXT,
             "driveFolderId"          TEXT,
             "parkingPhoto"           TEXT,
             "renaultDataValidated"   INTEGER DEFAULT NULL,
@@ -988,6 +990,8 @@ async function main() {
         ['UniteLocale', 'checkoutPhotosRequired', 'INTEGER'],
         ['Trip', 'photosSkipped', 'INTEGER'],
         ['Trip', 'photosSkippedIn', 'INTEGER'],
+        ['Trip', 'checklistOutLabels', 'TEXT'],
+        ['Trip', 'checklistInLabels', 'TEXT'],
         // Préférence d'affichage de /vehicles (miroir de scripts/add-user-fleet-view-preference.ts)
         ['User', 'fleetViewPreference', 'TEXT'],
     ] as const) {
