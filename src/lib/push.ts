@@ -22,6 +22,59 @@ export interface PushPayload {
 }
 
 /**
+ * Comptes visés par un envoi aux `roles` dans l'UL `ulId` : règles de `sendPushNotification`. Sert aux
+ * appelants dont le texte dépend du destinataire ; ils envoient ensuite par `notifyUsers`.
+ */
+export async function findRoleRecipients(roles: string[], ulId?: string): Promise<string[]> {
+    if (roles.length === 0) return [];
+    // UL d'appui d'une DT (véhicule propre de la DT) : personne n'y est rattaché, les
+    // destinataires sont les porteurs du rôle DT de cette DT, quels que soient les rôles demandés.
+    const backingDtId = ulId ? await getBackingDtId(ulId) : null;
+    if (backingDtId) return findDtRecipientIds(backingDtId);
+
+    const roleNames = Array.from(new Set(roles.flatMap(role => (role === 'ADMIN' ? ['ADMIN', 'SUPER_ADMIN'] : [role]))));
+    const placeholders = roleNames.map(() => '?').join(',');
+    if (!ulId || ulId === 'default') {
+        const res = await db.execute({
+            sql: `
+                SELECT DISTINCT u.id
+                FROM "User" u
+                JOIN "UserRole" ur ON u.id = ur.userId
+                JOIN "Role" r ON ur.roleId = r.id
+                WHERE r.name IN (${placeholders})
+                  AND ${NOT_GLOBALLY_INACTIVE_SQL}
+            `,
+            args: roleNames,
+        });
+        return res.rows.map(row => row.id as string);
+    }
+
+    const roleConditions = roleNames.map(() => `',' || uu.roles || ',' LIKE ?`).join(' OR ');
+    const res = await db.execute({
+        sql: `
+            SELECT DISTINCT u.id
+            FROM "User" u
+            JOIN "UserUL" uu ON u.id = uu.userId
+            WHERE uu.ulId = ?
+              AND (
+                (uu.roles IS NOT NULL AND uu.roles != ''
+                  AND (${roleConditions})
+                  AND ',' || uu.roles || ',' NOT LIKE '%,INACTIF,%'
+                  AND ',' || uu.roles || ',' NOT LIKE '%,GUEST,%')
+                OR
+                ((uu.roles IS NULL OR uu.roles = '') AND EXISTS (
+                   SELECT 1 FROM "UserRole" ur
+                   JOIN "Role" r ON ur.roleId = r.id
+                   WHERE ur.userId = u.id AND r.name IN (${placeholders})
+                ) AND ${NOT_GLOBALLY_INACTIVE_SQL})
+              )
+        `,
+        args: [ulId, ...roleNames.map(role => `%,${role},%`), ...roleNames],
+    });
+    return res.rows.map(row => row.id as string);
+}
+
+/**
  * Notifie les utilisateurs porteurs d'au moins un des `roles` (dans l'UL `ulId` si fournie) :
  * une notification in-app (table `Notification`) par utilisateur, puis un envoi Web Push
  * (W3C, VAPID) vers chacun de ses appareils abonnés, et un mail neutre envoyé après la réponse.
@@ -59,72 +112,10 @@ export async function sendPushNotification({
     excludeUserId?: string | string[];
 }) {
     try {
-        let expandedRoleNames: string[] = [];
-        for (const roleName of roles) {
-            if (roleName === 'ADMIN') {
-                expandedRoleNames.push('ADMIN', 'SUPER_ADMIN');
-            } else {
-                expandedRoleNames.push(roleName);
-            }
-        }
-        expandedRoleNames = Array.from(new Set(expandedRoleNames));
-
         const title = headings.fr || headings.en || 'Nouvelle notification';
         const message = contents.fr || contents.en || '';
-        let targetedUserIds: string[] = [];
-        // UL d'appui d'une DT (véhicule propre de la DT) : personne n'y est rattaché, les
-        // destinataires sont les porteurs du rôle DT de cette DT, quels que soient les rôles demandés.
-        const backingDtId = ulId ? await getBackingDtId(ulId) : null;
-
-        if (expandedRoleNames.length > 0 && backingDtId) {
-            targetedUserIds = await findDtRecipientIds(backingDtId);
-        } else if (expandedRoleNames.length > 0) {
-            let res;
-            if (ulId && ulId !== 'default') {
-                const placeholders = expandedRoleNames.map(() => '?').join(',');
-                const roleConditions = expandedRoleNames.map(() => `',' || uu.roles || ',' LIKE ?`).join(' OR ');
-                const roleLikeArgs = expandedRoleNames.map(role => `%,${role},%`);
-
-                res = await db.execute({
-                    sql: `
-                        SELECT DISTINCT u.id
-                        FROM "User" u
-                        JOIN "UserUL" uu ON u.id = uu.userId
-                        WHERE uu.ulId = ?
-                          AND (
-                            (uu.roles IS NOT NULL AND uu.roles != ''
-                              AND (${roleConditions})
-                              AND ',' || uu.roles || ',' NOT LIKE '%,INACTIF,%'
-                              AND ',' || uu.roles || ',' NOT LIKE '%,GUEST,%')
-                            OR
-                            ((uu.roles IS NULL OR uu.roles = '') AND EXISTS (
-                               SELECT 1 FROM "UserRole" ur
-                               JOIN "Role" r ON ur.roleId = r.id
-                               WHERE ur.userId = u.id AND r.name IN (${placeholders})
-                            ) AND ${NOT_GLOBALLY_INACTIVE_SQL})
-                          )
-                    `,
-                    args: [ulId, ...roleLikeArgs, ...expandedRoleNames]
-                });
-            } else {
-                const placeholders = expandedRoleNames.map(() => '?').join(',');
-                res = await db.execute({
-                    sql: `
-                        SELECT DISTINCT u.id 
-                        FROM "User" u
-                        JOIN "UserRole" ur ON u.id = ur.userId
-                        JOIN "Role" r ON ur.roleId = r.id
-                        WHERE r.name IN (${placeholders})
-                          AND ${NOT_GLOBALLY_INACTIVE_SQL}
-                    `,
-                    args: expandedRoleNames
-                });
-            }
-
-            targetedUserIds = res.rows.map(row => row.id as string);
-        }
-
-        targetedUserIds = uniqueRecipients([...targetedUserIds, ...(userIds ?? [])], excludeUserId);
+        const byRole = await findRoleRecipients(roles, ulId);
+        const targetedUserIds = uniqueRecipients([...byRole, ...(userIds ?? [])], excludeUserId);
         await insertNotifications(targetedUserIds, { title, message, url, ulId });
         await scheduleNotificationMail({ userIds: targetedUserIds, mail, url, ulId });
 

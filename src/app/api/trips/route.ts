@@ -14,6 +14,7 @@ import { secondDriverError } from '@/lib/eligibleDrivers';
 import { applyCheckoutCorrection, readCheckoutBaseline, sendCheckoutAlerts } from '@/lib/checkout';
 import { omitVehicleR2Keys } from '@/lib/vehiclePhoto';
 import { assertRefBindable } from '@/lib/media/server';
+import { rememberTripReturn } from '@/lib/alerts/markers';
 
 async function postHandler(request: Request) {
     try {
@@ -236,16 +237,22 @@ async function postHandler(request: Request) {
             // laisser en place rouvrirait le créneau à un second chauffeur au retour du
             // premier. Le filtre `status` n'est appliqué qu'à cette branche : la branche
             // nominative continue d'emporter aussi les PENDING de l'emprunteur.
+            // Leur fin est retenue (après le commit) : elle date le rappel « Véhicule non rendu ».
+            let consumedEnds: string[] = [];
             if (session.user.email) {
-                await tx.execute({
+                const consumed = await tx.execute({
                     sql: `DELETE FROM "Reservation"
                           WHERE vehicleId = ? AND startTime <= ? AND endTime >= ?
-                            AND (userEmail = ? OR (userName = ? AND status = 'VALIDATED'))`,
+                            AND (userEmail = ? OR (userName = ? AND status = 'VALIDATED'))
+                          RETURNING endTime, status`,
                     args: [data.vehicleId, timestamp, timestamp, session.user.email, UNASSIGNED_DRIVER_NAME]
                 });
+                // Une demande jamais validée n'accordait aucun créneau.
+                consumedEnds = consumed.rows.filter(row => row.status === 'VALIDATED').map(row => String(row.endTime));
             }
 
             await tx.commit();
+            await rememberTripReturn(tripId, driverId, consumedEnds);
 
             await sendCheckoutAlerts({
                 vehicle,

@@ -13,6 +13,12 @@
 - Quand un changement de dates remet en attente une réservation déjà validée, les responsables qui valident les réservations sont prévenus qu'elle est à revalider.
 - Un chauffeur est prévenu, dans l'appli, par notification push et par mail, quand ses papiers sont à faire revalider, avec la date à partir de laquelle il ne pourra plus emprunter de véhicule. Un rappel arrive trois jours avant, puis un message le jour du blocage. Un message confirme aussi la validation de ses papiers.
 - Les admins et les responsables véhicule reçoivent le matin un seul résumé des contrôles techniques, contrôles pollution et révisions à prévoir sous 30 jours ou dépassés, dans l'appli, par notification push et par mail. Chaque contrôle y figure une fois quand il approche, sauf si son rendez-vous est déjà fixé, puis une fois s'il est dépassé. Pour un véhicule de la Direction Territoriale, c'est l'unité locale à qui il est attribué qui est prévenue, sinon la Direction Territoriale.
+- Des rappels arrivent aussi le matin, une seule fois par échéance, dans l'appli, par notification push et par mail :
+  - la veille, aux personnes chargées d'une tâche du suivi technique qui n'est pas terminée ;
+  - la veille d'un rendez-vous garage, aux admins et aux responsables véhicule, sauf si une tâche liée au rendez-vous est déjà confiée à quelqu'un, qui est alors seul prévenu ;
+  - au conducteur et aux responsables véhicule, quand une réservation validée est terminée et que le retour du véhicule n'est pas enregistré ;
+  - à ceux qui valident les réservations, quand une demande attend depuis 48 heures ou commence le lendemain ;
+  - à ceux qui doivent valider ou payer une note de frais, quand elle attend leur action depuis 7 jours.
 
 ### 🔧 Modifié
 

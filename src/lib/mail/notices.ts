@@ -10,7 +10,9 @@
  * Ajouter une notification : une entrée dans `NoticeData`, une dans `NOTICES`.
  */
 import { buildStockDigestMessage, formatFrDay, type StockDigest } from '@/lib/alerts/detect';
+import { EXPENSE_WAITING_DAYS } from '@/lib/alerts/reminders';
 import { buildControlsDigestMessage, CONTROLS_DIGEST_TITLE, type ControlsDigest } from '@/lib/alerts/controls';
+import { CONTROL_TYPE_TASK_LABELS, type ControlType } from '@/lib/fleetTracking/controls';
 import type { MailCategory } from './categories';
 
 /** `action` : déclenchée par un utilisateur ; `scheduled` : par une tâche planifiée (`/api/cron/*`). */
@@ -34,7 +36,10 @@ export const RESERVATION_STATE_TEXT: Record<ReservationState, string> = {
     reopened: 'Elle est repassée en attente de validation.',
 };
 
-/** Données autorisées de chaque notification (N1 à N34 du catalogue). */
+/** Demande en attente ; `slots` : créneaux à venir d'une série, absent pour une réservation simple. */
+export interface WaitingRequest { start: Date; end: Date; slots?: number }
+
+/** Données autorisées de chaque notification (N1 à N39 du catalogue). */
 interface NoticeData {
     /** N1 */ 'reservation-requested': PeriodData;
     /** N2 */ 'recurrence-requested': VehicleData & { slots: number };
@@ -70,6 +75,11 @@ interface NoticeData {
     /** N31 */ 'papers-blocked': BlockData;
     /** N32 */ 'papers-validated': NoData;
     /** N33 et N34, un seul résumé */ 'controls-digest': { digest: ControlsDigest };
+    /** N35 */ 'task-due-tomorrow': { count: number; dueDate: string };
+    /** N36 */ 'appointment-tomorrow': { date: string; appointments: { vehicle: string; controlType: ControlType }[] };
+    /** N37 */ 'vehicle-not-returned': VehicleData & { end: Date };
+    /** N38 */ 'reservation-waiting': VehicleData & { requests: WaitingRequest[] };
+    /** N39 */ 'expense-waiting': { toValidate: number; toPay: number };
 }
 
 export type MailNoticeKind = keyof NoticeData;
@@ -94,6 +104,13 @@ const frDate = (date: Date) => date.toLocaleDateString('fr-FR', {
 const period = ({ start, end }: { start: Date; end: Date }) => `du ${frDate(start)} au ${frDate(end)}`;
 const PAPERS_WHERE = 'Présentez-les à votre DLUS/DLAS ou à votre bureau local.';
 const slotCount = (count: number) => `${count} créneau${count > 1 ? 'x' : ''}`;
+
+/** Éléments nommés dans un message ; au-delà, leur nombre. */
+const MAX_LISTED = 4;
+export function shortList(items: string[]): string {
+    const rest = items.length - MAX_LISTED;
+    return `${items.slice(0, MAX_LISTED).join(', ')}${rest > 0 ? ` et ${rest} autre${rest > 1 ? 's' : ''}` : ''}`;
+}
 
 const NOTICES: { [K in MailNoticeKind]: NoticeDefinition<K> } = {
     'reservation-requested': {
@@ -341,6 +358,67 @@ const NOTICES: { [K in MailNoticeKind]: NoticeDefinition<K> } = {
             subject: CONTROLS_DIGEST_TITLE,
             sentence: buildControlsDigestMessage(d.digest),
         }),
+    },
+    'task-due-tomorrow': {
+        category: 'vehicles', origin: 'scheduled',
+        text: d => (d.count > 1
+            ? {
+                subject: `${d.count} tâches pour demain`,
+                sentence: `${d.count} tâches du suivi technique qui vous sont attribuées sont à faire pour demain, le ${formatFrDay(d.dueDate)}.`,
+            }
+            : {
+                subject: 'Tâche pour demain',
+                sentence: `Une tâche du suivi technique qui vous est attribuée est à faire pour demain, le ${formatFrDay(d.dueDate)}.`,
+            }),
+    },
+    'appointment-tomorrow': {
+        category: 'vehicles', origin: 'scheduled',
+        text: d => ({
+            subject: 'Rendez-vous garage demain',
+            sentence: `Rendez-vous demain, le ${formatFrDay(d.date)} : ${shortList(d.appointments.map(a => `${a.vehicle} (${CONTROL_TYPE_TASK_LABELS[a.controlType]})`))}.`,
+        }),
+    },
+    'vehicle-not-returned': {
+        category: 'reservations', origin: 'scheduled',
+        text: d => ({
+            subject: `Véhicule non rendu : ${d.vehicle}`,
+            sentence: `La réservation de ${d.vehicle} s'est terminée le ${frDate(d.end)}, mais le retour du véhicule n'est pas enregistré dans l'appli.`,
+        }),
+    },
+    'reservation-waiting': {
+        category: 'reservations', origin: 'scheduled',
+        text: d => {
+            if (d.requests.length > 1) {
+                const requests = d.requests.map(r => `${period(r)}${r.slots === undefined ? '' : ` (${slotCount(r.slots)})`}`);
+                return {
+                    subject: 'Demandes de réservation sans réponse',
+                    sentence: `${d.requests.length} demandes de réservation de ${d.vehicle} attendent toujours une validation : ${shortList(requests)}.`,
+                };
+            }
+            const [request] = d.requests;
+            const what = request.slots === undefined
+                ? `La demande de réservation de ${d.vehicle}`
+                : `La demande de réservation récurrente de ${d.vehicle} (${slotCount(request.slots)})`;
+            return {
+                subject: 'Demande de réservation sans réponse',
+                sentence: `${what}, ${period(request)}, attend toujours une validation.`,
+            };
+        },
+    },
+    'expense-waiting': {
+        category: 'expenses', origin: 'scheduled',
+        text: d => {
+            const line = (count: number, what: string) => (count === 0 ? [] : [
+                `${count > 1 ? `${count} notes de frais attendent` : 'Une note de frais attend'} ${what} depuis au moins ${EXPENSE_WAITING_DAYS} jours.`,
+            ]);
+            return {
+                subject: d.toValidate + d.toPay > 1 ? 'Notes de frais en attente' : 'Note de frais en attente',
+                sentence: [
+                    ...line(d.toValidate, 'votre validation'),
+                    ...line(d.toPay, d.toPay > 1 ? 'leur paiement' : 'son paiement'),
+                ].join(' '),
+            };
+        },
     },
 };
 

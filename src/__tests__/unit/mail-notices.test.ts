@@ -28,7 +28,7 @@ const controls: ControlsDigest = {
     soon: [{ vehicle: 'VL 20', controlType: 'POLLUTION', dueDate: '2027-01-30' }],
 };
 
-/** Textes convenus : N1 à N34 (N25 a deux textes, réservation et série ; N33 et N34 partagent un résumé). */
+/** Textes convenus : N1 à N39 (N25 a deux textes, réservation et série ; N33 et N34 partagent un résumé). */
 const TEXTS: [MailNotice, string, string][] = [
     [{ kind: 'reservation-requested', vehicle, start, end }, 'Demande de réservation à valider', 'Une demande de réservation de VL 18, du 05/01/2027 au 06/01/2027, attend une validation.'],
     [{ kind: 'recurrence-requested', vehicle, slots: 4 }, 'Demande de réservation récurrente à valider', 'Une demande de réservation récurrente de VL 18 (4 créneaux) attend une validation.'],
@@ -64,6 +64,11 @@ const TEXTS: [MailNotice, string, string][] = [
     [{ kind: 'papers-blocked', blockDate: '2027-01-06' }, 'Emprunt bloqué', "Vos papiers n'ont pas été validés à temps : vous ne pouvez plus emprunter de véhicule depuis le 06/01/2027. Présentez-les à votre DLUS/DLAS ou à votre bureau local."],
     [{ kind: 'papers-validated' }, 'Papiers validés', 'Vos papiers ont été validés. Vous pouvez emprunter un véhicule.'],
     [{ kind: 'controls-digest', digest: controls }, 'Contrôles des véhicules : alertes du jour', '2 contrôles dépassés : VL 18 (contrôle technique, 05/01/2027), VPSP 753 (révision, kilométrage atteint). 1 contrôle à prévoir sous 30 jours : VL 20 (contrôle pollution, 30/01/2027).'],
+    [{ kind: 'task-due-tomorrow', count: 1, dueDate: '2027-01-05' }, 'Tâche pour demain', 'Une tâche du suivi technique qui vous est attribuée est à faire pour demain, le 05/01/2027.'],
+    [{ kind: 'appointment-tomorrow', date: '2027-01-05', appointments: [{ vehicle, controlType: 'CT' }, { vehicle: 'VPSP 753', controlType: 'REVISION' }] }, 'Rendez-vous garage demain', 'Rendez-vous demain, le 05/01/2027 : VL 18 (contrôle technique), VPSP 753 (révision).'],
+    [{ kind: 'vehicle-not-returned', vehicle, end }, 'Véhicule non rendu : VL 18', "La réservation de VL 18 s'est terminée le 06/01/2027, mais le retour du véhicule n'est pas enregistré dans l'appli."],
+    [{ kind: 'reservation-waiting', vehicle, requests: [{ start, end }] }, 'Demande de réservation sans réponse', 'La demande de réservation de VL 18, du 05/01/2027 au 06/01/2027, attend toujours une validation.'],
+    [{ kind: 'expense-waiting', toValidate: 1, toPay: 0 }, 'Note de frais en attente', 'Une note de frais attend votre validation depuis au moins 7 jours.'],
 ];
 
 const LINK = 'https://flotte.example/vehicles/VL%2018';
@@ -71,8 +76,8 @@ const UNSUBSCRIBE = 'https://flotte.example/desinscription-mails?token=abc.def';
 const render = (notice: MailNotice) => renderMail({ ...resolveNotice(notice), link: LINK, unsubscribeUrl: UNSUBSCRIBE });
 
 describe('textes des mails', () => {
-    it('couvre les 34 notifications (34 textes)', () => {
-        expect(MAIL_NOTICE_KINDS).toHaveLength(34);
+    it('couvre les 39 notifications (39 textes)', () => {
+        expect(MAIL_NOTICE_KINDS).toHaveLength(39);
         expect(TEXTS.map(([notice]) => notice.kind).sort()).toEqual([...MAIL_NOTICE_KINDS].sort());
     });
 
@@ -102,6 +107,25 @@ describe('textes des mails', () => {
         expect(resolveNotice({ kind: 'expense-approved', awaitingPayment: false }).sentence).toBe('Votre note de frais a été validée.');
     });
 
+    it('rappels groupés : nombre, puis au plus quatre éléments nommés', () => {
+        expect(resolveNotice({ kind: 'task-due-tomorrow', count: 3, dueDate: '2027-01-05' })).toMatchObject({
+            subject: '3 tâches pour demain',
+            sentence: '3 tâches du suivi technique qui vous sont attribuées sont à faire pour demain, le 05/01/2027.',
+        });
+        const appointments = ['A', 'B', 'C', 'D', 'E', 'F'].map(name => ({ vehicle: name, controlType: 'CT' as const }));
+        expect(resolveNotice({ kind: 'appointment-tomorrow', date: '2027-01-05', appointments }).sentence).toMatch(/D \(contrôle technique\) et 2 autres\.$/);
+        expect(resolveNotice({ kind: 'reservation-waiting', vehicle, requests: [{ start, end }, { start, end, slots: 3 }] }).sentence)
+            .toBe('2 demandes de réservation de VL 18 attendent toujours une validation : du 05/01/2027 au 06/01/2027, du 05/01/2027 au 06/01/2027 (3 créneaux).');
+        expect(resolveNotice({ kind: 'reservation-waiting', vehicle, requests: [{ start, end, slots: 3 }] }).sentence)
+            .toBe('La demande de réservation récurrente de VL 18 (3 créneaux), du 05/01/2027 au 06/01/2027, attend toujours une validation.');
+        expect(resolveNotice({ kind: 'expense-waiting', toValidate: 2, toPay: 1 })).toMatchObject({
+            subject: 'Notes de frais en attente',
+            sentence: '2 notes de frais attendent votre validation depuis au moins 7 jours. Une note de frais attend son paiement depuis au moins 7 jours.',
+        });
+        expect(resolveNotice({ kind: 'expense-waiting', toValidate: 0, toPay: 2 }).sentence)
+            .toBe('2 notes de frais attendent leur paiement depuis au moins 7 jours.');
+    });
+
     it('date une réservation de nuit au jour de Paris', () => {
         const night = new Date('2027-01-05T23:30:00Z');
         expect(resolveNotice({ kind: 'reservation-validated', vehicle, start: night, end: night }).sentence).toContain('du 06/01/2027');
@@ -109,13 +133,13 @@ describe('textes des mails', () => {
 
     it('seules les alertes calculées par une tâche planifiée portent cette origine', () => {
         expect(TEXTS.filter(([notice]) => resolveNotice(notice).origin === 'scheduled').map(([notice]) => notice.kind))
-            .toEqual(['suspicious-use', 'desinfection-soon', 'desinfection-overdue', 'stock-digest', 'papers-expired', 'papers-block-soon', 'papers-blocked', 'controls-digest']);
+            .toEqual(['suspicious-use', 'desinfection-soon', 'desinfection-overdue', 'stock-digest', 'papers-expired', 'papers-block-soon', 'papers-blocked', 'controls-digest', 'task-due-tomorrow', 'appointment-tomorrow', 'vehicle-not-returned', 'reservation-waiting', 'expense-waiting']);
     });
 
     it('range chaque notification dans la catégorie du catalogue', () => {
         const byCategory = Object.groupBy(TEXTS.map(([notice]) => resolveNotice(notice)), n => n.category);
         expect(Object.fromEntries(Object.entries(byCategory).map(([k, v]) => [k, v?.length])))
-            .toEqual({ reservations: 11, expenses: 7, vehicles: 10, missions: 1, inventory: 1, papers: 4 });
+            .toEqual({ reservations: 13, expenses: 8, vehicles: 12, missions: 1, inventory: 1, papers: 4 });
     });
 });
 

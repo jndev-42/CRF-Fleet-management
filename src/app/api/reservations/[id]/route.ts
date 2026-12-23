@@ -6,6 +6,7 @@ import { canReserveForSelf } from '@/lib/vehicleReservationEligibility';
 import { withAudit } from '@/lib/audit/log';
 import { isUnassignedDriverName } from '@/lib/reservationDriver';
 import { notifyReservationUpdated } from '@/lib/reservationNotifications';
+import { rememberPendingSince } from '@/lib/alerts/markers';
 
 /** Comparaison d'e-mails insensible à la casse (comme la lecture des réservations). */
 function sameEmail(a: unknown, b: unknown): boolean {
@@ -276,6 +277,7 @@ async function patchHandler(request: Request, props: { params: Promise<{ id: str
 
             // Réservation supprimée entre la lecture et l'écriture : rien n'a changé, rien à annoncer.
             if (updateResult.rowsAffected > 0) {
+                if (isDateChanged) await rememberPendingSince(reservationId);
                 await notifyReservationUpdated({
                     vehicleId: reservation.vehicleId as string,
                     before: {

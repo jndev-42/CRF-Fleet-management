@@ -6,6 +6,7 @@ import { unauthorizedResponse } from '@/lib/apiAuth';
 import { getErrorMessage } from '@/lib/utils/error';
 import { ROLES } from '@/lib/roles';
 import { purgeAuditLogs } from '@/lib/audit/log';
+import { rememberEndedReservations } from '@/lib/alerts/markers';
 import { purgeMailCounts } from '@/lib/mail/dailyCount';
 
 // Le contrôle kilométrique, puis la recopie prod → démo (plusieurs minutes possibles).
@@ -48,6 +49,8 @@ async function runDailyChecks(): Promise<NextResponse> {
     try {
         // Supprimer les réservations dont la date de fin est antérieure à maintenant
         const now = new Date().toISOString();
+        // Avant de les effacer, retenir celles dont le véhicule est encore sorti (ne lève jamais).
+        await rememberEndedReservations(now);
         const deleted = await db.execute({
             sql: `DELETE FROM Reservation WHERE endTime < ?`,
             args: [now]

@@ -15,7 +15,7 @@ Container for vehicle reservation endpoints. Manages vehicle booking lifecycle: 
 ### Key Concepts
 
 **Reservation States:**
-- `PENDING` — awaiting manager validation
+- `PENDING` — awaiting manager validation. Any change of dates calls `rememberPendingSince` (`@/lib/alerts/markers`): the 48 h reminder (N38) counts from there, otherwise from `createdAt`
 - `VALIDATED` — approved, confirmed
 - Deleted reservations are hard-deleted (not soft-deleted)
 

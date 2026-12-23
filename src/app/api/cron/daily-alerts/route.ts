@@ -21,6 +21,7 @@ import {
 } from '@/lib/alerts/detect';
 import { sendControlsDigests } from '@/lib/alerts/controlsCheck';
 import { checkPapers, sendPapersReminders } from '@/lib/alerts/papersCheck';
+import { sendReminders } from '@/lib/alerts/remindersCheck';
 import { claimKeys, deleteKeys, loadSentKeys, purgeOldAlerts } from '@/lib/alerts/store';
 
 /** Libère des clés réservées sans jamais lever (appelé depuis un catch). */
@@ -189,7 +190,8 @@ export async function GET(request: Request) {
     }
 
     try {
-        const today = parisToday();
+        const now = new Date();
+        const today = parisToday(now);
 
         // Première lecture de la table : si elle est absente, on échoue (500) AVANT tout envoi.
         const sentKeys = await loadSentKeys();
@@ -199,6 +201,7 @@ export async function GET(request: Request) {
         const papers = await attempt('contrôle des papiers impossible', () => checkPapers(today));
         const deadlines = await attempt('désinfection et stock impossibles', () => sendDeadlineAlerts(today, sentKeys));
         const controls = await attempt('contrôles des véhicules impossibles', () => sendControlsDigests(today, sentKeys));
+        const actions = await sendReminders(now, sentKeys);
         const reminders = await attempt('rappels des papiers impossibles', () => sendPapersReminders(papers?.due ?? []));
         if (papers && (papers.started > 0 || papers.due.length > 0)) {
             console.log(`[daily-alerts] papiers : ${papers.started} délais démarrés, ${reminders?.sent ?? 0} rappels envoyés, ${reminders?.postponed ?? 0} reportés au prochain contrôle.`);
@@ -208,12 +211,16 @@ export async function GET(request: Request) {
             console.log(`[daily-alerts] contrôles : ${controls.digests} résumés envoyés.`);
         }
 
-        // Sans la liste complète des clés actives, une purge relancerait des alertes déjà envoyées.
-        if (papers && deadlines && controls?.complete) {
-            await attempt('purge impossible', () => purgeOldAlerts(new Set([...deadlines.activeKeys, ...papers.activeKeys, ...controls.activeKeys])));
+        if (actions.recipients > 0 || actions.postponed > 0) {
+            console.log(`[daily-alerts] rappels et retards : ${actions.recipients} destinataires prévenus, ${actions.postponed} envois reportés au prochain contrôle.`);
         }
 
-        if (!papers || !deadlines || !controls || !reminders) {
+        // Sans la liste complète des clés actives, une purge relancerait des alertes déjà envoyées.
+        if (papers && deadlines && controls?.complete && actions.complete) {
+            await attempt('purge impossible', () => purgeOldAlerts(new Set([...deadlines.activeKeys, ...papers.activeKeys, ...controls.activeKeys, ...actions.activeKeys])));
+        }
+
+        if (!papers || !deadlines || !controls || !reminders || !actions.complete) {
             return NextResponse.json({ success: false, error: 'Cron Failed' }, { status: 500 });
         }
         return NextResponse.json({ success: true, desinfAlerts: deadlines.desinfAlerts, stockDigests: deadlines.stockDigests });
