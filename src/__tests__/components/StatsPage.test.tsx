@@ -3,9 +3,16 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 type MockUser = { roles: string[]; ulId: string; dtId: string | null; dtUlIds: string[] };
 let mockUser: MockUser;
+let mockExpensesFeatureEnabled = true;
 
 vi.mock('next-auth/react', () => ({
   useSession: () => ({ data: { user: mockUser }, status: 'authenticated' }),
+}));
+vi.mock('@/lib/contexts/MenuSettingsContext', () => ({
+  useMenuSettings: () => ({
+    getVisibility: () => 'available',
+    isFeatureEnabled: (feature: string) => (feature === 'expenses' ? mockExpensesFeatureEnabled : true),
+  }),
 }));
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
 vi.mock('next/dynamic', () => ({ default: () => () => null }));
@@ -30,6 +37,7 @@ let fetchMock: ReturnType<typeof vi.fn>;
 const urls = () => fetchMock.mock.calls.map((c) => String(c[0]));
 
 beforeEach(() => {
+  mockExpensesFeatureEnabled = true;
   mockUser = { roles: ['DT'], ulId: 'ul-dt-1', dtId: 'dt-1', dtUlIds: ['ul-a', 'ul-dt-1'] };
   fetchMock = vi.fn(async (url: string) => {
     const u = String(url);
@@ -87,5 +95,13 @@ describe('StatsPage — DT active', () => {
     await waitFor(() => expect((screen.getByLabelText('Filtrer par unité locale') as HTMLSelectElement).value).toBe(''));
     const last = urls().filter((u) => u.startsWith('/api/stats?')).at(-1)!;
     expect(last).not.toContain('ulId=');
+  });
+
+  it('masque l\'onglet Frais quand Notes de frais est désactivé sur l\'UL active', async () => {
+    mockUser = { roles: ['PRESIDENT'], ulId: 'ul-a', dtId: null, dtUlIds: [] };
+    mockExpensesFeatureEnabled = false;
+    render(<StatsPage />);
+    await waitFor(() => expect(screen.getByText(/Véhicules/)).toBeTruthy());
+    expect(screen.queryByRole('button', { name: /Frais/ })).toBeNull();
   });
 });

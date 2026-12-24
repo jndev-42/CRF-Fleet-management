@@ -9,6 +9,7 @@ const mockSwitchDT = vi.fn();
 let mockDTs: { availableDTs: { id: string; name: string; slug: string; ulId: string }[]; activeDT: { id: string; name: string; slug: string; ulId: string } | null } = { availableDTs: [], activeDT: null };
 type Visibility = 'available' | 'admin_only' | 'super_admin_only' | 'disabled';
 let mockGetVisibility = vi.fn<(key: string) => Visibility>(() => 'available');
+let mockIsFeatureEnabled = vi.fn<(feature: string) => boolean>(() => true);
 let mockUL: {
     activeUL: { id: string; name: string } | null;
     availableULs: { id: string; name: string }[];
@@ -39,7 +40,7 @@ vi.mock('@/components/PushProvider', () => ({
 }));
 
 vi.mock('@/lib/contexts/MenuSettingsContext', () => ({
-    useMenuSettings: () => ({ getVisibility: mockGetVisibility }),
+    useMenuSettings: () => ({ getVisibility: mockGetVisibility, isFeatureEnabled: mockIsFeatureEnabled }),
 }));
 
 let mockSeasonal: { theme: string | null; hidden: boolean; toggleHidden: () => void } = {
@@ -66,6 +67,7 @@ beforeEach(() => {
     mockPathname = '/vehicles';
     mockSeasonal = { theme: null, hidden: false, toggleHidden: vi.fn() };
     mockGetVisibility = vi.fn<(key: string) => Visibility>(() => 'available');
+    mockIsFeatureEnabled = vi.fn<(feature: string) => boolean>(() => true);
     mockUL = {
         activeUL: { id: 'ul-1', name: 'Paris 18' },
         availableULs: [{ id: 'ul-1', name: 'Paris 18' }],
@@ -453,6 +455,29 @@ describe('Navbar', () => {
             unmount();
             render(<Navbar user={{ email: 'x@test.com', roles: ['DT', 'INACTIF'] }} />);
             expect(screen.queryByText('Statistiques')).toBeNull();
+        });
+    });
+
+    describe('Fonctionnalités par UL', () => {
+        it('masque les modules désactivés sur l\'UL et le menu groupé Inventaire quand Inventaire et Uniformes sont désactivés', () => {
+            mockIsFeatureEnabled = vi.fn((f: string) => f === 'missions');
+            render(<Navbar user={{ email: 'admin@test.com', roles: ['ADMIN'] }} />);
+            expect(screen.getByText('Véhicules')).toBeTruthy();
+            expect(screen.queryByText('Frais')).toBeNull();
+            expect(screen.queryByText('Inventaire')).toBeNull();
+            expect(screen.getByText('Missions')).toBeTruthy();
+        });
+
+        it('actualise immédiatement les entrées de navigation lors d\'un changement d\'UL', () => {
+            let disabledOnCurrentUl = false;
+            mockIsFeatureEnabled = vi.fn((f: string) => (f === 'expenses' ? !disabledOnCurrentUl : true));
+            const { rerender } = render(<Navbar user={{ email: 'user@test.com', roles: ['CHVL'] }} />);
+            expect(screen.getByText('Frais')).toBeTruthy();
+
+            disabledOnCurrentUl = true;
+            rerender(<Navbar user={{ email: 'user@test.com', roles: ['CHVL'] }} />);
+            expect(screen.queryByText('Frais')).toBeNull();
+            expect(screen.getByText('Véhicules')).toBeTruthy();
         });
     });
 });

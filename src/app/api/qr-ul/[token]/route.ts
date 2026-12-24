@@ -3,6 +3,7 @@ import { db } from '@/lib/db';
 import { auth } from '@/auth';
 import { isQrBlocked } from '@/lib/roles';
 import { unauthorizedResponse, forbiddenResponse } from '@/lib/apiAuth';
+import { requireUlFeature } from '@/lib/ul-features.server';
 
 /**
  * GET /api/qr-ul/[token]
@@ -40,8 +41,12 @@ export async function GET(
             return NextResponse.json({ error: 'QR Code invalide ou expiré' }, { status: 404 });
         }
 
+        const ulId = res.rows[0].id as string;
+        const blocked = await requireUlFeature(ulId, 'missions');
+        if (blocked) return blocked;
+
         return NextResponse.json({
-            id: res.rows[0].id as string,
+            id: ulId,
             name: res.rows[0].name as string,
         });
     } catch (error) {

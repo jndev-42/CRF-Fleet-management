@@ -1,5 +1,11 @@
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+
+const mockRefreshMenuSettings = vi.fn();
+vi.mock('@/lib/contexts/MenuSettingsContext', () => ({
+    useMenuSettings: () => ({ refresh: mockRefreshMenuSettings }),
+}));
+
 import ULsTab from '@/components/admin/ULsTab';
 
 const ulParis: { id: string; name: string; slug: string; dtId?: string | null; dtCode?: string | null; minFuelReturnPercent?: number | null } = { id: 'ul-paris-18', name: 'Paris 18', slug: 'paris-18', dtId: 'dt-dt-75', dtCode: 'DT 75' };
@@ -39,6 +45,7 @@ function mockFetch(handler = defaultFetchHandler) {
 
 beforeEach(() => {
     vi.restoreAllMocks();
+    mockRefreshMenuSettings.mockClear();
     vi.spyOn(window, 'confirm').mockReturnValue(true);
 });
 
@@ -249,6 +256,39 @@ describe('ULsTab', () => {
             const call = fetchMock.mock.calls.find(c => getUrl(c[0]).includes('/api/ul/') && (c[1] as RequestInit)?.method === 'PATCH');
             expect(call).toBeTruthy();
             expect(JSON.parse((call![1] as RequestInit).body as string)).not.toHaveProperty('dtId');
+        });
+    });
+
+    it('affiche Véhicules verrouillé et envoie enabledFeatures au PATCH puis rafraîchit les menus', async () => {
+        const fetchMock = mockFetch();
+        render(<ULsTab isSuperAdmin={false} userUlId="ul-paris-18" />);
+        await screen.findByText('Unité Locale Paris 18');
+
+        fireEvent.click(screen.getAllByRole('button', { name: 'Modifier' })[0]);
+
+        const vehiclesBox = screen.getByLabelText(/Véhicules/) as HTMLInputElement;
+        expect(vehiclesBox.checked).toBe(true);
+        expect(vehiclesBox.disabled).toBe(true);
+        expect(screen.getByText('Obligatoire')).toBeTruthy();
+
+        const uniformsBox = screen.getByLabelText('Uniformes') as HTMLInputElement;
+        const expensesBox = screen.getByLabelText('Notes de frais') as HTMLInputElement;
+        expect(uniformsBox.checked).toBe(true);
+        expect(expensesBox.checked).toBe(true);
+
+        fireEvent.click(uniformsBox);
+        fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
+
+        await waitFor(() => {
+            const call = fetchMock.mock.calls.find(c => getUrl(c[0]).includes('/api/ul/') && (c[1] as RequestInit)?.method === 'PATCH');
+            expect(call).toBeTruthy();
+            expect(JSON.parse((call![1] as RequestInit).body as string).enabledFeatures).toEqual({
+                expenses: true,
+                missions: true,
+                inventory: true,
+                uniforms: false,
+            });
+            expect(mockRefreshMenuSettings).toHaveBeenCalledTimes(1);
         });
     });
 });

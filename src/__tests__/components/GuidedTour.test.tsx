@@ -8,9 +8,13 @@ vi.mock('next/navigation', () => ({
 }));
 
 let mockVisibility: Record<string, string> = {};
+let mockUlFeatures: Record<string, boolean> = {};
 
 vi.mock('@/lib/contexts/MenuSettingsContext', () => ({
-    useMenuSettings: () => ({ getVisibility: (key: string) => mockVisibility[key] ?? 'available' }),
+    useMenuSettings: () => ({
+        getVisibility: (key: string) => mockVisibility[key] ?? 'available',
+        isFeatureEnabled: (feature: string) => mockUlFeatures[feature] ?? true,
+    }),
 }));
 
 import GuidedTour from '@/components/GuidedTour';
@@ -34,6 +38,7 @@ beforeEach(() => {
     localStorage.clear();
     mockPathname = '/vehicles';
     mockVisibility = {};
+    mockUlFeatures = {};
 });
 
 afterEach(() => {
@@ -141,6 +146,16 @@ describe('GuidedTour', () => {
         const titles = await collectTitles(['CHVL']);
         expect(titles).not.toContain('Uniformes');
         expect(titles).not.toContain('Notes de frais');
+    });
+
+    it('ignore les étapes liées aux fonctionnalités désactivées sur l\'UL active', async () => {
+        mockUlFeatures = { expenses: false, missions: false, inventory: false, uniforms: false };
+        const titles = await collectTitles(['ADMIN']);
+        expect(titles).toContain('Page Véhicules');
+        expect(titles).not.toContain('Notes de frais');
+        expect(titles).not.toContain('Comptes rendus de mission');
+        expect(titles).not.toContain('Inventaire');
+        expect(titles).not.toContain('Uniformes');
     });
 
     it('masque l\'emprunt, les menus et la cloche pour un compte inactif', async () => {

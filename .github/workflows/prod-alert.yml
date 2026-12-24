@@ -1,0 +1,46 @@
+# .github/workflows/prod-alert.yml : gabarit OpenBot (2026-12-22), copié tel quel par ob-ci-init avec un
+# .openbot/deploy.toml ; ne pas le modifier à la main (ob-ci-init le remet du gabarit).
+# Quand le workflow `prod` (prod.yml : migration puis déploiement de la prod) finit en échec, appelle le
+# webhook du workflow OpenBot « Prod rouge → PR de correction » : il ouvre une issue « Prod rouge » avec
+# l'extrait du job en échec, puis l'équipe d'agents corrige sur une branche et ouvre une PR que tu merges.
+# Aucun agent ne touche la prod : la correction passe par ta PR, puis par prod.yml.
+# Secrets du dépôt (geste humain, README de l'instance) : OB_PROD_ALERT_URL (adresse du webhook) et
+# OB_PROD_ALERT_SECRET (son secret de signature). Absents : le job ne fait rien (avis dans le journal).
+# Il ne lit ni ne reçoit aucun autre secret, et n'a aucune permission sur le dépôt.
+name: prod-alert
+on:
+  workflow_run:
+    workflows: [prod]
+    types: [completed]
+
+permissions: {}
+
+jobs:
+  prod-alert:
+    if: github.event.workflow_run.conclusion == 'failure'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: alerte OpenBot (prod rouge)
+        env:
+          URL: ${{ secrets.OB_PROD_ALERT_URL }}
+          SECRET: ${{ secrets.OB_PROD_ALERT_SECRET }}
+          REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
+          RUN_URL: ${{ github.event.workflow_run.html_url }}
+        run: |
+          set -euo pipefail
+          if [ -z "$URL" ] || [ -z "$SECRET" ]; then
+            echo "::notice::OB_PROD_ALERT_URL ou OB_PROD_ALERT_SECRET absent : pas d'alerte OpenBot"
+            exit 0
+          fi
+          body=$(jq -cn --arg r "$REPO" --argjson id "$RUN_ID" --arg s "$SHA" --arg u "$RUN_URL" \
+            '{type: "prod.failed", data: {repository: $r, run_id: $id, sha: $s, run_url: $u}}')
+          ts=$(date +%s)
+          delivery="prod-alert-$RUN_ID-$ts"
+          sig=$(printf '%s.%s.%s' "$ts" "$delivery" "$body" | openssl dgst -sha256 -hmac "$SECRET" -r | cut -d' ' -f1)
+          curl -fsS -o /dev/null -w 'webhook OpenBot : HTTP %{http_code}\n' -X POST "$URL" \
+            -H 'content-type: application/json' -H "x-openbot-timestamp: $ts" \
+            -H "x-openbot-delivery-id: $delivery" -H "x-openbot-signature: sha256=$sig" \
+            --data-binary "$body"

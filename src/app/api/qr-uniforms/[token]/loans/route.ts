@@ -8,6 +8,7 @@ import { uniformErrorResponse } from '@/lib/uniforms/errors';
 import { resolveUlByUniformQrToken } from '@/lib/uniforms/qr-token';
 import { loanSchema, parseBody } from '@/lib/uniforms/schemas';
 import { withAudit } from '@/lib/audit/log';
+import { requireUlFeature } from '@/lib/ul-features.server';
 
 /**
  * POST /api/qr-uniforms/[token]/loans — valide un panier via le QR d'une UL.
@@ -28,6 +29,9 @@ async function postHandler(request: Request, { params }: { params: Promise<{ tok
         const { token } = await params;
         const ul = await resolveUlByUniformQrToken(token);
         if (!ul) return NextResponse.json({ error: 'QR Code invalide ou expiré' }, { status: 404 });
+
+        const blocked = await requireUlFeature(ul.id, 'uniforms');
+        if (blocked) return blocked;
 
         const borrower = await resolveActor(session.user);
         const result = await createLoanBatch({ ulId: ul.id, borrower, lines: parsed.data.lines, source: 'qr' });

@@ -6,6 +6,7 @@ import { isSuperAdmin, isAdminOrAbove } from '@/lib/roles';
 import { compressStampImage } from '@/lib/stamp';
 import { forbiddenResponse } from '@/lib/apiAuth';
 import { withAudit } from '@/lib/audit/log';
+import { parseUlFeatures, ulFeaturesPatchSchema } from '@/lib/ul-features';
 
 const updateUlSchema = z.object({
     name: z.string().min(1).optional(),
@@ -19,6 +20,8 @@ const updateUlSchema = z.object({
     minFuelReturnPercent: z.number().int().min(0).max(100).nullable().optional(),
     /** Photos de départ obligatoires (dérogation possible à la prise). */
     checkoutPhotosRequired: z.boolean().optional(),
+    /** Fonctionnalités optionnelles activées/désactivées pour cette UL. */
+    enabledFeatures: ulFeaturesPatchSchema.optional(),
 });
 
 /** DELETE /api/ul/[id] — Supprimer une UL (ADMIN uniquement) */
@@ -64,7 +67,7 @@ async function patchHandler(request: Request, { params }: { params: Promise<{ id
             return forbiddenResponse();
         }
 
-        const real = await db.execute({ sql: `SELECT id FROM "UniteLocale" WHERE id = ? AND isDtStructure = 0`, args: [id] });
+        const real = await db.execute({ sql: `SELECT id, enabledFeatures FROM "UniteLocale" WHERE id = ? AND isDtStructure = 0`, args: [id] });
         if (real.rows.length === 0) {
             return NextResponse.json({ error: 'UL introuvable' }, { status: 404 });
         }
@@ -79,9 +82,9 @@ async function patchHandler(request: Request, { params }: { params: Promise<{ id
             }
             throw zodErr;
         }
-        const { name, slug, phoneNumbers, defaultParkingSpots, stampImage, dtId, minFuelReturnPercent, checkoutPhotosRequired } = parsed;
+        const { name, slug, phoneNumbers, defaultParkingSpots, stampImage, dtId, minFuelReturnPercent, checkoutPhotosRequired, enabledFeatures } = parsed;
 
-        if (!name && !slug && !phoneNumbers && !defaultParkingSpots && stampImage === undefined && dtId === undefined && minFuelReturnPercent === undefined && checkoutPhotosRequired === undefined) {
+        if (!name && !slug && !phoneNumbers && !defaultParkingSpots && stampImage === undefined && dtId === undefined && minFuelReturnPercent === undefined && checkoutPhotosRequired === undefined && enabledFeatures === undefined) {
             return NextResponse.json({ error: 'Aucune donnée à modifier' }, { status: 400 });
         }
 
@@ -115,6 +118,11 @@ async function patchHandler(request: Request, { params }: { params: Promise<{ id
 
         if (checkoutPhotosRequired !== undefined) {
             await db.execute({ sql: `UPDATE "UniteLocale" SET checkoutPhotosRequired = ? WHERE id = ?`, args: [checkoutPhotosRequired ? 1 : 0, id] });
+        }
+
+        if (enabledFeatures !== undefined) {
+            const merged = { ...parseUlFeatures(real.rows[0].enabledFeatures), ...enabledFeatures };
+            await db.execute({ sql: `UPDATE "UniteLocale" SET enabledFeatures = ? WHERE id = ?`, args: [JSON.stringify(merged), id] });
         }
 
         return NextResponse.json({ success: true });

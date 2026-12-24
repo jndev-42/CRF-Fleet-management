@@ -224,7 +224,7 @@ describe('token QR d\'un stock', () => {
 
         expect(second).not.toBe(first);
         expect(await resolveStockByQrToken(first!)).toBeNull();
-        expect(await resolveStockByQrToken(second!)).toEqual({ id, name: 'Pharmacie' });
+        expect(await resolveStockByQrToken(second!)).toEqual({ id, name: 'Pharmacie', ulId: 'ul-paris-18' });
     });
 
     it('régénère en rendant null pour un stock inexistant', async () => {
@@ -237,7 +237,7 @@ describe('token QR d\'un stock', () => {
         await db.execute(`INSERT INTO "InvStockList" (id, name, ulId, isDefault) VALUES ('stock-lyon', 'Stock Lyon', 'ul-lyon-3', 0)`);
         const token = await getOrCreateStockQrToken('stock-lyon');
 
-        expect(await resolveStockByQrToken(token!)).toEqual({ id: 'stock-lyon', name: 'Stock Lyon' });
+        expect(await resolveStockByQrToken(token!)).toEqual({ id: 'stock-lyon', name: 'Stock Lyon', ulId: 'ul-lyon-3' });
     });
 
     it('rend null pour un token inconnu', async () => {
