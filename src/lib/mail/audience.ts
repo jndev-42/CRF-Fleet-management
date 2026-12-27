@@ -18,6 +18,7 @@ export interface MailAudience {
 }
 
 const VEHICLES: MailAudience = { ranks: [[ROLES.RESP_VEHICULE], [ROLES.PRESIDENT], [ROLES.ADMIN]] };
+const MISSIONS: MailAudience = { ranks: [[ROLES.RESP_MISSION], [ROLES.ADMIN]] };
 /**
  * Notes de frais : le remplaçant est le président, sinon l'admin, jamais le super admin (choix de JN).
  * Un admin prévenu ne peut pas valider : il relaie l'alerte. Sans trésorier, un mail à part demande d'en définir un.
@@ -41,7 +42,8 @@ const AUDIENCES: Partial<Record<MailNoticeKind, MailAudience>> = {
     'desinfection-digest': VEHICLES,
     'controls-digest': VEHICLES,
     'appointment-tomorrow': VEHICLES,
-    'mission-incident': { ranks: [[ROLES.RESP_MISSION], [ROLES.ADMIN]] },
+    'mission-incident': MISSIONS,
+    'mission-report-created': MISSIONS,
     'stock-digest': { ranks: [[ROLES.RESP_INVENTAIRE], [ROLES.ADMIN]] },
     'expense-submitted': { ranks: [[ROLES.RESPO], ...EXPENSE_BACKUPS], authorCannotAct: true, withoutSuperAdmins: true },
     'expense-awaiting-president': { ranks: EXPENSE_BACKUPS, withoutSuperAdmins: true },

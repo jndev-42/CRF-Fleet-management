@@ -50,6 +50,7 @@ const EXPECTED: Partial<Record<MailNoticeKind, string[]>> = {
         'suspicious-use', 'desinfection-soon', 'desinfection-overdue', 'desinfection-digest', 'controls-digest', 'appointment-tomorrow',
     ].map(kind => [kind, VEHICLES])),
     'mission-incident': ['RESP_MISSION', 'ADMIN'],
+    'mission-report-created': ['RESP_MISSION', 'ADMIN'],
     'stock-digest': ['RESP_INVENTAIRE', 'ADMIN'],
     'expense-submitted': ['RESPO', 'PRESIDENT', 'ADMIN'],
     'expense-awaiting-president': ['PRESIDENT', 'ADMIN'],
@@ -91,6 +92,20 @@ describe('envoi', () => {
         await people({ adm: ['ADMIN'], sup: ['SUPER_ADMIN'], pre: ['PRESIDENT'] });
         await send({ kind: 'mission-incident' }, { roles: ['RESP_MISSION'] });
         expect(mailed()).toEqual(['adm', 'sup']);
+        expect(await inApp()).toEqual([]);
+    });
+
+    it('nouveau rapport de mission sans responsable : repli mail aux admins (auteur exclu), INACTIF et GUEST exclus', async () => {
+        await people({ adm: ['ADMIN'], sup: ['SUPER_ADMIN'], pre: ['PRESIDENT'], inactif: ['RESP_MISSION', 'INACTIF'], guest: ['GUEST'] });
+        await send({ kind: 'mission-report-created' }, { roles: ['RESP_MISSION'], excludeUserId: 'adm' });
+        expect(mailed()).toEqual(['sup']);
+        expect(await inApp()).toEqual([]);
+    });
+
+    it('nouveau rapport de mission : responsable mission auteur seul → aucun mail, pas de repli aux admins', async () => {
+        await people({ rm: ['RESP_MISSION'], adm: ['ADMIN'], sup: ['SUPER_ADMIN'] });
+        await send({ kind: 'mission-report-created' }, { roles: ['RESP_MISSION'], excludeUserId: 'rm' });
+        expect(mailed()).toEqual([]);
         expect(await inApp()).toEqual([]);
     });
 

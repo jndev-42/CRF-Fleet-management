@@ -6,7 +6,7 @@ import { isQrBlocked } from '@/lib/roles';
 import { unauthorizedResponse, forbiddenResponse } from '@/lib/apiAuth';
 import { createMissionReportSchema, insertMissionReport } from '@/lib/missions/create-mission-report';
 import { withAudit } from '@/lib/audit/log';
-import { incidentFlags, notifyMissionIncident } from '@/lib/missions/incident-alert';
+import { incidentFlags, notifyMissionReportCreated } from '@/lib/missions/incident-alert';
 import { requireUlFeature } from '@/lib/ul-features.server';
 
 /**
@@ -71,8 +71,8 @@ async function postHandler(
                 : NextResponse.json({ error: result.error }, { status: result.status });
         }
 
-        // Après l'écriture : un échec d'alerte ne fait jamais échouer la création.
-        await notifyMissionIncident({
+        // Après l'écriture : un échec de notification ne fait jamais échouer la création.
+        await notifyMissionReportCreated({
             id: result.id,
             missionName: data.mission_name,
             ulId,

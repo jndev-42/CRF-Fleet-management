@@ -28,7 +28,7 @@ const controls: ControlsDigest = {
     soon: [{ vehicle: 'VL 20', controlType: 'POLLUTION', dueDate: '2027-01-30' }],
 };
 
-/** Textes convenus : N1 à N40 (N25 a deux textes, réservation et série ; N21 et N22 un résumé en plus ; N33 et N34 partagent un résumé ; N40 a un rappel). */
+/** Textes convenus : N1 à N41 (N25 a deux textes, réservation et série ; N21 et N22 un résumé en plus ; N33 et N34 partagent un résumé ; N40 a un rappel). */
 const TEXTS: [MailNotice, string, string][] = [
     [{ kind: 'reservation-requested', vehicle, start, end }, 'Demande de réservation à valider', 'Une demande de réservation de VL 18, du 05/01/2027 au 06/01/2027, attend une validation.'],
     [{ kind: 'recurrence-requested', vehicle, slots: 4 }, 'Demande de réservation récurrente à valider', 'Une demande de réservation récurrente de VL 18 (4 créneaux) attend une validation.'],
@@ -63,6 +63,7 @@ const TEXTS: [MailNotice, string, string][] = [
         '1 désinfection dépassée : VPSP 1 (05/01/2027). 5 désinfections bientôt dues : VPSP 2 (05/01/2027), VPSP 3 (05/01/2027), VPSP 4 (05/01/2027), VPSP 5 (05/01/2027) et 1 autre.',
     ],
     [{ kind: 'mission-incident' }, 'Incident de mission déclaré', "Un incident de mission a été déclaré. Le détail est dans l'appli."],
+    [{ kind: 'mission-report-created' }, 'Nouveau rapport de mission', "Un nouveau rapport de mission a été enregistré. Le détail est dans l'appli."],
     [{ kind: 'stock-digest', digest }, 'Inventaire : alertes du jour', '2 lots bientôt périmés, 2 produits sous le stock minimum. Compresses, Gants, Masques et 1 autre'],
     [{ kind: 'reservation-assigned', vehicle, start, end, state: 'validated' }, 'Réservation faite à votre nom', 'Une réservation de VL 18, du 05/01/2027 au 06/01/2027, a été faite à votre nom. Elle est validée.'],
     [{ kind: 'recurrence-assigned', vehicle, start, end, slots: 4, state: 'validated' }, 'Réservation récurrente faite à votre nom', 'Une réservation récurrente de VL 18 (4 créneaux), du 05/01/2027 au 06/01/2027, a été faite à votre nom. Elle est validée.'],
@@ -88,8 +89,8 @@ const UNSUBSCRIBE = 'https://flotte.example/desinscription-mails?token=abc.def';
 const render = (notice: MailNotice) => renderMail({ ...resolveNotice(notice), link: LINK, unsubscribeUrl: UNSUBSCRIBE });
 
 describe('textes des mails', () => {
-    it('couvre les 40 notifications (42 textes)', () => {
-        expect(MAIL_NOTICE_KINDS).toHaveLength(42);
+    it('couvre les 41 notifications (43 textes)', () => {
+        expect(MAIL_NOTICE_KINDS).toHaveLength(43);
         expect(TEXTS.map(([notice]) => notice.kind).sort()).toEqual([...MAIL_NOTICE_KINDS].sort());
     });
 
@@ -151,7 +152,7 @@ describe('textes des mails', () => {
     it('range chaque notification dans la catégorie du catalogue', () => {
         const byCategory = Object.groupBy(TEXTS.map(([notice]) => resolveNotice(notice)), n => n.category);
         expect(Object.fromEntries(Object.entries(byCategory).map(([k, v]) => [k, v?.length])))
-            .toEqual({ reservations: 13, expenses: 10, vehicles: 13, missions: 1, inventory: 1, papers: 4 });
+            .toEqual({ reservations: 13, expenses: 10, vehicles: 13, missions: 2, inventory: 1, papers: 4 });
     });
 });
 
