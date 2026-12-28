@@ -7,6 +7,8 @@ import dynamic from 'next/dynamic';
 import { Download, FileText, AlertCircle } from 'lucide-react';
 
 import { canViewStatsPage, canViewDtStats } from '@/lib/roles';
+import { canSeeMenu } from '@/lib/menuVisibility';
+import { useMenuSettings } from '@/lib/contexts/MenuSettingsContext';
 import { DT_BACKING_UL_LABEL } from '@/lib/dt/statsScope';
 import { MISSION_TYPES } from '@/lib/mission-types';
 import { StatsData } from '@/components/stats/types';
@@ -58,6 +60,7 @@ function diffDays(from: string, to: string): number {
 export default function StatsPage() {
   const { data: session, status } = useSession();
   const router = useRouter();
+  const { getVisibility, isFeatureEnabled } = useMenuSettings();
 
   const userRoles = (session?.user?.roles || []) as string[];
   // DT active : stats agrégées sur les UL de la DT et ses véhicules propres (jamais les frais).
@@ -66,7 +69,8 @@ export default function StatsPage() {
   const backingUlId = (session?.user?.ulId ?? '') as string;
   const dtUlKey = dtUlIds.join(',');
   const inDt = !!dtId;
-  const canViewExpensesStats = !inDt && (userRoles.includes('SUPER_ADMIN') || userRoles.includes('PRESIDENT') || userRoles.includes('TRESORIER'));
+  const expensesAllowed = (isFeatureEnabled ? isFeatureEnabled('expenses') : true) && canSeeMenu(getVisibility('expenses'), userRoles);
+  const canViewExpensesStats = !inDt && expensesAllowed && (userRoles.includes('SUPER_ADMIN') || userRoles.includes('PRESIDENT') || userRoles.includes('TRESORIER'));
 
   const [activeTabState, setActiveTab] = useState<'vehicles' | 'expenses'>('vehicles');
   // Sans droit sur les frais (ex. DT active), l'onglet Véhicules s'impose même si Frais était ouvert.

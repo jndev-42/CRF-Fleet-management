@@ -18,6 +18,7 @@ Next.js App Router root: page routes (French-language UI, Client Components) and
 | Directory | Purpose |
 |-----------|---------|
 | `api/` | REST API routes (see `api/AGENTS.md`) |
+| `desinscription-mails/` | Public page opened from the link at the bottom of a mail (signed token, no session); displaying it changes nothing |
 | `aide/`, `expenses/`, `inactif/`, `inventory/`, `login/`, `mentions-legales/`, `missions/`, `qr/`, `qr-stock/`, `qr-ul/`, `stats/`, `users/`, `vehicles/` | Feature pages, one directory per route (see each `AGENTS.md`) |
 
 ### The QR scan pages — a family, not one-offs

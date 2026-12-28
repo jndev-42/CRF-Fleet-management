@@ -1,0 +1,64 @@
+- id: "1"
+  title: Envoi des notifications par mail
+  description: >-
+    Couvre CAP-1, CAP-4 et CAP-10 de SPEC.md : les 24 notifications existantes partent aussi par mail neutre depuis crf.martine@gmail.com, avec leur catégorie.
+    Contenu selon la section « Contenu des mails » de notification-catalog.md ; hors production, seuls les mails sur action partent, vers l'adresse de test.
+  spec_checkpoint: true
+  invoke_dev_with: >-
+    Point d'ajout : src/lib/push.ts. Le texte du mail est écrit à part pour chaque notification, jamais dérivé du titre ou du message du push.
+    Production reconnue sur VERCEL_ENV=production, pas sur isProd de src/lib/env.ts, vrai par défaut. Vérifier la documentation à jour de la bibliothèque SMTP choisie. Ne jamais demander ni écrire le mot de passe d'application : JN le pose lui-même.
+    Tests : dédoublonnage, compte INACTIF nommé destinataire, échec SMTP sans effet sur l'action, secret absent, preview, dev, démo, environnement inconnu, tâche planifiée hors production, et pour les 24 notifications absence de nom, montant, motif et texte libre.
+    npm run lint sans erreur ni avertissement. Les 7 stories partagent une seule PR : une seule version (package.json et package-lock.json) et une seule entrée de CHANGELOG.md, en français, côté utilisateur, complétée au fil des stories.
+- id: "2"
+  title: Réglages des mails et désinscription
+  description: >-
+    Couvre CAP-2 et CAP-3 de SPEC.md : interrupteur général et par catégorie dans l'appli, et désinscription sans connexion depuis le lien du mail.
+    Catégories visibles selon les rôles, d'après notification-catalog.md.
+  invoke_dev_with: >-
+    Modèle : User.fleetViewPreference et /api/me/fleet-view (NULL = tout activé). Accès depuis la cloche, qui garde sa bascule push. Invoquer /component-templates, /page-template et /api-route-template pour les nouveaux fichiers.
+    Migration scripts/add-*.ts idempotente (dry-run, --apply, --env), documentée dans CLAUDE.md ; ne pas l'exécuter en production.
+    Tests : 401, 400, deux modifications rapprochées, rôle porté dans une autre UL, réglage appliqué à l'envoi ; lien ouvert sans confirmation, altéré, d'un autre compte, session absente. Test RTL des réglages, mobile compris.
+    Lancer npm run mcp:catalog. npm run lint sans erreur ni avertissement. Même PR, même version et même entrée de changelog que la story 1.
+- id: "3"
+  title: Compteur journalier de mails
+  description: >-
+    Couvre CAP-9 de SPEC.md : l'onglet « Journal d'audit » montre aux super admins les mails envoyés et refusés par jour, sur 30 jours, à côté de la limite de 500.
+  invoke_dev_with: >-
+    Un total par jour de Paris, pas une ligne d'audit par mail, et aucune adresse enregistrée. L'incrément résiste aux envois simultanés et son échec n'empêche pas l'envoi.
+    Si une table est ajoutée, même règle de migration que la story 2.
+    Tests : 401, 403 pour un ADMIN, envoyé et refusé, changement de jour à minuit heure de Paris, envois simultanés, jour sans envoi. Test RTL de l'affichage.
+    Lancer npm run mcp:catalog. npm run lint sans erreur ni avertissement. Même PR, même version et même entrée de changelog que la story 1.
+- id: "4"
+  title: Réservations modifiées par un tiers
+  description: >-
+    Couvre CAP-5 de SPEC.md : notifications N25 à N28 du catalogue, sur les trois canaux.
+  invoke_dev_with: >-
+    Routes : POST /api/vehicles/[id]/reservations et PATCH /api/reservations/[id]. Une série donne une seule notification.
+    Tests : création pour un chauffeur, série, changement de dates, de motif, de chauffeur, retrait du chauffeur, « Chauffeur non décidé », action par le chauffeur lui-même, valideur auteur exclu, véhicule de DT, un seul envoi par personne quand plusieurs champs changent.
+    npm run lint sans erreur ni avertissement. Même PR, même version et même entrée de changelog que la story 1.
+- id: "5"
+  title: Papiers du chauffeur, contrôle quotidien et notifications
+  description: >-
+    Couvre CAP-6 de SPEC.md : un contrôle automatique quotidien constate l'expiration et démarre les 14 jours, et le chauffeur reçoit N29 à N32.
+    L'ouverture de l'appli ne démarre plus rien ; règles de mise en service dans CAP-6 et les Assumptions.
+  invoke_dev_with: >-
+    Règle unique : src/lib/licenseStatus.ts. GET /api/me/license-check n'écrit plus. Le bandeau, le blocage de l'emprunt et le mail annoncent la même date. Envoi unique par ScheduledAlert.
+    L'état des chauffeurs en grâce ou bloqués avant la mise en service se reconnaît sans dépendre du jour du premier passage : un contrôle relancé ou sauté n'envoie rien de plus.
+    Tests : expiration au jour près, délai jamais démarré, en grâce et bloqué à la mise en service, visite de l'appli sans effet, contrôle sauté un jour, validation pendant la grâce, nouveau chauffeur, non chauffeur, INACTIF, échec d'envoi sans perte du délai.
+    npm run lint sans erreur ni avertissement. Même PR, même version et même entrée de changelog que la story 1.
+- id: "6"
+  title: Contrôles des véhicules proches ou dépassés
+  description: >-
+    Couvre CAP-7 de SPEC.md : résumé quotidien par UL des contrôles techniques, pollution et révisions sous 30 jours ou dépassés (N33 et N34).
+  invoke_dev_with: >-
+    Échéances lues par src/lib/fleetTracking/controls.ts, envoi unique par ScheduledAlert, dans /api/cron/daily-alerts. La désinfection reste à N21 et N22.
+    Tests : 30 et 31 jours, dépassement, rendez-vous fixé, révision au kilométrage, nouvelle échéance, un seul envoi par personne et UL, véhicule propre de DT, véhicule de DT attribué à une UL, erreur sur une UL sans effet sur les autres.
+    npm run lint sans erreur ni avertissement. Même PR, même version et même entrée de changelog que la story 1.
+- id: "7"
+  title: Rappels et retards
+  description: >-
+    Couvre CAP-8 de SPEC.md : N35 à N39 du catalogue, pour les tâches, rendez-vous garage, véhicules non rendus, demandes de réservation et notes de frais sans réponse.
+  invoke_dev_with: >-
+    /api/cron/daily-mileage-check supprime les réservations terminées avant le contrôle du matin : N37 retient ce qu'il lui faut avant cette suppression, qui continue sinon comme aujourd'hui. Envoi unique par ScheduledAlert.
+    Tests : chaque seuil au jour près en heure de Paris, action faite entre-temps, rendez-vous avec et sans tâche assignée, réservation supprimée la nuit, véhicule rendu puis repris par un autre, note de frais qui change d'étape, second passage le même jour.
+    En fin de story : npm run lint, npm run test et npm run build, puis relire la migration et la liste des variables d'environnement à poser. Même PR, même version et même entrée de changelog que la story 1.

@@ -36,8 +36,9 @@ const DT_API_PREFIXES = [
 
 /**
  * Statistiques véhicules (CAP-7) : routes exactes, jamais `/api/stats/expenses/**` (frais).
+ * Désinscription des mails : route publique à jeton, hors session.
  */
-const DT_API_EXACT = ['/api/stats', '/api/stats/trips', '/api/stats/csv', '/api/stats/pdf'] as const;
+const DT_API_EXACT = ['/api/mail-unsubscribe', '/api/stats', '/api/stats/trips', '/api/stats/csv', '/api/stats/pdf'] as const;
 
 /** Lectures seules ouvertes à une session DT (habillage de l'interface, sans donnée de module). */
 const DT_API_READ_PREFIXES = [
@@ -50,7 +51,7 @@ const DT_API_READ_PREFIXES = [
 ] as const;
 
 /** Pages ouvertes en plus de `/vehicles/**` (écrans d'accès et pages publiques). */
-const DT_PAGE_PREFIXES = ['/vehicles', '/stats', '/login', '/inactif', '/mentions-legales', '/aide', '/qr', '/qr-ul', '/qr-uniforms', '/qr-stock'] as const;
+const DT_PAGE_PREFIXES = ['/vehicles', '/stats', '/login', '/inactif', '/mentions-legales', '/desinscription-mails', '/aide', '/qr', '/qr-ul', '/qr-uniforms', '/qr-stock'] as const;
 
 function startsWithSegment(pathname: string, prefix: string): boolean {
     return pathname === prefix || pathname.startsWith(`${prefix}/`);

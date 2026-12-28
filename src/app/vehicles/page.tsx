@@ -21,6 +21,10 @@ import { useDtFilters } from './useDtFilters';
 import { useFleetVehicles } from './useFleetVehicles';
 import { useFleetTrackingView } from './useFleetTrackingView';
 import FleetViewToggle from './FleetViewToggle';
+import FleetScopeToggle, { type FleetScopeView } from './FleetScopeToggle';
+import AttentionView from './AttentionView';
+import { useAttentionView } from './useAttentionView';
+import { useAttention } from './useAttention';
 import FleetDisplayToggle from './FleetDisplayToggle';
 import FleetColumnPicker from './FleetColumnPicker';
 import FleetTable from './FleetTable';
@@ -65,6 +69,13 @@ function VehiclesPageContent() {
   const sectionRoles = isDtView && !dtActive && !isSuperAdmin(userRoles) ? driverOnlyRoles(userRoles) : userRoles;
   // Suivi technique : gestionnaires véhicules seulement, jamais en Vue DT (lecture seule multi-UL).
   const tracking = useFleetTrackingView(isAdmin && !isDtView);
+  // Points d'attention : gestionnaires véhicules, même sans vue globale.
+  const attentionView = useAttentionView(isAdmin);
+  const { isAttention } = attentionView;
+  const scopeKey = activeDT ? `dt:${activeDT.id}` : activeUL?.id;
+  // Relus en sortant du suivi technique, où un dossier ou un rendez-vous a pu changer.
+  const attention = useAttention(isAdmin && !tracking.isTracking, scopeKey);
+  const { reload: reloadAttention } = attention;
   // Cartes / Tableau : gestionnaires véhicules et DT, jamais sur téléphone (la préférence
   // enregistrée est conservée, simplement ignorée sous 768 px).
   const canTable = canUseFleetTable(userRoles);
@@ -80,7 +91,7 @@ function VehiclesPageContent() {
     enabled: status === 'authenticated',
     isDtView,
     dtWindow: dt.fetchWindow,
-    ulKey: activeDT ? `dt:${activeDT.id}` : activeUL?.id,
+    ulKey: scopeKey,
   });
   const { vehicles, loading } = fleet;
 
@@ -91,7 +102,18 @@ function VehiclesPageContent() {
   const refreshFleetAndCalendar = useCallback(() => {
     refetchFleet();
     setCalendarRefreshKey(k => k + 1);
-  }, [refetchFleet]);
+    reloadAttention();
+  }, [refetchFleet, reloadAttention]);
+
+  const selectScope = (view: FleetScopeView) => {
+    if (view !== 'attention') {
+      dt.setDtView(view === 'dt');
+      return;
+    }
+    if (isAttention) return;
+    attentionView.open(null);
+    reloadAttention();
+  };
 
   useEffect(() => {
     if (status === 'unauthenticated') {
@@ -119,7 +141,7 @@ function VehiclesPageContent() {
         <div>
           <h1 className="page-title">Véhicules</h1>
           <p className="page-description">
-            {tracking.isTracking ? `Le point sur la flotte — Croix-Rouge${activeUL ? ` ${activeUL.name}` : ''}` : dtActive ? (isDtView ? `Vue globale — ${dtName} et ses unités locales` : `Véhicules de la DT — ${dtName}`) : isDtView ? `Vue globale de la flotte — ${dtName}` : `Vue d'ensemble de la flotte — Croix-Rouge${activeUL ? ` ${activeUL.name}` : ''}`}
+            {tracking.isTracking ? `Le point sur la flotte — Croix-Rouge${activeUL ? ` ${activeUL.name}` : ''}` : isAttention ? `Points d'attention — ${dtActive ? `${dtName} et ses unités locales` : `Croix-Rouge${activeUL ? ` ${activeUL.name}` : ''}`}` : dtActive ? (isDtView ? `Vue globale — ${dtName} et ses unités locales` : `Véhicules de la DT — ${dtName}`) : isDtView ? `Vue globale de la flotte — ${dtName}` : `Vue d'ensemble de la flotte — Croix-Rouge${activeUL ? ` ${activeUL.name}` : ''}`}
           </p>
         </div>
 
@@ -128,23 +150,17 @@ function VehiclesPageContent() {
             <FleetViewToggle isTracking={tracking.isTracking} onChange={tracking.setTracking} />
           )}
 
-          {canAccessDtView && !tracking.isTracking && (
-            <div style={{ display: 'flex', gap: 8, background: 'var(--bg-secondary)', padding: 4, borderRadius: 'var(--radius-md)', border: '1px solid var(--border-primary)' }}>
-              <button
-                className={`btn ${!isDtView ? 'btn-primary' : 'btn-secondary'}`}
-                style={{ fontSize: 13, padding: '6px 14px' }}
-                onClick={() => dt.setDtView(false)}
-              >
-                {dtActive ? `🏢 Véhicules de la DT (${dtName})` : `🏢 Vue UL (${activeUL?.name})`}
-              </button>
-              <button
-                className={`btn ${isDtView ? 'btn-primary' : 'btn-secondary'}`}
-                style={{ fontSize: 13, padding: '6px 14px' }}
-                onClick={() => dt.setDtView(true)}
-              >
-                {dtActive ? '🌐 Vue globale' : `🌐 Vue globale (${dtName})`}
-              </button>
-            </div>
+          {(canAccessDtView || isAdmin) && !tracking.isTracking && (
+            <FleetScopeToggle
+              view={isAttention ? 'attention' : isDtView ? 'dt' : 'ul'}
+              onSelect={selectScope}
+              showGlobal={canAccessDtView}
+              showAttention={isAdmin}
+              attentionCount={attention.data?.vehicles.length ?? null}
+              dtActive={dtActive}
+              dtName={dtName}
+              ulName={activeUL?.name}
+            />
           )}
         </div>
       </div>
@@ -160,6 +176,14 @@ function VehiclesPageContent() {
           onOpenTask={tracking.setTaskId}
           dossierId={tracking.dossierId}
           onOpenDossier={tracking.setDossierId}
+        />
+      ) : isAttention ? (
+        <AttentionView
+          data={attention.data}
+          error={attention.error}
+          onRetry={reloadAttention}
+          ul={attentionView.ul}
+          onUlChange={attentionView.open}
         />
       ) : (
         <>

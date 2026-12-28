@@ -1,6 +1,14 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { useMenuSettings } from '@/lib/contexts/MenuSettingsContext';
+import {
+    DEFAULT_UL_FEATURES,
+    UL_FEATURE_LABELS,
+    UL_OPTIONAL_FEATURES,
+    type UlFeatures,
+    type UlOptionalFeature,
+} from '@/lib/ul-features';
 
 interface PhoneNum {
     label: string;
@@ -18,6 +26,7 @@ interface UL {
     dtCode?: string | null;
     minFuelReturnPercent?: number | null;
     checkoutPhotosRequired?: boolean;
+    enabledFeatures?: UlFeatures;
 }
 
 export default function ULsTab({
@@ -41,10 +50,12 @@ export default function ULsTab({
     const [dts, setDts] = useState<{ id: string; name: string }[]>([]);
     const [formMinFuel, setFormMinFuel] = useState('');
     const [formPhotosRequired, setFormPhotosRequired] = useState(false);
+    const [formEnabledFeatures, setFormEnabledFeatures] = useState<UlFeatures>({ ...DEFAULT_UL_FEATURES });
     const [phoneNumbers, setPhoneNumbers] = useState<PhoneNum[]>([]);
     const [defaultParkingSpots, setDefaultParkingSpots] = useState<string[]>([]);
     const [stampImage, setStampImage] = useState<string | null>(null);
     const [submitting, setSubmitting] = useState(false);
+    const { refresh: refreshMenuSettings } = useMenuSettings();
 
     function showToast(message: string, type: 'success' | 'error' = 'success') {
         if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
@@ -87,6 +98,7 @@ export default function ULsTab({
             setFormDtId(ul.dtId || '');
             setFormMinFuel(ul.minFuelReturnPercent != null ? String(ul.minFuelReturnPercent) : '');
             setFormPhotosRequired(ul.checkoutPhotosRequired === true);
+            setFormEnabledFeatures(ul.enabledFeatures ? { ...DEFAULT_UL_FEATURES, ...ul.enabledFeatures } : { ...DEFAULT_UL_FEATURES });
             setPhoneNumbers(ul.phoneNumbers || []);
             setDefaultParkingSpots(ul.defaultParkingSpots || []);
             setStampImage(ul.stampImage || null);
@@ -97,6 +109,7 @@ export default function ULsTab({
             setFormDtId('');
             setFormMinFuel('');
             setFormPhotosRequired(false);
+            setFormEnabledFeatures({ ...DEFAULT_UL_FEATURES });
             setPhoneNumbers([]);
             setDefaultParkingSpots([]);
             setStampImage(null);
@@ -206,6 +219,7 @@ export default function ULsTab({
                         ...(isSuperAdmin ? { dtId: formDtId || null } : {}),
                         minFuelReturnPercent: formMinFuel.trim() === '' ? null : Number(formMinFuel),
                         checkoutPhotosRequired: formPhotosRequired,
+                        enabledFeatures: formEnabledFeatures,
                         phoneNumbers: validPhoneNumbers,
                         defaultParkingSpots: validParkingSpots,
                         stampImage: stampImage || null,
@@ -213,7 +227,8 @@ export default function ULsTab({
                 });
                 const data = await res.json();
                 if (!res.ok) throw new Error(data.error || 'Erreur lors de la modification');
-                
+
+                refreshMenuSettings?.();
                 showToast(`UL "${formName}" modifiée avec succès`);
             } else {
                 // Create mode
@@ -493,6 +508,51 @@ export default function ULsTab({
                                         <p style={{ fontSize: 11, color: 'var(--text-tertiary)', marginTop: 4 }}>
                                             À la prise et au retour d&apos;un véhicule depuis sa fiche (le parcours QR n&apos;a pas de photos), le chauffeur doit joindre au minimum 4 photos (avant, arrière, côtés gauche et droit). Il peut continuer sans photo : la sortie est alors marquée « Départ sans photo » ou « Retour sans photo » dans l&apos;historique.
                                         </p>
+                                    </div>
+                                )}
+
+                                {editingUl && (
+                                    <div style={{ borderTop: '1px solid var(--border-primary)', paddingTop: 16 }}>
+                                        <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-primary)', marginBottom: 4 }}>
+                                            🧩 Fonctionnalités de l&apos;UL
+                                        </div>
+                                        <p style={{ fontSize: 12, color: 'var(--text-secondary)', marginBottom: 10 }}>
+                                            Activez ou désactivez les modules optionnels pour cette Unité Locale. La désactivation n&apos;efface aucune donnée existante.
+                                        </p>
+                                        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                                            <label
+                                                htmlFor="ul-feature-vehicles"
+                                                style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: 13, color: 'var(--text-secondary)', cursor: 'not-allowed' }}
+                                            >
+                                                <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                                                    <input
+                                                        id="ul-feature-vehicles"
+                                                        type="checkbox"
+                                                        checked
+                                                        disabled
+                                                    />
+                                                    Véhicules
+                                                </span>
+                                                <span style={{ fontSize: 11, color: 'var(--text-tertiary)', fontStyle: 'italic' }}>
+                                                    Obligatoire
+                                                </span>
+                                            </label>
+                                            {UL_OPTIONAL_FEATURES.map((feature: UlOptionalFeature) => (
+                                                <label
+                                                    key={feature}
+                                                    htmlFor={`ul-feature-${feature}`}
+                                                    style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, color: 'var(--text-primary)', cursor: 'pointer' }}
+                                                >
+                                                    <input
+                                                        id={`ul-feature-${feature}`}
+                                                        type="checkbox"
+                                                        checked={formEnabledFeatures[feature]}
+                                                        onChange={e => setFormEnabledFeatures(prev => ({ ...prev, [feature]: e.target.checked }))}
+                                                    />
+                                                    {UL_FEATURE_LABELS[feature]}
+                                                </label>
+                                            ))}
+                                        </div>
                                     </div>
                                 )}
 

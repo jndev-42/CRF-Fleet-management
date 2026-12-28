@@ -16,7 +16,7 @@ import { canonicalVehicleType } from '@/lib/vehicleTypes';
 export const dynamic = 'force-dynamic';
 
 const updateVehicleSchema = z.object({
-    name: z.string().min(1).optional(),
+    name: z.string().trim().min(1).optional(),
     type: vehicleTypeSchema.optional(),
     plate: z.string().min(1).optional(),
     status: z.enum(['AVAILABLE', 'IN_USE', 'MAINTENANCE']).optional(),
@@ -312,10 +312,10 @@ async function patchHandler(
         }
 
         // Check if updating name and another vehicle already uses that name
-        if (data.name !== undefined && data.name.trim().toUpperCase() !== String(currentVehicle.name).toUpperCase()) {
+        if (data.name !== undefined && data.name.toUpperCase() !== String(currentVehicle.name).toUpperCase()) {
             const existingName = await db.execute({
-                sql: `SELECT id FROM Vehicle WHERE UPPER(name) = UPPER(?) AND id != ?`,
-                args: [data.name.trim(), vehicleUuid]
+                sql: `SELECT id FROM Vehicle WHERE UPPER(TRIM(name)) = UPPER(?) AND id != ?`,
+                args: [data.name, vehicleUuid]
             });
             if (existingName.rows.length > 0) {
                 return NextResponse.json(

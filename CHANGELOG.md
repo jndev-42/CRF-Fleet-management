@@ -1,5 +1,64 @@
 # Changelog
 
+## [5.80.0] — 23 décembre 2026
+
+### ✨ Ajouté
+
+- Chaque Unité Locale peut désormais activer ou désactiver indépendamment les quatre modules optionnels — Notes de frais, Missions, Inventaire et Uniformes — depuis « Administration → Unités Locales » (modification d'une UL). La partie Véhicules reste toujours active et obligatoire, et tous les modules sont activés par défaut pour les UL existantes comme pour les nouvelles.
+- Lorsqu'un module est désactivé pour une UL, il disparaît immédiatement de la navigation et de la visite guidée (l'onglet « Frais » disparaît également des Statistiques lorsque Notes de frais est désactivé), l'accès direct aux pages redirige vers Véhicules, et les QR codes publics associés indiquent que la fonctionnalité est désactivée pour cette UL.
+- Pour les comptes rattachés à plusieurs Unités Locales, la navigation et les accès s'actualisent immédiatement lors du changement d'UL active, sans reconnexion.
+- Désactiver un module n'efface ni ne modifie aucune donnée existante : tout redevient consultable dès sa réactivation.
+
+## [5.79.0] — 23 décembre 2026
+
+### ✨ Ajouté
+
+- Les notifications arrivent aussi par mail, en plus de l'appli et des notifications push : demandes et réponses de réservation, notes de frais, alertes véhicule, tâches du suivi technique, incidents de mission et alertes d'inventaire. Pas besoin d'avoir activé les notifications sur un appareil pour être prévenu.
+- Pour ne pas encombrer les boîtes, une alerte ou une demande ne part par mail qu'au responsable concerné : responsable véhicule (véhicules et réservations), responsable mission, responsable inventaire, responsable d'activité, président ou trésorier (notes de frais). Si l'unité n'en a pas, le mail va au président pour les véhicules, les réservations et les notes de frais (aux admins s'il n'y a pas de président), et aux admins pour les missions et l'inventaire. Dans l'appli et par notification push, les mêmes personnes qu'avant restent prévenues.
+- Quand une note de frais attend son paiement et que l'unité n'a pas de trésorier, le président et les admins reçoivent un mail qui leur demande d'en définir un, puis un rappel si elle attend toujours 7 jours plus tard.
+- Ces mails restent neutres : ils disent ce qui se passe et pour quel véhicule, sans nom, montant ni motif. Le bouton « Ouvrir dans Martine » mène à la page concernée, où se trouve le détail.
+- Vous choisissez les mails que vous recevez : dans la cloche, « Réglages des mails » permet de tout couper ou de choisir par sujet (réservations, notes de frais, papiers, véhicules, missions, inventaire, selon vos rôles). Sans réglage, vous recevez tout. Ces choix valent pour votre compte sur tous vos appareils et ne changent ni les notifications de l'appli, ni les notifications push.
+- En bas de chaque mail, un lien permet de ne plus recevoir ce type de mails, ou aucun, sans se connecter. Rien ne change tant que vous n'avez pas confirmé.
+- Les super admins voient, en haut du « Journal d'audit », combien de mails l'appli a envoyés et combien ont été refusés, aujourd'hui et sur les 30 derniers jours, à côté de la limite d'environ 500 mails par jour.
+- Un chauffeur est désormais prévenu, dans l'appli, par notification push et par mail, quand quelqu'un d'autre fait une réservation ou une série à son nom, change les dates ou le motif de sa réservation, ou désigne un autre chauffeur à sa place. Le message précise si la réservation est validée ou en attente.
+- Quand un changement de dates remet en attente une réservation déjà validée, les responsables qui valident les réservations sont prévenus qu'elle est à revalider.
+- Un chauffeur est prévenu, dans l'appli, par notification push et par mail, quand ses papiers sont à faire revalider, avec la date à partir de laquelle il ne pourra plus emprunter de véhicule. Un rappel arrive trois jours avant, puis un message le jour du blocage. Un message confirme aussi la validation de ses papiers.
+- Les admins et les responsables véhicule reçoivent le matin un seul résumé des contrôles techniques, contrôles pollution et révisions à prévoir sous 30 jours ou dépassés, dans l'appli et par notification push. Chaque contrôle y figure une fois quand il approche, sauf si son rendez-vous est déjà fixé, puis une fois s'il est dépassé. Pour un véhicule de la Direction Territoriale, c'est l'unité locale à qui il est attribué qui est prévenue, sinon la Direction Territoriale.
+- Des rappels arrivent aussi le matin, une seule fois par échéance, dans l'appli et par notification push, et par mail au responsable concerné :
+  - la veille, aux personnes chargées d'une tâche du suivi technique qui n'est pas terminée ;
+  - la veille d'un rendez-vous garage, aux admins et aux responsables véhicule, sauf si une tâche liée au rendez-vous est déjà confiée à quelqu'un, qui est alors seul prévenu ;
+  - au conducteur et aux responsables véhicule, quand une réservation validée est terminée et que le retour du véhicule n'est pas enregistré ;
+  - à ceux qui valident les réservations, quand une demande attend depuis 48 heures ou commence le lendemain ;
+  - à ceux qui doivent valider ou payer une note de frais, quand elle attend leur action depuis 7 jours.
+
+### 🔧 Modifié
+
+- Quand plusieurs désinfections d'une même unité sont à signaler le même matin, elles arrivent en un seul message au lieu d'un par véhicule.
+- L'expiration des papiers d'un chauffeur est désormais constatée chaque matin, et non plus quand il ouvre l'appli : les 14 jours pour les faire revalider démarrent à ce moment-là, même s'il ne se connecte pas. Un chauffeur déjà dans ce délai ou déjà bloqué garde sa date de blocage.
+
+## [5.78.0] — 23 décembre 2026
+
+### ✨ Ajouté
+
+- Nouvelle vue « ⚠️ Points d'attention » dans Véhicules, pour les responsables véhicule, les admins et la Direction Territoriale : elle réunit, véhicule par véhicule et du plus au moins urgent, les contrôles dépassés, les déclarations d'incident dont le dossier n'est pas clos, les contrôles à faire sous 30 jours et ceux dont aucune date n'est connue. Le bouton indique le nombre de véhicules concernés.
+- Chaque point montre l'essentiel : échéance et retard, kilomètres restants avant une révision, date du rendez-vous s'il est fixé, lieu de l'incident, état de son dossier et accès au rapport PDF. L'en-tête d'un véhicule ouvre sa fiche.
+- Quand la Direction Territoriale est active, la vue couvre ses propres véhicules et ceux de toutes ses unités locales. Un filtre la limite à une unité locale ou aux véhicules de la DT ; il reste en place quand on recharge ou partage la page.
+
+### 🔧 Modifié
+
+- Deux véhicules ne peuvent plus porter le même nom à une espace près : les espaces au début et à la fin du nom sont retirées à la création comme au renommage.
+
+## [5.77.0] — 23 décembre 2026
+
+### ✨ Ajouté
+
+- Nouveau carnet de bord pour chaque véhicule : le bouton « 📖 Carnet de bord », dans « Historique des sorties » de la fiche, ouvre la liste de toutes les sorties du véhicule, de la plus récente à la plus ancienne. Choisir une sortie affiche son détail complet : départ et retour côte à côte (kilométrage, carburant, état, propreté, place), points de checklist cochés ou non, désinfection, commentaires et photos. Le carnet se consulte aussi sur téléphone et ne modifie rien.
+- Les rapports d'incident y figurent : sous leur sortie s'ils y sont liés, avec l'accès au rapport PDF ; sinon à côté de la sortie la plus proche dans le temps, avec la mention « Non lié » et l'écart (par exemple « 37 h après le retour du 6 déc. »). Les rapports non terminés sont signalés « Brouillon ».
+- Les entretiens (contrôle technique, révision, contrôle pollution) et les immobilisations y apparaissent à leur date, entre les sorties.
+- Le carnet se limite à une période (30 jours, 3 mois par défaut, 12 mois, tout l'historique ou des dates au choix) et peut n'afficher que les sorties avec incident, les sorties à vérifier (point de checklist non coché, problème signalé, incident noté au retour ou photo manquante), les désinfections ou l'entretien. Ces choix restent en place quand on recharge ou partage la page.
+- Il est réservé aux responsables véhicule et aux admins de l'unité locale, ainsi qu'à la Direction Territoriale, pour les véhicules qu'ils gèrent.
+- À chaque prise et à chaque retour, depuis la fiche ou par QR code, l'intitulé des points de checklist est désormais conservé tel qu'il était : renommer ou supprimer un point ne fait plus perdre la trace de ce que le chauffeur a vérifié. Les sorties déjà enregistrées ne sont pas modifiées.
+
 ## [5.76.0] — 22 décembre 2026
 
 ### ✨ Ajouté

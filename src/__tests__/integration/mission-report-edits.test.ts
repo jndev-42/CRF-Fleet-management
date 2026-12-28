@@ -308,6 +308,7 @@ describe('PATCH /api/missions/[id]', () => {
         expect(arg).toMatchObject({ roles: ['RESP_MISSION'], ulId: 'ul-18', url: `/missions/${id}`, excludeUserId: 'u-admin' });
         expect(arg.headings.fr).toBe('Incident déclaré — Poste Gare du Nord');
         expect(arg.contents.fr).toBe('Accident bénévole.');
+        expect(arg.mail).toEqual({ kind: 'mission-incident' });
         const row = await reportRow(id);
         expect(Number(row.volunteer_accident)).toBe(1);
         expect(row.volunteer_accident_details).toBe('Entorse en portant le brancard');

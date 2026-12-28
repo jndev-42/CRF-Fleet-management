@@ -1,0 +1,95 @@
+.settings {
+    padding: 4px 16px 16px;
+}
+
+.hint {
+    margin: 8px 0;
+    font-size: 13px;
+    line-height: 1.4;
+    color: var(--text-secondary);
+}
+
+.error {
+    margin: 8px 0;
+    font-size: 13px;
+    line-height: 1.4;
+    color: var(--text-accent);
+}
+
+.list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    border-top: 1px solid var(--border-primary);
+}
+
+.row {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 44px;
+    font-size: 14px;
+    color: var(--text-primary);
+    cursor: pointer;
+}
+
+.master {
+    font-weight: 600;
+}
+
+.rowDisabled {
+    color: var(--text-muted);
+    cursor: not-allowed;
+}
+
+/* Vraie case à cocher (role="switch") habillée ; elle couvre toute la ligne. */
+.input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: inherit;
+}
+
+.track {
+    position: relative;
+    flex: none;
+    width: 40px;
+    height: 22px;
+    border-radius: 999px;
+    background: var(--text-muted);
+    transition: background var(--transition-fast);
+}
+
+.track::after {
+    content: '';
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: #fff;
+    transition: transform var(--transition-fast);
+}
+
+.input:checked + .track {
+    background: var(--crf-red);
+}
+
+.input:checked + .track::after {
+    transform: translateX(18px);
+}
+
+.input:focus-visible + .track {
+    outline: 2px solid var(--crf-red);
+    outline-offset: 2px;
+}
+
+.input:disabled + .track {
+    opacity: 0.45;
+}

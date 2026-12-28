@@ -4,8 +4,9 @@ import { useState, useEffect, useRef, useSyncExternalStore, useId, Suspense } fr
 import { createPortal } from 'react-dom';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useSession } from 'next-auth/react';
-import { Bell, Trash2, X } from 'lucide-react';
+import { ArrowLeft, Bell, ChevronRight, Mail, Trash2, X } from 'lucide-react';
 import { useUL } from '@/lib/contexts/ULContext';
+import MailSettings from '@/components/MailSettings';
 import { usePush } from '@/components/PushProvider';
 import { useNotifications, type AppNotification } from '@/components/useNotifications';
 
@@ -42,6 +43,9 @@ export function NotificationBell({ onNavigate }: { onNavigate?: () => void } = {
 // useSearchParams() below requires a Suspense boundary (Next.js App Router) — the wrapper above provides it.
 function NotificationBellContent({ onNavigate }: { onNavigate?: () => void }) {
     const [isOpen, setIsOpen] = useState(false);
+    /** `list-return` : liste rouverte depuis les réglages des mails, dont le bouton reprend le focus. */
+    const [view, setView] = useState<'list' | 'mail' | 'list-return'>('list');
+    const showMailSettings = view === 'mail';
     const { status: pushStatus, subscribe: pushSubscribe, unsubscribe: pushUnsubscribe, error: pushError, busy: pushBusy } = usePush();
     const [pushBlocked, setPushBlocked] = useState(false);
     const dropdownRef = useRef<HTMLDivElement>(null);
@@ -219,9 +223,24 @@ function NotificationBellContent({ onNavigate }: { onNavigate?: () => void }) {
                     borderRadius: 'var(--radius-md) var(--radius-md) 0 0'
                 }}
             >
-                <h3 id={titleId} style={{ margin: 0, fontSize: '16px', fontWeight: 600 }}>Notifications</h3>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+                    {showMailSettings && (
+                        <button
+                            type="button"
+                            autoFocus
+                            onClick={() => setView('list-return')}
+                            aria-label="Retour aux notifications"
+                            style={{ background: 'none', border: 'none', color: 'var(--text-primary)', cursor: 'pointer', padding: 8, marginLeft: -8, display: 'flex' }}
+                        >
+                            <ArrowLeft size={20} />
+                        </button>
+                    )}
+                    <h3 id={titleId} style={{ margin: 0, fontSize: '16px', fontWeight: 600 }}>
+                        {showMailSettings ? 'Réglages des mails' : 'Notifications'}
+                    </h3>
+                </div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                    {notifications.length > 0 && (
+                    {!showMailSettings && notifications.length > 0 && (
                         <button
                             onClick={handleClearAll}
                             style={{
@@ -252,7 +271,9 @@ function NotificationBellContent({ onNavigate }: { onNavigate?: () => void }) {
                 </div>
             </div>
 
-            <div className="notification-list">
+            {showMailSettings && <MailSettings />}
+
+            <div className="notification-list" hidden={showMailSettings}>
                 {isLoading ? (
                     <div style={{ padding: '20px', textAlign: 'center', color: 'var(--text-secondary)' }}>
                         Chargement...
@@ -289,11 +310,11 @@ function NotificationBellContent({ onNavigate }: { onNavigate?: () => void }) {
                 )}
             </div>
 
-            {/* Push notification toggle */}
-            {showPushToggle && (
+            {/* Réglages : mails du compte, push de cet appareil */}
+            {!showMailSettings && (
                 <div style={{
                     borderTop: '1px solid var(--border-primary)',
-                    padding: '10px 16px',
+                    padding: '4px 16px 10px',
                     display: 'flex',
                     flexDirection: 'column',
                     gap: 6,
@@ -302,7 +323,30 @@ function NotificationBellContent({ onNavigate }: { onNavigate?: () => void }) {
                     backgroundColor: 'var(--bg-card)',
                     borderRadius: '0 0 var(--radius-md) var(--radius-md)',
                 }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <button
+                        type="button"
+                        autoFocus={view === 'list-return'}
+                        onClick={() => setView('mail')}
+                        style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: 8,
+                            width: '100%',
+                            minHeight: 44,
+                            padding: 0,
+                            background: 'none',
+                            border: 'none',
+                            color: 'var(--text-secondary)',
+                            cursor: 'pointer',
+                            fontSize: 13,
+                            textAlign: 'left',
+                        }}
+                    >
+                        <Mail size={16} aria-hidden="true" />
+                        <span style={{ flex: 1 }}>Réglages des mails</span>
+                        <ChevronRight size={16} aria-hidden="true" />
+                    </button>
+                    {showPushToggle && <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                         <span style={{ fontSize: 13, color: 'var(--text-secondary)' }}>Notifications push</span>
                         <button
                             onClick={handlePushToggle}
@@ -329,7 +373,7 @@ function NotificationBellContent({ onNavigate }: { onNavigate?: () => void }) {
                             }} />
                             {pushEnabled ? 'Activées' : 'Désactivées'}
                         </button>
-                    </div>
+                    </div>}
                     {pushBlocked && !pushError && (
                         <div style={{ fontSize: 11, color: 'var(--text-secondary)', lineHeight: 1.4 }}>
                             Autorisez les notifications dans les paramètres de votre navigateur pour les réactiver.
@@ -350,7 +394,7 @@ function NotificationBellContent({ onNavigate }: { onNavigate?: () => void }) {
             <button
                 ref={bellButtonRef}
                 className="btn btn-icon notification-bell-button"
-                onClick={() => setIsOpen(!isOpen)}
+                onClick={() => { setView('list'); setIsOpen(!isOpen); }}
                 aria-label="Notifications"
                 aria-expanded={isOpen}
                 aria-haspopup={isMobile ? 'dialog' : 'true'}

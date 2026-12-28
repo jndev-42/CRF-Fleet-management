@@ -40,7 +40,7 @@ export async function checkTaskTargets(
 }
 
 /**
- * Notifie (in-app + push) les assignés nouvellement ajoutés, jamais l'auteur de la
+ * Notifie (in-app + push + mail) les assignés nouvellement ajoutés, jamais l'auteur de la
  * modification. Ne lève jamais : l'enregistrement de la tâche est déjà fait.
  */
 export async function notifyNewAssignees(opts: {
@@ -59,6 +59,7 @@ export async function notifyNewAssignees(opts: {
             userIds: recipients,
             title: 'Nouvelle tâche attribuée',
             message: `${opts.authorName ? `${opts.authorName} vous a attribué` : 'On vous a attribué'} la tâche « ${opts.title} ».`,
+            mail: { kind: 'task-assigned' },
             url: taskDeepLink(opts.taskId),
             ulId: opts.ulId,
             excludeUserId: opts.authorId ?? undefined,

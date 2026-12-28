@@ -5,6 +5,8 @@ import { canManageReservations } from '@/lib/roles';
 import { canReserveForSelf } from '@/lib/vehicleReservationEligibility';
 import { withAudit } from '@/lib/audit/log';
 import { isUnassignedDriverName } from '@/lib/reservationDriver';
+import { notifyReservationUpdated } from '@/lib/reservationNotifications';
+import { rememberPendingSince } from '@/lib/alerts/markers';
 
 /** Comparaison d'e-mails insensible à la casse (comme la lecture des réservations). */
 function sameEmail(a: unknown, b: unknown): boolean {
@@ -86,12 +88,13 @@ async function deleteHandler(request: Request, props: { params: Promise<{ id: st
                         userIds: [ownerResult.rows[0].id as string],
                         title: `❌ Réservation annulée`,
                         message: `Votre réservation de ${vehicleName} du ${start.toLocaleDateString('fr-FR', { timeZone: 'Europe/Paris' })} au ${endTime.toLocaleDateString('fr-FR', { timeZone: 'Europe/Paris' })} a été annulée.`,
+                        mail: { kind: 'reservation-cancelled', vehicle: vehicleName, start, end: endTime },
                         url: `/vehicles/${encodeURIComponent(vehicleName)}`,
                         ulId: vehicleUlId,
                         excludeUserId: session.user.id,
                     });
                 } else {
-                    console.warn('Reservation cancellation: requester not found for', ownerEmail);
+                    console.warn('Reservation cancellation: requester not found');
                 }
             } catch (notifErr) {
                 console.error('Failed to send cancellation notification:', notifErr);
@@ -263,7 +266,7 @@ async function patchHandler(request: Request, props: { params: Promise<{ id: str
                 newEnd.getTime() !== new Date(reservation.endTime as string).getTime();
             const newStatus = isDateChanged ? 'PENDING' : (reservation.status as string);
 
-            await db.execute({
+            const updateResult = await db.execute({
                 sql: `
                     UPDATE "Reservation"
                     SET startTime = ?, endTime = ?, reason = ?, userName = ?, userEmail = ?, status = ?
@@ -271,6 +274,31 @@ async function patchHandler(request: Request, props: { params: Promise<{ id: str
                 `,
                 args: [newStart.toISOString(), newEnd.toISOString(), newReason || null, newUserName, newUserEmail, newStatus, reservationId]
             });
+
+            // Réservation supprimée entre la lecture et l'écriture : rien n'a changé, rien à annoncer.
+            if (updateResult.rowsAffected > 0) {
+                if (isDateChanged) await rememberPendingSince(reservationId);
+                await notifyReservationUpdated({
+                    vehicleId: reservation.vehicleId as string,
+                    before: {
+                        start: new Date(reservation.startTime as string),
+                        end: new Date(reservation.endTime as string),
+                        reason: reservation.reason as string | null,
+                        userEmail: reservation.userEmail as string,
+                        userName: reservation.userName as string,
+                        status: reservation.status as string,
+                    },
+                    after: {
+                        start: newStart,
+                        end: newEnd,
+                        reason: (newReason as string | null) || null,
+                        userEmail: newUserEmail,
+                        userName: newUserName,
+                        status: newStatus,
+                    },
+                    actor: session.user,
+                });
+            }
 
             return NextResponse.json({ success: true, status: newStatus });
         } else {
@@ -304,7 +332,7 @@ async function patchHandler(request: Request, props: { params: Promise<{ id: str
                 args: [reservationId]
             });
 
-            // Notifier le demandeur (in-app + push), sauf s'il valide lui-même sa réservation
+            // Notifier le demandeur (in-app + push + mail), sauf s'il valide lui-même sa réservation
             try {
                 const vehicleResult = await db.execute({
                     sql: `SELECT name, ulId FROM "Vehicle" WHERE id = ?`,
@@ -327,12 +355,13 @@ async function patchHandler(request: Request, props: { params: Promise<{ id: str
                         userIds: [userResult.rows[0].id as string],
                         title: `✅ Réservation validée`,
                         message: `Votre réservation de ${vehicleName} du ${start.toLocaleDateString('fr-FR', { timeZone: 'Europe/Paris' })} au ${end.toLocaleDateString('fr-FR', { timeZone: 'Europe/Paris' })} a été validée.`,
+                        mail: { kind: 'reservation-validated', vehicle: vehicleName, start, end },
                         url: `/vehicles/${encodeURIComponent(vehicleName)}`,
                         ulId: vehicleUlId,
                         excludeUserId: session.user.id,
                     });
                 } else if (userResult.rows.length === 0 && !isUnassignedDriverName(reservation.userName as string)) {
-                    console.warn('Reservation validation: requester not found for', reservation.userEmail);
+                    console.warn('Reservation validation: requester not found');
                 }
             } catch (notifErr) {
                 console.error('Failed to send validation notification:', notifErr);

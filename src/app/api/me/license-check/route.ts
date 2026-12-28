@@ -4,19 +4,18 @@ import { auth } from '@/auth';
 import { unauthorizedResponse } from '@/lib/apiAuth';
 import { getLicenseStatus, type LicenseRow } from '@/lib/licenseStatus';
 import { holdsDriverRole } from '@/lib/licenseLifecycle';
+import { parisDay } from '@/lib/maintenanceUtils';
 
 /** GET /api/me/license-check
  *
- * Vérifie la validité des papiers du compte connecté. Seuls les chauffeurs (CHVL /
- * CHVPSP, lus en base) y sont soumis : un autre compte, administrateur compris, reçoit
- * `{ required: false, validated: false, daysLeft: null, blocked: false }` sans écriture.
+ * État des papiers du compte connecté, en lecture seule : ouvrir l'appli ne démarre, ne décale
+ * ni n'arrête aucun délai. Seuls les chauffeurs (CHVL / CHVPSP, lus en base) y sont soumis : un
+ * autre compte, administrateur compris, reçoit
+ * `{ required: false, validated: false, daysLeft: null, blocked: false }`.
  *
- * Logique :
- * 1. Si last_validation est NULL ou date d'il y a plus de 6 mois :
- *    - papiers_valides = 0
- *    - start_date_invalidation_process = aujourd'hui (seulement si pas déjà défini)
- * 2. Si papiers_valides = 0 et que today > start_date_invalidation_process + 14 jours :
- *    - L'utilisateur est BLOQUÉ
+ * La règle est dans `@/lib/licenseStatus`. Entre l'expiration et le contrôle quotidien
+ * (`/api/cron/daily-alerts`) qui démarre les 14 jours : `validated: false`, `daysLeft: null`,
+ * `blocked: false` (le bandeau demande la validation sans annoncer de date, l'emprunt reste ouvert).
  *
  * Retourne : { required: boolean (true pour un chauffeur, false pour un non-chauffeur), validated, daysLeft, blocked }
  */
@@ -46,29 +45,7 @@ export async function GET() {
         }
 
         const row = userRes.rows[0] as unknown as LicenseRow;
-        const today = new Date().toISOString().slice(0, 10); // YYYY-MM-DD
-
-        const status = getLicenseStatus(row, today);
-
-        // Matérialise l'invalidation en base. La décision elle-même est pure
-        // (`@/lib/licenseStatus`) pour que la garde de `POST /api/trips` puisse la
-        // rejouer sans écrire.
-        if (status.startDateToPersist) {
-            if (status.justInvalidated) {
-                await db.execute({
-                    sql: `UPDATE "User"
-                          SET papiers_valides = 0,
-                              start_date_invalidation_process = ?
-                          WHERE id = ?`,
-                    args: [status.startDateToPersist, userId],
-                });
-            } else {
-                await db.execute({
-                    sql: `UPDATE "User" SET start_date_invalidation_process = ? WHERE id = ?`,
-                    args: [status.startDateToPersist, userId],
-                });
-            }
-        }
+        const status = getLicenseStatus(row, parisDay());
 
         return NextResponse.json({
             required: true,

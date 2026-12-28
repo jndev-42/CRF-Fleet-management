@@ -40,6 +40,7 @@ Manages vehicle reservations: single-slot and recurring. Supports conflict detec
 - `isUnassignedDriver` or `onBehalfOfUserId === 'UNASSIGNED'` → userName = "Chauffeur non décidé"
 - Only `canManageReservations` users can reserve on behalf or mark unassigned
 - Push notifications sent to the ADMIN, PRESIDENT, CADRE and RESP_VEHICULE roles of the vehicle's UL in a single `sendPushNotification` call (Web Push) — no duplicate for users holding several of them
+- Reservation or series made for another driver → that driver gets one « Réservation faite à votre nom » (N25, `notifyReservationCreated`), with its real status; one per series; never for oneself or « Chauffeur non décidé »
 - Recurring: limit 6 months from today; first date must be future; at least one DOW required
 - Occurrence dates auto-skipped if already conflicted
 
@@ -48,6 +49,7 @@ Manages vehicle reservations: single-slot and recurring. Supports conflict detec
 ### Internal
 - `@/lib/db` — `Reservation`, `Vehicle`, `User` tables
 - `@/lib/push` — `sendPushNotification()` (lazy import)
+- `@/lib/reservationNotifications` — `notifyReservationCreated()`, `RESERVATION_VALIDATOR_ROLES`
 - `@/lib/roles` — `canManageReservations`
 - `@/auth` — NextAuth v5 session
 

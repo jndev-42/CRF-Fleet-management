@@ -8,6 +8,7 @@ import { listsDtRole } from '@/lib/dt/roleList';
 import { withAudit } from '@/lib/audit/log';
 import { isVpspVehicle } from '@/lib/vehicleBorrowEligibility';
 import { parseUlIds, USER_UL_IDS_SQL } from '@/lib/eligibleDrivers';
+import { parisDay } from '@/lib/maintenanceUtils';
 
 /** Zod schema for creating a new user */
 const createUserSchema = z.object({
@@ -231,7 +232,7 @@ async function postHandler(request: Request) {
 
         const userId = crypto.randomUUID();
         const now = new Date().toISOString();
-        const today = now.slice(0, 10);
+        const today = parisDay();
         let ulName: string | null = null;
 
         const resolvedRoles = resolveRoles(data.roles);

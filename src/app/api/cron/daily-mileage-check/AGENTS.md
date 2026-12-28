@@ -17,7 +17,7 @@ Daily cron job (scheduled via Vercel) that checks Renault Connect telemetry agai
 **GET** is triggered by Vercel cron (registered in `vercel.json`). Checks `Authorization: Bearer ${CRON_SECRET}` header; returns 401 if missing or invalid.
 
 Flow:
-1. Delete all reservations with `endTime < now`.
+1. `rememberEndedReservations(now)` (`@/lib/alerts/markers`) keeps the end of the validated ones whose driver still has the vehicle out (read by the morning « Véhicule non rendu » reminder; never throws), then delete all reservations with `endTime < now`. Keep this order and the same `now`.
 2. For each connected vehicle (`JOIN VehicleConnection vc ON vc.vehicleId = v.id AND vc.status IN ('CONNECTED','ERROR')` — `ERROR` rows are retried, there is no backoff):
    - Fetch Renault telemetry via `getRenaultVehicleData(v.id, { failedCredentials })`.
    - If mileage jumped > 2 km and no trip logged today: send push notification to ADMIN role (Web Push), update Vehicle.mileage.

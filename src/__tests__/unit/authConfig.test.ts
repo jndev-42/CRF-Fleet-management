@@ -67,4 +67,13 @@ describe('authConfig.callbacks.authorized — dominance d\'INACTIF', () => {
     it('refuse un visiteur non connecté', async () => {
         expect(await callAuthorized(undefined, '/vehicles')).toBe(false);
     });
+
+    it('ouvre la désinscription des mails sans session ou à un compte INACTIF, sur ce seul chemin', async () => {
+        for (const roles of [undefined, ['INACTIF'], ['CHVL']]) {
+            expect(await callAuthorized(roles, '/desinscription-mails?token=x')).toBe(true);
+        }
+        for (const path of ['/desinscription-mails/x', '/desinscription-mailsx']) {
+            expect(await callAuthorized(undefined, path)).toBe(false);
+        }
+    });
 });

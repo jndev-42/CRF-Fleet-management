@@ -92,6 +92,7 @@ describe('sendCheckoutAlerts', () => {
         expect(call.headings.fr).toBe('⚠️ Données incorrectes — VL 186');
         expect(call.contents.fr).toMatch(/Km : 12.000 → 12.500 km\. Carburant : 40% → 40%\./);
         expect(call).toMatchObject({ url: '/vehicles/VL%20186', ulId: 'ul-lyon', excludeUserId: 'usr-1' });
+        expect(call.mail).toEqual({ kind: 'checkout-data-corrected', vehicle: 'VL 186' });
     });
 
     it('envoie « Incident signalé à la prise » pour un état dégradé', async () => {
@@ -100,6 +101,7 @@ describe('sendCheckoutAlerts', () => {
         const call = vi.mocked(sendPushNotification).mock.calls[0][0];
         expect(call.roles).toEqual(['PRESIDENT', 'RESP_VEHICULE']);
         expect(call.contents.fr).toBe('Jean Dupont a signalé un incident lors de la prise du véhicule VL 186. État: Dégradé');
+        expect(call.mail).toEqual({ kind: 'checkout-incident', vehicle: 'VL 186' });
     });
 
     it('envoie les deux alertes, et un échec de la première ne bloque pas la seconde', async () => {

@@ -52,6 +52,7 @@ import BugReportButton from "@/components/BugReportButton";
 import ReferentielChatButton from '@/components/referentiel/ReferentielChatButton';
 import LicenseBanner from "@/components/LicenseBanner";
 import UlAutoAssign from '@/components/UlAutoAssign';
+import UlFeatureRouteGuard from '@/components/UlFeatureRouteGuard';
 import CommunicationBanner from "@/components/CommunicationBanner";
 import ImpersonationBanner from "@/components/admin/ImpersonationBanner";
 import { MenuSettingsProvider } from "@/lib/contexts/MenuSettingsContext";
@@ -111,6 +112,7 @@ export default async function RootLayout({
                   {session?.user && <ImpersonationBanner />}
                   {session?.user && <LicenseBanner />}
                   {session?.user && <UlAutoAssign />}
+                  {session?.user && <UlFeatureRouteGuard />}
                   <CommunicationBanner />
                   <main id="main-content" className="main-content" role="main" style={{ flexGrow: 1 }}>
                     {children}

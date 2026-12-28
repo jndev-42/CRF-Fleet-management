@@ -188,6 +188,7 @@ describe('création', () => {
         expect(call.userIds).toEqual(['u-admin-a']);
         expect(call.url).toBe(`/vehicles?vue=suivi&onglet=taches&tache=${json.id}`);
         expect(call.excludeUserId).toBe('u-resp-a');
+        expect(call.mail).toEqual({ kind: 'task-assigned' });
     });
 
     it('auto-attribution : aucune notification', async () => {

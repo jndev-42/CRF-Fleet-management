@@ -7,6 +7,7 @@ import { getErrorMessage } from '@/lib/utils/error';
 import { unauthorizedResponse, forbiddenResponse } from '@/lib/apiAuth';
 import { resolveStockByQrToken } from '@/lib/inventory/stocks';
 import { loadItemBatchStates } from '@/lib/inventory/adjustments';
+import { requireUlFeature } from '@/lib/ul-features.server';
 
 const QR_STOCK_DEFAULT_LIMIT = 30;
 
@@ -64,6 +65,9 @@ export async function GET(
         if (!stock) {
             return NextResponse.json({ error: 'QR Code invalide ou expiré' }, { status: 404 });
         }
+
+        const blocked = await requireUlFeature(stock.ulId, 'inventory');
+        if (blocked) return blocked;
 
         const { searchParams } = new URL(request.url);
         const parsed = querySchema.safeParse({

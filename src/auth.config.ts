@@ -30,8 +30,10 @@ export const authConfig: NextAuthConfig = {
             const isLoginRoute = pathname === '/login';
             const isInactifRoute = pathname === '/inactif';
             const isLegalRoute = pathname === '/mentions-legales';
+            // Le jeton du lien fait foi : ouverte sans session, comme avec un compte INACTIF.
+            const isUnsubscribeRoute = pathname === '/desinscription-mails';
 
-            if (isLoginRoute || isLegalRoute) {
+            if (isLoginRoute || isLegalRoute || isUnsubscribeRoute) {
                 if (isLoggedIn && isLoginRoute) return Response.redirect(new URL('/', nextUrl));
                 return true;
             }

@@ -14,6 +14,12 @@
  */
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 
+// `after()` : les tâches attendent la fin de la réponse, puis sont exécutées par `GET` ci-dessous.
+const afterTasks = vi.hoisted(() => [] as (() => Promise<unknown>)[]);
+vi.mock('next/server', async (importOriginal) => ({
+    ...(await importOriginal<typeof import('next/server')>()),
+    after: (task: () => Promise<unknown>) => { afterTasks.push(task); },
+}));
 // Base démo : `null` (non configurée) sauf dans les tests de recopie.
 const demo = vi.hoisted(() => ({ db: null as unknown }));
 // `db` (aiguillé) et `prodDb` sont des objets DISTINCTS, sur la même base de test :
@@ -47,7 +53,8 @@ vi.mock('@/lib/push', () => ({ sendPushNotification: vi.fn().mockResolvedValue(u
 // module — la poser ici suffit pour `encryptSecret` comme pour `decryptSecret`.
 process.env.CREDENTIALS_ENCRYPTION_KEY = 'a'.repeat(64);
 
-import { GET } from '@/app/api/cron/daily-mileage-check/route';
+import { parisDay } from '@/lib/maintenanceUtils';
+import { GET as cronGet } from '@/app/api/cron/daily-mileage-check/route';
 import { BrandAuthError, BrandTransientError, fetchRenaultVehicleData, type RenaultVehicleData } from '@/lib/renault';
 import { encryptSecret } from '@/lib/crypto';
 import { sendPushNotification } from '@/lib/push';
@@ -57,6 +64,13 @@ import { db as routedDb, prodDb } from '@/lib/db';
 import { db, seedVehicle, seedUser, seedRoles, seedUserRole, seedUserUL, seedUniteLocale } from './setup';
 
 const mockedFetch = vi.mocked(fetchRenaultVehicleData);
+
+/** Appelle la route, puis exécute ses tâches différées comme Next après la réponse. */
+async function GET(request: Request) {
+    const res = await cronGet(request);
+    await Promise.all(afterTasks.splice(0).map(task => task()));
+    return res;
+}
 
 /** Télémétrie minimale : seul `totalMileage` est lu par le cron. */
 function telemetry(totalMileage: number): RenaultVehicleData {
@@ -176,6 +190,31 @@ describe('GET /api/cron/daily-mileage-check', () => {
         expect(res.status).toBe(200);
         const rows = await db.execute(`SELECT id FROM "AuditLog"`);
         expect(rows.rows.map(r => r.id)).toEqual(['recent']);
+    });
+
+    it('purge le compteur de mails selon la même rétention', async () => {
+        delete process.env.CRON_SECRET;
+        const days = [0, 29, 31, 200].map(age => parisDay(new Date(Date.now() - age * 24 * 60 * 60 * 1000)));
+        for (const day of days) await db.execute({ sql: `INSERT INTO "MailDailyCount" (day, sent) VALUES (?, 1)`, args: [day] });
+
+        expect((await GET(makeRequest())).status).toBe(200);
+        const rows = await db.execute(`SELECT day FROM "MailDailyCount" ORDER BY day DESC`);
+        expect(rows.rows.map(r => r.day)).toEqual(days.slice(0, 2));
+    });
+
+    it("compteur de mails absent (avant la migration) : le cron continue et le journal d'audit est purgé", async () => {
+        delete process.env.CRON_SECRET;
+        await db.execute(`INSERT INTO "AuditLog" (id, createdAt, method, path, action, status) VALUES ('old', '2020-01-01T00:00:00.000Z', 'POST', '/api/x', 'X', 200)`);
+        const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
+        await db.execute(`ALTER TABLE "MailDailyCount" RENAME TO "MailDailyCount_hidden"`);
+        try {
+            expect((await GET(makeRequest())).status).toBe(200);
+            expect(spy).toHaveBeenCalledWith('[mail] purge du compteur impossible :', expect.any(String));
+            expect((await db.execute(`SELECT id FROM "AuditLog"`)).rows).toHaveLength(0);
+        } finally {
+            await db.execute(`ALTER TABLE "MailDailyCount_hidden" RENAME TO "MailDailyCount"`);
+            spy.mockRestore();
+        }
     });
 
     it("un échec de purge du journal d'audit n'interrompt pas le cron", async () => {
@@ -306,6 +345,7 @@ describe('GET /api/cron/daily-mileage-check', () => {
         expect(sendPushNotification).toHaveBeenCalledWith(expect.objectContaining({
             roles: ['ADMIN', 'RESP_VEHICULE'],
             url: '/vehicles/VL%20186',
+            mail: { kind: 'suspicious-use', vehicle: 'VL 186', distanceKm: 500 },
         }));
     });
 
@@ -369,6 +409,14 @@ describe('GET /api/cron/daily-mileage-check', () => {
             expect(res.status).toBe(200);
             expect(mockedClone).not.toHaveBeenCalled();
             expect(mockedPurge).not.toHaveBeenCalled();
+        });
+
+        it("rend la réponse sans attendre la recopie, qui retarderait les mails d'alerte", async () => {
+            demo.db = demoClient;
+            const res = await cronGet(makeRequest());
+            expect(res.status).toBe(200);
+            expect(mockedClone).not.toHaveBeenCalled();
+            await Promise.all(afterTasks.splice(0).map(task => task()));
         });
 
         it('vide les fichiers R2 de démo après la recopie', async () => {

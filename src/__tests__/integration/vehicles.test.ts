@@ -222,6 +222,57 @@ describe('POST /api/vehicles — duplicate checks', () => {
   });
 });
 
+describe('Nom de véhicule nettoyé et unique, toutes UL confondues', () => {
+  const asAdmin = () => mockedAuth.mockResolvedValue({ user: { email: 'admin@dev.local', roles: ['ADMIN'], ulId: 'ul-paris-18' } } as never);
+  const rename = (from: string, name: string) => PATCH(makePatchRequest({ name }), { params: Promise.resolve({ id: from }) });
+  const names = async () => (await db.execute(`SELECT name FROM "Vehicle" ORDER BY id`)).rows.map(r => r.name);
+  const DUPLICATE = 'Un véhicule avec ce nom existe déjà.';
+
+  it.each([
+    ['75-188', '  75-188 '],
+    ['75-188 ', '75-188'],
+    ['VL 18', 'vl 18'],
+    [' vl 18 ', 'VL 18  '],
+  ])('« %s » existe dans une autre UL : « %s » refusé à la création et au renommage', async (stored, wanted) => {
+    asAdmin();
+    await seedVehicle({ id: 'v-1', name: stored, plate: 'AA-111-AA', ulId: 'ul-autre' });
+    await seedVehicle({ id: 'v-2', name: 'VL 99', plate: 'AA-222-AA' });
+
+    const created = await POST(makePostRequest({ ...validVehicleBody, name: wanted, plate: 'BB-222-BB' }));
+    expect(created.status).toBe(400);
+    expect(((await created.json()) as { error: string }).error).toBe(DUPLICATE);
+
+    const renamed = await rename('VL 99', wanted);
+    expect(renamed.status).toBe(400);
+    expect(((await renamed.json()) as { error: string }).error).toBe(DUPLICATE);
+    expect(await names()).toEqual([stored, 'VL 99']);
+  });
+
+  it('enregistre le nom sans espace au début ni à la fin', async () => {
+    asAdmin();
+    const created = await POST(makePostRequest({ ...validVehicleBody, name: ' 75-200 ', plate: 'BB-222-BB' }));
+    expect(created.status).toBe(201);
+    expect(((await created.json()) as { name: string }).name).toBe('75-200');
+    expect((await rename('75-200', ' 75-201  ')).status).toBe(200);
+    expect(await names()).toEqual(['75-201']);
+  });
+
+  it('un véhicule peut changer la casse ou retirer les espaces de son propre nom', async () => {
+    asAdmin();
+    await seedVehicle({ id: 'v-1', name: 'vl 18 ', plate: 'AA-111-AA' });
+    expect((await rename('vl 18 ', 'VL 18')).status).toBe(200);
+    expect(await names()).toEqual(['VL 18']);
+  });
+
+  it('400 pour un nom fait d\'espaces, sans rien écrire', async () => {
+    asAdmin();
+    await seedVehicle({ id: 'v-1', name: 'VL186', plate: 'AA-111-AA' });
+    expect((await POST(makePostRequest({ ...validVehicleBody, name: '   ', plate: 'BB-222-BB' }))).status).toBe(400);
+    expect((await rename('VL186', '   ')).status).toBe(400);
+    expect(await names()).toEqual(['VL186']);
+  });
+});
+
 describe('POST /api/vehicles — VIN facultatif à la création', () => {
   it('enregistre un VIN nettoyé des espaces, le retourne en 201 et le rend visible en GET', async () => {
     mockedAuth.mockResolvedValue({ user: { email: 'admin@dev.local', roles: ['ADMIN'], ulId: 'ul-paris-18' } } as never);

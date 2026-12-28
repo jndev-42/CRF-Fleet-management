@@ -12,6 +12,7 @@ import { usePush } from '@/components/PushProvider';
 import { User } from 'next-auth';
 import { useMenuSettings } from '@/lib/contexts/MenuSettingsContext';
 import { canSeeInventoryMenu, canSeeMenu, canSeeMissionsMenu, canSeeUniformsMenu } from '@/lib/menuVisibility';
+import type { UlOptionalFeature } from '@/lib/ul-features';
 import { useUL } from '@/lib/contexts/ULContext';
 import { isAdminOrAbove, canAccessAdminPanel, canManageInventory, canManageMissionReports, canViewMissionPhotos, canViewDtStats, isInactive } from '@/lib/roles';
 import InventoryNavMenu from '@/components/inventory/InventoryNavMenu';
@@ -27,16 +28,17 @@ export default function Navbar({ user }: NavbarProps) {
     const [isOpen, setIsOpen] = useState(false);
     const pathname = usePathname();
     const { detachDevice } = usePush();
-    const { getVisibility } = useMenuSettings();
+    const { getVisibility, isFeatureEnabled } = useMenuSettings();
     const { activeUL, availableULs, switchUL, isMultiUL, availableDTs, activeDT, switchDT } = useUL();
 
     const userRoles = user?.roles ?? [];
+    const featureEnabled = (feature: UlOptionalFeature) => (isFeatureEnabled ? isFeatureEnabled(feature) : true);
 
     // DT active : le menu se limite aux véhicules (CAP-3).
     const inDt = activeDT !== null;
     const hasDtChoice = availableDTs.length > 0;
-    const showInventoryStock = !inDt && (canAccessAdminPanel(userRoles) || canManageInventory(userRoles)) && canSeeInventoryMenu(getVisibility('inventory'), userRoles);
-    const showInventoryUniforms = !inDt && !isInactive(userRoles) && canSeeUniformsMenu(getVisibility('uniforms'), userRoles);
+    const showInventoryStock = !inDt && featureEnabled('inventory') && (canAccessAdminPanel(userRoles) || canManageInventory(userRoles)) && canSeeInventoryMenu(getVisibility('inventory'), userRoles);
+    const showInventoryUniforms = !inDt && featureEnabled('uniforms') && !isInactive(userRoles) && canSeeUniformsMenu(getVisibility('uniforms'), userRoles);
 
     const handleScopeChange = (value: string) => {
         const [kind, id] = [value.slice(0, value.indexOf(':')), value.slice(value.indexOf(':') + 1)];
@@ -157,7 +159,7 @@ export default function Navbar({ user }: NavbarProps) {
                             </button>
                         </div>
                         <Link href="/vehicles" className={`nav-link${pathname.startsWith('/vehicles') || pathname === '/' ? ' active' : ''}`} data-tour="nav-vehicles" onClick={() => setIsOpen(false)} aria-current={pathname.startsWith('/vehicles') || pathname === '/' ? 'page' : undefined}>Véhicules</Link>
-                        {!inDt && canSeeMenu(getVisibility('expenses'), userRoles) && (
+                        {!inDt && featureEnabled('expenses') && canSeeMenu(getVisibility('expenses'), userRoles) && (
                             <Link href="/expenses" className={`nav-link${pathname === '/expenses' ? ' active' : ''}`} data-tour="nav-expenses" onClick={() => setIsOpen(false)} aria-current={pathname === '/expenses' ? 'page' : undefined}>Frais</Link>
                         )}
                         {(inDt ? canViewDtStats(userRoles) : !isInactive(userRoles)) && canSeeMenu(getVisibility('stats'), userRoles) && (
@@ -171,7 +173,7 @@ export default function Navbar({ user }: NavbarProps) {
                                 onNavigate={() => setIsOpen(false)}
                             />
                         )}
-                        {!inDt && canSeeMissionsMenu(getVisibility('missions'), userRoles) && (
+                        {!inDt && featureEnabled('missions') && canSeeMissionsMenu(getVisibility('missions'), userRoles) && (
                             <MissionsNavMenu
                                 pathname={pathname}
                                 showReports={isAdminOrAbove(userRoles) || canAccessAdminPanel(userRoles) || canManageMissionReports(userRoles) || userRoles.includes('CI/RPAPS')}

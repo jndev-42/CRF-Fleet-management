@@ -7,6 +7,7 @@ import { listsDtRole } from '@/lib/dt/roleList';
 import { forbiddenResponse } from '@/lib/apiAuth';
 import { withAudit } from '@/lib/audit/log';
 import { holdsDriverRole, applyDriverRoleTransition } from '@/lib/licenseLifecycle';
+import { parisDay } from '@/lib/maintenanceUtils';
 
 const ulAssignSchema = z.object({
     ulId: z.string().nullable(),        // null = retirer l'UL d'appartenance
@@ -357,7 +358,7 @@ async function putHandler(request: Request, { params }: { params: Promise<{ emai
             // démarre le délai de grâce, cesser de l'être efface tout état de validation.
             // Manipulation de DONNÉE (présence brute des rôles), pas décision d'accès.
             const isDriver = await holdsDriverRole(tx, userId);
-            await applyDriverRoleTransition(tx, userId, wasDriver, isDriver, new Date().toISOString().slice(0, 10));
+            await applyDriverRoleTransition(tx, userId, wasDriver, isDriver, parisDay());
 
             await tx.commit();
             return NextResponse.json({ success: true });

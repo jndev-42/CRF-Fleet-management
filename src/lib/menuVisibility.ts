@@ -1,4 +1,5 @@
 import { canManageInventory, canManageMissionReports, canManageUniforms, isAdminOrAbove, isSuperAdmin } from './roles';
+import type { UlOptionalFeature } from './ul-features';
 
 /**
  * Visibilités possibles d'un menu (table `MenuSetting`).
@@ -61,4 +62,18 @@ export function canSeeInventoryMenu(visibility: MenuVisibility, roles: string[])
 export function canSeeMissionsMenu(visibility: MenuVisibility, roles: string[]): boolean {
     if (visibility === 'admin_only') return canManageMissionReports(roles);
     return canSeeMenu(visibility, roles);
+}
+
+/** Aiguille une fonctionnalité optionnelle vers sa règle de visibilité globale `MenuSetting`. */
+export function canSeeFeatureMenu(
+    feature: UlOptionalFeature,
+    visibility: MenuVisibility,
+    roles: string[],
+): boolean {
+    switch (feature) {
+        case 'expenses': return canSeeMenu(visibility, roles);
+        case 'missions': return canSeeMissionsMenu(visibility, roles);
+        case 'inventory': return canSeeInventoryMenu(visibility, roles);
+        case 'uniforms': return canSeeUniformsMenu(visibility, roles);
+    }
 }

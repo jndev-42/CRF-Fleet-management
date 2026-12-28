@@ -65,10 +65,15 @@ const users = [
 
 let calls: string[];
 
+const MAIL_COUNTS_URL = '/api/audit-logs/mail-counts';
+/** Compteur de mails (testé dans MailCounts.test.tsx) : en attente par défaut, hors de `calls`. */
+let mailCounts: () => Response | Promise<Response>;
+
 function mockFetch(handler: Record<string, unknown> | ((url: string) => Response | Promise<Response>)) {
     calls = [];
     vi.spyOn(global, 'fetch').mockImplementation((async (input: RequestInfo | URL) => {
         const url = String(input);
+        if (url === MAIL_COUNTS_URL) return mailCounts();
         calls.push(url);
         if (typeof handler === 'function') return handler(url);
         return json(handler);
@@ -81,6 +86,7 @@ function button(name: string): HTMLButtonElement {
 
 beforeEach(() => {
     calls = [];
+    mailCounts = () => new Promise<Response>(() => {});
     nav.params = new URLSearchParams('onglet=audit');
     nav.listeners.clear();
 });
@@ -285,6 +291,35 @@ describe('AuditLogTab', () => {
         mockFetch(() => json({ error: 'Interdit' }, 403));
         render(<AuditLogTab users={users} />);
         expect((await screen.findByRole('alert')).textContent).toContain('Interdit');
+    });
+
+    it('compteur de mails en échec : le journal s’affiche ; « Actualiser » relance les deux', async () => {
+        vi.spyOn(console, 'error').mockImplementation(() => {});
+        let reads = 0;
+        mailCounts = () => {
+            reads++;
+            return reads === 1
+                ? json({ error: 'Erreur serveur' }, 500)
+                : json({ limit: 500, days: [{ day: '2026-10-03', sent: 3, refused: 1 }] });
+        };
+        mockFetch(() => json(pageOf([entry()], 1, 1, 1)));
+        render(<AuditLogTab users={users} />);
+        expect(await screen.findByText(/Le compteur de mails n’a pas pu être chargé/)).toBeTruthy();
+        expect(await screen.findByText("Suppression d'un véhicule")).toBeTruthy();
+        expect(screen.queryByRole('alert')).toBeNull();
+
+        fireEvent.click(button('Actualiser'));
+        expect(await screen.findByText('3 envoyés')).toBeTruthy();
+        expect(screen.queryByText(/n’a pas pu être chargé/)).toBeNull();
+        await waitFor(() => expect(calls).toHaveLength(2));
+    });
+
+    it('journal en échec : le compteur de mails reste affiché', async () => {
+        mailCounts = () => json({ limit: 500, days: [{ day: '2026-10-03', sent: 3, refused: 1 }] });
+        mockFetch(() => json({ error: 'Erreur serveur' }, 500));
+        render(<AuditLogTab users={users} />);
+        expect((await screen.findByRole('alert')).textContent).toContain('Erreur serveur');
+        expect(await screen.findByText('3 envoyés')).toBeTruthy();
     });
 
     it('affiche un état vide, sans barre de pagination', async () => {

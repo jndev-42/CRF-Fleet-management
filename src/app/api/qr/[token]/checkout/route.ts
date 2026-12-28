@@ -7,6 +7,7 @@ import { auth } from '@/auth';
 import { isQrBlocked } from '@/lib/roles';
 import { unauthorizedResponse, forbiddenResponse } from '@/lib/apiAuth';
 import { withAudit } from '@/lib/audit/log';
+import { freezeChecklistLabels } from '@/lib/checklistLabels';
 import { secondDriverError } from '@/lib/eligibleDrivers';
 import { applyCheckoutCorrection, readCheckoutBaseline, sendCheckoutAlerts } from '@/lib/checkout';
 import { isLicenseBlocked, LICENSE_BLOCKED_MESSAGE, secondDriverLicenseError } from '@/lib/licenseGuard';
@@ -146,12 +147,14 @@ async function postHandler(
 
         const tx = await db.transaction('write');
         try {
+            const checklistOutLabels = await freezeChecklistLabels(tx, vehicleId, data.checklistOut);
+
             await tx.execute({
                 sql: `INSERT INTO Trip (
                         id, vehicleId, driverId, secondDriverId, missionType, missionName, missionLeadName,
                         checkOutAt, mileageOut, fuelOut, conditionOut, cleanlinessOut,
-                        parkingOut, dsaChecked, commentsOut, checklistOut, createdAt
-                      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+                        parkingOut, dsaChecked, commentsOut, checklistOut, checklistOutLabels, createdAt
+                      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
                 args: [
                     tripId,
                     vehicleId,
@@ -169,6 +172,7 @@ async function postHandler(
                     data.dsaChecked ? 1 : 0,
                     data.commentsOut || null,
                     data.checklistOut ? JSON.stringify(data.checklistOut) : null,
+                    checklistOutLabels,
                     timestamp,
                 ],
             });

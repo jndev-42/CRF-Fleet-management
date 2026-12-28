@@ -1,0 +1,47 @@
+<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Points d'attention · maquette</title>
+<style>
+:root{--red:#E30613;--bg:#F9FAFB;--card:#fff;--hover:#F3F4F6;--bd:#E5E7EB;--t1:#111827;--t2:#4B5563;--bad:#C81E1E;--badb:rgba(239,68,68,.12);--warn:#8A4B00;--warnb:rgba(245,158,11,.16);--inc:#7C2D12;--incb:rgba(234,88,12,.14);--unk:#4B5563;--unkb:rgba(107,114,128,.14);--ok:#15803D}
+.dark{--bg:#0A0B0E;--card:#181B23;--hover:#1E2230;--bd:rgba(255,255,255,.1);--t1:#F0F1F5;--t2:#A3A8B6;--bad:#FCA5A5;--warn:#FBBF24;--inc:#FDBA74;--unk:#B6BAC6;--ok:#4ADE80}
+*{box-sizing:border-box;margin:0}body{font:15px/1.5 Inter,-apple-system,'Segoe UI',sans-serif;background:#d7dae0;color:var(--t1)}
+.ctl{position:sticky;top:0;z-index:5;background:#1f2430;color:#fff;padding:10px 16px;display:flex;flex-wrap:wrap;gap:8px 20px;font-size:13px;align-items:center}
+.ctl div{display:flex;gap:4px;align-items:center}.ctl button{font:inherit;color:#fff;background:#39404f;border:0;border-radius:6px;padding:6px 10px;cursor:pointer}.ctl button[aria-pressed=true]{background:#fff;color:#111;font-weight:600}
+.frame{background:var(--bg);color:var(--t1);margin:0 auto;min-height:100vh;padding:28px 24px;container-type:inline-size;max-width:1240px}.frame.tel{max-width:390px;padding:18px 14px}
+h1{font-size:28px;font-weight:800;letter-spacing:-.5px;line-height:1.2}.desc{color:var(--t2);margin-top:4px}
+.head{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:22px}.togs{display:flex;gap:10px;flex-wrap:wrap}
+.tog{display:flex;gap:6px;background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:4px;flex-wrap:wrap}
+.b{font:600 13px/1.4 inherit;font-family:inherit;padding:7px 13px;border-radius:8px;border:1px solid var(--bd);background:var(--card);color:var(--t1);white-space:nowrap}.b.on{background:var(--red);border-color:var(--red);color:#fff}
+.n{background:rgba(255,255,255,.25);border-radius:9px;padding:0 6px;margin-left:4px}
+.bar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}.bar h2{font-size:20px}
+select{font:inherit;padding:8px 10px;border-radius:8px;border:1px solid var(--bd);background:var(--card);color:var(--t1);min-height:44px}
+a{color:inherit}.name{font-weight:700;font-size:16px;text-decoration:none}.name:hover{text-decoration:underline}.mu{color:var(--t2);font-size:13px}
+.tag{display:inline-block;font-size:12px;font-weight:600;padding:2px 8px;border-radius:99px;white-space:nowrap}
+.k1{background:var(--badb);color:var(--bad)}.k2{background:var(--incb);color:var(--inc)}.k3{background:var(--warnb);color:var(--warn)}.k4{background:var(--unkb);color:var(--unk)}
+.rdv{color:var(--ok);font-weight:600;font-size:13px}.pdf{font-size:13px;font-weight:600}
+/* A */
+.A .v{background:var(--card);border:1px solid var(--bd);border-radius:12px;margin-bottom:12px;overflow:hidden}
+.A .vh{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 16px}.A .vh>div{display:flex;gap:4px 10px;align-items:baseline;flex-wrap:wrap}
+.A .p{display:grid;grid-template-columns:104px 210px 1fr auto;gap:12px;align-items:center;padding:9px 16px;border-top:1px solid var(--bd)}
+@container(max-width:640px){.A .p{grid-template-columns:auto 1fr;gap:2px 10px}.A .p .d,.A .p .x{grid-column:1/-1}}
+</style></head><body><div class="ctl" id="ctl"></div><div id="f"></div>
+<script>
+// k : 1 dépassé, 2 incident, 3 à venir, 4 date inconnue
+const V=[
+{n:'75-210',pl:'GH-210-KL',t:'VL',ul:'Paris 15',p:[{k:1,c:'REV',l:'Révision',d:'02/12/2026',r:'dépassée de 21 j',km:'1 240 km de trop'}]},
+{n:'75-188',pl:'FJ-188-QT',t:'VPSP',ul:'Paris 18',p:[{k:1,c:'CT',l:'Contrôle technique',d:'19/12/2026',r:'dépassée de 4 j'},{k:2,c:'INC',l:'Accident',d:'12/12/2026',r:'Rue Ordener',s:'En cours'}]},
+{n:'75-190',pl:'GA-190-BX',t:'VL',ul:'Paris 18',p:[{k:1,c:'REV',l:'Révision',d:'22/12/2026',r:'dépassée de 1 j',rdv:'28/12/2026'},{k:3,c:'POL',l:'Contrôle pollution',d:'13/01/2027',r:'dans 21 j'}]},
+{n:'75-186',pl:'EZ-186-MM',t:'PCM',ul:'Paris 18',p:[{k:2,c:'INC',l:'Flash radar',d:'20/12/2026',r:'Porte de Clignancourt',s:'Nouveau'}]},
+{n:'VPSP 753',pl:'HM-753-RC',t:'VPSP',ul:'Véhicules de la DT',at:'Paris 15',p:[{k:3,c:'DES',l:'Désinfection VPSP',d:'29/12/2026',r:'dans 6 j'}]},
+{n:'75-184',pl:'FB-184-ZD',t:'Utilitaire',ul:'Paris 18',p:[{k:3,c:'POL',l:'Contrôle pollution',d:'13/01/2027',r:'dans 21 j',rdv:'05/01/2027'}]},
+{n:'75-182',pl:'AC-182-LP',t:'VL',ul:'Paris 18',p:[{k:4,c:'CT',l:'Contrôle technique'}]}];
+const K={1:'Dépassé',2:'Incident',3:'À venir',4:'Date inconnue'};
+const q=new URLSearchParams(location.search),S={sc:q.get('sc')||'ul',w:q.get('w')||'pc',th:q.get('th')||'clair',ul:'toutes'};
+const tag=k=>`<span class="tag k${k}">${K[k]}</span>`,name=v=>`<a class="name" href="#">${v.n}</a>`,meta=v=>`<span class="mu">${v.pl} · ${v.t}</span>`+(S.sc=='dt'?` <span class="mu"><b>${v.ul}</b>${v.at?` · attribué à ${v.at}`:''}</span>`:'');
+const det=p=>p.k==4?'<span class="mu">aucune date enregistrée</span>':p.k==2?`${p.d} <span class="mu">· ${p.r} · dossier ${p.s}</span>`:`${p.d} <span class="mu">· ${p.r}${p.km?` · ${p.km}`:''}</span>`;
+const ext=p=>p.k==2?'<a class="pdf" href="#">Rapport PDF</a>':p.rdv?`<span class="rdv">RDV le ${p.rdv}</span>`:'';
+const A=l=>l.map(v=>`<section class="v"><div class="vh"><div>${name(v)} ${meta(v)}</div><span class="mu" aria-hidden="true">›</span></div>${v.p.map(p=>`<div class="p">${tag(p.k)}<b>${p.l}</b><span class="d">${det(p)}</span><span class="x">${ext(p)}</span></div>`).join('')}</section>`).join('');
+function draw(){const g=(t,k,o)=>`<div>${t} ${o.map(([v,l])=>`<button aria-pressed="${S[k]==v}" onclick="S['${k}']='${v}';draw()">${l}</button>`).join('')}</div>`;
+ctl.innerHTML=g('Périmètre','sc',[['ul','UL'],['dt','DT']])+g('Écran','w',[['pc','Ordinateur'],['tel','Téléphone']])+g('Thème','th',[['clair','Clair'],['sombre','Sombre']]);
+const dt=S.sc=='dt';let l=dt?V.filter(v=>S.ul=='toutes'||v.ul==S.ul||v.at==S.ul):V.filter(v=>v.ul=='Paris 18');
+f.innerHTML=`<div class="frame ${S.w=='tel'?'tel':''} ${S.th=='sombre'?'dark':''}"><div class="head"><div><h1>Véhicules</h1><p class="desc">Points d'attention · ${dt?'DT de Paris et ses unités locales':'Croix-Rouge Paris 18'}</p></div><div class="togs"><div class="tog"><span class="b on">🚗 Flotte</span><span class="b">🔧 Suivi technique</span></div><div class="tog"><span class="b">${dt?'🏢 Véhicules de la DT':'🏢 Vue UL'}</span><span class="b">🌐 Vue globale</span><span class="b on">⚠️ Points d'attention <span class="n">${dt?7:5}</span></span></div></div></div>
+<div class="bar"><h2>${l.length} véhicule${l.length>1?'s':''}</h2>${dt?`<label class="mu">Unité locale <select onchange="S.ul=this.value;draw()">${['toutes','Véhicules de la DT','Paris 7','Paris 15','Paris 18'].map(u=>`<option ${S.ul==u?'selected':''}>${u}</option>`).join('')}</select></label>`:''}</div><div class="A">${l.length?A(l):`<p class="mu">Aucun point d'attention pour cette unité locale.</p>`}</div></div>`}
+draw()</script></body></html>

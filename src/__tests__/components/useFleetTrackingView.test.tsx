@@ -15,6 +15,7 @@ vi.mock('next/navigation', () => ({
 }));
 
 import { useFleetTrackingView } from '@/app/vehicles/useFleetTrackingView';
+import { CONTROLS_TAB_URL } from '@/lib/fleetTracking/controls';
 import FleetViewToggle from '@/app/vehicles/FleetViewToggle';
 
 function lastUrl(): string {
@@ -42,6 +43,14 @@ describe('useFleetTrackingView', () => {
         expect(result.current.tab).toBe('contacts');
         act(() => result.current.setTracking(false));
         expect(lastUrl()).toBe('/vehicles?autre=1');
+    });
+
+    it('le lien du résumé des contrôles ouvre l\'onglet Contrôles', () => {
+        const [path, query] = CONTROLS_TAB_URL.split('?');
+        expect(path).toBe('/vehicles');
+        nav.params = new URLSearchParams(query);
+        const { result } = renderHook(() => useFleetTrackingView(true));
+        expect(result.current).toMatchObject({ isTracking: true, tab: 'controles', tabFilter: { filter: null, vehicle: null } });
     });
 
     it('ignore vue=suivi sans droit (CHVL, Vue DT)', () => {

@@ -2,6 +2,8 @@ import { NextResponse } from 'next/server';
 import { db } from '@/lib/db';
 import { auth } from '@/auth';
 import { unauthorizedResponse } from '@/lib/apiAuth';
+import { DEFAULT_UL_FEATURES } from '@/lib/ul-features';
+import { getUlFeatures } from '@/lib/ul-features.server';
 
 /** GET /api/settings/menus — Retourne tous les paramètres de visibilité des menus.
  *
@@ -25,7 +27,11 @@ export async function GET() {
             visibility: row.visibility as string,
         }));
 
-        return NextResponse.json({ settings });
+        const ulFeatures = !session.user.dtId && session.user.ulId && session.user.ulId !== 'default'
+            ? await getUlFeatures(session.user.ulId)
+            : { ...DEFAULT_UL_FEATURES };
+
+        return NextResponse.json({ settings, ulFeatures });
     } catch (error) {
         console.error('Error fetching menu settings:', error);
         return NextResponse.json({ error: 'Erreur lors de la récupération des paramètres' }, { status: 500 });

@@ -16,6 +16,7 @@ import { backingUlId, backingUlName, backingUlSlug } from '@/lib/dt/backing';
 import { menuSettingTableDdl } from '@/lib/menu-settings-schema';
 import { REFERENTIEL_FTS_DDL, REFERENTIEL_TABLES } from '@/lib/referentiel/schema';
 import { AUDIT_LOG_DDL, AUDIT_LOG_INDEXES } from '@/lib/audit/schema';
+import { MAIL_DAILY_COUNT_DDL } from '@/lib/mail/dailyCountSchema';
 import { MCP_TOKEN_DDL, MCP_TOKEN_INDEXES } from '@/lib/mcp/schema';
 import { SEASONAL_THEME_DDL, SEASONAL_THEME_UL_DDL } from '@/lib/themes/schema';
 import { PUSH_SUBSCRIPTION_DDL, PUSH_SUBSCRIPTION_USER_INDEX_DDL } from '@/lib/push/schema';
@@ -104,7 +105,8 @@ async function createTables() {
     last_validation TEXT,
     start_date_invalidation_process TEXT,
     validated_by TEXT,
-    fleetViewPreference TEXT
+    fleetViewPreference TEXT,
+    mailPreference TEXT
   )`);
 
   await db.execute(`CREATE TABLE IF NOT EXISTS "Trip" (
@@ -135,6 +137,8 @@ async function createTables() {
     commentsIn TEXT,
     checklistOut TEXT,
     checklistIn TEXT,
+    checklistOutLabels TEXT,
+    checklistInLabels TEXT,
     driveFolderId TEXT,
     parkingPhoto TEXT,
     renaultDataValidated INTEGER DEFAULT NULL,
@@ -174,6 +178,7 @@ async function createTables() {
     uniformQrToken TEXT,
     minFuelReturnPercent INTEGER,
     checkoutPhotosRequired INTEGER,
+    enabledFeatures TEXT,
     dtId TEXT,
     isDtStructure INTEGER NOT NULL DEFAULT 0
   )`);
@@ -435,6 +440,8 @@ async function createTables() {
   await db.execute(AUDIT_LOG_DDL);
   for (const index of AUDIT_LOG_INDEXES) await db.execute(index.ddl);
 
+  await db.execute(MAIL_DAILY_COUNT_DDL);
+
   await db.execute(MCP_TOKEN_DDL);
   for (const index of MCP_TOKEN_INDEXES) await db.execute(index.ddl);
 
@@ -578,6 +585,7 @@ async function createTables() {
     uniformQrToken TEXT,
     minFuelReturnPercent INTEGER,
     checkoutPhotosRequired INTEGER,
+    enabledFeatures TEXT,
     dtId TEXT,
     isDtStructure INTEGER NOT NULL DEFAULT 0
   )`);
@@ -681,6 +689,7 @@ async function truncateTables() {
   await db.execute(`DELETE FROM "FleetControlAppointment"`);
   await db.execute(`DELETE FROM "PushSubscription"`);
   await db.execute(`DELETE FROM "AuditLog"`);
+  await db.execute(`DELETE FROM "MailDailyCount"`);
   await db.execute(`DELETE FROM "McpToken"`);
   await db.execute(`DELETE FROM "SeasonalThemeUL"`);
   await db.execute(`DELETE FROM "SeasonalTheme"`);

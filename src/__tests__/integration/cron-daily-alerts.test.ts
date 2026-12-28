@@ -68,11 +68,35 @@ describe('GET /api/cron/daily-alerts', () => {
             roles: ['ADMIN', 'RESP_VEHICULE', 'CHVPSP'],
             ulId: 'ul-paris-18',
             url: `/vehicles/${encodeURIComponent('VPSP 182')}`,
+            mail: { kind: 'desinfection-soon', vehicle: 'VPSP 182', dueDate: addDays(today(), 10) },
         });
 
         mockedPush.mockClear();
         expect(await (await GET(makeRequest())).json()).toMatchObject({ desinfAlerts: 0 });
         expect(mockedPush).not.toHaveBeenCalled();
+    });
+
+    it('plusieurs désinfections le même jour : un seul envoi par UL', async () => {
+        for (const [id, offset, ulId] of [['v1', 10, 'ul-a'], ['v2', -2, 'ul-a'], ['v3', 5, 'ul-b']] as const) {
+            await seedVehicle({ id, name: `VPSP ${id}`, plate: id, type: 'VPSP', ulId, desinfTracking: 1, nextDesinfMaxDate: addDays(today(), offset) });
+        }
+        expect(await (await GET(makeRequest())).json()).toMatchObject({ desinfAlerts: 3 });
+        const calls = mockedPush.mock.calls.map(c => c[0]);
+        expect(calls.map(c => [c.ulId, c.mail.kind]).sort()).toEqual([['ul-a', 'desinfection-digest'], ['ul-b', 'desinfection-soon']]);
+        const digest = calls.find(c => c.ulId === 'ul-a')!;
+        expect(digest.contents.fr).toMatch(/^1 désinfection dépassée : VPSP v2 \(.*\)\. 1 désinfection bientôt due : VPSP v1 \(.*\)\.$/);
+
+        mockedPush.mockClear();
+        await GET(makeRequest());
+        expect(mockedPush).not.toHaveBeenCalled();
+    });
+
+    it('résumé de désinfection non envoyé : toutes ses clés sont libérées', async () => {
+        for (const id of ['v1', 'v2']) await seedVehicle({ id, name: id, plate: id, type: 'VPSP', desinfTracking: 1, nextDesinfMaxDate: addDays(today(), 5) });
+        mockedPush.mockResolvedValueOnce(false);
+        await GET(makeRequest());
+        expect(await sentKeys()).toEqual([]);
+        expect(await (await GET(makeRequest())).json()).toMatchObject({ desinfAlerts: 2 });
     });
 
     it('désinfection dépassée après « bientôt due » : une notification « dépassée »', async () => {
@@ -83,6 +107,7 @@ describe('GET /api/cron/daily-alerts', () => {
         await GET(makeRequest());
         expect(mockedPush).toHaveBeenCalledTimes(1);
         expect(mockedPush.mock.calls[0][0].headings.fr).toContain('dépassée');
+        expect(mockedPush.mock.calls[0][0].mail).toEqual({ kind: 'desinfection-overdue', vehicle: 'VPSP 182', dueDate: date });
         expect(await sentKeys()).toContain(`desinf-overdue:v1:${date}`);
     });
 
@@ -120,6 +145,7 @@ describe('GET /api/cron/daily-alerts', () => {
         for (const call of calls) {
             expect(call.roles).toEqual(['ADMIN', 'RESP_INVENTAIRE']);
             expect(call.url).toBe('/inventory');
+            expect(call.mail).toMatchObject({ kind: 'stock-digest', digest: { ulId: call.ulId } });
         }
         const a = calls.find(c => c.ulId === 'ul-a')!;
         expect(a.contents.fr).toContain('1 lot bientôt périmé, 1 lot périmé, 1 produit sous le stock minimum');
@@ -187,9 +213,9 @@ describe('GET /api/cron/daily-alerts', () => {
         expect(await sentKeys()).toHaveLength(1);
     });
 
-    it('une erreur sur un véhicule n\'empêche pas les autres', async () => {
-        await seedVehicle({ id: 'v1', name: 'V1', desinfTracking: 1, nextDesinfMaxDate: addDays(today(), 3) });
-        await seedVehicle({ id: 'v2', name: 'V2', desinfTracking: 1, nextDesinfMaxDate: addDays(today(), 4) });
+    it('une erreur sur une UL n\'empêche pas les autres', async () => {
+        await seedVehicle({ id: 'v1', name: 'V1', ulId: 'ul-a', desinfTracking: 1, nextDesinfMaxDate: addDays(today(), 3) });
+        await seedVehicle({ id: 'v2', name: 'V2', ulId: 'ul-b', desinfTracking: 1, nextDesinfMaxDate: addDays(today(), 4) });
         mockedPush.mockRejectedValueOnce(new Error('boom'));
         expect(await (await GET(makeRequest())).json()).toMatchObject({ desinfAlerts: 1 });
     });

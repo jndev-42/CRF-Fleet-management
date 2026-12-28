@@ -1,0 +1,48 @@
+- id: "1"
+  title: Libellés de checklist figés à chaque sortie
+  description: >-
+    Couvre CAP-8 de SPEC.md : chaque prise et chaque retour, depuis la fiche ou par QR code, conserve le libellé des points de checklist lu en base à cet instant.
+    Les checklists déjà enregistrées restent lisibles sans être réécrites, selon le tableau « Checklist » d'entry-fields.md ; aucun écran nouveau.
+  spec_checkpoint: true
+  invoke_dev_with: >-
+    Quatre routes écrivent une checklist : POST /api/trips, PATCH /api/trips/[id]/checkin, POST /api/qr/[token]/checkout et POST /api/qr/[token]/checkin ; GET /api/qr/[token]/vehicle relit checklistOut.
+    Tests d'intégration sur les quatre : renommer puis supprimer un point ne change pas le libellé conservé, et un libellé envoyé par le navigateur est ignoré.
+    Si le schéma change : script de migration prod idempotent (dry-run, --apply, --env) documenté dans CLAUDE.md, plus scripts/setup-dev.ts.
+    Si un schéma Zod change, lancer npm run mcp:catalog. Mettre à jour CHANGELOG.md (français, côté utilisateur), package.json et package-lock.json ; npm run lint sans erreur ni avertissement.
+- id: "2"
+  title: Page Carnet de bord, toutes les sorties et leur détail
+  description: >-
+    Couvre CAP-1, CAP-2 et CAP-9 de SPEC.md : page en lecture seule ouverte depuis la fiche véhicule, registre paginé de toutes les sorties et volet de détail complet, selon entry-fields.md et EXPERIENCE.md.
+    Pose la structure de page et d'API que les stories 3 à 5 complètent, sans incidents, entretiens, plage de dates ni filtres.
+  invoke_dev_with: >-
+    Invoquer /page-template, /component-templates et /api-route-template pour les nouveaux fichiers.
+    Tests d'intégration : 401, 403 (CHVL, INACTIF), 400 (Zod), 404 (autre UL), accès de l'UL attributaire et de la DT active, homonyme d'une autre UL, sortie au conducteur sans compte, 45 sorties sans doublon ni oubli entre les pages.
+    Test RTL du registre et du volet ; parkingPhoto absente de la réponse de liste.
+    Lancer npm run mcp:catalog. Mettre à jour CHANGELOG.md (français, côté utilisateur), package.json et package-lock.json ; npm run lint sans erreur ni avertissement.
+- id: "3"
+  title: Incidents liés et non liés dans le carnet
+  description: >-
+    Couvre CAP-3 et CAP-4 de SPEC.md : incidents liés sous leur sortie et dans son détail, incidents non liés à côté de la sortie la plus proche avec leur mention et leur propre détail, PDF accessible.
+    Le placement suit la section « Placement des incidents » de timeline-rules.md et n'écrit rien en base.
+  invoke_dev_with: >-
+    Règles de placement dans un module pur, testé avec chaque exemple de timeline-rules.md, plus : égalité d'écart, sortie en cours, sortie liée supprimée, incident sans date, passage à l'heure d'été et à l'heure d'hiver.
+    Réutiliser src/lib/incidentAccess.ts et la route PDF existante. Tests : brouillon signalé, incident placé près d'une sortie située sur une autre page.
+    Lancer npm run mcp:catalog si une route ou un schéma change. Mettre à jour CHANGELOG.md (français, côté utilisateur), package.json et package-lock.json ; npm run lint sans erreur ni avertissement.
+- id: "4"
+  title: Entretiens et immobilisations dans le carnet
+  description: >-
+    Couvre CAP-5 de SPEC.md : contrôles techniques, révisions, pollution et périodes d'immobilisation rangés à leur date entre les sorties, avec leur détail dans le volet.
+    Dates et ordre selon timeline-rules.md, données selon entry-fields.md.
+  invoke_dev_with: >-
+    Les jours d'entretien et d'immobilisation ne sont jamais décalés par une conversion de fuseau : test avec une date stockée à 00:00:00.000Z et une autre à 23:59:59.999Z.
+    Tests : immobilisation sans fin, entretien le même jour qu'une sortie, entrée présente sur une seule page, aucun entretien entre un incident non lié et sa sortie.
+    Lancer npm run mcp:catalog si une route ou un schéma change. Mettre à jour CHANGELOG.md (français, côté utilisateur), package.json et package-lock.json ; npm run lint sans erreur ni avertissement.
+- id: "5"
+  title: Plage de dates et filtres du carnet
+  description: >-
+    Couvre CAP-6 et CAP-7 de SPEC.md : raccourcis de période, dates de début et de fin, et filtres Avec incident, À vérifier, Désinfections et Entretien, combinables et conservés dans l'URL.
+    Définitions exactes dans timeline-rules.md (« Plage de dates », « Filtres », « Pagination »), comportement et période par défaut dans EXPERIENCE.md.
+  invoke_dev_with: >-
+    Filtrage côté serveur, bornes en heure de Paris. Tests : sortie à cheval sur une borne, incident daté dans la plage dont la sortie liée est en dehors, incident non lié dont la sortie la plus proche est hors plage, borne vide, début après fin (400), chaque filtre combiné à une plage.
+    Test RTL : les filtres survivent au rechargement et un changement ramène à la page 1.
+    Lancer npm run mcp:catalog. Mettre à jour CHANGELOG.md (français, côté utilisateur), package.json et package-lock.json ; npm run lint sans erreur ni avertissement.

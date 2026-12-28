@@ -58,6 +58,15 @@ describe('LicenseBanner', () => {
         expect(screen.getByText(/3 jours/)).toBeTruthy();
     });
 
+    it('délai pas encore démarré : demande la validation sans annoncer de date', async () => {
+        mockUseSession.mockReturnValue({ status: 'authenticated', data: { user: { roles: ['CHVL'] } } });
+        vi.spyOn(global, 'fetch').mockResolvedValue(new Response(JSON.stringify({ required: true, validated: false, daysLeft: null, blocked: false }), { status: 200 }));
+
+        render(<LicenseBanner />);
+        expect(await screen.findByText(/Validation des papiers requise/)).toBeTruthy();
+        expect(screen.queryByText(/Il vous reste/)).toBeNull();
+    });
+
     it('affiche un message de blocage si bloqué', async () => {
         mockUseSession.mockReturnValue({ status: 'authenticated', data: { user: { roles: ['CHVL'] } } });
         vi.spyOn(global, 'fetch').mockResolvedValue(new Response(JSON.stringify({ validated: false, daysLeft: null, blocked: true }), { status: 200 }));

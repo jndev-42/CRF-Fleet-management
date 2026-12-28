@@ -34,6 +34,7 @@ async function seedSubscription(id: string, userId: string, endpoint: string) {
 const baseArgs = {
     headings: { fr: 'Titre' },
     contents: { fr: 'Message' },
+    mail: { kind: 'expense-submitted' as const },
 };
 
 describe('sendPushNotification', () => {
@@ -294,7 +295,7 @@ describe('notifyUsers', () => {
         await seedUser({ id: 'u2', email: 'u2@test.com' });
         await seedSubscription('s1', 'u1', 'https://push.example/1');
 
-        const result = await notifyUsers({ userIds: ['u1', 'u2'], title: 'Titre', message: 'Message', url: '/expenses', ulId: 'ul-paris-18' });
+        const result = await notifyUsers({ userIds: ['u1', 'u2'], title: 'Titre', message: 'Message', mail: baseArgs.mail, url: '/expenses', ulId: 'ul-paris-18' });
 
         expect(result).toBe(true);
         const notifs = await db.execute(`SELECT userId, title, message, url, ulId FROM "Notification" ORDER BY userId`);
@@ -307,7 +308,7 @@ describe('notifyUsers', () => {
     it('dédoublonne les identifiants', async () => {
         await seedUser({ id: 'u1', email: 'u1@test.com' });
 
-        await notifyUsers({ userIds: ['u1', 'u1'], title: 'T', message: 'M' });
+        await notifyUsers({ userIds: ['u1', 'u1'], title: 'T', message: 'M', mail: baseArgs.mail });
 
         const notifs = await db.execute(`SELECT id FROM "Notification"`);
         expect(notifs.rows).toHaveLength(1);
@@ -318,7 +319,7 @@ describe('notifyUsers', () => {
         await seedUser({ id: 'u2', email: 'u2@test.com' });
         await seedSubscription('s1', 'u1', 'https://push.example/1');
 
-        await notifyUsers({ userIds: ['u1', 'u2'], title: 'T', message: 'M', excludeUserId: 'u1' });
+        await notifyUsers({ userIds: ['u1', 'u2'], title: 'T', message: 'M', mail: baseArgs.mail, excludeUserId: 'u1' });
 
         const notifs = await db.execute(`SELECT userId FROM "Notification"`);
         expect(notifs.rows.map(r => r.userId)).toEqual(['u2']);
@@ -329,7 +330,7 @@ describe('notifyUsers', () => {
         vi.spyOn(console, 'error').mockImplementation(() => {});
         const spy = vi.spyOn(db, 'execute').mockRejectedValueOnce(new Error('boom'));
 
-        const result = await notifyUsers({ userIds: ['u1'], title: 'T', message: 'M' });
+        const result = await notifyUsers({ userIds: ['u1'], title: 'T', message: 'M', mail: baseArgs.mail });
 
         expect(result).toBe(false);
         spy.mockRestore();
@@ -357,7 +358,7 @@ describe('taille du corps du push', () => {
         await seedSubscription('s1', 'u1', 'https://push.example/1');
         const long = 'x'.repeat(5000);
 
-        await notifyUsers({ userIds: ['u1'], title: 'T', message: long });
+        await notifyUsers({ userIds: ['u1'], title: 'T', message: long, mail: baseArgs.mail });
 
         const sent = JSON.parse(mockedSend.mock.calls[0][1] as string) as { body: string };
         expect(sent.body).toHaveLength(500);
@@ -370,7 +371,7 @@ describe('taille du corps du push', () => {
         await seedUser({ id: 'u1', email: 'u1@test.com' });
         await seedSubscription('s1', 'u1', 'https://push.example/1');
 
-        await notifyUsers({ userIds: ['u1'], title: 'T', message: 'court' });
+        await notifyUsers({ userIds: ['u1'], title: 'T', message: 'court', mail: baseArgs.mail });
 
         expect((JSON.parse(mockedSend.mock.calls[0][1] as string) as { body: string }).body).toBe('court');
     });
@@ -409,7 +410,7 @@ describe('mode démo', () => {
         await seedUser({ id: 'user-1', email: 'user@test.com' });
         await seedSubscription('sub-1', 'user-1', 'https://push.example/1');
 
-        await notifyUsers({ userIds: ['user-1'], title: 'T', message: 'M' });
+        await notifyUsers({ userIds: ['user-1'], title: 'T', message: 'M', mail: baseArgs.mail });
         const notifs = await db.execute({ sql: `SELECT userId FROM "Notification" WHERE userId = ?`, args: ['user-1'] });
         expect(notifs.rows).toHaveLength(1);
         expect(mockedSend).not.toHaveBeenCalled();

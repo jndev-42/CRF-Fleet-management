@@ -1,4 +1,4 @@
-import { NextResponse } from 'next/server';
+import { after, NextResponse } from 'next/server';
 import { db } from '@/lib/db';
 import { refreshDemoDatabase } from '@/lib/demo/refresh';
 import { getRenaultVehicleData } from '@/lib/vehicle-connection';
@@ -6,6 +6,8 @@ import { unauthorizedResponse } from '@/lib/apiAuth';
 import { getErrorMessage } from '@/lib/utils/error';
 import { ROLES } from '@/lib/roles';
 import { purgeAuditLogs } from '@/lib/audit/log';
+import { rememberEndedReservations } from '@/lib/alerts/markers';
+import { purgeMailCounts } from '@/lib/mail/dailyCount';
 
 // Le contrôle kilométrique, puis la recopie prod → démo (plusieurs minutes possibles).
 export const maxDuration = 300;
@@ -18,9 +20,10 @@ export async function GET(request: Request) {
         return unauthorizedResponse();
     }
 
-    // Contrôle kilométrique d'abord ; la recopie démo ne change jamais la réponse.
+    // Contrôle kilométrique d'abord ; la recopie démo ne change jamais la réponse. Après la réponse,
+    // comme les mails d'alerte : l'attendre ici les retarderait, voire les perdrait à `maxDuration`.
     const response = await runDailyChecks();
-    await refreshDemoDatabase();
+    after(refreshDemoDatabase);
     return response;
 }
 
@@ -35,9 +38,19 @@ async function runDailyChecks(): Promise<NextResponse> {
         console.error('[audit] purge impossible :', getErrorMessage(e));
     }
 
+    // Compteur journalier de mails : même rétention, isolé de la même façon.
+    try {
+        const purged = await purgeMailCounts();
+        console.log(`Cron: ${purged} jour(s) du compteur de mails purgé(s)`);
+    } catch (e: unknown) {
+        console.error('[mail] purge du compteur impossible :', getErrorMessage(e));
+    }
+
     try {
         // Supprimer les réservations dont la date de fin est antérieure à maintenant
         const now = new Date().toISOString();
+        // Avant de les effacer, retenir celles dont le véhicule est encore sorti (ne lève jamais).
+        await rememberEndedReservations(now);
         const deleted = await db.execute({
             sql: `DELETE FROM Reservation WHERE endTime < ?`,
             args: [now]
@@ -137,6 +150,7 @@ async function runDailyChecks(): Promise<NextResponse> {
                                 en: `${name} a été déplacé sans emprunt. Mouvement inexpliqué de +${gap} km.`,
                                 fr: `${name} a été déplacé sans emprunt. Mouvement inexpliqué de +${gap} km.`
                             },
+                            mail: { kind: 'suspicious-use', vehicle: name, distanceKm: gap },
                             url: `/vehicles/${encodeURIComponent(name)}`,
                             ulId: v.ulId as string || 'ul-paris-18'
                         });

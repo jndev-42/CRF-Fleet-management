@@ -15,7 +15,7 @@ import type { MaintenanceRecord } from '@/app/vehicles/[id]/types';
 export const dynamic = 'force-dynamic';
 
 const createVehicleSchema = z.object({
-    name: z.string().min(1, "Nom requis"),
+    name: z.string().trim().min(1, "Nom requis"),
     type: vehicleTypeSchema,
     plate: z.string().min(1, "Plaque requise"),
     parkingSpot: z.string().optional().nullable(),
@@ -407,8 +407,8 @@ async function postHandler(request: Request) {
 
         // Vérifie si un véhicule avec le même nom existe déjà
         const existingName = await db.execute({
-            sql: `SELECT id FROM Vehicle WHERE UPPER(name) = UPPER(?)`,
-            args: [data.name.trim()]
+            sql: `SELECT id FROM Vehicle WHERE UPPER(TRIM(name)) = UPPER(?)`,
+            args: [data.name]
         });
         if (existingName.rows.length > 0) {
             return NextResponse.json(

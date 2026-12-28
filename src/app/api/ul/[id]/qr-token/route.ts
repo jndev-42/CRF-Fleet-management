@@ -4,6 +4,7 @@ import { auth } from '@/auth';
 import { canAccessAdminPanel } from '@/lib/roles';
 import { unauthorizedResponse, forbiddenResponse } from '@/lib/apiAuth';
 import { withAudit } from '@/lib/audit/log';
+import { requireUlFeature } from '@/lib/ul-features.server';
 
 /**
  * GET /api/ul/[id]/qr-token
@@ -59,6 +60,9 @@ export async function GET(
     }
 
     const { id } = await params;
+
+    const blocked = await requireUlFeature(id, 'missions');
+    if (blocked) return blocked;
 
     try {
         const token = await getOrCreateToken(id);

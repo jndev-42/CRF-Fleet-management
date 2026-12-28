@@ -8,6 +8,7 @@ import { resolveActor } from '@/lib/uniforms/loans';
 import { uniformErrorResponse } from '@/lib/uniforms/errors';
 import { resolveUlByUniformQrToken } from '@/lib/uniforms/qr-token';
 import { withAudit } from '@/lib/audit/log';
+import { requireUlFeature } from '@/lib/ul-features.server';
 
 /**
  * POST /api/qr-uniforms/[token]/laundry/[loanId] — marque lavée une pièce sale
@@ -26,6 +27,9 @@ async function postHandler(
         const { token, loanId } = await params;
         const ul = await resolveUlByUniformQrToken(token);
         if (!ul) return NextResponse.json({ error: 'QR Code invalide ou expiré' }, { status: 404 });
+
+        const blocked = await requireUlFeature(ul.id, 'uniforms');
+        if (blocked) return blocked;
 
         await markWashed(loanId, ul.id, await resolveActor(session.user));
         return NextResponse.json({ success: true });

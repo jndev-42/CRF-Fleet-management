@@ -15,6 +15,7 @@ import {
     dueLabel,
     matchesControlFilter,
     parisDay,
+    unknownDueControls,
     type ControlAppointment,
     type ControlVehicle,
 } from '@/lib/fleetTracking/controls';
@@ -372,5 +373,42 @@ describe('computeVehicleDueDates', () => {
 
     it('désinfection non suivie : null même avec une date', () => {
         expect(computeVehicleDueDates(vehicle({ nextDesinfMaxDate: '2027-02-01' }), []).nextDesinfDate).toBeNull();
+    });
+});
+
+describe('unknownDueControls — contrôles suivis à échéance incalculable', () => {
+    const ALL = { revisionYearInterval: 1, desinfTracking: true, pollutionTracking: true };
+
+    it('VPSP suivi pour tout, sans aucune date : les quatre contrôles', () => {
+        expect(unknownDueControls(vehicle({ type: 'VPSP', ...ALL }), [])).toEqual(['CT', 'REVISION', 'DESINFECTION', 'POLLUTION']);
+    });
+
+    it('la première immatriculation date CT, révision et pollution, pas la désinfection', () => {
+        expect(unknownDueControls(vehicle({ type: 'VPSP', ...ALL, firstRegistrationDate: '2024-01-01' }), [])).toEqual(['DESINFECTION']);
+    });
+
+    it.each([
+        ['CT', { nextCtDateOverride: '2027-01-01' }, []],
+        ['CT', {}, [record({ type: 'CT' })]],
+        ['REVISION', { revisionYearInterval: 1 }, [record({ type: 'REVISION' })]],
+        ['DESINFECTION', { type: 'VPSP', desinfTracking: true, nextDesinfMaxDate: '2027-01-01' }, []],
+        ['POLLUTION', { pollutionTracking: true, nextPollutionDateOverride: '2027-01-01' }, []],
+        ['POLLUTION', { pollutionTracking: true }, [record({ type: 'POLLUTION' })]],
+    ] as const)('%s daté : absent', (type, overrides, records) => {
+        expect(unknownDueControls(vehicle(overrides), [...records])).not.toContain(type);
+    });
+
+    it('contrôles non suivis : absents', () => {
+        expect(unknownDueControls(vehicle(), [])).toEqual(['CT']);
+        // Révision au seul kilométrage : non traitée, comme dans l'onglet Contrôles.
+        expect(unknownDueControls(vehicle({ revisionKmInterval: 20_000 }), [])).toEqual(['CT']);
+    });
+
+    it('hors VPSP, le suivi de désinfection (à chaque retour) n\'a pas d\'échéance', () => {
+        expect(unknownDueControls(vehicle({ type: 'VL', desinfTracking: true }), [])).toEqual(['CT']);
+    });
+
+    it('remorque : jamais de CT ni de pollution', () => {
+        expect(unknownDueControls(vehicle({ type: 'Remorque', ...ALL, desinfTracking: false }), [])).toEqual(['REVISION']);
     });
 });

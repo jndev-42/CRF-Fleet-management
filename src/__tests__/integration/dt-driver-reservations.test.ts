@@ -245,7 +245,7 @@ describe('notifications d\'un véhicule de DT', () => {
         expect(await notifs('adminA')).toHaveLength(0);
     });
 
-    const args = { headings: { fr: 'T' }, contents: { fr: 'M' } };
+    const args = { headings: { fr: 'T' }, contents: { fr: 'M' }, mail: { kind: 'expense-submitted' as const } };
 
     it('quels que soient les rôles demandés (crons, kilométrage, retour) : porteurs DT seuls', async () => {
         await sendPushNotification({ ...args, roles: ['ADMIN', 'RESP_VEHICULE', 'CHVPSP', 'PRESIDENT'], ulId: BACKING });
@@ -269,7 +269,7 @@ describe('notifications d\'un véhicule de DT', () => {
     });
 
     it('notifyUsers : un chauffeur est notifié sous son UL de rattachement principal, un porteur DT sous l\'UL d\'appui', async () => {
-        await notifyUsers({ userIds: ['chvl', 'dtholder'], title: 'x', message: 'y', ulId: BACKING });
+        await notifyUsers({ userIds: ['chvl', 'dtholder'], title: 'x', message: 'y', mail: { kind: 'expense-submitted' }, ulId: BACKING });
         expect((await notifs('chvl'))[0].ulId).toBe('ul-a');
         expect((await notifs('dtholder'))[0].ulId).toBe(BACKING);
     });

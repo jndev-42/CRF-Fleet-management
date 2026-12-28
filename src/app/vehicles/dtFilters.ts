@@ -49,7 +49,8 @@ export function dispoOptionsFor(mode: DtMode): DtAvailabilityStatus[] {
     return mode === 'period' ? DT_AVAILABILITY_STATUSES : DT_AVAILABILITY_STATUSES.filter((s) => s !== 'POTENTIAL');
 }
 
-const DT_PARAM_KEYS = ['vue', 'quand', 'debut', 'fin', 'dispo', 'type'];
+/** `ul` : filtre de la vue « Points d'attention », retiré avec elle. */
+const DT_PARAM_KEYS = ['vue', 'quand', 'debut', 'fin', 'dispo', 'type', 'ul'];
 
 const isValidDate = (value: string | null): value is string => Boolean(value) && !Number.isNaN(Date.parse(value as string));
 

@@ -6,11 +6,13 @@
  * Seuls les chauffeurs (CHVL / CHVPSP) sont soumis aux papiers : un compte qui n'en porte
  * aucun n'est jamais bloqué ici (le QR ne contrôle aucun rôle ; dans les routes appli, la
  * garde de rôle précède celle-ci). La décision est rejouée en lecture seule via
- * `getLicenseStatus` — seule `GET /api/me/license-check` matérialise l'invalidation.
+ * `getLicenseStatus` : seul le contrôle quotidien (`@/lib/alerts/papersCheck`) démarre le délai de
+ * grâce d'une validation expirée. Avant lui, des papiers expirés ne bloquent pas encore.
  */
 import { db } from '@/lib/db';
 import { getLicenseStatus, type LicenseRow } from '@/lib/licenseStatus';
 import { holdsDriverRole } from '@/lib/licenseLifecycle';
+import { parisDay } from '@/lib/maintenanceUtils';
 
 /** Refus adressé au conducteur connecté. */
 export const LICENSE_BLOCKED_MESSAGE =
@@ -35,8 +37,7 @@ export async function isLicenseBlocked(userId: string | null | undefined): Promi
     const row = res.rows[0] as unknown as LicenseRow | undefined;
     if (!row) return true;
     if (!(await holdsDriverRole(db, userId))) return false;
-    const today = new Date().toISOString().slice(0, 10);
-    return getLicenseStatus(row, today).blocked;
+    return getLicenseStatus(row, parisDay()).blocked;
 }
 
 /**

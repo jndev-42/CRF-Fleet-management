@@ -5,6 +5,7 @@ import { unauthorizedResponse, forbiddenResponse } from '@/lib/apiAuth';
 import { getErrorMessage } from '@/lib/utils/error';
 import { listLaundry } from '@/lib/uniforms/laundry';
 import { resolveUlByUniformQrToken } from '@/lib/uniforms/qr-token';
+import { requireUlFeature } from '@/lib/ul-features.server';
 
 /**
  * GET /api/qr-uniforms/[token]/laundry — liste « À laver » de l'UL du token.
@@ -19,6 +20,9 @@ export async function GET(_request: Request, { params }: { params: Promise<{ tok
         const { token } = await params;
         const ul = await resolveUlByUniformQrToken(token);
         if (!ul) return NextResponse.json({ error: 'QR Code invalide ou expiré' }, { status: 404 });
+
+        const blocked = await requireUlFeature(ul.id, 'uniforms');
+        if (blocked) return blocked;
 
         return NextResponse.json({ pieces: await listLaundry(ul.id) });
     } catch (e) {

@@ -30,6 +30,8 @@ describe('notifyIncidentSubmitted', () => {
             url: '/vehicles/VL%20186',
             excludeUserId: 'u1',
             contents: expect.objectContaining({ fr: 'Accident déclaré sur VL 186.' }),
+            // Le mail ne dit pas s'il s'agit d'un accident ou d'une amende.
+            mail: { kind: 'incident-declared', vehicle: 'VL 186' },
         }));
     });
 

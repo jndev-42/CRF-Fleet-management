@@ -3,6 +3,7 @@ import { db } from '@/lib/db';
 import { auth } from '@/auth';
 import { isQrBlocked } from '@/lib/roles';
 import { unauthorizedResponse, forbiddenResponse } from '@/lib/apiAuth';
+import { requireUlFeature } from '@/lib/ul-features.server';
 
 /**
  * GET /api/qr-ul/[token]/vehicles
@@ -39,10 +40,14 @@ export async function GET(
             return NextResponse.json({ error: 'QR Code invalide ou expiré' }, { status: 404 });
         }
 
+        const ulId = ulRes.rows[0].id as string;
+        const blocked = await requireUlFeature(ulId, 'missions');
+        if (blocked) return blocked;
+
         const vehiclesRes = await db.execute({
             // Véhicules de l'UL, y compris ceux de la DT attribués à l'UL.
             sql: `SELECT id, name, type FROM Vehicle WHERE (ulId = ? OR assignedUlId = ?) ORDER BY name COLLATE NOCASE ASC`,
-            args: [ulRes.rows[0].id as string, ulRes.rows[0].id as string],
+            args: [ulId, ulId],
         });
         const vehicles = vehiclesRes.rows.map(row => ({
             id: row.id as string,

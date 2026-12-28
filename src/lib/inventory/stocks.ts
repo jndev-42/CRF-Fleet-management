@@ -458,11 +458,11 @@ export async function regenerateStockQrToken(stockId: string): Promise<string | 
  * correct d'une migration de production non faite, plutôt qu'un DDL silencieux
  * à chaque requête.
  */
-export async function resolveStockByQrToken(token: string): Promise<{ id: string; name: string } | null> {
+export async function resolveStockByQrToken(token: string): Promise<{ id: string; name: string; ulId: string } | null> {
     const res = await db.execute({
-        sql: `SELECT id, name FROM "InvStockList" WHERE qrToken = ?`,
+        sql: `SELECT id, name, ulId FROM "InvStockList" WHERE qrToken = ?`,
         args: [token],
     });
     if (!res?.rows || res.rows.length === 0) return null;
-    return { id: String(res.rows[0].id), name: String(res.rows[0].name) };
+    return { id: String(res.rows[0].id), name: String(res.rows[0].name), ulId: String(res.rows[0].ulId) };
 }

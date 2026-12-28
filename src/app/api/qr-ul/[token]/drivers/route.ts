@@ -4,6 +4,7 @@ import { auth } from '@/auth';
 import { isQrBlocked } from '@/lib/roles';
 import { unauthorizedResponse, forbiddenResponse } from '@/lib/apiAuth';
 import { listMissionDrivers } from '@/lib/eligibleDrivers';
+import { requireUlFeature } from '@/lib/ul-features.server';
 
 /**
  * GET /api/qr-ul/[token]/drivers
@@ -38,6 +39,9 @@ export async function GET(
         if (ulRes.rows.length === 0) {
             return NextResponse.json({ error: 'QR Code invalide ou expiré' }, { status: 404 });
         }
+
+        const blocked = await requireUlFeature(ulRes.rows[0].id as string, 'missions');
+        if (blocked) return blocked;
 
         const users = await listMissionDrivers();
         return NextResponse.json({ users });

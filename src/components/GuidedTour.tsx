@@ -5,6 +5,7 @@ import { createPortal } from 'react-dom';
 import { usePathname } from 'next/navigation';
 import { useMenuSettings } from '@/lib/contexts/MenuSettingsContext';
 import { canSeeInventoryMenu, canSeeMenu, canSeeMissionsMenu, canSeeUniformsMenu, type MenuVisibility } from '@/lib/menuVisibility';
+import type { UlOptionalFeature } from '@/lib/ul-features';
 import { canAccessAdminPanel, canManageInventory, canManageMissionReports, canViewStatsPage, isAdminOrAbove, isInactive } from '@/lib/roles';
 
 // ──────────────────────────────────────────────────────────────
@@ -283,7 +284,11 @@ function closeBurgerMenu() {
  * Les cartes d'emprunt et la cloche sont masquées pour un compte inactif ;
  * « Gérer les utilisateurs » est réservée aux administrateurs.
  */
-function buildActiveSteps(roles: string[], getVisibility: (key: string) => MenuVisibility): TourStep[] {
+function buildActiveSteps(
+    roles: string[],
+    getVisibility: (key: string) => MenuVisibility,
+    isFeatureEnabled: (feature: UlOptionalFeature) => boolean,
+): TourStep[] {
     const isActive = !isInactive(roles);
     const isAdmin = isAdminOrAbove(roles);
 
@@ -297,16 +302,17 @@ function buildActiveSteps(roles: string[], getVisibility: (key: string) => MenuV
     return TOUR_STEPS.filter((step) => {
         switch (step.target) {
             case '[data-tour="nav-expenses"]':
-                return isActive && canSeeMenu(getVisibility('expenses'), roles);
+                return isActive && isFeatureEnabled('expenses') && canSeeMenu(getVisibility('expenses'), roles);
             case '[data-tour="nav-stats"]':
                 return canViewStatsPage(roles) && canSeeMenu(getVisibility('stats'), roles);
             case '[data-tour="nav-inventory"]':
                 if (step.title === 'Uniformes') {
-                    return isActive && canSeeUniformsMenu(getVisibility('uniforms'), roles);
+                    return isActive && isFeatureEnabled('uniforms') && canSeeUniformsMenu(getVisibility('uniforms'), roles);
                 }
-                return (canAccessAdminPanel(roles) || canManageInventory(roles)) && canSeeInventoryMenu(getVisibility('inventory'), roles);
+                return isFeatureEnabled('inventory') && (canAccessAdminPanel(roles) || canManageInventory(roles)) && canSeeInventoryMenu(getVisibility('inventory'), roles);
             case '[data-tour="nav-missions"]':
                 return isActive
+                    && isFeatureEnabled('missions')
                     && (canAccessAdminPanel(roles) || canManageMissionReports(roles) || roles.includes('CI/RPAPS'))
                     && canSeeMissionsMenu(getVisibility('missions'), roles);
             case '[data-tour="nav-admin"]':
@@ -328,8 +334,8 @@ function buildActiveSteps(roles: string[], getVisibility: (key: string) => MenuV
 // ──────────────────────────────────────────────────────────────
 
 export default function GuidedTour({ roles = [] }: { roles?: string[] }) {
-    const { getVisibility } = useMenuSettings();
-    const activeSteps = buildActiveSteps(roles, getVisibility);
+    const { getVisibility, isFeatureEnabled } = useMenuSettings();
+    const activeSteps = buildActiveSteps(roles, getVisibility, isFeatureEnabled ?? (() => true));
 
     const [isActive, setIsActive] = useState(false);
     const [step, setStep] = useState(0);

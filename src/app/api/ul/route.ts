@@ -7,6 +7,7 @@ import { compressStampImage } from '@/lib/stamp';
 import { unauthorizedResponse, forbiddenResponse } from '@/lib/apiAuth';
 import { seedDefaultBudgets } from '@/lib/expenses/budgets';
 import { withAudit } from '@/lib/audit/log';
+import { DEFAULT_UL_FEATURES, parseUlFeatures } from '@/lib/ul-features';
 
 const createULSchema = z.object({
     name: z.string().min(1, 'Le nom est requis'),
@@ -29,7 +30,7 @@ export async function GET() {
             return unauthorizedResponse();
         }
 
-        const res = await db.execute(`SELECT ul.id, ul.name, ul.slug, ul.phoneNumbers, ul.defaultParkingSpots, ul.stampImage, ul.dtId, dt.name AS dtName, ul.minFuelReturnPercent, ul.checkoutPhotosRequired
+        const res = await db.execute(`SELECT ul.id, ul.name, ul.slug, ul.phoneNumbers, ul.defaultParkingSpots, ul.stampImage, ul.dtId, dt.name AS dtName, ul.minFuelReturnPercent, ul.checkoutPhotosRequired, ul.enabledFeatures
             FROM "UniteLocale" ul
             LEFT JOIN "DirectionTerritoriale" dt ON dt.id = ul.dtId
             WHERE ul.isDtStructure = 0
@@ -46,6 +47,7 @@ export async function GET() {
             dtCode: (r.dtName as string) || null,
             minFuelReturnPercent: (r.minFuelReturnPercent as number | null) ?? null,
             checkoutPhotosRequired: Number(r.checkoutPhotosRequired ?? 0) === 1,
+            enabledFeatures: parseUlFeatures(r.enabledFeatures),
         }));
 
         return NextResponse.json({ uls });
@@ -109,7 +111,7 @@ async function postHandler(request: Request) {
             throw e;
         }
 
-        return NextResponse.json({ success: true, id, name: data.name, slug: data.slug, phoneNumbers: data.phoneNumbers, defaultParkingSpots: data.defaultParkingSpots, stampImage: compressedStamp || null, dtId: data.dtId || null, dtCode: dtName }, { status: 201 });
+        return NextResponse.json({ success: true, id, name: data.name, slug: data.slug, phoneNumbers: data.phoneNumbers, defaultParkingSpots: data.defaultParkingSpots, stampImage: compressedStamp || null, dtId: data.dtId || null, dtCode: dtName, enabledFeatures: { ...DEFAULT_UL_FEATURES } }, { status: 201 });
     } catch (error) {
         if (error instanceof z.ZodError) {
             return NextResponse.json({ error: 'Données invalides', details: error.issues }, { status: 400 });

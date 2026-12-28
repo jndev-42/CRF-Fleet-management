@@ -27,11 +27,11 @@ const laundryMarkUrl = (loanId: string) => `/api/uniforms/laundry/${encodeURICom
 export default function UniformsPage() {
     const { data: session, status } = useSession();
     const router = useRouter();
-    const { getVisibility } = useMenuSettings();
+    const { getVisibility, isFeatureEnabled } = useMenuSettings();
     const [tab, setTab] = useState<UniformTab>('borrow');
 
     const roles = (session?.user?.roles || []) as string[];
-    const canAccess = !isInactive(roles) && canSeeUniformsMenu(getVisibility('uniforms'), roles);
+    const canAccess = !isInactive(roles) && (isFeatureEnabled ? isFeatureEnabled('uniforms') : true) && canSeeUniformsMenu(getVisibility('uniforms'), roles);
 
     const ulId = session?.user?.ulId;
     const hasActiveUl = Boolean(ulId && ulId !== 'default');

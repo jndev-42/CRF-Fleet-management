@@ -2,12 +2,13 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { db } from '@/lib/db';
 import { auth } from '@/auth';
-import { canManageReservations, ROLES } from '@/lib/roles';
+import { canManageReservations } from '@/lib/roles';
 import { unauthorizedResponse, forbiddenResponse, isOutsideVehicleAccess } from '@/lib/apiAuth';
 import { isOutsideUlForRead } from '@/lib/dt/readScope';
 import { resolveDriverScope } from '@/lib/dt/driverScope';
 import { canReserveForSelf } from '@/lib/vehicleReservationEligibility';
 import { UNASSIGNED_DRIVER_NAME } from '@/lib/reservationDriver';
+import { notifyReservationCreated, RESERVATION_VALIDATOR_ROLES } from '@/lib/reservationNotifications';
 import { withAudit } from '@/lib/audit/log';
 
 /** Validates incoming POST body for creating a reservation */
@@ -267,6 +268,8 @@ async function postHandler(request: Request, props: { params: Promise<{ id: stri
             const groupId = crypto.randomUUID();
             const created: string[] = [];
             const skipped: string[] = [];
+            let firstStart: string | null = null;
+            let lastEnd = '';
 
             for (const dateStr of occurrenceDates) {
                 const startISO = new Date(`${dateStr}T${recurrenceData.startHour}:00`).toISOString();
@@ -308,6 +311,8 @@ async function postHandler(request: Request, props: { params: Promise<{ id: stri
                     ],
                 });
                 created.push(dateStr);
+                firstStart ??= startISO;
+                lastEnd = endISO;
             }
 
             if (created.length === 0) {
@@ -336,15 +341,26 @@ async function postHandler(request: Request, props: { params: Promise<{ id: stri
                     };
 
                     await sendPushNotification({
-                        roles: ['ADMIN', 'PRESIDENT', 'CADRE', ROLES.RESP_VEHICULE],
+                        roles: RESERVATION_VALIDATOR_ROLES,
                         headings: { fr: `📋 Nouvelle réservation récurrente`, en: `📋 New recurring reservation` },
                         contents: notifMsg,
+                        mail: { kind: 'recurrence-requested', vehicle: vehicleName, slots: created.length },
                         url: `/vehicles/${encodeURIComponent(vehicleName)}`,
                         ulId: vehicleUlId,
                     });
                 } catch (notifErr) {
                     console.error('Failed to send recurrence notification:', notifErr);
                 }
+            }
+
+            // Série faite pour un autre chauffeur : une seule notification pour le groupe
+            if (firstStart) {
+                await notifyReservationCreated({
+                    vehicleId,
+                    reservation: { start: new Date(firstStart), end: new Date(lastEnd), userEmail, userName, status },
+                    actor: session.user,
+                    slots: created.length,
+                });
             }
 
             return NextResponse.json({
@@ -457,12 +473,13 @@ async function postHandler(request: Request, props: { params: Promise<{ id: stri
 
                 // Un seul envoi pour ADMIN, présidents, cadres et responsables véhicule : qui cumule plusieurs rôles ne reçoit qu'une notification
                 await sendPushNotification({
-                    roles: ['ADMIN', 'PRESIDENT', 'CADRE', ROLES.RESP_VEHICULE],
+                    roles: RESERVATION_VALIDATOR_ROLES,
                     headings: { fr: `📋 Nouvelle demande de réservation`, en: `📋 New reservation request` },
                     contents: {
                         fr: `${requesterName} demande ${vehicleName} du ${start.toLocaleDateString('fr-FR', { timeZone: 'Europe/Paris' })} au ${end.toLocaleDateString('fr-FR', { timeZone: 'Europe/Paris' })}. En attente de validation.`,
                         en: `${requesterName} requests ${vehicleName} from ${start.toLocaleDateString('fr-FR', { timeZone: 'Europe/Paris' })} to ${end.toLocaleDateString('fr-FR', { timeZone: 'Europe/Paris' })}. Pending validation.`
                     },
+                    mail: { kind: 'reservation-requested', vehicle: vehicleName, start, end },
                     url: `/vehicles/${encodeURIComponent(vehicleName)}`,
                     ulId: vehicleUlId
                 });
@@ -470,6 +487,13 @@ async function postHandler(request: Request, props: { params: Promise<{ id: stri
                 console.error('Failed to send reservation notification:', notifErr);
             }
         }
+
+        // Réservation faite pour un autre chauffeur : il est prévenu
+        await notifyReservationCreated({
+            vehicleId,
+            reservation: { start, end, userEmail, userName, status },
+            actor: session.user,
+        });
 
         return NextResponse.json({ success: true, id, status }, { status: 201 });
     } catch (error) {

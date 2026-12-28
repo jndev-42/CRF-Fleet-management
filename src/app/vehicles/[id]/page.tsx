@@ -173,6 +173,9 @@ function VehicleDetailPageContent() {
     // la section répondrait 403 pour le véhicule d'une UL ouvert depuis la vue globale.
     const showFleetHistory = !isDtDriver && (!session?.user?.dtId || vehicle?.ulId === session.user.ulId);
 
+    // Carnet de bord : gestionnaire dont le périmètre couvre le véhicule (même règle que son API).
+    const showLogbook = canManageVehicles(userRoles) && (!isCrossUl || isDtManager || isSuperAdmin(sessionRoles));
+
     // Determine whether there's an active (un-checked-in) trip to render Check-In UI
     const activeTrip = vehicle?.trips.find((t) => !t.checkInAt);
     const canCheckIn = activeTrip ? (
@@ -345,6 +348,7 @@ function VehicleDetailPageContent() {
                 <TripHistoryList
                     vehicle={vehicle}
                     userRoles={userRoles}
+                    showLogbook={showLogbook}
                     onClearHistory={async () => {
                         try {
                             const res = await fetch(`/api/vehicles/${vehicle.id}/trips`, { method: 'DELETE' });

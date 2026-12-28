@@ -12,6 +12,13 @@ interface BugReportModalProps {
   onClose: () => void;
 }
 
+/** Adresse de la page, sans le jeton des liens de désinscription : il permet de couper les mails d'un compte. */
+function reportedUrl(): string {
+  const url = new URL(window.location.href);
+  if (url.searchParams.has('token')) url.searchParams.set('token', 'xxx');
+  return url.toString();
+}
+
 export default function BugReportModal({ consoleLogs, networkLogs, onClose }: BugReportModalProps) {
     useEscapeKey(onClose);
   const [type, setType] = useState<ReportType>('bug');
@@ -36,7 +43,7 @@ export default function BugReportModal({ consoleLogs, networkLogs, onClose }: Bu
         headers: { 'Content-Type': 'application/json' },
         // Une demande d'évolution n'emporte aucune trace (ni logs, ni réseau, ni navigateur).
         body: JSON.stringify(isFeature
-          ? { type, title, description, pageUrl: window.location.href }
+          ? { type, title, description, pageUrl: reportedUrl() }
           : {
               type,
               title,
@@ -44,7 +51,7 @@ export default function BugReportModal({ consoleLogs, networkLogs, onClose }: Bu
               logs: logsText,
               networkLogs: networkText,
               userAgent: navigator.userAgent,
-              pageUrl: window.location.href,
+              pageUrl: reportedUrl(),
             }),
       });
       if (res.ok) {

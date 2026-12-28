@@ -13,6 +13,9 @@ checkout stays open to every active account, papers only checked for a driver). 
 (invariant: a driver of a secondary UL is also a driver in their home UL; the `UserUL.roles` CSV is not read). `isLicenseBlocked`
 returns `false` for a non-driver, `true` for an unknown account. Routes that write roles apply `applyDriverRoleTransition`
 inside their transaction (non-driver → driver: grace starts today; driver → non-driver: state cleared).
+`getLicenseStatus` is the single rule for the banner, the borrow guard and the reminders. An expired validation starts its
+14 days **only** in the daily check (`alerts/papersCheck.ts`, `/api/cron/daily-alerts`); no read, visit or checkout writes.
+Until then `validated: false`, `daysLeft: null`, `blocked: false`. All "today" values are Paris days (`parisDay`).
 
 ## renault.ts
 **Pure fetch client — knows nothing about the domain.** Gigya → Kamereon auth from a
@@ -92,6 +95,7 @@ Sans `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` / `VAPID_SUBJECT`, aucun push n'es
 const { sendPushNotification } = await import('@/lib/push');
 ```
 Also create a `Notification` DB row alongside every push so the in-app bell shows it.
+Le paramètre `mail` est obligatoire : chaque notification part aussi par mail neutre (`mail/`), voir « Notifications par mail » dans le `CLAUDE.md` racine.
 
 ## stats-trips.ts / stats-expenses.ts
 Split by domain: trip stats (`buildTripWhere`, `fetchStatsData`) vs expense-report stats (`fetchExpenseStatsData`).

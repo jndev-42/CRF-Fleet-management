@@ -12,15 +12,22 @@ vi.mock('@/lib/db', async () => {
 });
 vi.mock('@/auth', () => ({ auth: vi.fn() }));
 
+// Le contenu du mail est couvert par `mail.test.ts` : ici, on vérifie ce que la route lui transmet.
+vi.mock('@/lib/mail/send', () => ({ scheduleNotificationMail: vi.fn(async () => undefined) }));
+
 import { POST as postReservation } from '@/app/api/vehicles/[id]/reservations/route';
 import { PATCH as patchReservation, DELETE as deleteReservation } from '@/app/api/reservations/[id]/route';
 import { PATCH as patchRecurrence, DELETE as deleteRecurrence } from '@/app/api/reservations/recurrence/[groupId]/route';
 import { POST as postIncident } from '@/app/api/incidents/route';
 import { PATCH as patchIncident } from '@/app/api/incidents/[id]/route';
 import { auth } from '@/auth';
+import { scheduleNotificationMail } from '@/lib/mail/send';
 import { db, seedRoles, seedUser, seedUserRole, seedUserUL, seedVehicle, seedIncident } from './setup';
 
 const mockedAuth = vi.mocked(auth);
+
+/** Notifications confiées au canal mail, dans l'ordre des appels. */
+const sentMails = () => vi.mocked(scheduleNotificationMail).mock.calls.map(([call]) => call.mail);
 
 const HOUR = 60 * 60 * 1000;
 const iso = (offsetHours: number) => new Date(Date.now() + offsetHours * HOUR).toISOString();
@@ -46,6 +53,7 @@ async function seedReservation(overrides: Partial<{
 }
 
 beforeEach(async () => {
+    vi.mocked(scheduleNotificationMail).mockClear();
     await seedRoles();
     await db.execute(`INSERT OR IGNORE INTO "UniteLocale" (id, name, slug) VALUES ('ul-paris-18', 'Paris 18', 'ul-paris-18')`);
     await seedVehicle({ id: 'VL001', name: 'VL 186' });
@@ -88,6 +96,7 @@ describe('POST /api/vehicles/[id]/reservations — demande en attente', () => {
         expect(adminNotifs).toHaveLength(1);
         expect(adminNotifs[0].url).toBe('/vehicles/VL%20186');
         expect(await notifsFor('user-pres')).toHaveLength(1);
+        expect(sentMails()).toEqual([{ kind: 'reservation-requested', vehicle: 'VL 186', start: expect.any(Date), end: expect.any(Date) }]);
         // D5 : le cadre garde la notification de demande de réservation ; le responsable véhicule y est ajouté.
         expect(await notifsFor('user-cadre')).toHaveLength(1);
         expect(await notifsFor('user-respveh')).toHaveLength(1);
@@ -120,6 +129,7 @@ describe('POST /api/vehicles/[id]/reservations — demande en attente', () => {
         const notifs = await notifsFor('user-admin');
         expect(notifs).toHaveLength(1);
         expect(notifs[0].url).toBe('/vehicles/VL%20186');
+        expect(sentMails()).toEqual([{ kind: 'recurrence-requested', vehicle: 'VL 186', slots: (await res.json()).created }]);
         expect(await notifsFor('user-cadre')).toHaveLength(1);
         expect(await notifsFor('user-respveh')).toHaveLength(1);
     });
@@ -127,7 +137,7 @@ describe('POST /api/vehicles/[id]/reservations — demande en attente', () => {
 
 describe('PATCH /api/reservations/[id] — validation', () => {
     it('notifie le demandeur (lien relatif)', async () => {
-        await seedReservation();
+        const { startTime, endTime } = await seedReservation();
         asUser('admin@dev.local', 'user-admin', ['ADMIN']);
 
         const res = await patchReservation(new Request('http://localhost/api/reservations/res-1', { method: 'PATCH' }), { params: Promise.resolve({ id: 'res-1' }) });
@@ -136,6 +146,7 @@ describe('PATCH /api/reservations/[id] — validation', () => {
         const notifs = await notifsFor('user-chvl');
         expect(notifs).toHaveLength(1);
         expect(notifs[0].title).toBe('✅ Réservation validée');
+        expect(sentMails()).toEqual([{ kind: 'reservation-validated', vehicle: 'VL 186', start: new Date(startTime), end: new Date(endTime) }]);
         expect(notifs[0].url).toBe('/vehicles/VL%20186');
     });
 
@@ -164,7 +175,7 @@ describe('DELETE /api/reservations/[id] — annulation', () => {
     const del = () => deleteReservation(new Request('http://localhost/api/reservations/res-1', { method: 'DELETE' }), { params: Promise.resolve({ id: 'res-1' }) });
 
     it('notifie le demandeur quand un responsable supprime une réservation future', async () => {
-        await seedReservation({ status: 'VALIDATED' });
+        const { startTime, endTime } = await seedReservation({ status: 'VALIDATED' });
         asUser('admin@dev.local', 'user-admin', ['ADMIN']);
 
         expect((await del()).status).toBe(200);
@@ -173,6 +184,7 @@ describe('DELETE /api/reservations/[id] — annulation', () => {
         expect(notifs).toHaveLength(1);
         expect(notifs[0].title).toBe('❌ Réservation annulée');
         expect(notifs[0].message).toContain('VL 186');
+        expect(sentMails()).toEqual([{ kind: 'reservation-cancelled', vehicle: 'VL 186', start: new Date(startTime), end: new Date(endTime) }]);
         expect(notifs[0].url).toBe('/vehicles/VL%20186');
     });
 
@@ -205,8 +217,8 @@ describe('/api/reservations/recurrence/[groupId]', () => {
     const params = { params: Promise.resolve({ groupId: 'grp-1' }) };
 
     it('DELETE par un responsable : le demandeur reçoit une seule notification pour la série', async () => {
-        await seedReservation({ id: 'r1', recurrenceGroupId: 'grp-1', startTime: iso(24), endTime: iso(26) });
-        await seedReservation({ id: 'r2', recurrenceGroupId: 'grp-1', startTime: iso(48), endTime: iso(50) });
+        const first = await seedReservation({ id: 'r1', recurrenceGroupId: 'grp-1', startTime: iso(24), endTime: iso(26) });
+        const last = await seedReservation({ id: 'r2', recurrenceGroupId: 'grp-1', startTime: iso(48), endTime: iso(50) });
         asUser('admin@dev.local', 'user-admin', ['ADMIN']);
 
         const res = await deleteRecurrence(new Request('http://localhost/x', { method: 'DELETE' }), params);
@@ -216,6 +228,9 @@ describe('/api/reservations/recurrence/[groupId]', () => {
         expect(notifs).toHaveLength(1);
         expect(notifs[0].title).toBe('❌ Réservation annulée');
         expect(notifs[0].message).toContain('2 occurrence(s)');
+        expect(sentMails()).toEqual([{
+            kind: 'recurrence-cancelled', vehicle: 'VL 186', slots: 2, start: new Date(first.startTime), end: new Date(last.endTime),
+        }]);
     });
 
     it('DELETE par le demandeur : aucune notification', async () => {
@@ -237,6 +252,7 @@ describe('/api/reservations/recurrence/[groupId]', () => {
         const notifs = await notifsFor('user-chvl');
         expect(notifs).toHaveLength(1);
         expect(notifs[0].url).toBe('/vehicles/VL%20186');
+        expect(sentMails()).toEqual([{ kind: 'recurrence-validated', vehicle: 'VL 186', slots: 1, skipped: 0 }]);
     });
 });
 

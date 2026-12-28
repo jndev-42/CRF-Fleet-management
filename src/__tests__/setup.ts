@@ -91,6 +91,8 @@ async function createTables() {
     commentsIn TEXT,
     checklistOut TEXT,
     checklistIn TEXT,
+    checklistOutLabels TEXT,
+    checklistInLabels TEXT,
     driveFolderId TEXT,
     parkingPhoto TEXT,
     renaultDataValidated INTEGER DEFAULT NULL,

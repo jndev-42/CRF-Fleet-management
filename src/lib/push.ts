@@ -1,7 +1,12 @@
 import crypto from 'crypto';
 import webpush from 'web-push';
 import { db } from '@/lib/db';
+import { NOT_GLOBALLY_INACTIVE_SQL } from '@/lib/blockedAccounts';
 import { isDemoRequest } from '@/lib/demo/server';
+import { currentMailEnv, staysInApp } from '@/lib/mail/mode';
+import { mailAudience } from '@/lib/mail/audience';
+import { resolveNotice, type MailNotice, type MailNoticeKind } from '@/lib/mail/notices';
+import { scheduleNotificationMail } from '@/lib/mail/send';
 import { getErrorMessage } from '@/lib/utils/error';
 import { findDtHolderIds, findDtRecipientIds, findHomeUlIds } from '@/lib/dt/recipients';
 import { getBackingDtId } from '@/lib/dt/backing';
@@ -18,20 +23,92 @@ export interface PushPayload {
 }
 
 /**
- * Exclut un compte bloqué par ses rôles globaux (`UserRole`) : INACTIF, ou GUEST
- * (valeur héritée équivalente). Même dominance que `isInactive` (`roles.ts`) — un
- * compte qui le porte ne reçoit rien, quels que soient ses autres rôles.
+ * Comptes visés par un envoi aux `roles` dans l'UL `ulId` : règles de `sendPushNotification`. Sert aux
+ * appelants dont le texte dépend du destinataire ; ils envoient ensuite par `notifyUsers`.
+ * `withSuperAdmins: false` : `ADMIN` ne couvre pas SUPER_ADMIN.
  */
-const NOT_GLOBALLY_INACTIVE_SQL = `NOT EXISTS (
-    SELECT 1 FROM "UserRole" uri
-    JOIN "Role" ri ON uri.roleId = ri.id
-    WHERE uri.userId = u.id AND ri.name IN ('INACTIF', 'GUEST')
-)`;
+export async function findRoleRecipients(
+    roles: string[],
+    ulId?: string,
+    { withSuperAdmins = true }: { withSuperAdmins?: boolean } = {},
+): Promise<string[]> {
+    if (roles.length === 0) return [];
+    // UL d'appui d'une DT (véhicule propre de la DT) : personne n'y est rattaché, les
+    // destinataires sont les porteurs du rôle DT de cette DT, quels que soient les rôles demandés.
+    const backingDtId = ulId ? await getBackingDtId(ulId) : null;
+    if (backingDtId) return findDtRecipientIds(backingDtId);
+
+    const roleNames = Array.from(new Set(roles.flatMap(role => (role === 'ADMIN' && withSuperAdmins ? ['ADMIN', 'SUPER_ADMIN'] : [role]))));
+    const placeholders = roleNames.map(() => '?').join(',');
+    if (!ulId || ulId === 'default') {
+        const res = await db.execute({
+            sql: `
+                SELECT DISTINCT u.id
+                FROM "User" u
+                JOIN "UserRole" ur ON u.id = ur.userId
+                JOIN "Role" r ON ur.roleId = r.id
+                WHERE r.name IN (${placeholders})
+                  AND ${NOT_GLOBALLY_INACTIVE_SQL}
+            `,
+            args: roleNames,
+        });
+        return res.rows.map(row => row.id as string);
+    }
+
+    const roleConditions = roleNames.map(() => `',' || uu.roles || ',' LIKE ?`).join(' OR ');
+    const res = await db.execute({
+        sql: `
+            SELECT DISTINCT u.id
+            FROM "User" u
+            JOIN "UserUL" uu ON u.id = uu.userId
+            WHERE uu.ulId = ?
+              AND (
+                (uu.roles IS NOT NULL AND uu.roles != ''
+                  AND (${roleConditions})
+                  AND ',' || uu.roles || ',' NOT LIKE '%,INACTIF,%'
+                  AND ',' || uu.roles || ',' NOT LIKE '%,GUEST,%')
+                OR
+                ((uu.roles IS NULL OR uu.roles = '') AND EXISTS (
+                   SELECT 1 FROM "UserRole" ur
+                   JOIN "Role" r ON ur.roleId = r.id
+                   WHERE ur.userId = u.id AND r.name IN (${placeholders})
+                ) AND ${NOT_GLOBALLY_INACTIVE_SQL})
+              )
+        `,
+        args: [ulId, ...roleNames.map(role => `%,${role},%`), ...roleNames],
+    });
+    return res.rows.map(row => row.id as string);
+}
+
+/**
+ * Comptes qui reçoivent par mail une notification adressée aux `roles` : le responsable de la
+ * fonction, sinon le rang suivant (`mail/audience.ts`). `excludeUserId` : auteur de l'action.
+ */
+export async function findMailRecipients(
+    kind: MailNoticeKind,
+    roles: string[],
+    ulId?: string,
+    excludeUserId?: string | string[],
+): Promise<string[]> {
+    if (roles.length === 0) return [];
+    const audience = mailAudience(kind);
+    for (const rank of audience?.ranks ?? [roles]) {
+        const holders = await findRoleRecipients([...rank], ulId, { withSuperAdmins: !audience?.withoutSuperAdmins });
+        const others = uniqueRecipients(holders, excludeUserId);
+        // Un responsable désigné suffit, même s'il est l'auteur de l'action, sauf s'il ne peut pas la traiter.
+        if (others.length > 0 || (holders.length > 0 && !audience?.authorCannotAct)) return others;
+    }
+    return [];
+}
 
 /**
  * Notifie les utilisateurs porteurs d'au moins un des `roles` (dans l'UL `ulId` si fournie) :
  * une notification in-app (table `Notification`) par utilisateur, puis un envoi Web Push
- * (W3C, VAPID) vers chacun de ses appareils abonnés.
+ * (W3C, VAPID) vers chacun de ses appareils abonnés, et un mail neutre envoyé après la réponse.
+ * Le mail ne part qu'au responsable de la fonction (`findMailRecipients`) et aux `userIds` nommés.
+ *
+ * `mail` porte le type de notification et ses seules données autorisées par mail (`mail/notices.ts`) :
+ * ni nom de personne, ni montant, ni motif, ni texte libre. Le mail ne reprend jamais `headings` ni `contents`.
  *
  * `ADMIN` couvre aussi SUPER_ADMIN. `RESPO` désigne le responsable d'activité (notes de frais) :
  * pour joindre présidents et cadres, les nommer explicitement. `RESP_VEHICULE` (responsable véhicule)
@@ -47,6 +124,7 @@ export async function sendPushNotification({
     roles,
     headings,
     contents,
+    mail,
     url,
     ulId,
     userIds,
@@ -55,81 +133,23 @@ export async function sendPushNotification({
     roles: string[];
     headings: { [key: string]: string };
     contents: { [key: string]: string };
+    mail: MailNotice;
     url?: string;
     ulId?: string;
     userIds?: string[];
     excludeUserId?: string | string[];
 }) {
     try {
-        let expandedRoleNames: string[] = [];
-        for (const roleName of roles) {
-            if (roleName === 'ADMIN') {
-                expandedRoleNames.push('ADMIN', 'SUPER_ADMIN');
-            } else {
-                expandedRoleNames.push(roleName);
-            }
-        }
-        expandedRoleNames = Array.from(new Set(expandedRoleNames));
-
         const title = headings.fr || headings.en || 'Nouvelle notification';
         const message = contents.fr || contents.en || '';
-        let targetedUserIds: string[] = [];
-        // UL d'appui d'une DT (véhicule propre de la DT) : personne n'y est rattaché, les
-        // destinataires sont les porteurs du rôle DT de cette DT, quels que soient les rôles demandés.
-        const backingDtId = ulId ? await getBackingDtId(ulId) : null;
-
-        if (expandedRoleNames.length > 0 && backingDtId) {
-            targetedUserIds = await findDtRecipientIds(backingDtId);
-        } else if (expandedRoleNames.length > 0) {
-            let res;
-            if (ulId && ulId !== 'default') {
-                const placeholders = expandedRoleNames.map(() => '?').join(',');
-                const roleConditions = expandedRoleNames.map(() => `',' || uu.roles || ',' LIKE ?`).join(' OR ');
-                const roleLikeArgs = expandedRoleNames.map(role => `%,${role},%`);
-
-                res = await db.execute({
-                    sql: `
-                        SELECT DISTINCT u.id
-                        FROM "User" u
-                        JOIN "UserUL" uu ON u.id = uu.userId
-                        WHERE uu.ulId = ?
-                          AND (
-                            (uu.roles IS NOT NULL AND uu.roles != ''
-                              AND (${roleConditions})
-                              AND ',' || uu.roles || ',' NOT LIKE '%,INACTIF,%'
-                              AND ',' || uu.roles || ',' NOT LIKE '%,GUEST,%')
-                            OR
-                            ((uu.roles IS NULL OR uu.roles = '') AND EXISTS (
-                               SELECT 1 FROM "UserRole" ur
-                               JOIN "Role" r ON ur.roleId = r.id
-                               WHERE ur.userId = u.id AND r.name IN (${placeholders})
-                            ) AND ${NOT_GLOBALLY_INACTIVE_SQL})
-                          )
-                    `,
-                    args: [ulId, ...roleLikeArgs, ...expandedRoleNames]
-                });
-            } else {
-                const placeholders = expandedRoleNames.map(() => '?').join(',');
-                res = await db.execute({
-                    sql: `
-                        SELECT DISTINCT u.id 
-                        FROM "User" u
-                        JOIN "UserRole" ur ON u.id = ur.userId
-                        JOIN "Role" r ON ur.roleId = r.id
-                        WHERE r.name IN (${placeholders})
-                          AND ${NOT_GLOBALLY_INACTIVE_SQL}
-                    `,
-                    args: expandedRoleNames
-                });
-            }
-
-            targetedUserIds = res.rows.map(row => row.id as string);
-        }
-
-        targetedUserIds = uniqueRecipients([...targetedUserIds, ...(userIds ?? [])], excludeUserId);
+        const byRole = await findRoleRecipients(roles, ulId);
+        const targetedUserIds = uniqueRecipients([...byRole, ...(userIds ?? [])], excludeUserId);
+        const mailedByRole = await findMailRecipients(mail.kind, roles, ulId, excludeUserId);
+        const mailedUserIds = uniqueRecipients([...mailedByRole, ...(userIds ?? [])], excludeUserId);
         await insertNotifications(targetedUserIds, { title, message, url, ulId });
+        await scheduleNotificationMail({ userIds: mailedUserIds, mail, url, ulId });
 
-        return await deliverWebPush(targetedUserIds, { title, body: message, url });
+        return await deliverWebPush(targetedUserIds, { title, body: message, url }, mail);
     } catch (error) {
         console.error('Error sending push or in-app notification:', error);
         return false;
@@ -137,21 +157,26 @@ export async function sendPushNotification({
 }
 
 /**
- * Notifie des utilisateurs nommés (in-app + Web Push), au plus une fois chacun.
+ * Notifie des utilisateurs nommés (in-app + Web Push + mail), au plus une fois chacun.
+ * `mail` : voir `sendPushNotification`. `mailUserIds` : qui reçoit le mail, si ce ne sont pas tous les `userIds`.
  * `excludeUserId` écarte l'auteur de l'action : on ne notifie jamais quelqu'un de sa propre action.
  * Ne lève jamais : un échec ne doit pas faire échouer la route appelante.
  */
 export async function notifyUsers({
     userIds,
+    mailUserIds,
     title,
     message,
+    mail,
     url,
     ulId,
     excludeUserId
 }: {
     userIds: string[];
+    mailUserIds?: string[];
     title: string;
     message: string;
+    mail: MailNotice;
     url?: string;
     ulId?: string;
     excludeUserId?: string | string[];
@@ -159,7 +184,10 @@ export async function notifyUsers({
     try {
         const recipients = uniqueRecipients(userIds, excludeUserId);
         await insertNotifications(recipients, { title, message, url, ulId });
-        return await deliverWebPush(recipients, { title, body: message, url });
+        await scheduleNotificationMail({
+            userIds: mailUserIds ? uniqueRecipients(mailUserIds, excludeUserId) : recipients, mail, url, ulId,
+        });
+        return await deliverWebPush(recipients, { title, body: message, url }, mail);
     } catch (error) {
         console.error('Error sending push or in-app notification:', error);
         return false;
@@ -216,9 +244,11 @@ function truncateForPush(body: string): string {
  * seuls les abonnements expirés (404/410) sont purgés.
  * En mode démo, rien n'est envoyé : la base démo recopie les abonnements réels, un push
  * atteindrait de vrais appareils. La notification in-app (en base démo) suffit.
+ * De même, une tâche planifiée lancée en preview ou en dev, sur une copie de la production, n'envoie rien.
  */
-async function deliverWebPush(userIds: string[], payload: PushPayload): Promise<boolean> {
+async function deliverWebPush(userIds: string[], payload: PushPayload, notice: MailNotice): Promise<boolean> {
     if (await isDemoRequest()) return true;
+    if (staysInApp(resolveNotice(notice).origin, currentMailEnv())) return true;
 
     const publicKey = process.env.VAPID_PUBLIC_KEY;
     const privateKey = process.env.VAPID_PRIVATE_KEY;

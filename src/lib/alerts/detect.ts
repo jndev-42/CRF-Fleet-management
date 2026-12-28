@@ -216,3 +216,23 @@ export function buildDesinfMessage(alert: DesinfAlert): { title: string; message
         ? { title: `Désinfection dépassée : ${name}`, message: `La désinfection de ${name} devait être faite avant le ${formatFrDay(nextDesinfMaxDate)}.` }
         : { title: `Désinfection bientôt due : ${name}`, message: `La prochaine désinfection de ${name} est à faire avant le ${formatFrDay(nextDesinfMaxDate)}.` };
 }
+
+/** Véhicules nommés par étape ; au-delà, leur nombre. */
+const MAX_LISTED_DESINF = 4;
+
+export const DESINF_DIGEST_TITLE = 'Désinfections : alertes du jour';
+
+/** Texte commun à l'appli, au push et au mail quand plusieurs véhicules d'une UL sont signalés le même jour. */
+export function buildDesinfDigestMessage(alerts: DesinfAlert[]): string {
+    const section = (stage: DesinfStage, singular: string, plural: string): string[] => {
+        const mine = alerts.filter(alert => alert.stage === stage);
+        if (mine.length === 0) return [];
+        const listed = mine.slice(0, MAX_LISTED_DESINF).map(({ vehicle }) => `${vehicle.name} (${formatFrDay(vehicle.nextDesinfMaxDate)})`);
+        const rest = mine.length - listed.length;
+        return [`${mine.length} ${mine.length > 1 ? plural : singular} : ${listed.join(', ')}${rest > 0 ? ` et ${rest} autre${rest > 1 ? 's' : ''}` : ''}.`];
+    };
+    return [
+        ...section('overdue', 'désinfection dépassée', 'désinfections dépassées'),
+        ...section('soon', 'désinfection bientôt due', 'désinfections bientôt dues'),
+    ].join(' ');
+}

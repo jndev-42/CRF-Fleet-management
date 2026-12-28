@@ -1,5 +1,7 @@
 import { z } from 'zod';
-import { getCtSchedule, getPollutionSchedule, getNextRevision, parisDay, addYears } from '@/lib/maintenanceUtils';
+import { ctCycleYears, getCtSchedule, getPollutionSchedule, getNextRevision, parisDay, addYears } from '@/lib/maintenanceUtils';
+import { isVpspVehicleType } from '@/lib/mission-types';
+import { canonicalVehicleType } from '@/lib/vehicleTypes';
 import type { MaintenanceRecord } from '@/app/vehicles/[id]/types';
 import { isValidIsoDate } from './tasks';
 
@@ -43,6 +45,9 @@ export const CONTROL_STATE_LABELS: Record<ControlState, string> = {
     OVERDUE: 'Dépassée',
     TO_SCHEDULE: 'À dater',
 };
+
+/** Lien vers l'onglet Contrôles (notification). */
+export const CONTROLS_TAB_URL = '/vehicles?vue=suivi&onglet=controles';
 
 /** Seuil « Sous 30 jours » (dépassées comprises). */
 export const CONTROL_SOON_DAYS = 30;
@@ -196,6 +201,27 @@ function vehicleDues(v: ControlVehicle, records: MaintenanceRecord[]): { type: C
     return out;
 }
 
+/** Le contrôle est-il suivi sur ce véhicule, que son échéance soit calculable ou non ? */
+function isControlTracked(v: ControlVehicle, type: ControlType): boolean {
+    switch (type) {
+        case 'CT': return ctCycleYears(v.type) !== null;
+        // Suivie au seul kilométrage, une révision n'a pas d'échéance datée : non traitée.
+        case 'REVISION': return v.revisionYearInterval !== null;
+        // Hors VPSP, `desinfTracking` demande une désinfection à chaque retour, sans échéance périodique.
+        case 'DESINFECTION': return v.desinfTracking && isVpspVehicleType(v.type);
+        case 'POLLUTION': return v.pollutionTracking && canonicalVehicleType(v.type) !== 'Remorque';
+    }
+}
+
+/**
+ * Contrôles suivis dont l'échéance n'est pas calculable, que `computeControls` omet.
+ * `records` : passages d'entretien de CE véhicule.
+ */
+export function unknownDueControls(v: ControlVehicle, records: MaintenanceRecord[]): ControlType[] {
+    const dated = new Set(vehicleDues(v, records).map(d => d.type));
+    return CONTROL_TYPES.filter(type => isControlTracked(v, type) && !dated.has(type));
+}
+
 /** Prochaines échéances d'un véhicule (`YYYY-MM-DD`, `null` si non calculable ou non suivie). */
 export interface VehicleDueDates {
     nextCtDate: string | null;
@@ -220,6 +246,14 @@ export function computeVehicleDueDates(v: ControlVehicle, records: MaintenanceRe
         nextRevisionRemainingKm: revision?.remainingKm ?? null,
         nextDesinfDate: byType.get('DESINFECTION')?.dueDate ?? null,
     };
+}
+
+/**
+ * Échéance passée ou, pour une révision, kilométrage atteint — indépendamment du rendez-vous, qui
+ * change l'état affiché (« RDV fixé ») mais pas le dépassement.
+ */
+export function isControlOverdue(due: Pick<ControlRow, 'dueDate' | 'remainingKm'>, today: string): boolean {
+    return due.dueDate < today || (due.remainingKm !== null && due.remainingKm <= 0);
 }
 
 /**
@@ -250,10 +284,10 @@ export function computeControls(
             const key = `${v.id}:${due.type}`;
             const appointment = appointmentByKey.get(key) ?? null;
             const appointmentPast = !!appointment && appointment.appointmentDate < today;
-            const kmReached = due.remainingKm !== null && due.remainingKm <= 0;
+            const overdue = isControlOverdue(due, today);
             const state: ControlState = appointment && !appointmentPast
                 ? 'SCHEDULED'
-                : due.dueDate < today || kmReached ? 'OVERDUE' : 'TO_SCHEDULE';
+                : overdue ? 'OVERDUE' : 'TO_SCHEDULE';
             rows.push({
                 key,
                 vehicle: { id: v.id, name: v.name, plate: v.plate, type: v.type },
@@ -264,7 +298,7 @@ export function computeControls(
                 appointment,
                 appointmentPast,
                 state,
-                soon: due.dueDate <= soonLimit || kmReached,
+                soon: due.dueDate <= soonLimit || overdue,
             });
         }
     }
