@@ -39,7 +39,7 @@ export const RESERVATION_STATE_TEXT: Record<ReservationState, string> = {
 /** Demande en attente ; `slots` : créneaux à venir d'une série, absent pour une réservation simple. */
 export interface WaitingRequest { start: Date; end: Date; slots?: number }
 
-/** Données autorisées de chaque notification (N1 à N40 du catalogue). */
+/** Données autorisées de chaque notification (N1 à N41 du catalogue). */
 interface NoticeData {
     /** N1 */ 'reservation-requested': PeriodData;
     /** N2 */ 'recurrence-requested': VehicleData & { slots: number };
@@ -83,6 +83,7 @@ interface NoticeData {
     /** N39 */ 'expense-waiting': { toValidate: number; toPay: number };
     /** N40 */ 'expense-no-treasurer': NoData;
     /** N40, rappel */ 'expense-waiting-no-treasurer': { count: number };
+    /** N41 */ 'mission-report-created': NoData;
 }
 
 export type MailNoticeKind = keyof NoticeData;
@@ -288,6 +289,13 @@ const NOTICES: { [K in MailNoticeKind]: NoticeDefinition<K> } = {
         text: () => ({
             subject: 'Incident de mission déclaré',
             sentence: "Un incident de mission a été déclaré. Le détail est dans l'appli.",
+        }),
+    },
+    'mission-report-created': {
+        category: 'missions', origin: 'action',
+        text: () => ({
+            subject: 'Nouveau rapport de mission',
+            sentence: "Un nouveau rapport de mission a été enregistré. Le détail est dans l'appli.",
         }),
     },
     'stock-digest': {

@@ -30,7 +30,7 @@ vi.mock('nodemailer', () => ({ createTransport }));
 import { after } from 'next/server';
 import { auth } from '@/auth';
 import { PATCH as patchReservation } from '@/app/api/reservations/[id]/route';
-import { notifyMissionIncident } from '@/lib/missions/incident-alert';
+import { notifyMissionIncident, notifyMissionReportCreated } from '@/lib/missions/incident-alert';
 import { isDemoRequest } from '@/lib/demo/server';
 import type { MailNotice } from '@/lib/mail/notices';
 import { verifyUnsubscribeToken } from '@/lib/mail/unsubscribe';
@@ -321,6 +321,60 @@ describe('production', () => {
         expect(row.message).toContain('ACR');
     });
 
+    it('nouveau rapport de mission sans incident : mail neutre, lien direct, désinscription « missions », auteur exclu', async () => {
+        await seedUser({ id: 'auteur', email: 'auteur@test.com', name: 'Camille Durand' });
+        await seedUserUL({ userId: 'auteur', ulId: UL, roles: ['RESP_MISSION'] });
+        await seedUser({ id: 'resp', email: 'resp@test.com', name: 'Alex Lefevre' });
+        await seedUserUL({ userId: 'resp', ulId: UL, roles: ['RESP_MISSION'] });
+
+        await notifyMissionReportCreated(
+            { id: 'm2', missionName: 'Poste Gare du Nord', ulId: UL, dtCode: null, submittedBy: 'auteur' },
+            [],
+            'auteur',
+        );
+        await runAfter();
+
+        expect(recipients()).toEqual(['resp@test.com']);
+        const [mail] = sent();
+        expect(mail.subject).toBe('Nouveau rapport de mission');
+        expect(mail.text).toContain("Un nouveau rapport de mission a été enregistré. Le détail est dans l'appli.");
+        expect(mail.text).toContain('https://flotte.example/missions/m2');
+        expect(unsubscribeTarget(mail)).toEqual({
+            page: 'https://flotte.example/desinscription-mails',
+            claims: { userId: 'resp', category: 'missions' },
+        });
+        expect(JSON.stringify(mail)).not.toMatch(/Gare du Nord|Camille|Durand|Alex|Lefevre/);
+        expect((mail as unknown as { attachments?: unknown }).attachments).toBeUndefined();
+
+        const rows = (await db.execute(`SELECT userId, title, message FROM "Notification"`)).rows;
+        expect(rows).toHaveLength(1);
+        expect(rows[0]).toMatchObject({
+            userId: 'resp',
+            title: 'Nouveau rapport de mission — Poste Gare du Nord',
+            message: 'Un nouveau compte rendu de mission a été enregistré.',
+        });
+    });
+
+    it('nouveau rapport de mission : RESP_MISSION ayant coupé « missions » ou tout coupé ne reçoit pas le mail, garde l\'in-app, sans repli aux admins', async () => {
+        await seedUser({ id: 'resp1', email: 'resp1@test.com' });
+        await seedUserUL({ userId: 'resp1', ulId: UL, roles: ['RESP_MISSION'] });
+        await setPreference('resp1', '{"missions":false}');
+        await seedUser({ id: 'resp2', email: 'resp2@test.com' });
+        await seedUserUL({ userId: 'resp2', ulId: UL, roles: ['RESP_MISSION'] });
+        await setPreference('resp2', '{"enabled":false}');
+        await seedUser({ id: 'adm', email: 'adm@test.com' });
+        await seedUserUL({ userId: 'adm', ulId: UL, roles: ['ADMIN'] });
+
+        await notifyMissionReportCreated(
+            { id: 'm3', missionName: 'DPS Stade', ulId: UL, dtCode: null, submittedBy: null },
+            [],
+        );
+        await runAfter();
+
+        expect(recipients()).toEqual([]);
+        expect(await notified()).toEqual(['resp1', 'resp2']);
+    });
+
     it('chaque mail porte le lien de désinscription de son destinataire, sans son adresse', async () => {
         await seedPeople('u1', 'u2');
         await notify(['u1', 'u2'], { kind: 'expense-paid' });
@@ -484,6 +538,21 @@ describe('compteur journalier', () => {
         await runAfter();
         expect(await counts()).toEqual([['2026-12-23', 1, 0]]);
     });
+
+    it('production : un nouveau rapport de mission incrémente le compteur journalier', async () => {
+        await seedUser({ id: 'resp1', email: 'resp1@test.com' });
+        await seedUserUL({ userId: 'resp1', ulId: UL, roles: ['RESP_MISSION'] });
+        await seedUser({ id: 'resp2', email: 'resp2@test.com' });
+        await seedUserUL({ userId: 'resp2', ulId: UL, roles: ['RESP_MISSION'] });
+
+        await notifyMissionReportCreated(
+            { id: 'm-count', missionName: 'PAPS Mairie', ulId: UL, dtCode: null, submittedBy: null },
+            [],
+        );
+        await runAfter();
+
+        expect(await counts()).toEqual([['2026-12-23', 2, 0]]);
+    });
 });
 
 describe('hors production', () => {
@@ -562,6 +631,25 @@ describe('hors production', () => {
         await notify([]);
         await runAfter();
         expect(sendMail).not.toHaveBeenCalled();
+    });
+
+    it('preview : nouveau rapport de mission → un seul mail [TEST] avec le nombre de destinataires prévus', async () => {
+        asPreview();
+        await seedUser({ id: 'resp1', email: 'resp1@test.com' });
+        await seedUserUL({ userId: 'resp1', ulId: UL, roles: ['RESP_MISSION'] });
+        await seedUser({ id: 'resp2', email: 'resp2@test.com' });
+        await seedUserUL({ userId: 'resp2', ulId: UL, roles: ['RESP_MISSION'] });
+
+        await notifyMissionReportCreated(
+            { id: 'm-prev', missionName: 'Poste Confidentiel', ulId: UL, dtCode: null, submittedBy: null },
+            [],
+        );
+        await runAfter();
+
+        expect(recipients()).toEqual([TEST_ADDRESS]);
+        expect(sent()[0].subject).toBe('[TEST] Nouveau rapport de mission');
+        expect(sent()[0].text).toContain('Destinataires prévus : 2');
+        expect(JSON.stringify(sent()[0])).not.toContain('Confidentiel');
     });
 
     it('tests automatiques : aucun mail', async () => {

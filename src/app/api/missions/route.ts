@@ -11,7 +11,7 @@ import {
     type CreateMissionReportInput,
 } from '@/lib/missions/create-mission-report';
 import { withAudit } from '@/lib/audit/log';
-import { incidentFlags, notifyMissionIncident } from '@/lib/missions/incident-alert';
+import { incidentFlags, notifyMissionReportCreated } from '@/lib/missions/incident-alert';
 
 const ALLOWED_ROLES = ['ADMIN', 'CI/RPAPS'];
 
@@ -202,8 +202,8 @@ async function postHandler(request: Request) {
                 : NextResponse.json({ error: result.error }, { status: result.status });
         }
 
-        // Après l'écriture : un échec d'alerte ne fait jamais échouer la création.
-        await notifyMissionIncident({
+        // Après l'écriture : un échec de notification ne fait jamais échouer la création.
+        await notifyMissionReportCreated({
             id: result.id,
             missionName: data.mission_name,
             ulId: data.selected_ul_id ?? null,

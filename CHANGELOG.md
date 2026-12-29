@@ -1,5 +1,11 @@
 # Changelog
 
+## [5.81.0] — 27 décembre 2026
+
+### ✨ Ajouté
+
+- À chaque création d'un rapport de mission (Réseaux, DPS ou PAPS, depuis l'appli ou le QR code de l'unité locale), les responsables mission de l'unité reçoivent désormais une notification dans l'appli, une notification push et un mail neutre renvoyant vers le rapport (ou les admins par mail s'il n'y a pas de responsable mission). Si un incident est déclaré dès la création, seule l'alerte d'incident est envoyée pour éviter tout doublon.
+
 ## [5.80.0] — 23 décembre 2026
 
 ### ✨ Ajouté
