@@ -3,7 +3,7 @@
 - **Dépôt** : `jndev-42/CRF-Fleet-management`
 - **Branche** : `feature/issue-237`
 - **Story** : `_bmad-output/backlog/story-verification-mecanique-mensuelle-vehicule.md`
-- **Commit relu** : `deb304a652813aebf02c968c513c2ea6112e4c9c`
+- **Commit relu** : `a6e1b97a242eadee34d89941c3ab35c573345d1e` (merge de `origin/main` sur la branche ; les correctifs de la revue précédente n'ont pas encore été appliqués)
 - **Base comparée (`origin/main`)** : `a788e4e14496f8fee6cdef001598c714afd17ecd`
 - **Mode de revue** : `bmad-code-review` (`quick`, `no-code`, non interactive)
 
@@ -11,7 +11,7 @@
 
 > **Code review complete.** 0 `decision-needed`, 4 `patch`, 0 `defer`, 0 rejected.
 
-Trois constats bloquants ont été relevés (une faille d'accès sur les comptes `INACTIF`, un blocage du retour sur les sorties nocturnes à cheval sur deux mois et un écart d'accès gestionnaire sur la page QR), ainsi qu'un point mineur CSS sur des variables inexistantes.
+Trois constats bloquants subsistent après le merge de `origin/main` (une faille d'accès sur les comptes `INACTIF`, un blocage du retour sur les sorties nocturnes à cheval sur deux mois et un écart d'accès gestionnaire sur la page QR), ainsi qu'un point mineur CSS sur des variables inexistantes.
 
 ## Constats bloquants
 
@@ -63,7 +63,7 @@ aucun
 
 ## Version
 
-- Ancienne version (`origin/main`) : `5.85.0` → Nouvelle version : `5.86.0` (incrément mineur semver conforme, entrée `CHANGELOG.md` conforme).
+- Ancienne version (`origin/main`) : `5.85.0` → Nouvelle version : `5.86.0` (incrément mineur semver conforme, entrée `CHANGELOG.md` conforme après merge de `origin/main`).
 
 ## Conclusion
 
