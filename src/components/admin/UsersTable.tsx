@@ -8,6 +8,10 @@ import styles from './UsersTable.module.css';
 import { formatIsoDayFr } from '@/lib/utils/date';
 import EmailText from '@/components/ui/EmailText';
 
+export const USERS_PAGE_SIZE_OPTIONS = [5, 10, 15, 20, 50] as const;
+export type UsersPageSize = (typeof USERS_PAGE_SIZE_OPTIONS)[number];
+export const DEFAULT_USERS_PAGE_SIZE: UsersPageSize = 10;
+
 interface UsersTableProps {
     users: User[];
     currentPage: number;
@@ -15,6 +19,8 @@ interface UsersTableProps {
     rangeStart: number;
     rangeEnd: number;
     totalCount: number;
+    pageSize: UsersPageSize;
+    onPageSizeChange: (pageSize: UsersPageSize) => void;
     onPageChange: (page: number) => void;
     isAdmin: boolean;
     isReadOnly: boolean;
@@ -37,6 +43,8 @@ export default function UsersTable({
     rangeStart,
     rangeEnd,
     totalCount,
+    pageSize,
+    onPageSizeChange,
     onPageChange,
     isAdmin,
     isReadOnly,
@@ -177,8 +185,29 @@ export default function UsersTable({
             </div>
 
             <div className={styles.pied}>
-                <div>
-                    Affichage de <strong>{rangeStart}</strong> à <strong>{rangeEnd}</strong> sur <strong>{totalCount}</strong> utilisateur(s)
+                <div className={styles.piedInfos}>
+                    <div>
+                        Affichage de <strong>{rangeStart}</strong> à <strong>{rangeEnd}</strong> sur <strong>{totalCount}</strong> utilisateur(s)
+                    </div>
+                    <label className={styles.taillePage}>
+                        <span>Lignes par page</span>
+                        <select
+                            className={`form-select ${styles.taillePageSelect}`}
+                            value={pageSize}
+                            onChange={(e) => {
+                                const next = Number(e.target.value) as UsersPageSize;
+                                if (USERS_PAGE_SIZE_OPTIONS.includes(next)) {
+                                    onPageSizeChange(next);
+                                }
+                            }}
+                        >
+                            {USERS_PAGE_SIZE_OPTIONS.map((option) => (
+                                <option key={option} value={option}>
+                                    {option}
+                                </option>
+                            ))}
+                        </select>
+                    </label>
                 </div>
                 <div className={styles.pages}>
                     <button

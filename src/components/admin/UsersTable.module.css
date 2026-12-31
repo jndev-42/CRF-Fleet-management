@@ -135,6 +135,28 @@
     color: var(--encre);
 }
 
+.piedInfos {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+}
+
+.taillePage {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    white-space: nowrap;
+}
+
+.taillePageSelect {
+    width: auto;
+    min-height: 36px;
+    padding-top: 4px;
+    padding-bottom: 4px;
+    font-size: 14px;
+}
+
 .pages {
     display: flex;
     flex-wrap: wrap;
@@ -180,6 +202,11 @@
     }
 
     .ul {
+        min-height: 44px;
+        font-size: 16px;
+    }
+
+    .taillePageSelect {
         min-height: 44px;
         font-size: 16px;
     }
