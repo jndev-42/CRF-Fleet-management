@@ -122,7 +122,7 @@ describe('registre', () => {
     expect(text).not.toContain('parkingPhoto');
     expect(text).not.toContain('secret');
     expect((JSON.parse(text) as LogbookResponse).entries[0]).toMatchObject({
-      driverName: 'Inès M.', distanceKm: 42, checklist: { checked: 2, total: 3 }, desinfType: 'complète',
+      driverName: 'Inès M.', distanceKm: 42, checklist: { checked: 2, total: 3 }, desinfType: 'trimestrielle',
     });
   });
 

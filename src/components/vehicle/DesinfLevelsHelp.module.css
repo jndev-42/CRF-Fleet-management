@@ -1,0 +1,48 @@
+.help {
+    margin-top: 6px;
+}
+
+.toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 32px;
+    padding: 4px 0;
+    border: none;
+    background: none;
+    color: var(--text-secondary);
+    font-size: 13px;
+    text-decoration: underline;
+    cursor: pointer;
+}
+
+.panel {
+    display: grid;
+    gap: 10px;
+    margin: 4px 0 0;
+    padding: 12px;
+    border: 1px solid var(--border-primary);
+    border-radius: var(--radius-sm);
+    background: var(--bg-secondary);
+    font-size: 13px;
+    line-height: 1.45;
+}
+
+.panel[hidden] {
+    display: none;
+}
+
+.panel dt {
+    font-weight: 600;
+    color: var(--text-primary);
+}
+
+.panel dd {
+    margin: 2px 0 0;
+    color: var(--text-secondary);
+}
+
+.panel dd strong {
+    font-weight: 600;
+    color: var(--text-primary);
+}

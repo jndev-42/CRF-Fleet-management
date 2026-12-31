@@ -1,5 +1,18 @@
 # Changelog
 
+## [5.82.0] — 31 décembre 2026
+
+### ✨ Ajouté
+
+- Au retour d'un véhicule dont la désinfection est suivie, « Quel niveau choisir ? », sous le type de désinfection, explique chaque niveau, quand il est attendu et ce qu'il faut nettoyer, avec des consignes propres aux VPSP et aux autres véhicules. L'aide est disponible depuis la fiche du véhicule comme par QR code.
+
+### 🔧 Modifié
+
+- La désinfection « Complète » s'appelle désormais « Complète (quotidienne) ». Elle est aussi proposée au retour des VPSP, à côté de « Simple » et « Pas de désinf », et ne repousse pas leur prochaine échéance.
+- La désinfection périodique d'un VPSP, faite par la mission « 🧴 Désinfection », s'affiche désormais « 📅 Trimestrielle » au lieu de « ✨ Complète », y compris pour les désinfections déjà enregistrées.
+- Le type de désinfection n'est plus rempli d'avance avec « Simple » : la personne qui rend le véhicule choisit ce qu'elle a réellement fait.
+- La fiche du véhicule, l'historique des désinfections et le carnet de bord affichent maintenant les mêmes libellés.
+
 ## [5.81.0] — 27 décembre 2026
 
 ### ✨ Ajouté

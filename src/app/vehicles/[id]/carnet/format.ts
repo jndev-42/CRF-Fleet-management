@@ -1,5 +1,5 @@
 /** Textes du carnet de bord, toujours en heure de Paris. */
-import { NO_DESINF } from '@/lib/desinfOnReturn';
+import { desinfTypeLabel } from '@/lib/desinfOnReturn';
 import type { LogbookImmobilisation, LogbookIncident } from '@/lib/logbook/types';
 
 const PARIS = 'Europe/Paris';
@@ -39,11 +39,8 @@ export function duration(checkOutAt: string | null, checkInAt: string | null): s
 
 export const number = (value: number | null): string => (value === null ? '—' : value.toLocaleString('fr-FR'));
 
-/** Libellé court du type de désinfection. */
-export function desinfLabel(type: string): string {
-    if (type === NO_DESINF) return 'Aucune';
-    return type.charAt(0).toUpperCase() + type.slice(1);
-}
+/** Libellé du type de désinfection, le même que sur la fiche et dans l'historique. */
+export const desinfLabel = (type: string): string => desinfTypeLabel(type);
 
 export const plural = (n: number, singular: string, many = `${singular}s`): string => `${number(n)} ${n > 1 ? many : singular}`;
 

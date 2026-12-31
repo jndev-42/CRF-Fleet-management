@@ -16,7 +16,7 @@ export const checkInSchema = z.object({
     checklistIn: z.record(z.string(), z.boolean()).optional(),
     desinfResponsable: z.string().optional(),
     desinfLotNumber: z.string().optional(),
-    /** Retour d'un véhicule suivi : simple, complète (hors VPSP) ou « Pas de désinf » (aucune). */
+    /** Retour d'un véhicule suivi : simple, complète (quotidienne) ou « Pas de désinf » (aucune). */
     desinfType: z.enum(DESINF_RETURN_CHOICES).optional(),
     /** Confirmation explicite d'un kilométrage inhabituel (cf. src/lib/utils/mileageAnomaly.ts). */
     confirmMileageAnomaly: z.boolean().optional(),
