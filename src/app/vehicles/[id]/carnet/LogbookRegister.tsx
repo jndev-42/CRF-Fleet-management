@@ -1,9 +1,8 @@
 import type { KeyboardEvent } from 'react';
-import { Ban, CircleCheck, CornerDownRight, Pencil, Route, Siren, TriangleAlert, Wrench } from 'lucide-react';
-import { DesinfectionIcon } from '@/components/icons';
+import { CircleCheck, CornerDownRight, Pencil, Route, Siren, TriangleAlert, Wrench } from 'lucide-react';
+import { desinfBadge } from '@/components/vehicle/desinfBadge';
 import StatusBadge from '@/components/ui/StatusBadge';
 import type { LogbookEntry, LogbookIncident, LogbookTripRow, LogbookUpkeep } from '@/lib/logbook/types';
-import { NO_DESINF } from '@/lib/desinfOnReturn';
 import { calendarLabel, desinfLabel, hours, incidentDate, incidentLabel, incidentMention, number, periodLabel, shortDay, upkeepLabel } from './format';
 import styles from './carnet.module.css';
 
@@ -133,7 +132,7 @@ function TripCells({ trip }: { trip: LogbookTripRow }) {
             </td>
             <td role="gridcell" data-label="Désinf.">
                 {desinfType
-                    ? <StatusBadge {...(desinfType === NO_DESINF ? { tone: 'neutre', icon: Ban } : { tone: 'succes', icon: DesinfectionIcon })}>{desinfLabel(desinfType)}</StatusBadge>
+                    ? <StatusBadge {...desinfBadge(desinfType)}>{desinfLabel(desinfType)}</StatusBadge>
                     : '—'}
             </td>
         </>

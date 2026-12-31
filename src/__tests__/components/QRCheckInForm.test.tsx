@@ -132,6 +132,7 @@ describe('CheckInForm (QR) — désinfection à chaque retour d\'un VPSP (desinf
     it('VPSP avec desinfOnReturn : affiche lot + type et bloque la validation sans lot', async () => {
         render(<CheckInForm vehicle={{ ...vehicle, desinfOnReturn: true, activeTrip: { ...trip, missionType: 'DPS' } }} token="tok-1" onSuccess={vi.fn()} />);
         expect(await screen.findByText('Type de désinfection *')).toBeTruthy();
+        fireEvent.change(typeSelect(), { target: { value: 'complète' } });
         // Lot blanc : passe le `required` natif, refusé par la validation du formulaire.
         fireEvent.change(lotInput(), { target: { value: '   ' } });
         fireEvent.click(screen.getByRole('button', { name: /Confirmer le retour/ }));
@@ -140,20 +141,17 @@ describe('CheckInForm (QR) — désinfection à chaque retour d\'un VPSP (desinf
     });
 
     const typeSelect = () => screen.getByText('Type de désinfection *').parentElement!.querySelector('select') as HTMLSelectElement;
-    const helpText = 'La désinfection complète se fait par la mission Désinfection.';
 
-    it('VPSP avec desinfOnReturn : propose Simple et Pas de désinf (pas Complète) avec une aide', async () => {
-        render(<CheckInForm vehicle={{ ...vehicle, desinfOnReturn: true, activeTrip: { ...trip, missionType: 'DPS' } }} token="tok-1" onSuccess={vi.fn()} />);
+    it.each([
+        ['VPSP', { desinfOnReturn: true }],
+        ['VL', { type: 'VL', desinfTracking: true }],
+    ])('%s suivi : les mêmes choix, aucun présélectionné', async (_type, option) => {
+        render(<CheckInForm vehicle={{ ...vehicle, ...option, activeTrip: { ...trip, missionType: 'DPS' } }} token="tok-1" onSuccess={vi.fn()} />);
         await screen.findByText('Type de désinfection *');
-        expect(Array.from(typeSelect().options).map(o => o.value)).toEqual(['simple', 'aucune']);
-        expect(screen.getByText(helpText)).toBeTruthy();
-    });
-
-    it('non-VPSP avec desinfTracking : propose Simple, Complète et Pas de désinf', async () => {
-        render(<CheckInForm vehicle={{ ...vehicle, type: 'VL', desinfTracking: true, activeTrip: { ...trip, missionType: 'DPS' } }} token="tok-1" onSuccess={vi.fn()} />);
-        await screen.findByText('Type de désinfection *');
-        expect(Array.from(typeSelect().options).map(o => o.value)).toEqual(['simple', 'complète', 'aucune']);
-        expect(screen.queryByText(helpText)).toBeNull();
+        expect(Array.from(typeSelect().options).map(o => o.value)).toEqual(['', 'simple', 'complète', 'aucune']);
+        expect(typeSelect().value).toBe('');
+        expect(typeSelect().required).toBe(true);
+        expect(screen.getByRole('button', { name: 'Quel niveau choisir ?' })).toBeTruthy();
     });
 
     it('« Pas de désinf » masque le lot et envoie le retour sans lot', async () => {

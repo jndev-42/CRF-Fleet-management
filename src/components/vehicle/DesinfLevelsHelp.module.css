@@ -1,0 +1,43 @@
+.help {
+    margin-top: 6px;
+}
+
+.toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 44px;
+    padding: 4px 0;
+    border: none;
+    background: none;
+    color: var(--gris);
+    font-size: 13px;
+    text-decoration: underline;
+    cursor: pointer;
+}
+
+.panel {
+    display: grid;
+    gap: 10px;
+    margin: 4px 0 0;
+    padding: 12px;
+    border: 1px solid var(--trait);
+    border-radius: var(--radius-sm);
+    background: var(--fond-sourd);
+    font-size: 13px;
+    line-height: 1.45;
+}
+
+.panel[hidden] {
+    display: none;
+}
+
+.panel dd {
+    margin: 4px 0 0;
+    color: var(--gris);
+}
+
+.panel dd strong {
+    font-weight: 600;
+    color: var(--encre);
+}

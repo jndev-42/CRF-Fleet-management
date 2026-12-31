@@ -1,20 +1,13 @@
 import React from 'react';
-import { Ban, Camera, CameraOff, CircleCheck, Hourglass, Pencil, Route, Siren, Sparkles, Trash2, type LucideIcon } from 'lucide-react';
-import { DesinfectionIcon } from '@/components/icons';
-import StatusBadge, { type StatusTone } from '@/components/ui/StatusBadge';
+import { Camera, CameraOff, CircleCheck, Hourglass, Pencil, Route, Siren, Trash2 } from 'lucide-react';
+import StatusBadge from '@/components/ui/StatusBadge';
 import { Trip, Vehicle } from '@/app/vehicles/[id]/types';
 import { formatDate } from '@/app/vehicles/[id]/utils';
 import { canManageVehicles } from '@/lib/roles';
 import { isR2Ref } from '@/lib/media/refs';
-import { displayDesinfType, NO_DESINF } from '@/lib/desinfOnReturn';
+import { displayDesinfType, desinfTypeLabel, NO_DESINF } from '@/lib/desinfOnReturn';
+import { desinfBadge } from './desinfBadge';
 import styles from './TripItem.module.css';
-
-/** Ton, icône et libellés du type de désinfection d'un trajet. */
-function desinfStyle(type: string): { tone: StatusTone; icon: LucideIcon; badge: string; label: string } {
-    if (type === NO_DESINF) return { tone: 'neutre', icon: Ban, badge: 'Pas de désinf.', label: 'Pas de désinf.' };
-    if (type === 'complète') return { tone: 'succes', icon: Sparkles, badge: 'Désinf. complète', label: 'Complète' };
-    return { tone: 'info', icon: DesinfectionIcon, badge: 'Désinf. simple', label: 'Simple' };
-}
 
 /** Relevé Renault pas encore confirmé. */
 function PendingValidation() {
@@ -40,9 +33,9 @@ interface TripItemProps {
  */
 export default function TripItem({ trip, vehicle, userRoles, onDelete, onViewPhotos, onEditCheckOut }: TripItemProps) {
     const isAdmin = canManageVehicles(userRoles);
-    // Trajet rendu seulement : mission « Désinfection » affichée « complète » ; « aucune » = retour sans désinfection.
+    // Trajet rendu seulement : mission « Désinfection » affichée « trimestrielle » ; « aucune » = retour sans désinfection.
     const desinfType = trip.checkInAt ? displayDesinfType(trip.missionType, trip.desinfType) : null;
-    const desinf = desinfType ? desinfStyle(desinfType) : null;
+    const desinf = desinfType ? { ...desinfBadge(desinfType), label: desinfTypeLabel(desinfType) } : null;
     return (
         <div className={`trip-item ${!trip.checkInAt ? 'active' : ''}`}>
             <div className={styles.head}>
@@ -79,7 +72,7 @@ export default function TripItem({ trip, vehicle, userRoles, onDelete, onViewPho
                 <StatusBadge tone={trip.checkInAt ? 'succes' : 'attente'} icon={trip.checkInAt ? CircleCheck : Route}>
                     {trip.checkInAt ? 'Terminé' : 'En cours'}
                 </StatusBadge>
-                {desinf && <StatusBadge tone={desinf.tone} icon={desinf.icon}>{desinf.badge}</StatusBadge>}
+                {desinf && <StatusBadge tone={desinf.tone} icon={desinf.icon}>{desinfType === NO_DESINF ? desinf.label : `Désinf. : ${desinf.label}`}</StatusBadge>}
                 {trip.photosSkipped && <StatusBadge tone="neutre" icon={CameraOff}>Départ sans photo</StatusBadge>}
                 {trip.photosSkippedIn && <StatusBadge tone="neutre" icon={CameraOff}>Retour sans photo</StatusBadge>}
             </div>

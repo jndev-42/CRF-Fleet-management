@@ -1,13 +1,14 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { CircleX, Sparkles, X } from 'lucide-react';
-import { DesinfectionIcon } from '@/components/icons';
+import { CircleX, X } from 'lucide-react';
 import StatusBadge from '@/components/ui/StatusBadge';
 import type { DesinfectionRecord } from '@/app/vehicles/[id]/types';
 import styles from './modals.module.css';
 import { useEscapeKey } from '@/lib/hooks/useEscapeKey';
-import { displayDesinfType } from '@/lib/desinfOnReturn';
+import { displayDesinfType, desinfTypeLabel } from '@/lib/desinfOnReturn';
+import { DesinfectionIcon } from '@/components/icons';
+import { desinfBadge } from '../desinfBadge';
 
 interface DesinfHistoryModalProps {
     vehicleId: string;
@@ -102,17 +103,13 @@ export default function DesinfHistoryModal({ vehicleId, vehicleName, onClose }: 
                                 </thead>
                                 <tbody>
                                     {desinfections.map(d => {
-                                        // Mission « Désinfection » (VPSP) : affichée « Complète ».
+                                        // Mission « Désinfection » (VPSP) : affichée « Trimestrielle ».
                                         const type = displayDesinfType(d.missionType, d.desinfType);
                                         return (
                                             <tr key={d.id}>
                                                 <td data-label="Date">{formatDate(d.checkInAt)}</td>
                                                 <td data-label="Type">
-                                                    {!type
-                                                        ? '—'
-                                                        : type === 'complète'
-                                                            ? <StatusBadge tone="succes" icon={Sparkles}>Complète</StatusBadge>
-                                                            : <StatusBadge tone="info" icon={DesinfectionIcon}>Simple</StatusBadge>}
+                                                    {type ? <StatusBadge {...desinfBadge(type)}>{desinfTypeLabel(type)}</StatusBadge> : '—'}
                                                 </td>
                                                 <td data-label="Responsable">{d.desinfResponsable || '—'}</td>
                                                 <td data-label="N° de lot" className={styles.plaque}>{d.desinfLotNumber || '—'}</td>

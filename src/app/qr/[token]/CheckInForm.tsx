@@ -20,7 +20,8 @@ import CompletedMaintenanceFields, {
     completedMaintenancePayload,
 } from '@/components/vehicle/CompletedMaintenanceFields';
 import { MAINTENANCE_MISSION_TYPE, isVpspVehicleType } from '@/lib/mission-types';
-import { requiresDesinfOnReturn, allowedDesinfChoicesAtReturn, DESINF_RETURN_CHOICE_LABELS, NO_DESINF } from '@/lib/desinfOnReturn';
+import DesinfLevelsHelp from '@/components/vehicle/DesinfLevelsHelp';
+import { requiresDesinfOnReturn, desinfTypeLabel, DESINF_RETURN_CHOICES, NO_DESINF } from '@/lib/desinfOnReturn';
 import { DEFAULT_MIN_FUEL_RETURN_PERCENT, fuelThresholdLabel } from '@/lib/maintenanceUtils';
 
 export default function CheckInForm({
@@ -53,8 +54,7 @@ export default function CheckInForm({
     const [checklistIn, setChecklistIn] = useState<Record<string, boolean>>({});
     const [desinfResponsableId, setDesinfResponsableId] = useState('');
     const [desinfLotNumber, setDesinfLotNumber] = useState('');
-    const [desinfType, setDesinfType] = useState('simple');
-    const desinfChoices = allowedDesinfChoicesAtReturn(vehicle.type);
+    const [desinfType, setDesinfType] = useState('');
     // « Pas de désinf » : ni lot ni responsable, rien dans l'historique des désinfections.
     const noDesinf = desinfType === NO_DESINF;
     const [completedMaintenance, setCompletedMaintenance] = useState(EMPTY_COMPLETED_MAINTENANCE);
@@ -338,15 +338,12 @@ export default function CheckInForm({
                             onChange={e => setDesinfType(e.target.value)}
                             required
                         >
-                            {desinfChoices.map(c => (
-                                <option key={c} value={c}>{DESINF_RETURN_CHOICE_LABELS[c]}</option>
+                            <option value="">— Choisir —</option>
+                            {DESINF_RETURN_CHOICES.map(c => (
+                                <option key={c} value={c}>{desinfTypeLabel(c)}</option>
                             ))}
                         </select>
-                        {isVpspVehicleType(vehicle.type) && (
-                            <p className="form-hint">
-                                La désinfection complète se fait par la mission Désinfection.
-                            </p>
-                        )}
+                        <DesinfLevelsHelp vpsp={isVpspVehicleType(vehicle.type)} />
                     </div>
                     {!noDesinf && (
                     <div>

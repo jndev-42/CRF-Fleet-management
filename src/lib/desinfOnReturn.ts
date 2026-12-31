@@ -1,5 +1,5 @@
 /**
- * Désinfection « à chaque retour » : n° de lot et type (simple / complète) demandés au retour,
+ * Désinfection « à chaque retour » : n° de lot et niveau (simple / complète) demandés au retour,
  * ou « Pas de désinf » (`aucune`, sans lot).
  *
  * - Non-VPSP : option `desinfTracking`.
@@ -31,7 +31,7 @@ export function requiresDesinfOnReturn(vehicle: DesinfOnReturnVehicle, missionTy
     return hasDesinfOnReturnOption(vehicle);
 }
 
-/** Types de désinfection : les deux seuls affichés dans l'historique. */
+/** Niveaux saisis au retour, quels que soient le type de véhicule, la mission et l'UL. */
 export const DESINF_TYPES = ['simple', 'complète'] as const;
 export type DesinfType = (typeof DESINF_TYPES)[number];
 
@@ -42,27 +42,30 @@ export const NO_DESINF = 'aucune' as const;
 export const DESINF_RETURN_CHOICES = [...DESINF_TYPES, NO_DESINF] as const;
 export type DesinfReturnChoice = (typeof DESINF_RETURN_CHOICES)[number];
 
-/** Libellés des choix au retour. */
-export const DESINF_RETURN_CHOICE_LABELS: Record<DesinfReturnChoice, string> = {
+/**
+ * Désinfection périodique d'un VPSP : jamais saisie ni enregistrée dans `desinfType`, déduite
+ * de la mission « Désinfection » (cf. `displayDesinfType`).
+ */
+export const QUARTERLY_DESINF = 'trimestrielle' as const;
+
+/** Libellés, identiques dans les formulaires, la fiche, l'historique et le carnet de bord. */
+const DESINF_LABELS: Record<DesinfReturnChoice | typeof QUARTERLY_DESINF, string> = {
     simple: 'Simple',
-    complète: 'Complète',
+    complète: 'Complète (quotidienne)',
+    trimestrielle: 'Trimestrielle',
     aucune: 'Pas de désinf',
 };
 
-/**
- * Choix proposés (et acceptés par le serveur) au retour, selon le type de véhicule.
- * Sur un VPSP, la désinfection complète se fait par la mission « Désinfection » : seuls
- * « simple » et « aucune » sont proposés.
- */
-export function allowedDesinfChoicesAtReturn(vehicleType: string | null | undefined): readonly DesinfReturnChoice[] {
-    return isVpspVehicleType(vehicleType) ? ['simple', NO_DESINF] : DESINF_RETURN_CHOICES;
+/** Libellé d'un type de désinfection ; une valeur inconnue est rendue telle quelle. */
+export function desinfTypeLabel(type: string): string {
+    return Object.hasOwn(DESINF_LABELS, type) ? DESINF_LABELS[type as keyof typeof DESINF_LABELS] : type;
 }
 
 /**
- * Type de désinfection à afficher pour un trajet : une mission « Désinfection » compte
- * comme une désinfection complète ; sinon la valeur saisie au retour (inchangée).
+ * Type de désinfection à afficher pour un trajet : une mission « Désinfection » est la
+ * désinfection trimestrielle ; sinon la valeur saisie au retour (inchangée).
  */
 export function displayDesinfType(missionType: string | null | undefined, desinfType: string | null | undefined): string | null {
-    if (missionType === DESINFECTION_MISSION_TYPE) return 'complète';
+    if (missionType === DESINFECTION_MISSION_TYPE) return QUARTERLY_DESINF;
     return desinfType ?? null;
 }

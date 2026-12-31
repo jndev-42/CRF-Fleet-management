@@ -22,7 +22,8 @@ import CompletedMaintenanceFields, {
     completedMaintenancePayload,
 } from '../CompletedMaintenanceFields';
 import { MAINTENANCE_MISSION_TYPE, isVpspVehicleType } from '@/lib/mission-types';
-import { requiresDesinfOnReturn, allowedDesinfChoicesAtReturn, DESINF_RETURN_CHOICE_LABELS, NO_DESINF } from '@/lib/desinfOnReturn';
+import DesinfLevelsHelp from '@/components/vehicle/DesinfLevelsHelp';
+import { requiresDesinfOnReturn, desinfTypeLabel, DESINF_RETURN_CHOICES, NO_DESINF } from '@/lib/desinfOnReturn';
 import {
     MAX_KM_PER_DAY,
     checkMileageAnomaly,
@@ -112,7 +113,7 @@ export default function CheckInModal({ vehicle, trip, onClose, onSuccess, onRefe
     const [photos, setPhotos] = useState<File[]>([]);
     const [desinfResponsableId, setDesinfResponsableId] = useState(initialDesinfResponsableId);
     const [desinfLotNumber, setDesinfLotNumber] = useState(initialDesinfLotNumber);
-    const [desinfType, setDesinfType] = useState('simple');
+    const [desinfType, setDesinfType] = useState('');
     const [users, setUsers] = useState<{ id: string; name: string | null; email: string }[]>([]);
     // Booléen hissé hors de l'effet : `isVehicleConnected(vehicle)` y lirait l'objet `vehicle`
     // entier, que `exhaustive-deps` exigerait alors en dépendance — l'effet se rejouerait à
@@ -154,7 +155,6 @@ export default function CheckInModal({ vehicle, trip, onClose, onSuccess, onRefe
     const [completedMaintenance, setCompletedMaintenance] = useState(EMPTY_COMPLETED_MAINTENANCE);
     // Lot + type à chaque retour : non-VPSP avec desinfTracking, VPSP avec desinfOnReturn (jamais sur une mission Désinfection).
     const hasDesinfTracking = requiresDesinfOnReturn(vehicle, trip.missionType);
-    const desinfChoices = allowedDesinfChoicesAtReturn(vehicle.type);
     // « Pas de désinf » : ni lot ni responsable, rien dans l'historique des désinfections.
     const noDesinf = desinfType === NO_DESINF;
 
@@ -586,15 +586,12 @@ export default function CheckInModal({ vehicle, trip, onClose, onSuccess, onRefe
                                         onChange={e => setDesinfType(e.target.value)}
                                         required
                                     >
-                                        {desinfChoices.map(c => (
-                                            <option key={c} value={c}>{DESINF_RETURN_CHOICE_LABELS[c]}</option>
+                                        <option value="">— Choisir —</option>
+                                        {DESINF_RETURN_CHOICES.map(c => (
+                                            <option key={c} value={c}>{desinfTypeLabel(c)}</option>
                                         ))}
                                     </select>
-                                    {isVpspVehicleType(vehicle.type) && (
-                                        <p className="form-hint">
-                                            La désinfection complète se fait par la mission Désinfection.
-                                        </p>
-                                    )}
+                                    <DesinfLevelsHelp vpsp={isVpspVehicleType(vehicle.type)} />
                                 </div>
                                 {!noDesinf && (
                                 <div className="form-group">
