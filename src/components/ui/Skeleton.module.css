@@ -1,5 +1,5 @@
 .skeleton {
-    background-color: var(--border-secondary);
+    background-color: var(--puce);
     border-radius: var(--radius-sm);
     animation: pulse 1.5s cubic-bezier(0.4, 0, 0.6, 1) infinite;
 }
@@ -25,7 +25,7 @@
 }
 
 .vehicleCard {
-    background: var(--bg-secondary);
+    background: var(--fond);
     border: 1px solid var(--border-primary);
     border-radius: var(--radius-lg);
     padding: 20px;

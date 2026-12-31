@@ -9,8 +9,8 @@
 
 .registerCard,
 .pane {
-    background: var(--bg-card);
-    border: 1px solid var(--border-primary);
+    background: var(--fond);
+    border: 1px solid var(--trait);
     border-radius: var(--radius-md);
 }
 
@@ -30,58 +30,51 @@
 
 .filters { margin-bottom: 16px; }
 .filterRow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 8px; }
-.filterLabel { display: inline-flex; align-items: center; gap: 6px; color: var(--text-secondary); font-size: 13px; }
-.date { width: auto; padding: 6px 10px; font-size: 13px; }
+.filterLabel { display: inline-flex; align-items: center; gap: 6px; color: var(--gris); font-size: 14px; }
+.date { width: auto; }
 
 /* ── Registre ── */
-.register { width: 100%; border-collapse: collapse; font-size: 13px; }
+.register { width: 100%; border-collapse: collapse; font-size: 14px; line-height: 20px; }
 .busy { opacity: 0.6; }
 
 .register th {
     padding: 10px;
-    border-bottom: 1px solid var(--border-primary);
-    color: var(--text-muted);
-    font-size: 11px;
+    background: var(--fond-sourd);
+    border-bottom: 1px solid var(--trait);
+    color: var(--encre);
+    font-family: var(--police-section);
+    font-size: 13px;
+    font-weight: 400;
+    letter-spacing: 0.02em;
     text-align: left;
     text-transform: uppercase;
 }
 
 .register td {
     padding: 10px;
-    border-bottom: 1px solid var(--border-primary);
+    border-bottom: 1px solid var(--trait);
     vertical-align: top;
     overflow-wrap: anywhere;
 }
 
 .row { cursor: pointer; }
-.row:hover td { background: var(--bg-card-hover); }
-.row:focus-visible { outline: 2px solid var(--crf-red); outline-offset: -2px; }
-.selected td { background: var(--bg-card-hover); }
-.selected td:first-child { box-shadow: inset 3px 0 var(--crf-red); }
+.row:hover td { background: var(--fond-sourd); }
+.selected td { background: var(--fond-sourd); }
+.selected { outline: 2px solid var(--encre); outline-offset: -2px; }
+.row:focus-visible { outline: 2px dashed var(--focus); outline-offset: -5px; }
 
-.incident td { background: var(--status-maintenance-bg); }
+/* Le texte reste à l'encre : le fond et l'icône portent le ton. */
+.incident td { background: var(--danger-fond); }
+.incident td > svg { color: var(--danger-texte); }
 .incident:not(.unlinked) td { padding-left: 28px; }
-.unlinked td { border: 1px dashed var(--status-maintenance); }
+.unlinked td { border: 1px dashed var(--danger-texte); }
 
-.upkeep td { background: rgba(59, 130, 246, 0.08); color: #3B82F6; }
+.upkeep td { background: var(--info-fond); }
+.upkeep td > svg { color: var(--info-texte); }
 
-.sub { display: block; color: var(--text-secondary); font-size: 12px; }
+.sub { display: block; color: var(--gris); font-size: 12px; }
 
-.badge {
-    display: inline-block;
-    padding: 2px 9px;
-    border-radius: 20px;
-    font-size: 12px;
-    font-weight: 600;
-    white-space: nowrap;
-}
-
-td .badge { margin-left: 6px; }
-td[data-label] .badge { margin-left: 0; }
-
-.ok { background: var(--status-available-bg); }
-.warn { background: var(--status-inuse-bg); }
-.neutral { background: var(--bg-card-hover); color: var(--text-secondary); }
+.badge { margin-left: 6px; }
 
 .footer { padding: 12px; }
 
@@ -89,38 +82,38 @@ td[data-label] .badge { margin-left: 0; }
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    justify-content: space-between;
     gap: 12px;
-    padding: 12px;
-    color: var(--error-text);
+    margin: 12px;
 }
 
 /* ── Volet ── */
 .detailHead { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
-.detailTitle { margin: 0; font-size: 17px; }
+.detailTitle { margin: 0; font-family: var(--police-section); font-size: 20px; line-height: 26px; font-weight: 400; }
 .detailTitle::first-letter { text-transform: uppercase; }
-.summary { margin: 4px 0 0; color: var(--text-secondary); font-size: 13px; }
+.summary { margin: 4px 0 0; color: var(--gris); font-size: 14px; line-height: 20px; }
 
-.compare { width: 100%; margin-top: 12px; border-collapse: collapse; font-size: 13px; }
+.compare { width: 100%; margin-top: 16px; border-collapse: collapse; font-size: 14px; line-height: 20px; }
 .compare th { text-align: left; font-weight: 600; }
-.compare tbody th { color: var(--text-secondary); font-weight: 400; }
-.compare th, .compare td { padding: 3px 12px 3px 0; vertical-align: top; overflow-wrap: anywhere; }
+.compare tbody th { color: var(--gris); font-weight: 400; }
+.compare th, .compare td { padding: 6px 12px 6px 0; vertical-align: top; overflow-wrap: anywhere; }
+.compare tbody tr { border-top: 1px solid var(--trait); }
 
-.section { margin-top: 16px; }
-.section h3 { margin: 0 0 4px; }
+.section { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--trait); }
+.section h3 { margin: 0 0 6px; }
 .comment { white-space: pre-wrap; }
 .checklist { margin: 0; padding: 0; list-style: none; }
 .checklist li { padding: 2px 0; }
-.problem { color: var(--status-maintenance); font-weight: 600; }
+.problem { color: var(--danger-texte); font-weight: 500; }
 
 .incidentBox {
-    padding: 10px 12px;
-    background: var(--status-maintenance-bg);
-    border-radius: var(--radius-sm);
+    padding: 12px;
+    background: var(--danger-fond);
+    border: 1px solid var(--danger-texte);
+    border-radius: var(--radius-md);
 }
 
 .incidentBox + .incidentBox { margin-top: 8px; }
-.action { margin-top: 8px; padding: 6px 12px; font-size: 13px; }
+.action { margin-top: 8px; }
 .parkingPhoto { display: block; max-width: 100%; max-height: 240px; margin-top: 8px; border-radius: var(--radius-sm); }
 .back { background: none; border: none; padding: 0; cursor: pointer; font: inherit; }
 
@@ -129,7 +122,7 @@ td[data-label] .badge { margin-left: 0; }
 @media (max-width: 899px) {
     .layout { grid-template-columns: minmax(0, 1fr); }
     .pane { position: static; max-height: none; }
-    .action, .back, .chip, .date { min-height: 44px; }
+    .action { min-height: 44px; }
 
     /* Cartes empilées ; les rôles ARIA explicites gardent la lecture en tableau. */
     .registerCard { background: none; border: none; }
@@ -144,21 +137,20 @@ td[data-label] .badge { margin-left: 0; }
         min-height: 44px;
         margin-bottom: 8px;
         padding: 12px;
-        background: var(--bg-card);
-        border: 1px solid var(--border-primary);
+        background: var(--fond);
+        border: 1px solid var(--trait);
         border-radius: var(--radius-md);
     }
 
     .row td { padding: 0; border: none; }
     .row:hover td, .selected td { background: none; }
-    .selected td:first-child { box-shadow: none; }
-    .incident { background: var(--status-maintenance-bg); }
-    .upkeep { background: rgba(59, 130, 246, 0.08); }
+    .incident { background: var(--danger-fond); }
+    .upkeep { background: var(--info-fond); }
     .row.upkeep td { flex-basis: 100%; background: none; }
     .incident:not(.unlinked) { margin-left: 16px; }
-    .unlinked { border-style: dashed; border-color: var(--status-maintenance); }
+    .unlinked { border-style: dashed; border-color: var(--danger-texte); }
     .row.incident td { flex-basis: 100%; padding: 0; background: none; border: none; }
     .row td:first-child, .row td:nth-child(2) { flex: 1 1 40%; }
     .row td:nth-child(3) { flex-basis: 100%; }
-    .row td[data-label]::before { content: attr(data-label) ' '; color: var(--text-secondary); font-size: 12px; }
+    .row td[data-label]::before { content: attr(data-label) ' '; color: var(--gris); font-size: 12px; }
 }

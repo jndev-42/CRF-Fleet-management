@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Archive, Pencil, Plus } from 'lucide-react';
+import { Archive, Pencil, Plus, TriangleAlert, X } from 'lucide-react';
 import type { UniformItemView } from '@/lib/uniforms/catalog';
 import { sendJson } from './api';
 import UniformSizeRow from './UniformSizeRow';
@@ -60,28 +60,29 @@ export default function UniformItemEditor({ item, onChanged }: Props) {
                 {renaming ? (
                     <form className={styles.inlineForm} onSubmit={handleRename}>
                         <input className="form-input" aria-label="Nom de l'article" value={name} onChange={e => setName(e.target.value)} maxLength={100} required />
-                        <button type="submit" className="btn btn-primary btn-sm" disabled={busy}>Enregistrer</button>
-                        <button type="button" className="btn btn-secondary btn-sm" onClick={() => { setRenaming(false); setName(item.name); }}>Annuler</button>
+                        <button type="submit" className="btn btn-secondary" disabled={busy}>Enregistrer</button>
+                        <button type="button" className="btn btn-secondary" onClick={() => { setRenaming(false); setName(item.name); }}>Annuler</button>
                     </form>
                 ) : (
                     <h3 className={styles.itemName}>{item.name}</h3>
                 )}
                 {!renaming && (
-                    <div style={{ display: 'flex', gap: 8 }}>
-                        <button type="button" className="btn btn-secondary btn-sm" onClick={() => setRenaming(true)} aria-label={`Renommer ${item.name}`}>
-                            <Pencil size={14} aria-hidden="true" /> Renommer
+                    <div className={styles.itemActions}>
+                        <button type="button" className="btn btn-secondary" onClick={() => setRenaming(true)} aria-label={`Renommer ${item.name}`}>
+                            <Pencil size={16} aria-hidden="true" /> Renommer
                         </button>
-                        <button type="button" className="btn btn-secondary btn-sm" onClick={handleArchive} disabled={busy} aria-label={`Retirer ${item.name}`}>
-                            <Archive size={14} aria-hidden="true" /> Retirer
+                        <button type="button" className="btn btn-secondary" onClick={handleArchive} disabled={busy} aria-label={`Retirer ${item.name}`}>
+                            <Archive size={16} aria-hidden="true" /> Retirer
                         </button>
                     </div>
                 )}
             </div>
 
             {error && (
-                <div className={styles.errorBox} role="alert" style={{ margin: '8px 0' }}>
+                <div className={`alerte danger ${styles.message}`} role="alert">
+                    <TriangleAlert size={18} aria-hidden="true" />
                     <span className={styles.errorText}>{error}</span>
-                    <button type="button" className={styles.dismiss} onClick={() => setError(null)} aria-label="Masquer le message d'erreur">✕</button>
+                    <button type="button" className={`icon-btn ${styles.dismiss}`} onClick={() => setError(null)} aria-label="Masquer le message d'erreur"><X size={20} aria-hidden="true" /></button>
                 </div>
             )}
 
@@ -92,11 +93,11 @@ export default function UniformItemEditor({ item, onChanged }: Props) {
                 <UniformSizeRow key={`${size.id}-${size.quantity}`} itemId={item.id} itemName={item.name} size={size} onChanged={onChanged} onError={setError} />
             ))}
 
-            <form className={styles.inlineForm} onSubmit={handleAddSize} style={{ marginTop: 8 }}>
-                <input className="form-input" aria-label={`Nouvelle taille pour ${item.name}`} placeholder="Taille (ex. M)" value={label} onChange={e => setLabel(e.target.value)} maxLength={30} required style={{ width: 140 }} />
+            <form className={`${styles.inlineForm} ${styles.addSize}`} onSubmit={handleAddSize}>
+                <input className={`form-input ${styles.sizeInput}`} aria-label={`Nouvelle taille pour ${item.name}`} placeholder="Taille (ex. M)" value={label} onChange={e => setLabel(e.target.value)} maxLength={30} required />
                 <input className={`form-input ${styles.qtyInput}`} type="number" min={0} max={10000} aria-label={`Quantité de la nouvelle taille pour ${item.name}`} value={quantity} onChange={e => setQuantity(e.target.value)} required />
-                <button type="submit" className="btn btn-secondary btn-sm" disabled={busy}>
-                    <Plus size={14} aria-hidden="true" /> Ajouter la taille
+                <button type="submit" className="btn btn-secondary" disabled={busy}>
+                    <Plus size={16} aria-hidden="true" /> Ajouter la taille
                 </button>
             </form>
         </div>

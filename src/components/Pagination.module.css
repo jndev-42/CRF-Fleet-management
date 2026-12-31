@@ -4,8 +4,8 @@
     align-items: center;
     justify-content: space-between;
     gap: 12px;
-    font-size: 13px;
-    color: var(--text-secondary);
+    font-size: 14px;
+    color: var(--gris);
 }
 
 /* Sans résumé, les boutons restent centrés. */
@@ -28,18 +28,16 @@
 }
 
 .button {
+    min-width: 44px;
+    min-height: 44px;
+    justify-content: center;
     padding: 4px 8px;
-}
-
-.button:disabled {
-    opacity: 0.5;
-    cursor: not-allowed;
 }
 
 .current {
     padding: 0 4px;
     font-weight: 600;
-    color: var(--text-primary);
+    color: var(--encre);
     white-space: nowrap;
 }
 
@@ -61,5 +59,14 @@
 }
 
 .compact .button {
+    min-width: 36px;
+    min-height: 36px;
     padding: 2px 6px;
+}
+
+@media (pointer: coarse) {
+    .compact .button {
+        min-width: 44px;
+        min-height: 44px;
+    }
 }

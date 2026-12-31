@@ -1,5 +1,8 @@
 import React, { useState, useEffect } from 'react';
+import { CircleX, Info, X } from 'lucide-react';
+import { DesinfectionIcon } from '@/components/icons';
 import UserCombobox from '@/components/ui/UserCombobox';
+import styles from './modals.module.css';
 import { useEscapeKey } from '@/lib/hooks/useEscapeKey';
 
 interface DesinfPreCheckinModalProps {
@@ -65,42 +68,24 @@ export default function DesinfPreCheckinModal({ tripId, vehicleId, onClose, onCo
                 onClick={(e) => e.stopPropagation()}
             >
                 <div className="modal-header">
-                    <h2 id="modal-desinf-pre-title" className="modal-title">🧴 Informations de désinfection</h2>
-                    <button className="modal-close" onClick={onClose} aria-label="Fermer la modale">✕</button>
+                    <h2 id="modal-desinf-pre-title" className="modal-title"><DesinfectionIcon size={18} aria-hidden="true" />Informations de désinfection</h2>
+                    <button className="modal-close" onClick={onClose} aria-label="Fermer la modale"><X size={20} aria-hidden="true" /></button>
                 </div>
                 <form onSubmit={handleSubmit}>
                     <div className="modal-body">
-                        <div
-                            style={{
-                                padding: '14px 16px',
-                                background: 'rgba(16, 185, 129, 0.05)',
-                                borderRadius: 'var(--radius-sm)',
-                                border: '1px solid rgba(16, 185, 129, 0.3)',
-                                marginBottom: 20,
-                                fontSize: 13,
-                                color: 'var(--text-secondary)',
-                            }}
-                        >
-                            Saisissez les informations de désinfection avant le retour du véhicule. Elles seront pré-remplies lors du check-in.
+                        <div className={`alerte info ${styles.message}`}>
+                            <Info size={18} aria-hidden="true" />
+                            <span>Saisissez les informations de désinfection avant le retour du véhicule. Elles seront pré-remplies lors du check-in.</span>
                         </div>
 
                         {error && (
-                            <div
-                                style={{
-                                    padding: '10px 14px',
-                                    background: 'rgba(239, 68, 68, 0.08)',
-                                    borderRadius: 'var(--radius-sm)',
-                                    border: '1px solid rgba(239, 68, 68, 0.3)',
-                                    marginBottom: 16,
-                                    fontSize: 13,
-                                    color: 'var(--error-text)',
-                                }}
-                            >
-                                {error}
+                            <div className={`alerte danger ${styles.message}`}>
+                                <CircleX size={18} aria-hidden="true" />
+                                <span>{error}</span>
                             </div>
                         )}
 
-                        <div className="form-group" style={{ marginBottom: 16 }}>
+                        <div className="form-group">
                             <label className="form-label" htmlFor="pre-desinf-responsable">
                                 Responsable de la désinf. *
                             </label>
@@ -137,7 +122,7 @@ export default function DesinfPreCheckinModal({ tripId, vehicleId, onClose, onCo
                             className="btn btn-primary"
                             disabled={!responsableId || !lotNumber.trim() || submitting}
                         >
-                            {submitting ? '...' : '✅ Valider'}
+                            {submitting ? '...' : 'Valider'}
                         </button>
                     </div>
                 </form>

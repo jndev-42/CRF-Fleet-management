@@ -136,7 +136,7 @@ export default function PdfReader({
     // Portail sur <body> : un ancêtre transformé ferait de `position: fixed` un
     // positionnement relatif à lui, et la liseuse ne couvrirait plus l'écran.
     return createPortal(
-        <div role="dialog" aria-modal="true" aria-label={`${label} : ${fileName}`} className={styles.overlay}>
+        <div role="dialog" aria-modal="true" aria-label={`${label} : ${fileName}`} className={`dark ${styles.overlay}`}>
             <div className={styles.bar}>
                 <div className={styles.title}>{fileName}</div>
                 <button
@@ -147,15 +147,15 @@ export default function PdfReader({
                     title={rotated ? 'Afficher en portrait' : 'Afficher en paysage'}
                     className={styles.iconButton}
                 >
-                    <RotateCw size={20} />
+                    <RotateCw size={20} aria-hidden="true" />
                 </button>
                 {!rangeUrl && (
                     <a href={downloadHref} download={fileName} aria-label="Télécharger le document" className={styles.iconButton}>
-                        <Download size={20} />
+                        <Download size={20} aria-hidden="true" />
                     </a>
                 )}
                 <button ref={closeRef} type="button" onClick={onClose} aria-label="Fermer" className={styles.iconButton}>
-                    <X size={22} />
+                    <X size={20} aria-hidden="true" />
                 </button>
             </div>
 
@@ -177,13 +177,13 @@ export default function PdfReader({
 
             <div className={styles.footer}>
                 <button type="button" onClick={goPrev} disabled={!doc || pageNumber <= 1} aria-label="Page précédente" className={styles.iconButton}>
-                    <ChevronLeft size={22} />
+                    <ChevronLeft size={20} aria-hidden="true" />
                 </button>
                 <span aria-live="polite" className={styles.counter}>
                     {doc ? `${pageNumber} / ${pageCount}` : '– / –'}
                 </span>
                 <button type="button" onClick={goNext} disabled={!doc || pageNumber >= pageCount} aria-label="Page suivante" className={styles.iconButton}>
-                    <ChevronRight size={22} />
+                    <ChevronRight size={20} aria-hidden="true" />
                 </button>
             </div>
         </div>,

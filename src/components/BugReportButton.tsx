@@ -41,7 +41,7 @@ export default function BugReportButton() {
         aria-label="Signaler un bug ou proposer une évolution"
         title="Signaler un bug ou proposer une évolution"
       >
-        <Bug size={20} />
+        <Bug size={20} aria-hidden="true" />
       </button>
       {modalOpen && (
         <BugReportModal

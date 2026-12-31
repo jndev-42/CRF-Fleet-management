@@ -52,7 +52,7 @@ import { withAudit } from '@/lib/audit/log';
  * les tokens et invaliderait tous les QR papier déjà collés — déni de service
  * sur la fonctionnalité. `isQrBlocked` est ce qui ferme ce chemin.
  *
- * ⚠️ `/api/vehicles/[id]/qr-token` porte le même trou (aucun scope). C'est un
+ * ATTENTION : `/api/vehicles/[id]/qr-token` porte le même trou (aucun scope). C'est un
  * écart connu, hors périmètre de cette PR. Ne pas « aligner » cette route-ci
  * en lui retirant son scope : c'est le précédent véhicule qui est en retard.
  */

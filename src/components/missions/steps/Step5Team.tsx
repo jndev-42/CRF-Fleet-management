@@ -87,7 +87,7 @@ export default function Step5Team({ data, onChange, currentUserUlName }: Step5Pr
                         <label className="form-label" htmlFor="free_comment">Commentaire libre</label>
                         <textarea
                             id="free_comment"
-                            className="form-input"
+                            className="form-textarea"
                             value={data.free_comment ?? ''}
                             onChange={e => onChange({ free_comment: e.target.value || null })}
                             rows={5}

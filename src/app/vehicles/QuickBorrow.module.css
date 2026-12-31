@@ -1,6 +1,11 @@
-/* Bloc d'emprunt rapide + ligne de compteurs — remplace la `stats-grid` en tête de /vehicles */
+/* Bloc d'emprunt rapide : emprunter, réserver, rendre */
 
-.section {
+/* Emprunter, réserver, rendre : côte à côte tant que la place le permet. */
+.quickActions {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+    align-items: start;
+    gap: 12px;
     margin-bottom: 24px;
 }
 
@@ -13,14 +18,8 @@
 
 .ctaButton {
     flex: 1 1 auto;
-    min-width: 220px;
     font-size: 16px;
     padding: 14px 20px;
-}
-
-.ctaButton:disabled {
-    opacity: 0.55;
-    cursor: not-allowed;
 }
 
 .message {
@@ -57,51 +56,6 @@
     cursor: pointer;
 }
 
-/* ── Ligne compacte de compteurs ───────────────────────────────────────────── */
-
-.statsRow {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 8px;
-    margin: 12px 0 24px;
-}
-
-.stat {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 2px;
-    padding: 8px 6px;
-    background: var(--bg-card);
-    border: 1px solid var(--border-primary);
-    border-radius: var(--radius-md);
-}
-
-.statValue {
-    font-size: 20px;
-    font-weight: 700;
-    line-height: 1.1;
-    color: var(--text-primary);
-}
-
-.statLabel {
-    font-size: 11px;
-    text-align: center;
-    color: var(--text-secondary);
-}
-
-.available .statValue {
-    color: var(--status-available);
-}
-
-.inuse .statValue {
-    color: var(--status-inuse);
-}
-
-.maintenance .statValue {
-    color: var(--status-maintenance);
-}
-
 /* ── Modal de sélection ────────────────────────────────────────────────────── */
 
 .pickerList {
@@ -127,7 +81,7 @@
 }
 
 .pickerRow:hover:not(:disabled) {
-    border-color: var(--status-available);
+    border-color: var(--encre);
 }
 
 .pickerRow:disabled {
@@ -151,10 +105,6 @@
 }
 
 @media (max-width: 480px) {
-    .statsRow {
-        grid-template-columns: repeat(2, 1fr);
-    }
-
     .ctaButton {
         min-width: 100%;
     }

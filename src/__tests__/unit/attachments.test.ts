@@ -39,7 +39,7 @@ async function makeSourcePdf(pageCount = 1): Promise<Buffer> {
 /**
  * Simule un justificatif déjà signé numériquement par son émetteur.
  *
- * ⚠️ `docMdpLevel` EST INDISPENSABLE ICI. C'est la règle DocMDP qui rend le
+ * ATTENTION : `docMdpLevel` EST INDISPENSABLE ICI. C'est la règle DocMDP qui rend le
  * catalogue du document atteignable depuis sa signature, via `/Data` : sans elle,
  * `copyPages` n'embarque aucun catalogue étranger et les régressions visées par
  * ces tests deviennent invisibles. Le cas réel — une note de frais scellée par

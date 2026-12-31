@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
+import { CircleX, X } from 'lucide-react';
 import { Vehicle } from '@/app/vehicles/[id]/types';
 import FuelBar from '@/components/vehicle/FuelBar';
+import styles from './modals.module.css';
 import { useEscapeKey } from '@/lib/hooks/useEscapeKey';
 
 interface EditMetricsModalProps {
@@ -57,41 +59,44 @@ export default function EditMetricsModal({ vehicle, onClose, onSuccess }: EditMe
         <div className="modal-overlay" onClick={onClose}>
             <div className="modal" onClick={(e) => e.stopPropagation()} style={{ maxWidth: 400 }}>
                 <div className="modal-header">
-                    <h2 className="modal-title">✏️ Éditer les métriques</h2>
-                    <button className="modal-close" onClick={onClose}>&times;</button>
+                    <h2 className="modal-title">Éditer les métriques</h2>
+                    <button className="modal-close" onClick={onClose} aria-label="Fermer"><X size={20} aria-hidden="true" /></button>
                 </div>
-                <form className="modal-body" onSubmit={handleSubmit}>
-                    {error && (
-                        <div style={{ padding: '10px 14px', background: 'rgba(239, 68, 68, 0.1)', color: 'var(--error-text)', borderRadius: 'var(--radius-sm)', marginBottom: 16, fontSize: 14 }}>
-                            {error}
+                <form onSubmit={handleSubmit}>
+                    <div className={`modal-body ${styles.corps}`}>
+                        {error && (
+                            <div className={`alerte danger ${styles.message}`}>
+                                <CircleX size={18} aria-hidden="true" />
+                                <span>{error}</span>
+                            </div>
+                        )}
+                        <div className="form-group">
+                            <label className="form-label">Kilométrage (km)</label>
+                            <input
+                                type="number"
+                                className="form-input"
+                                value={mileage}
+                                onChange={(e) => setMileage(e.target.value ? parseInt(e.target.value, 10) : '')}
+                                min={0}
+                                required
+                            />
                         </div>
-                    )}
-                    <div className="form-group">
-                        <label className="form-label">Kilométrage (km)</label>
-                        <input
-                            type="number"
-                            className="form-input"
-                            value={mileage}
-                            onChange={(e) => setMileage(e.target.value ? parseInt(e.target.value, 10) : '')}
-                            min={0}
-                            required
-                        />
+                        <div className="form-group">
+                            <label className="form-label">
+                                Niveau {vehicle.fuelType === 'Électrique' ? 'de batterie' : 'de carburant'} : {fuelLevel}%
+                            </label>
+                            <input
+                                type="range"
+                                className="fuel-slider"
+                                value={fuelLevel === '' ? 0 : fuelLevel}
+                                onChange={(e) => setFuelLevel(parseInt(e.target.value, 10))}
+                                min={0}
+                                max={100}
+                            />
+                            <FuelBar level={fuelLevel === '' ? 0 : fuelLevel} electric={vehicle.fuelType === 'Électrique'} style={{ marginTop: 6 }} />
+                        </div>
                     </div>
-                    <div className="form-group" style={{ marginTop: 16 }}>
-                        <label className="form-label">
-                            Niveau {vehicle.fuelType === 'Électrique' ? 'de batterie' : 'de carburant'} : {fuelLevel}%
-                        </label>
-                        <input
-                            type="range"
-                            className="fuel-slider"
-                            value={fuelLevel === '' ? 0 : fuelLevel}
-                            onChange={(e) => setFuelLevel(parseInt(e.target.value, 10))}
-                            min={0}
-                            max={100}
-                        />
-                        <FuelBar level={fuelLevel === '' ? 0 : fuelLevel} electric={vehicle.fuelType === 'Électrique'} style={{ marginTop: 6 }} />
-                    </div>
-                    <div className="modal-footer" style={{ marginTop: 24, padding: 0, justifyContent: 'flex-end', display: 'flex', gap: 12 }}>
+                    <div className="modal-footer">
                         <button type="button" className="btn btn-secondary" onClick={onClose} disabled={loading}>Annuler</button>
                         <button type="submit" className="btn btn-primary" disabled={loading}>
                             {loading ? 'Enregistrement...' : 'Enregistrer'}

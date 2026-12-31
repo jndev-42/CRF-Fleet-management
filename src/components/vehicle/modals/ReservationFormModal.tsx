@@ -1,7 +1,9 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
+import { Info, RefreshCw } from 'lucide-react';
 import styles from '../Reservation.module.css';
+import modalStyles from './modals.module.css';
 import UserCombobox from '@/components/ui/UserCombobox';
 import { canManageReservations } from '@/lib/roles';
 import { canReserveForSelf } from '@/lib/vehicleReservationEligibility';
@@ -137,7 +139,7 @@ export default function ReservationFormModal({
                             .map((d: string) => new Date(`${d}T12:00:00`).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' }))
                             .join(', ');
                         recurrenceWarning =
-                            `✅ ${data.created} créneau(x) créé(s). ⚠️ ${data.skipped.length} créneau(x) ignoré(s) car déjà réservé(s) : ${skippedFormatted}`;
+                            `${data.created} créneau(x) créé(s). ${data.skipped.length} créneau(x) ignoré(s) car déjà réservé(s) : ${skippedFormatted}`;
                     }
                     onSuccess({ recurrenceWarning });
                 } else {
@@ -176,17 +178,18 @@ export default function ReservationFormModal({
 
     return (
         <div className="modal-overlay" onClick={onClose} style={{ zIndex: 1000 }}>
-            <div className="modal-content" onClick={e => e.stopPropagation()} style={{ maxWidth: showOccupancy ? 560 : 480 }}>
-                <h3>{title}</h3>
+            <div className={`modal-content ${modalStyles.corps}`} onClick={e => e.stopPropagation()} style={{ maxWidth: showOccupancy ? 560 : 480 }}>
+                <h3 className="modal-title">{title}</h3>
                 {!canValidate && (
-                    <p className={styles.pendingNotice}>
-                        Votre demande sera soumise à validation par un responsable.
-                    </p>
+                    <div className={`alerte info ${modalStyles.champSuivant}`}>
+                        <Info size={18} aria-hidden="true" />
+                        <span>Votre demande sera soumise à validation par un responsable.</span>
+                    </div>
                 )}
-                <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '16px', marginTop: '16px' }}>
+                <form onSubmit={handleSubmit} style={{ marginTop: 16 }}>
                     {canManageDriver && (
-                        <div className={styles.formGroup}>
-                            <label>Chauffeur (Pour)</label>
+                        <div className="form-group">
+                            <label className="form-label">Chauffeur (Pour)</label>
                             <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
                                 <div style={{ flex: 1 }}>
                                     <UserCombobox
@@ -200,7 +203,8 @@ export default function ReservationFormModal({
                                 </div>
                                 <button
                                     type="button"
-                                    className={`${styles.quickChBtn} ${driverSelection === 'UNASSIGNED' ? styles.quickChBtnActive : ''}`}
+                                    className={`btn btn-secondary ${driverSelection === 'UNASSIGNED' ? modalStyles.choisi : ''}`}
+                                    aria-pressed={driverSelection === 'UNASSIGNED'}
                                     onClick={() => setDriverSelection(driverSelection === 'UNASSIGNED' ? '' : 'UNASSIGNED')}
                                     title={`Indiquer ${UNASSIGNED_DRIVER_NAME}`}
                                 >
@@ -208,7 +212,7 @@ export default function ReservationFormModal({
                                 </button>
                             </div>
                             {driverSelection === 'UNASSIGNED' && (
-                                <p className={styles.pendingNotice} style={{ marginTop: 4 }}>
+                                <p className="form-hint">
                                     Cette réservation sera enregistrée sans chauffeur attribué.
                                 </p>
                             )}
@@ -216,10 +220,11 @@ export default function ReservationFormModal({
                     )}
 
                     {/* Toggle récurrence */}
-                    <div className={styles.formGroup}>
+                    <div className="form-group">
                         <div className={styles.recurrenceToggleRow}>
                             <label htmlFor="recurrence-toggle" className={styles.recurrenceToggleLabel}>
-                                🔁 Réservation récurrente
+                                <RefreshCw className="icone-texte" aria-hidden="true" />
+                                Réservation récurrente
                             </label>
                             <button
                                 id="recurrence-toggle"
@@ -249,41 +254,41 @@ export default function ReservationFormModal({
                                     }}
                                 />
                             )}
-                            <div className={styles.formRow}>
-                                <div className={styles.formGroup}>
-                                    <label>Date de début</label>
+                            <div className="form-row">
+                                <div className="form-group">
+                                    <label className="form-label">Date de début</label>
                                     <input type="date" required value={startDate} onChange={e => setStartDate(e.target.value)} className="form-input" />
                                 </div>
-                                <div className={styles.formGroup}>
-                                    <label>Heure</label>
+                                <div className="form-group">
+                                    <label className="form-label">Heure</label>
                                     <input type="time" required value={startTime} onChange={e => setStartTime(e.target.value)} className="form-input" />
                                 </div>
                             </div>
-                            <div className={styles.formRow}>
-                                <div className={styles.formGroup}>
-                                    <label>Date de fin</label>
+                            <div className="form-row">
+                                <div className="form-group">
+                                    <label className="form-label">Date de fin</label>
                                     <input type="date" required value={endDate} onChange={e => setEndDate(e.target.value)} className="form-input" min={startDate} />
                                 </div>
-                                <div className={styles.formGroup}>
-                                    <label>Heure</label>
+                                <div className="form-group">
+                                    <label className="form-label">Heure</label>
                                     <input type="time" required value={endTime} onChange={e => setEndTime(e.target.value)} className="form-input" />
                                 </div>
                             </div>
                         </>
                     )}
 
-                    <div className={styles.formGroup}>
-                        <label>Motif / Mission (Optionnel)</label>
+                    <div className="form-group">
+                        <label className="form-label">Motif / Mission (Optionnel)</label>
                         <input type="text" value={reason} onChange={e => setReason(e.target.value)} className="form-input" placeholder="Ex: Réserve pour une maraude" />
                     </div>
-                    <div style={{ display: 'flex', gap: '12px', marginTop: '8px' }}>
-                        <button type="submit" className="btn btn-primary" style={{ flex: 1 }} disabled={submitting || (selfHidden && !driverSelection)}>
-                            {submitting ? '...' : canValidate
-                                ? (recurrence.enabled ? '🔁 Créer les réservations' : 'Valider')
-                                : (recurrence.enabled ? '🔁 Soumettre la récurrence' : 'Soumettre la demande')}
-                        </button>
-                        <button type="button" className="btn btn-secondary" style={{ flex: 1 }} onClick={onClose}>
+                    <div className={modalStyles.actions}>
+                        <button type="button" className="btn btn-secondary" onClick={onClose}>
                             Annuler
+                        </button>
+                        <button type="submit" className="btn btn-primary" disabled={submitting || (selfHidden && !driverSelection)}>
+                            {submitting ? '...' : canValidate
+                                ? (recurrence.enabled ? 'Créer les réservations' : 'Valider')
+                                : (recurrence.enabled ? 'Soumettre la récurrence' : 'Soumettre la demande')}
                         </button>
                     </div>
                 </form>

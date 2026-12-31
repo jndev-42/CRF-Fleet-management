@@ -28,8 +28,6 @@ describe('PREVIEW_ACCOUNTS', () => {
     it('renseigne tous les champs requis pour chaque compte', () => {
         for (const account of PREVIEW_ACCOUNTS) {
             expect(account.name).toBeTruthy();
-            expect(account.badge).toBeTruthy();
-            expect(account.color).toMatch(/^#[0-9a-f]{6}$/i);
             expect(account.label).toBeTruthy();
         }
     });

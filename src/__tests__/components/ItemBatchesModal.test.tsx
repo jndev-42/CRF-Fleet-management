@@ -74,7 +74,7 @@ describe('ItemBatchesModal', () => {
         mockFetch();
         render(<ItemBatchesModal itemId="item-1" itemName="Gants" onClose={vi.fn()} />);
 
-        expect(await screen.findByText(/2020\/01\/01.*Périmé/)).toBeTruthy();
+        expect((await screen.findByText('2020/01/01')).closest('td')?.textContent).toMatch(/2020\/01\/01.*Périmé/);
     });
 
     it('masque les actions d\'ajustement pour un non-admin', async () => {

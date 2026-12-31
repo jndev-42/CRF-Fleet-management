@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { mediaFileUrl } from '@/lib/imageCompression';
 import { X } from 'lucide-react';
+import styles from './SignedReportLightbox.module.css';
 
 interface SignedReportLightboxProps {
     driveId: string;
@@ -16,37 +17,9 @@ export default function SignedReportLightbox({ driveId, onClose }: SignedReportL
     if (!url) return null;
 
     return (
-        <div
-            style={{
-                position: 'fixed',
-                inset: 0,
-                backgroundColor: 'rgba(0,0,0,0.92)',
-                zIndex: 9999,
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                cursor: 'zoom-out',
-            }}
-            onClick={onClose}
-        >
-            <button
-                onClick={onClose}
-                aria-label="Fermer"
-                style={{
-                    position: 'absolute',
-                    top: 16,
-                    right: 16,
-                    background: 'rgba(255,255,255,0.1)',
-                    border: 'none',
-                    color: 'white',
-                    cursor: 'pointer',
-                    padding: '8px 10px',
-                    borderRadius: 8,
-                    display: 'flex',
-                    alignItems: 'center',
-                }}
-            >
-                <X size={22} />
+        <div className={styles.overlay} onClick={onClose}>
+            <button onClick={onClose} aria-label="Fermer" className={`icon-btn ${styles.close}`}>
+                <X size={20} aria-hidden="true" />
             </button>
 
             {!isPdf ? (
@@ -55,19 +28,12 @@ export default function SignedReportLightbox({ driveId, onClose }: SignedReportL
                     src={url}
                     alt="Rapport de mission signé"
                     onError={() => setIsPdf(true)}
-                    style={{ maxWidth: '92vw', maxHeight: '92vh', objectFit: 'contain', cursor: 'default', borderRadius: 4 }}
+                    className={styles.image}
                     onClick={(e) => e.stopPropagation()}
                 />
             ) : (
-                <div
-                    style={{ width: '92vw', height: '92vh', cursor: 'default' }}
-                    onClick={(e) => e.stopPropagation()}
-                >
-                    <iframe
-                        src={url}
-                        title="Rapport signé (PDF)"
-                        style={{ width: '100%', height: '100%', border: 'none', borderRadius: 4 }}
-                    />
+                <div className={styles.document} onClick={(e) => e.stopPropagation()}>
+                    <iframe src={url} title="Rapport signé (PDF)" className={styles.frame} />
                 </div>
             )}
         </div>

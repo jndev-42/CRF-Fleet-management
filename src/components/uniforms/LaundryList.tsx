@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import { TriangleAlert, X } from 'lucide-react';
 import type { LaundryPiece } from '@/lib/uniforms/laundry';
 import { UNIFORMS_CHANGED_EVENT, formatDateTime, notifyUniformsChanged } from './events';
 import styles from './uniforms.module.css';
@@ -70,13 +71,14 @@ export default function LaundryList({ listUrl, markUrl }: Props) {
     return (
         <div className={styles.section}>
             {error && (
-                <div className={styles.errorBox} role="alert">
+                <div className={`alerte danger ${styles.message}`} role="alert">
+                    <TriangleAlert size={18} aria-hidden="true" />
                     <span className={styles.errorText}>{error}</span>
-                    <button type="button" className={styles.dismiss} onClick={() => setError(null)} aria-label="Masquer le message d'erreur">✕</button>
+                    <button type="button" className={`icon-btn ${styles.dismiss}`} onClick={() => setError(null)} aria-label="Masquer le message d'erreur"><X size={20} aria-hidden="true" /></button>
                 </div>
             )}
             {pieces.length === 0 ? (
-                <div className={styles.emptyState}>Aucune pièce à laver.</div>
+                <div className="empty-state">Aucune pièce à laver.</div>
             ) : (
                 <ul className={styles.pieceList}>
                     {pieces.map(piece => (
@@ -90,7 +92,7 @@ export default function LaundryList({ listUrl, markUrl }: Props) {
                             </span>
                             <button
                                 type="button"
-                                className="btn btn-primary btn-sm"
+                                className="btn btn-secondary"
                                 onClick={() => markWashed(piece.loanId)}
                                 disabled={pending !== null}
                                 aria-label={`Marquer lavée : ${piece.itemName} ${piece.sizeLabel}`}

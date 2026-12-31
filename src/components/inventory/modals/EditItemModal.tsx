@@ -1,8 +1,9 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import { TriangleAlert, X } from 'lucide-react';
 import { useEscapeKey } from '@/lib/hooks/useEscapeKey';
-import styles from './EditItemModal.module.css';
+import styles from './modals.module.css';
 
 interface InvItem {
     id: string;
@@ -76,17 +77,20 @@ export default function EditItemModal({ isOpen, item, onClose, onSuccess }: Edit
     }
 
     return (
-        <div className={`modal-overlay ${styles.overlay}`} onClick={onClose}>
+        <div className="modal-overlay" onClick={onClose}>
             <div className="modal" onClick={e => e.stopPropagation()}>
                 <div className="modal-header">
                     <h2 className="modal-title">Modifier l&apos;article</h2>
-                    <button className="modal-close" onClick={onClose}>✕</button>
+                    <button type="button" className="modal-close" onClick={onClose} aria-label="Fermer la fenêtre">
+                        <X size={20} aria-hidden="true" />
+                    </button>
                 </div>
                 <form onSubmit={handleSubmit}>
                     <div className="modal-body">
                         {error && (
-                            <div className={styles.errorBox} role="alert">
-                                {error}
+                            <div className={`alerte danger ${styles.message}`} role="alert">
+                                <TriangleAlert size={18} aria-hidden="true" />
+                                <div>{error}</div>
                             </div>
                         )}
 
@@ -103,18 +107,14 @@ export default function EditItemModal({ isOpen, item, onClose, onSuccess }: Edit
 
                         <div className="form-group">
                             <label className="form-label">Type / Catégorie</label>
-                            <div className={styles.categoryChips}>
+                            <div className={styles.chips}>
                                 {CATEGORY_OPTIONS.map(opt => (
                                     <button
                                         key={opt}
                                         type="button"
                                         onClick={() => setCategory(opt)}
-                                        className={styles.categoryChip}
-                                        style={{
-                                            borderColor: category === opt ? 'var(--primary, #2563eb)' : 'var(--border-primary)',
-                                            background: category === opt ? 'var(--primary, #2563eb)' : 'transparent',
-                                            color: category === opt ? '#fff' : 'inherit',
-                                        }}
+                                        className={`filter-btn${category === opt ? ' active' : ''}`}
+                                        aria-pressed={category === opt}
                                     >
                                         {opt}
                                     </button>
@@ -143,7 +143,7 @@ export default function EditItemModal({ isOpen, item, onClose, onSuccess }: Edit
                         <div className="form-group">
                             <label className="form-label">Notes</label>
                             <textarea
-                                className={`form-input ${styles.notesInput}`}
+                                className="form-textarea"
                                 value={notes}
                                 onChange={e => setNotes(e.target.value)}
                                 placeholder="Informations complémentaires..."

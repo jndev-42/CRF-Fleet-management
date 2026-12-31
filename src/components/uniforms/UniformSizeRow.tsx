@@ -53,8 +53,8 @@ export default function UniformSizeRow({ itemId, itemName, size, onChanged, onEr
                     aria-label={`Quantité possédée ${itemName} ${size.label}`}
                     required
                 />
-                {dirty && <button type="submit" className="btn btn-primary btn-sm" disabled={busy}>Enregistrer</button>}
-                <button type="button" className="btn btn-secondary btn-sm" onClick={handleArchive} disabled={busy} aria-label={`Retirer la taille ${size.label} de ${itemName}`}>
+                {dirty && <button type="submit" className="btn btn-secondary" disabled={busy}>Enregistrer</button>}
+                <button type="button" className="btn btn-secondary" onClick={handleArchive} disabled={busy} aria-label={`Retirer la taille ${size.label} de ${itemName}`}>
                     Retirer
                 </button>
             </form>

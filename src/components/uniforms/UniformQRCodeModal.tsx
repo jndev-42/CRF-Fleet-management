@@ -1,8 +1,10 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import { Check, Copy, Download, Hourglass, RefreshCw, TriangleAlert, X } from 'lucide-react';
 import { QRCodeCanvas } from 'qrcode.react';
 import { useEscapeKey } from '@/lib/hooks/useEscapeKey';
+import styles from '@/components/missions/QRPoster.module.css';
 
 interface UniformQRCodeModalProps {
     onClose: () => void;
@@ -60,7 +62,7 @@ export default function UniformQRCodeModal({ onClose, ulName, ulId, canRegenerat
 
     async function handleRegenerate() {
         if (!confirm(
-            'Régénérer le QR Code ?\n\n⚠️ L\'ancien QR Code déjà imprimé et affiché au vestiaire sera immédiatement invalidé.\n\nConfirmer ?'
+            'Régénérer le QR Code ?\n\nL\'ancien QR Code déjà imprimé et affiché au vestiaire sera immédiatement invalidé.\n\nConfirmer ?'
         )) return;
         setRegenerating(true);
         setError(null);
@@ -114,18 +116,22 @@ export default function UniformQRCodeModal({ onClose, ulName, ulId, canRegenerat
     };
 
     return (
-        <div className="modal-overlay" onClick={onClose} style={{ zIndex: 10000 }}>
+        <div className={`modal-overlay ${styles.overlay}`} onClick={onClose}>
             <div
-                className="modal-content"
+                className={`modal-content ${styles.dialog}`}
                 role="dialog"
                 aria-modal="true"
                 aria-labelledby="uniforms-qr-title"
                 onClick={e => e.stopPropagation()}
-                style={{ textAlign: 'center', maxWidth: 380 }}
             >
-                <h3 id="uniforms-qr-title" style={{ marginBottom: 8, marginTop: 0 }}>QR Code — {ulName}</h3>
+                <div className={styles.head}>
+                    <h3 id="uniforms-qr-title" className="modal-title">{`QR Code — ${ulName}`}</h3>
+                    <button type="button" className="modal-close" onClick={onClose} aria-label="Fermer la fenêtre">
+                        <X size={20} aria-hidden="true" />
+                    </button>
+                </div>
 
-                <p style={{ color: 'var(--text-secondary)', fontSize: 13, marginBottom: 20, lineHeight: 1.5 }}>
+                <p className={styles.intro}>
                     Ce QR Code permet à n&apos;importe quel utilisateur Croix-Rouge connecté d&apos;emprunter
                     les uniformes de <strong>{ulName}</strong> et de marquer lavées les pièces rendues sales,
                     sans restriction d&apos;UL ni de rôle. Chaque emprunt est enregistré à son nom.
@@ -134,34 +140,25 @@ export default function UniformQRCodeModal({ onClose, ulName, ulId, canRegenerat
                 </p>
 
                 {loading && (
-                    <div style={{ padding: 32, color: 'var(--text-secondary)' }}>
-                        ⏳ Génération du QR Code...
+                    <div className={styles.loading} role="status">
+                        <Hourglass size={16} aria-hidden="true" />
+                        <span>Génération du QR Code...</span>
                     </div>
                 )}
 
                 {error && (
-                    <div role="alert" style={{
-                        padding: '12px 16px', marginBottom: 20,
-                        background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.4)',
-                        borderRadius: 8, color: 'var(--error-text)', fontSize: 13,
-                    }}>
-                        {error}
-                        <button
-                            onClick={fetchToken}
-                            style={{ marginLeft: 8, textDecoration: 'underline', cursor: 'pointer',
-                                background: 'none', border: 'none', color: 'var(--error-text)', fontSize: 13 }}
-                        >
-                            Réessayer
-                        </button>
+                    <div className={`alerte danger ${styles.error}`} role="alert">
+                        <TriangleAlert size={18} aria-hidden="true" />
+                        <div>
+                            <p>{error}</p>
+                            <button type="button" className={styles.retry} onClick={fetchToken}>Réessayer</button>
+                        </div>
                     </div>
                 )}
 
                 {!loading && token && (
                     <>
-                        <div style={{
-                            background: 'white', padding: 16, borderRadius: 8,
-                            display: 'inline-block', marginBottom: 16,
-                        }}>
+                        <div className={styles.frame}>
                             <QRCodeCanvas
                                 id="qr-uniforms-code-canvas"
                                 value={qrUrl}
@@ -171,23 +168,24 @@ export default function UniformQRCodeModal({ onClose, ulName, ulId, canRegenerat
                                 level="H"
                                 includeMargin={false}
                                 imageSettings={{
-                                    src: '/crf-logo.svg',
-                                    height: 48,
-                                    width: 48,
+                                    // Proportions du logo officiel (1806 × 390) : la surface masquée reste
+                                    // inférieure à celle que la correction d'erreur « H » récupère.
+                                    src: '/logo-croix-rouge-francaise.png',
+                                    width: 88,
+                                    height: 19,
                                     excavate: true,
                                 }}
                             />
                         </div>
 
-                        <div style={{
-                            fontSize: 11, color: 'var(--text-muted)', marginBottom: 16,
-                            wordBreak: 'break-all', padding: '0 8px',
-                        }}>
-                            {qrUrl}
-                        </div>
+                        <div className={styles.url}>{qrUrl}</div>
+                    </>
+                )}
 
+                <div className={styles.actions}>
+                    {!loading && token && (
                         <button
-                            className="btn btn-secondary"
+                            className={`btn ${copied ? 'btn-success' : 'btn-secondary'}`}
                             onClick={() => {
                                 navigator.clipboard.writeText(qrUrl).then(() => {
                                     setCopied(true);
@@ -195,46 +193,28 @@ export default function UniformQRCodeModal({ onClose, ulName, ulId, canRegenerat
                                 });
                             }}
                             disabled={!token}
-                            style={{
-                                width: '100%',
-                                marginBottom: 20,
-                                fontSize: 13,
-                                ...(copied ? {
-                                    background: 'rgba(16,185,129,0.12)',
-                                    borderColor: 'rgba(16,185,129,0.5)',
-                                    color: 'var(--status-available)',
-                                } : {}),
-                            }}
                         >
+                            {copied ? <Check size={16} aria-hidden="true" /> : <Copy size={16} aria-hidden="true" />}
                             {copied ? 'Lien copié !' : 'Copier le lien du QR Code'}
                         </button>
-                    </>
-                )}
-
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                    <div style={{ display: 'flex', gap: 10 }}>
-                        <button
-                            className="btn btn-primary"
-                            onClick={downloadQRCode}
-                            disabled={loading || !token}
-                            style={{ flex: 1 }}
-                        >
+                    )}
+                    <div className={styles.actionsRow}>
+                        <button className="btn btn-primary" onClick={downloadQRCode} disabled={loading || !token}>
+                            <Download size={16} aria-hidden="true" />
                             Télécharger
                         </button>
-                        <button className="btn btn-secondary" onClick={onClose} style={{ flex: 1 }}>
-                            Fermer
-                        </button>
+                        <button className="btn btn-secondary" onClick={onClose}>Fermer</button>
                     </div>
 
                     {canRegenerate && (
                         <button
-                            className="btn btn-secondary"
+                            className="btn"
                             onClick={handleRegenerate}
                             disabled={loading || regenerating}
-                            style={{ fontSize: 12, color: 'var(--text-muted)', borderColor: 'var(--border-secondary)' }}
                             title="Invalide l'ancien QR Code et génère un nouveau lien"
                         >
-                            {regenerating ? '⏳ Régénération...' : '🔄 Régénérer le QR Code'}
+                            {regenerating ? <Hourglass size={16} aria-hidden="true" /> : <RefreshCw size={16} aria-hidden="true" />}
+                            {regenerating ? 'Régénération...' : 'Régénérer le QR Code'}
                         </button>
                     )}
                 </div>

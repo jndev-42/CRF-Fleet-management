@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Plus } from 'lucide-react';
 import { DONE_COLLAPSE_LIMIT, TASK_DRAG_MIME, TASK_STATUS_LABELS, type FleetTask, type TaskStatus } from '@/lib/fleetTracking/tasks';
 import TaskCard from './TaskCard';
+import TaskStatusIcon from './TaskStatusIcon';
 import styles from './tasks.module.css';
 
 interface Props {
@@ -60,7 +61,7 @@ export default function TaskColumn({ status, tasks, today, board, onOpen, onMove
         >
             <h3 className={styles.columnHeader}>
                 <span className={`${styles.columnName} ${styles[`state_${status}`]}`}>
-                    <span className={styles.dot} aria-hidden="true" /> {TASK_STATUS_LABELS[status]}
+                    <TaskStatusIcon status={status} /> {TASK_STATUS_LABELS[status]}
                 </span>
                 <span className={styles.count}>{tasks.length}</span>
             </h3>
@@ -76,7 +77,7 @@ export default function TaskColumn({ status, tasks, today, board, onOpen, onMove
             )}
             {onAdd && status !== 'DONE' && (
                 <button type="button" className={styles.linkBtn} onClick={() => onAdd(status)}>
-                    <Plus size={14} aria-hidden="true" /> Ajouter une tâche
+                    <Plus size={16} aria-hidden="true" /> Ajouter une tâche
                 </button>
             )}
         </section>

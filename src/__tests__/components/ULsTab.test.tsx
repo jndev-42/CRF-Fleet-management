@@ -60,7 +60,7 @@ describe('ULsTab', () => {
 
         expect(await screen.findByText('Unité Locale Paris 18')).toBeTruthy();
         expect(screen.getByText('Unité Locale Lyon 3')).toBeTruthy();
-        expect(screen.getByText('🏢 DT 75')).toBeTruthy();
+        expect(screen.getByText('DT 75')).toBeTruthy();
     });
 
     it('affiche l\'état vide sans UL', async () => {
@@ -136,7 +136,7 @@ describe('ULsTab', () => {
         fireEvent.click(screen.getByRole('button', { name: /Ajouter une UL/ }));
         fireEvent.click(screen.getByRole('button', { name: /Ajouter un numéro/ }));
 
-        const removeButtons = screen.getAllByRole('button', { name: '✕' });
+        const removeButtons = screen.getAllByRole('button', { name: /^Retirer le numéro/ });
         expect(removeButtons.length).toBeGreaterThan(0);
         fireEvent.click(removeButtons[0]);
     });

@@ -3,7 +3,7 @@
  *
  * Fichier testé : src/lib/maintenanceStatus.ts
  *
- * ⚠️ Fixtures date-seule dérivées de `toISOString()` (arithmétique en millisecondes),
+ * ATTENTION : Fixtures date-seule dérivées de `toISOString()` (arithmétique en millisecondes),
  * JAMAIS d'arithmétique locale : le prédicat compare en UTC, et une fixture construite
  * avec `getDate()` / `setDate()` ferait flaker les deux derniers cas 1 à 2 h par jour
  * en `Europe/Paris`.

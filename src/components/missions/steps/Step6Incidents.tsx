@@ -46,7 +46,7 @@ export default function Step6Incidents({ data, onChange }: Step6Props) {
             </div>
 
             {hasIncident && (
-                <div className="form-group" style={{ marginTop: '1.5rem' }}>
+                <div className={`form-group ${styles.spaced}`}>
                     <label className="form-label">Suivi nécessaire ?</label>
                     <p className={styles.fieldHint}>Un ou plusieurs membres de l&apos;équipe nécessitent-ils un suivi psychologique ou opérationnel ?</p>
                     <div className={styles.toggleRow}>
@@ -74,7 +74,7 @@ export default function Step6Incidents({ data, onChange }: Step6Props) {
                 </p>
             )}
 
-            <div className="form-group" style={{ marginTop: '1.5rem' }}>
+            <div className={`form-group ${styles.spaced}`}>
                 <span className="form-label" id="volunteer-accident-label">Accident bénévole</span>
                 <p className={styles.fieldHint}>Un bénévole a-t-il été victime d&apos;un accident pendant la mission ?</p>
                 <div className={styles.toggleRow} role="group" aria-labelledby="volunteer-accident-label">
@@ -105,7 +105,7 @@ export default function Step6Incidents({ data, onChange }: Step6Props) {
                     </label>
                     <textarea
                         id="volunteer-accident-details"
-                        className="form-input"
+                        className="form-textarea"
                         value={data.volunteer_accident_details}
                         onChange={e => onChange({ volunteer_accident_details: e.target.value })}
                         rows={3}

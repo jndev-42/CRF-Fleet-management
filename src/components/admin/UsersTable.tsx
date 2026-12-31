@@ -1,8 +1,10 @@
 'use client';
 
-import { User as UserIcon } from 'lucide-react';
+import { CircleCheck, Clock, IdCard, KeyRound, Trash2, User as UserIcon } from 'lucide-react';
+import StatusBadge from '@/components/ui/StatusBadge';
 import type { User, ULEntry } from './types';
 import { isDriverRole } from '@/lib/roles';
+import styles from './UsersTable.module.css';
 
 interface UsersTableProps {
     users: User[];
@@ -44,22 +46,22 @@ export default function UsersTable({
     onRequestDelete,
 }: UsersTableProps) {
     return (
-        <div style={{ background: 'var(--bg-secondary)', borderRadius: 'var(--radius-lg)', overflow: 'hidden', border: '1px solid var(--border-primary)' }}>
-            <div style={{ overflowX: 'auto' }}>
-                <table style={{ width: '100%', minWidth: '600px', borderCollapse: 'collapse', textAlign: 'left' }}>
+        <div className={styles.cadre}>
+            <div className={styles.defile}>
+                <table className={styles.table}>
                     <thead>
-                        <tr style={{ background: 'rgba(0,0,0,0.2)', borderBottom: '1px solid var(--border-primary)' }}>
-                            <th style={{ padding: '16px', fontWeight: 600 }}>Email</th>
-                            <th style={{ padding: '16px', fontWeight: 600 }}>Nom</th>
-                            {isAdmin && <th style={{ padding: '16px', fontWeight: 600 }}>UL</th>}
-                            <th style={{ padding: '16px', fontWeight: 600 }}>Papiers</th>
-                            <th style={{ padding: '16px', fontWeight: 600 }}>Actions</th>
+                        <tr>
+                            <th scope="col">Email</th>
+                            <th scope="col">Nom</th>
+                            {isAdmin && <th scope="col">UL</th>}
+                            <th scope="col">Papiers</th>
+                            <th scope="col">Actions</th>
                         </tr>
                     </thead>
                     <tbody>
                         {users.length === 0 ? (
                             <tr>
-                                <td colSpan={isAdmin ? 5 : 4} style={{ padding: '32px', textAlign: 'center', color: 'var(--text-secondary)' }}>
+                                <td colSpan={isAdmin ? 5 : 4} className={styles.vide}>
                                     Aucun utilisateur trouvé.
                                 </td>
                             </tr>
@@ -69,23 +71,15 @@ export default function UsersTable({
                                 const papersValid = user.papiers_valides === 1;
 
                                 return (
-                                    <tr key={user.id} style={{ borderBottom: '1px solid var(--border-primary)' }}>
-                                        <td style={{ padding: '16px' }}>{user.email}</td>
-                                        <td style={{ padding: '16px', color: 'var(--text-secondary)' }}>{user.name || '—'}</td>
+                                    <tr key={user.id}>
+                                        <td className={styles.email}>{user.email}</td>
+                                        <td className={styles.nom}>{user.name || '—'}</td>
                                         {isAdmin && (
-                                            <td style={{ padding: '16px' }}>
+                                            <td>
                                                 <select
                                                     value={userULs[user.email] ?? ''}
                                                     onChange={e => onAssignUL(user.email, e.target.value)}
-                                                    style={{
-                                                        fontSize: 13,
-                                                        padding: '4px 8px',
-                                                        borderRadius: 'var(--radius-sm)',
-                                                        border: '1px solid var(--border-primary)',
-                                                        background: 'var(--bg-secondary)',
-                                                        color: 'var(--text-primary)',
-                                                        cursor: 'pointer',
-                                                    }}
+                                                    className={`form-select ${styles.ul}`}
                                                     aria-label={`UL de ${user.email}`}
                                                 >
                                                     <option value="">— default —</option>
@@ -96,69 +90,64 @@ export default function UsersTable({
                                             </td>
                                         )}
 
-                                        <td style={{ padding: '16px' }}>
+                                        <td>
                                             {!isDriver ? (
-                                                <span style={{ color: 'var(--text-secondary)', fontSize: '13px' }}>—</span>
+                                                <span className={styles.sansObjet}>—</span>
                                             ) : papersValid ? (
-                                                <span style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
-                                                    <span style={{ color: 'var(--status-available)', fontSize: '13px', fontWeight: 600 }}>
-                                                        ✅ Valides{user.last_validation ? ` (${user.last_validation})` : ''}
-                                                    </span>
+                                                <div className={styles.papiers}>
+                                                    <StatusBadge tone="succes" icon={CircleCheck}>
+                                                        {`Valides${user.last_validation ? ` (${user.last_validation})` : ''}`}
+                                                    </StatusBadge>
                                                     {user.validated_by && (
-                                                        <span style={{ color: 'var(--text-secondary)', fontSize: '12px' }}>
-                                                            par {user.validated_by}
-                                                        </span>
+                                                        <span className={styles.par}>par {user.validated_by}</span>
                                                     )}
-                                                </span>
+                                                </div>
                                             ) : (
-                                                <span style={{ color: 'var(--status-maintenance)', fontSize: '13px', fontWeight: 600 }}>
-                                                    ❌ Non validés
-                                                    {user.start_date_invalidation_process
-                                                        ? ` — depuis ${user.start_date_invalidation_process}`
-                                                        : ''}
-                                                </span>
+                                                <StatusBadge tone="attention" icon={Clock}>
+                                                    {`Non validés${user.start_date_invalidation_process ? ` — depuis ${user.start_date_invalidation_process}` : ''}`}
+                                                </StatusBadge>
                                             )}
                                         </td>
-                                        <td style={{ padding: '16px' }}>
-                                            <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+                                        <td>
+                                            <div className={styles.actions}>
                                                 {originalUserEmail === 'jeannoel.durand@croix-rouge.fr' && user.email !== originalUserEmail && onImpersonate && (
                                                     <button
-                                                        className="btn btn-secondary"
-                                                        style={{ fontSize: '13px', padding: '6px 12px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}
+                                                        className="icon-btn"
                                                         onClick={() => onImpersonate(user.email)}
                                                         title={`Incarner ${user.name || user.email}`}
+                                                        aria-label={`Incarner ${user.name || user.email}`}
                                                     >
-                                                        <UserIcon size={16} />
+                                                        <UserIcon size={20} aria-hidden="true" />
                                                     </button>
                                                 )}
                                                 {isDriver && !papersValid && (
                                                     <button
-                                                        className="btn btn-secondary"
-                                                        style={{ fontSize: '13px', padding: '6px 12px' }}
+                                                        className="btn btn-secondary btn-sm"
                                                         onClick={() => onValidatePapers(user.id, user.name)}
                                                         title="Marquer les papiers comme validés"
                                                     >
-                                                        🪪 Valider les papiers
+                                                        <IdCard size={16} aria-hidden="true" />
+                                                        Valider les papiers
                                                     </button>
                                                 )}
                                                 {isAdmin && !isReadOnly && (
                                                     <button
-                                                        className="btn btn-secondary"
-                                                        style={{ fontSize: '13px', padding: '6px 12px' }}
+                                                        className="btn btn-secondary btn-sm"
                                                         onClick={() => onManageULs(user)}
                                                         title="Gérer les droits sur les autres UL"
                                                     >
-                                                        🔑 Droits UL
+                                                        <KeyRound size={16} aria-hidden="true" />
+                                                        Droits UL
                                                     </button>
                                                 )}
                                                 {isAdmin && !isReadOnly && (
                                                     <button
-                                                        className="btn btn-danger"
-                                                        style={{ fontSize: '13px', padding: '6px 12px', background: 'rgba(239, 68, 68, 0.1)', color: 'var(--status-maintenance)', border: '1px solid rgba(239, 68, 68, 0.2)' }}
+                                                        className={`icon-btn ${styles.supprimer}`}
                                                         onClick={() => onRequestDelete(user.email, user.name)}
                                                         title="Supprimer l'utilisateur"
+                                                        aria-label={`Supprimer ${user.name || user.email}`}
                                                     >
-                                                        🗑️
+                                                        <Trash2 size={20} aria-hidden="true" />
                                                     </button>
                                                 )}
                                             </div>
@@ -171,52 +160,23 @@ export default function UsersTable({
                 </table>
             </div>
 
-            <div style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                padding: '16px',
-                borderTop: '1px solid var(--border-primary)',
-                background: 'var(--bg-secondary)',
-                flexWrap: 'wrap',
-                gap: '12px'
-            }}>
-                <div style={{ fontSize: '13px', color: 'var(--text-secondary)' }}>
+            <div className={styles.pied}>
+                <div>
                     Affichage de <strong>{rangeStart}</strong> à <strong>{rangeEnd}</strong> sur <strong>{totalCount}</strong> utilisateur(s)
                 </div>
-                <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+                <div className={styles.pages}>
                     <button
+                        className="btn btn-secondary btn-sm"
                         onClick={() => onPageChange(Math.max(1, currentPage - 1))}
                         disabled={currentPage === 1}
-                        style={{
-                            padding: '6px 12px',
-                            borderRadius: 'var(--radius-md)',
-                            border: '1px solid var(--border-primary)',
-                            background: currentPage === 1 ? 'rgba(255,255,255,0.05)' : 'var(--bg-tertiary)',
-                            color: currentPage === 1 ? 'var(--text-secondary)' : 'var(--text-primary)',
-                            cursor: currentPage === 1 ? 'not-allowed' : 'pointer',
-                            fontSize: '13px',
-                            transition: 'all 0.2s'
-                        }}
                     >
                         Précédent
                     </button>
-                    <span style={{ fontSize: '13px', color: 'var(--text-primary)', margin: '0 4px' }}>
-                        Page {currentPage} sur {totalPages}
-                    </span>
+                    <span>Page {currentPage} sur {totalPages}</span>
                     <button
+                        className="btn btn-secondary btn-sm"
                         onClick={() => onPageChange(Math.min(totalPages, currentPage + 1))}
                         disabled={currentPage === totalPages}
-                        style={{
-                            padding: '6px 12px',
-                            borderRadius: 'var(--radius-md)',
-                            border: '1px solid var(--border-primary)',
-                            background: currentPage === totalPages ? 'rgba(255,255,255,0.05)' : 'var(--bg-tertiary)',
-                            color: currentPage === totalPages ? 'var(--text-secondary)' : 'var(--text-primary)',
-                            cursor: currentPage === totalPages ? 'not-allowed' : 'pointer',
-                            fontSize: '13px',
-                            transition: 'all 0.2s'
-                        }}
                     >
                         Suivant
                     </button>

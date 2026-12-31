@@ -1,6 +1,8 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { CircleCheck, Hourglass, Radio, TriangleAlert } from 'lucide-react';
+import { DesinfectionIcon } from '@/components/icons';
 import ChecklistItems from '@/components/vehicle/ChecklistItems';
 import UserCombobox from '@/components/ui/UserCombobox';
 import MileageAnomalyModal from '@/components/ui/MileageAnomalyModal';
@@ -12,6 +14,7 @@ import {
     negativeMileageMessage,
 } from '@/lib/utils/mileageAnomaly';
 import type { QRVehicle } from './types';
+import styles from '../qr.module.css';
 import CompletedMaintenanceFields, {
     EMPTY_COMPLETED_MAINTENANCE,
     completedMaintenancePayload,
@@ -175,20 +178,18 @@ export default function CheckInForm({
 
     return (
         <>
-        <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+        <form onSubmit={handleSubmit} className={styles.form}>
             {error && (
-                <div style={{
-                    background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.4)',
-                    borderRadius: 8, padding: '10px 14px', color: 'var(--error-text)', fontSize: 14
-                }}>
-                    {error}
+                <div className="alerte danger" role="alert">
+                    <TriangleAlert size={18} aria-hidden="true" />
+                    <div>{error}</div>
                 </div>
             )}
 
             {!isConnected && (
                 <>
                     <div>
-                        <label style={{ display: 'block', fontSize: 13, fontWeight: 600, marginBottom: 6, color: 'var(--text-secondary)' }}>
+                        <label className="form-label">
                             Kilométrage retour *
                         </label>
                         <input
@@ -202,18 +203,18 @@ export default function CheckInForm({
                                 confirmSentRef.current = false;
                                 setForm(f => ({ ...f, mileageIn: Number(e.target.value) }));
                             }}
-                            style={mileageAnomaly === 'negative' ? { borderColor: 'var(--error-text)' } : undefined}
+                            style={mileageAnomaly === 'negative' ? { borderColor: 'var(--danger-texte)' } : undefined}
                             aria-invalid={mileageAnomaly === 'negative' ? true : undefined}
                             required
                         />
                         {mileageAnomaly === 'negative' && activeTrip && (
-                            <div style={{ marginTop: 6, fontSize: 12, color: 'var(--error-text)' }}>
+                            <div className={styles.fieldError}>
                                 {negativeMileageMessage(activeTrip.mileageOut)}
                             </div>
                         )}
                     </div>
                     <div>
-                        <label style={{ display: 'block', fontSize: 13, fontWeight: 600, marginBottom: 6, color: 'var(--text-secondary)' }}>
+                        <label className="form-label">
                             {vehicle.fuelType === 'Électrique' ? 'Batterie (%)' : 'Carburant (%)'} *
                         </label>
                         <input
@@ -235,20 +236,18 @@ export default function CheckInForm({
             )}
 
             {isConnected && (
-                <div style={{
-                    background: 'rgba(16,185,129,0.07)', border: '1px solid rgba(16,185,129,0.3)',
-                    borderRadius: 8, padding: '10px 14px', fontSize: 13, color: 'var(--status-available)'
-                }}>
-                    📡 Véhicule connecté — kilométrage et carburant récupérés automatiquement.
+                <div className="alerte succes">
+                    <Radio size={18} aria-hidden="true" />
+                    <span>Véhicule connecté — kilométrage et carburant récupérés automatiquement.</span>
                 </div>
             )}
 
             <div>
-                <label style={{ display: 'block', fontSize: 13, fontWeight: 600, marginBottom: 6, color: 'var(--text-secondary)' }}>
+                <label className="form-label">
                     État du véhicule au retour *
                 </label>
                 <select
-                    className="form-input"
+                    className="form-select"
                     value={form.conditionIn}
                     onChange={e => setForm(f => ({ ...f, conditionIn: e.target.value }))}
                     required
@@ -258,11 +257,11 @@ export default function CheckInForm({
             </div>
 
             <div>
-                <label style={{ display: 'block', fontSize: 13, fontWeight: 600, marginBottom: 6, color: 'var(--text-secondary)' }}>
+                <label className="form-label">
                     Propreté
                 </label>
                 <select
-                    className="form-input"
+                    className="form-select"
                     value={form.cleanlinessIn}
                     onChange={e => setForm(f => ({ ...f, cleanlinessIn: e.target.value }))}
                 >
@@ -289,19 +288,13 @@ export default function CheckInForm({
 
             {/* Champs Désinfection — VPSP (mission Désinfection) */}
             {isDesinf && (
-                <div
-                    style={{
-                        padding: '14px 16px',
-                        background: 'rgba(16, 185, 129, 0.05)',
-                        borderRadius: 8,
-                        border: '1px solid rgba(16, 185, 129, 0.3)',
-                    }}
-                >
-                    <div style={{ fontWeight: 600, fontSize: 14, marginBottom: 12, color: 'var(--status-available)' }}>
-                        🧴 Informations de désinfection
-                    </div>
-                    <div style={{ marginBottom: 12 }}>
-                        <label style={{ display: 'block', fontSize: 13, fontWeight: 600, marginBottom: 6, color: 'var(--text-secondary)' }}>
+                <div className={styles.group}>
+                    <h3 className={styles.groupTitle}>
+                        <DesinfectionIcon size={18} aria-hidden="true" />
+                        Informations de désinfection
+                    </h3>
+                    <div>
+                        <label className="form-label">
                             Responsable de la désinf. *
                         </label>
                         <UserCombobox
@@ -313,7 +306,7 @@ export default function CheckInForm({
                         />
                     </div>
                     <div>
-                        <label style={{ display: 'block', fontSize: 13, fontWeight: 600, marginBottom: 6, color: 'var(--text-secondary)' }}>
+                        <label className="form-label">
                             Numéro de lot de désinf. *
                         </label>
                         <input
@@ -330,23 +323,17 @@ export default function CheckInForm({
 
             {/* Champs Désinfection à chaque retour — option activée sur le véhicule (hors mission Désinfection) */}
             {hasDesinfTracking && (
-                <div
-                    style={{
-                        padding: '14px 16px',
-                        background: 'rgba(16, 185, 129, 0.05)',
-                        borderRadius: 8,
-                        border: '1px solid rgba(16, 185, 129, 0.3)',
-                    }}
-                >
-                    <div style={{ fontWeight: 600, fontSize: 14, marginBottom: 12, color: 'var(--status-available)' }}>
-                        🧴 Suivi de désinfection
-                    </div>
-                    <div style={{ marginBottom: 12 }}>
-                        <label style={{ display: 'block', fontSize: 13, fontWeight: 600, marginBottom: 6, color: 'var(--text-secondary)' }}>
+                <div className={styles.group}>
+                    <h3 className={styles.groupTitle}>
+                        <DesinfectionIcon size={18} aria-hidden="true" />
+                        Suivi de désinfection
+                    </h3>
+                    <div>
+                        <label className="form-label">
                             Type de désinfection *
                         </label>
                         <select
-                            className="form-input"
+                            className="form-select"
                             value={desinfType}
                             onChange={e => setDesinfType(e.target.value)}
                             required
@@ -356,14 +343,14 @@ export default function CheckInForm({
                             ))}
                         </select>
                         {isVpspVehicleType(vehicle.type) && (
-                            <p style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 6 }}>
-                                La désinfection complète se fait par la mission 🧴 Désinfection.
+                            <p className="form-hint">
+                                La désinfection complète se fait par la mission Désinfection.
                             </p>
                         )}
                     </div>
                     {!noDesinf && (
                     <div>
-                        <label style={{ display: 'block', fontSize: 13, fontWeight: 600, marginBottom: 6, color: 'var(--text-secondary)' }}>
+                        <label className="form-label">
                             Numéro de lot du produit *
                         </label>
                         <input
@@ -380,7 +367,7 @@ export default function CheckInForm({
             )}
 
             <div>
-                <label style={{ display: 'block', fontSize: 13, fontWeight: 600, marginBottom: 6, color: 'var(--text-secondary)' }}>
+                <label className="form-label">
                     Emplacement de stationnement
                 </label>
                 <input
@@ -393,25 +380,24 @@ export default function CheckInForm({
             </div>
 
             <div>
-                <label style={{ display: 'block', fontSize: 13, fontWeight: 600, marginBottom: 6, color: 'var(--text-secondary)' }}>
+                <label className="form-label">
                     Commentaires / Incident
                 </label>
                 <textarea
-                    className="form-input"
+                    className="form-textarea"
                     placeholder="Décrivez tout problème constaté..."
                     value={form.commentsIn}
                     onChange={e => setForm(f => ({ ...f, commentsIn: e.target.value }))}
-                    style={{ minHeight: 72, resize: 'vertical' }}
                 />
             </div>
 
             <button
                 type="submit"
-                className="btn btn-success btn-lg"
+                className="btn btn-primary btn-lg"
                 disabled={submitting || mileageAnomaly === 'negative'}
-                style={{ marginTop: 4 }}
             >
-                {submitting ? '⏳ Retour en cours...' : '✅ Confirmer le retour'}
+                {submitting ? <Hourglass size={18} aria-hidden="true" /> : <CircleCheck size={18} aria-hidden="true" />}
+                {submitting ? 'Retour en cours...' : 'Confirmer le retour'}
             </button>
         </form>
 

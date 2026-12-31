@@ -1,0 +1,70 @@
+.version {
+  margin-top: 8px;
+}
+
+.version button {
+  min-height: 44px;
+  padding: 0 8px;
+  border: 0;
+  background: none;
+  color: var(--gris);
+  font-family: inherit;
+  font-size: 12px;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.modal {
+  width: 90%;
+  max-width: 800px;
+}
+
+.loadingText {
+  margin-top: 12px;
+  color: var(--gris);
+  font-size: 14px;
+}
+
+.content {
+  text-align: left;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--encre);
+  overflow-wrap: anywhere;
+}
+
+.content h1,
+.content h2 {
+  font-family: var(--police-section);
+  font-weight: 400;
+}
+
+.content h1 {
+  margin: 24px 0 8px;
+  font-size: 20px;
+  line-height: 26px;
+}
+
+.content h2 {
+  margin: 20px 0 6px;
+  font-size: 18px;
+  line-height: 24px;
+}
+
+.content h3 {
+  margin: 16px 0 4px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.content strong {
+  font-weight: 600;
+}
+
+.content li {
+  margin: 0 0 2px 16px;
+}
+
+.content p {
+  margin-bottom: 4px;
+}

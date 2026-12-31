@@ -14,8 +14,8 @@ import MaintenanceBanner from '@/app/vehicles/[id]/MaintenanceBanner';
 import { formatDate } from '@/app/vehicles/[id]/utils';
 import type { Vehicle } from '@/app/vehicles/[id]/types';
 
-const BANNER_TEXT = '🔧 Ce véhicule est actuellement en maintenance';
-const END_LABEL = '✅ Remettre en service';
+const BANNER_TEXT = 'Ce véhicule est actuellement en maintenance';
+const END_LABEL = 'Remettre en service';
 
 const START_ISO = '2026-07-20T08:30:00.000Z';
 const END_ISO = '2026-07-25T17:00:00.000Z';

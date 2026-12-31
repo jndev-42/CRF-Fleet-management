@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { Plus } from 'lucide-react';
+import { FolderOpen, Plus } from 'lucide-react';
 import { compareDossiers, type DossierStatus } from '@/lib/fleetTracking/dossiers';
 import DossierDetail from './DossierDetail';
 import DossierListItem from './DossierListItem';
@@ -9,6 +9,7 @@ import DossierModal from './DossierModal';
 import { DEFAULT_DOSSIER_FILTERS, dossierFiltersQuery, useDossierList, type DossierFilterState } from './useFleetDossiers';
 import { useTaskOptions } from './useFleetTasks';
 import { DOSSIER_MISSING_FILTER, type FleetTabFilter } from './tabs';
+import ErrorAlert from './ErrorAlert';
 import styles from './dossiers.module.css';
 import taskStyles from './tasks.module.css';
 
@@ -103,12 +104,13 @@ export default function DossiersTab({ openDossierId, onOpenDossier, onChanged, i
                 </div>
             </div>
 
-            {error && <p role="alert" className={taskStyles.error}>{error}</p>}
+            {error && <ErrorAlert>{error}</ErrorAlert>}
 
             {loading ? (
                 <p role="status" className={taskStyles.dim}>Chargement des dossiers…</p>
             ) : sorted.length === 0 && !error ? (
-                <div className={taskStyles.empty}>
+                <div className="empty-state">
+                    <div className="empty-state-icon"><FolderOpen size={32} aria-hidden="true" /></div>
                     <p>{filters.status === 'CLOSED' ? 'Aucun dossier clos.' : filters.vehicle || missingOnly || filters.status === '' ? 'Aucun dossier ne correspond aux filtres.' : 'Aucun dossier ouvert'}</p>
                 </div>
             ) : (

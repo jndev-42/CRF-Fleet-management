@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { TriangleAlert, X } from 'lucide-react';
 import { useEscapeKey } from '@/lib/hooks/useEscapeKey';
 import { notifyUniformsChanged } from './events';
 import styles from './uniforms.module.css';
@@ -61,19 +62,20 @@ export default function ReturnUniformModal({ subject, url, onClose, onReturned }
         <div className="modal-overlay" onClick={onClose}>
             <div className="modal" role="dialog" aria-modal="true" aria-labelledby="return-uniform-title" onClick={e => e.stopPropagation()}>
                 <div className="modal-header">
-                    <h2 id="return-uniform-title" className="modal-title">Rendre {subject}</h2>
-                    <button type="button" className="modal-close" onClick={onClose} aria-label="Fermer la modale">✕</button>
+                    <h2 id="return-uniform-title" className="modal-title">{`Rendre ${subject}`}</h2>
+                    <button type="button" className="modal-close" onClick={onClose} aria-label="Fermer la modale"><X size={20} aria-hidden="true" /></button>
                 </div>
                 <form onSubmit={handleSubmit}>
                     <div className="modal-body">
                         {error && (
-                            <div className={styles.errorBox} role="alert" style={{ marginBottom: 12 }}>
-                                <span className={styles.errorText}>{error}</span>
+                            <div className={`alerte danger ${styles.message}`} role="alert">
+                    <TriangleAlert size={18} aria-hidden="true" />
+                    <span className={styles.errorText}>{error}</span>
                             </div>
                         )}
                         <fieldset className={styles.radioGroup}>
                             <legend className="form-label">État de la pièce</legend>
-                            <label className={styles.radioOption}>
+                            <label className={`${styles.radioOption}${state === 'clean' ? ` ${styles.radioSelected}` : ''}`}>
                                 <input
                                     type="radio"
                                     name="return-state"
@@ -83,7 +85,7 @@ export default function ReturnUniformModal({ subject, url, onClose, onReturned }
                                 />
                                 Propre (lavée) — de nouveau disponible
                             </label>
-                            <label className={styles.radioOption}>
+                            <label className={`${styles.radioOption}${state === 'dirty' ? ` ${styles.radioSelected}` : ''}`}>
                                 <input
                                     type="radio"
                                     name="return-state"
@@ -98,7 +100,7 @@ export default function ReturnUniformModal({ subject, url, onClose, onReturned }
                             <label className="form-label" htmlFor="return-comment">Commentaire (facultatif)</label>
                             <textarea
                                 id="return-comment"
-                                className={`form-input ${styles.textarea}`}
+                                className="form-textarea"
                                 value={comment}
                                 maxLength={MAX_COMMENT}
                                 onChange={e => setComment(e.target.value)}

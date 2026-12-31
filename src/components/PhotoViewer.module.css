@@ -1,0 +1,60 @@
+.modal {
+  width: 90%;
+  max-width: 800px;
+}
+
+.loadingText {
+  margin-top: 12px;
+  color: var(--gris);
+  font-size: 14px;
+}
+
+.section {
+  margin-bottom: 24px;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr));
+  gap: 16px;
+}
+
+.thumbnail {
+  height: 150px;
+  overflow: hidden;
+  border: 1px solid var(--trait);
+  border-radius: var(--radius-sm);
+  background: var(--puce);
+  cursor: pointer;
+}
+
+.thumbnail img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.fullscreen {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--voile);
+  cursor: zoom-out;
+}
+
+.fullscreen img {
+  max-width: 90vw;
+  max-height: 90vh;
+  object-fit: contain;
+}
+
+/* Posé sur la photo : fond plein pour rester lisible. */
+.fullscreenClose:global(.icon-btn) {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  background: var(--fond);
+}

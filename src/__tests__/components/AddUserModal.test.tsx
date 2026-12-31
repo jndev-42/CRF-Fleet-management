@@ -46,7 +46,7 @@ describe('AddUserModal', () => {
         render(<AddUserModal availableRoles={[]} availableULs={uls} onClose={onClose} onSuccess={vi.fn()} />);
         fireEvent.click(screen.getByRole('button', { name: 'Annuler' }));
         expect(onClose).toHaveBeenCalledTimes(1);
-        fireEvent.click(screen.getByRole('button', { name: '✕' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Fermer' }));
         expect(onClose).toHaveBeenCalledTimes(2);
     });
 });

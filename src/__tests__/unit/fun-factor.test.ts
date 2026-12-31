@@ -24,46 +24,46 @@ function pickByHash<T>(arr: T[], key: string): T {
 }
 
 const TIER_90 = [
-  { emoji: '🪥', text: (f: string, v: string) => `${f}, t'as laissé une brosse à dents dans le ${v} ?` },
-  { emoji: '🛖', text: (f: string, v: string) => `Le ${v}, c'est devenu ton adresse postale, ${f} ?` },
-  { emoji: '🔐', text: (f: string, v: string) => `${f}, t'as changé le code du ${v} pour être sûr ?` },
-  { emoji: '🏷️', text: (f: string, v: string) => `${f} a mis son nom dessus — le ${v} est pris.` },
+  { icon: 'Brush', text: (f: string, v: string) => `${f}, t'as laissé une brosse à dents dans le ${v} ?` },
+  { icon: 'Mailbox', text: (f: string, v: string) => `Le ${v}, c'est devenu ton adresse postale, ${f} ?` },
+  { icon: 'LockKeyhole', text: (f: string, v: string) => `${f}, t'as changé le code du ${v} pour être sûr ?` },
+  { icon: 'Tag', text: (f: string, v: string) => `${f} a mis son nom dessus — le ${v} est pris.` },
 ];
 
 const TIER_80 = [
-  { emoji: '🔑', text: (f: string, v: string) => `Apparemment, le ${v} c'est ton VL perso, ${f} !` },
-  { emoji: '🧰', text: (f: string, v: string) => `${f} a rangé ses affaires dans le ${v}, non ?` },
-  { emoji: '🎯', text: (f: string, v: string) => `Le ${v} est ton véhicule attitré, ${f}.` },
-  { emoji: '🚗', text: (f: string, v: string) => `Le ${v} a déjà programmé "maison" dans son GPS, ${f} ?` },
+  { icon: 'KeyRound', text: (f: string, v: string) => `Apparemment, le ${v} c'est ton VL perso, ${f} !` },
+  { icon: 'Briefcase', text: (f: string, v: string) => `${f} a rangé ses affaires dans le ${v}, non ?` },
+  { icon: 'Target', text: (f: string, v: string) => `Le ${v} est ton véhicule attitré, ${f}.` },
+  { icon: 'Navigation', text: (f: string, v: string) => `Le ${v} a déjà programmé "maison" dans son GPS, ${f} ?` },
 ];
 
 const TIER_75 = [
-  { emoji: '🏠', text: (f: string, v: string) => `Le ${v} est devenu ton bureau mobile, ${f}.` },
-  { emoji: '📦', text: (f: string, v: string) => `${f} utilise le ${v} comme entrepôt personnel.` },
-  { emoji: '🛋️', text: (f: string, v: string) => `Le ${v}, c'est ton deuxième salon, ${f} ?` },
-  { emoji: '☕', text: (f: string, v: string) => `${f}, tu déjeunes dans le ${v} aussi ?` },
+  { icon: 'House', text: (f: string, v: string) => `Le ${v} est devenu ton bureau mobile, ${f}.` },
+  { icon: 'Package', text: (f: string, v: string) => `${f} utilise le ${v} comme entrepôt personnel.` },
+  { icon: 'Sofa', text: (f: string, v: string) => `Le ${v}, c'est ton deuxième salon, ${f} ?` },
+  { icon: 'Coffee', text: (f: string, v: string) => `${f}, tu déjeunes dans le ${v} aussi ?` },
 ];
 
 const TIER_65 = [
-  { emoji: '🐾', text: (f: string, v: string) => `On dirait que tu as adopté le ${v}, ${f}.` },
-  { emoji: '🤝', text: (f: string, v: string) => `${f} et le ${v} : une relation exclusive.` },
-  { emoji: '👀', text: (f: string, v: string) => `Les autres chauffeurs sont jaloux du ${v}, ${f}.` },
-  { emoji: '🌱', text: (f: string, v: string) => `${f} a apprivoisé le ${v}.` },
+  { icon: 'PawPrint', text: (f: string, v: string) => `On dirait que tu as adopté le ${v}, ${f}.` },
+  { icon: 'Handshake', text: (f: string, v: string) => `${f} et le ${v} : une relation exclusive.` },
+  { icon: 'Eye', text: (f: string, v: string) => `Les autres chauffeurs sont jaloux du ${v}, ${f}.` },
+  { icon: 'Sprout', text: (f: string, v: string) => `${f} a apprivoisé le ${v}.` },
 ];
 
-function getMessage(pct: number, firstName: string, vehicle: string): { emoji: string; text: string } {
+function getMessage(pct: number, firstName: string, vehicle: string): { icon: string; text: string } {
   const key = firstName + vehicle;
   let pool = TIER_65;
   if (pct >= 90) pool = TIER_90;
   else if (pct >= 80) pool = TIER_80;
   else if (pct >= 75) pool = TIER_75;
   const entry = pickByHash(pool, key);
-  return { emoji: entry.emoji, text: entry.text(firstName, vehicle) };
+  return { icon: entry.icon, text: entry.text(firstName, vehicle) };
 }
 
 interface DominanceItem {
   message: string;
-  emoji: string;
+  icon: string;
   context: string;
   pct: number;
 }
@@ -74,9 +74,9 @@ function computeDominanceItems(byDriver: StatsData['byDriver']): DominanceItem[]
     driver.byVehicle.forEach((veh) => {
       if (veh.percentOfVehicleTotal >= 65 && veh.tripCount >= 3) {
         const firstName = getFirstName(driver.driverName);
-        const { emoji, text } = getMessage(veh.percentOfVehicleTotal, firstName, veh.vehicleName);
+        const { icon, text } = getMessage(veh.percentOfVehicleTotal, firstName, veh.vehicleName);
         items.push({
-          emoji,
+          icon,
           message: text,
           context: `${driver.driverName} représente ${veh.percentOfVehicleTotal}% des emprunts du ${veh.vehicleName} sur la période`,
           pct: veh.percentOfVehicleTotal,
@@ -149,23 +149,23 @@ describe('FunFactor — filtering logic', () => {
 describe('getMessage — tier messages', () => {
   it('returns a 65% tier message for pct in [65, 74]', () => {
     const result = getMessage(65, 'Marc', 'VL186');
-    expect(['🐾', '🤝', '👀', '🌱']).toContain(result.emoji);
+    expect(['PawPrint', 'Handshake', 'Eye', 'Sprout']).toContain(result.icon);
     expect(result.text).toContain('Marc');
   });
 
   it('returns a 75% tier message for pct in [75, 79]', () => {
     const result = getMessage(75, 'Marc', 'VL186');
-    expect(['🏠', '📦', '🛋️', '☕']).toContain(result.emoji);
+    expect(['House', 'Package', 'Sofa', 'Coffee']).toContain(result.icon);
   });
 
   it('returns a 80% tier message for pct in [80, 89]', () => {
     const result = getMessage(80, 'Marc', 'VL186');
-    expect(['🔑', '🧰', '🎯', '🚗']).toContain(result.emoji);
+    expect(['KeyRound', 'Briefcase', 'Target', 'Navigation']).toContain(result.icon);
   });
 
   it('returns a 90% tier message for pct >= 90', () => {
     const result = getMessage(90, 'Marc', 'VL186');
-    expect(['🪥', '🛖', '🔐', '🏷️']).toContain(result.emoji);
+    expect(['Brush', 'Mailbox', 'LockKeyhole', 'Tag']).toContain(result.icon);
     expect(result.text).toContain('Marc');
     expect(result.text).toContain('VL186');
   });
@@ -173,7 +173,7 @@ describe('getMessage — tier messages', () => {
   it('is deterministic — same inputs always produce the same output', () => {
     const a = getMessage(90, 'Marc', 'VL186');
     const b = getMessage(90, 'Marc', 'VL186');
-    expect(a.emoji).toBe(b.emoji);
+    expect(a.icon).toBe(b.icon);
     expect(a.text).toBe(b.text);
   });
 
@@ -184,9 +184,9 @@ describe('getMessage — tier messages', () => {
       getMessage(90, 'Claire', 'VL003'),
       getMessage(90, 'David', 'VL004'),
     ];
-    const emojis = results.map((r) => r.emoji);
-    // At least 2 distinct emojis across 4 different inputs (pool has 4 entries)
-    const unique = new Set(emojis);
+    const icons = results.map((r) => r.icon);
+    // At least 2 distinct icons across 4 different inputs (pool has 4 entries)
+    const unique = new Set(icons);
     expect(unique.size).toBeGreaterThanOrEqual(2);
   });
 

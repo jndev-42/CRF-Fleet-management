@@ -1,7 +1,7 @@
 ---
 title: "Refonte visuelle de Martine à la charte Croix-Rouge"
 template: ux-system
-status: draft
+status: final
 created: 2026-12-31
 updated: 2026-12-31
 companions: [DESIGN.md, EXPERIENCE.md]

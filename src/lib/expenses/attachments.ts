@@ -5,12 +5,12 @@
  * devient une page supplémentaire du document, AVANT le premier scellement — le
  * document final, page(s) comprises, est ce que DocMDP verrouille.
  *
- * ⚠️ ORDRE D'APPEL. `appendJustificatifs` doit s'exécuter sur le PDF du
+ * ATTENTION : ORDRE D'APPEL. `appendJustificatifs` doit s'exécuter sur le PDF du
  * formulaire APRÈS `assertPageGeometry`/le contrôle « une seule page », qui
  * portent sur le formulaire SEUL. Le document fusionné a légitimement plusieurs
  * pages ; ce n'est pas ce que ces gardes-fous vérifient.
  *
- * ⚠️ `useObjectStreams: false` EST OBLIGATOIRE. Par défaut, `pdf-lib` émet un PDF
+ * ATTENTION : `useObjectStreams: false` EST OBLIGATOIRE. Par défaut, `pdf-lib` émet un PDF
  * à flux de références croisées (xref stream, PDF 1.5+). Le parseur bas niveau de
  * `@signpdf/placeholder-plain` (`readPdf.js`) cherche littéralement le mot-clé
  * `trailer` — absent d'un tel PDF. Sans ce réglage, la pose du placeholder de
@@ -31,7 +31,7 @@ const FT_NAME = PDFName.of('FT');
 /**
  * Retire d'une page copiée toute annotation de signature numérique préexistante.
  *
- * ⚠️ NÉCESSAIRE. Un justificatif PDF peut déjà être signé (facture électronique,
+ * ATTENTION : NÉCESSAIRE. Un justificatif PDF peut déjà être signé (facture électronique,
  * export d'un parapheur électronique…). `copyPages` copie la page TELLE QUELLE, widget de
  * signature compris — le `/ByteRange` et le `/Contents` de cette signature
  * copiée restent ceux du fichier D'ORIGINE et n'ont donc plus aucun sens dans le
@@ -67,7 +67,7 @@ function stripForeignSignatures(doc: PDFDocument, page: PDFPage): void {
 /**
  * Supprime tout objet devenu inatteignable depuis le catalogue du document.
  *
- * ⚠️ NÉCESSAIRE APRÈS `copyPages`. `pdf-lib` copie le graphe COMPLET atteignable
+ * ATTENTION : NÉCESSAIRE APRÈS `copyPages`. `pdf-lib` copie le graphe COMPLET atteignable
  * depuis une page, et sérialise ensuite tout objet enregistré dans son contexte,
  * référencé ou non. Or la signature d'un justificatif déjà scellé porte une règle
  * DocMDP dont le `/Data` désigne le CATALOGUE de son document d'origine : copier
@@ -81,7 +81,7 @@ function stripForeignSignatures(doc: PDFDocument, page: PDFPage): void {
  * ne ré-émet donc rien, notre champ de signature n'est rattaché à aucun
  * `/AcroForm`, et le scellement échoue sur « Catalogue ré-émis introuvable ».
  *
- * ⚠️ ON NEUTRALISE, ON NE SUPPRIME PAS. `context.delete()` laisse des TROUS dans
+ * ATTENTION : ON NEUTRALISE, ON NE SUPPRIME PAS. `context.delete()` laisse des TROUS dans
  * la numérotation des objets ; `pdf-lib` émet alors une table de références en
  * plusieurs tronçons sans déclarer libres les numéros manquants. Acrobat répare
  * le fichier à l'ouverture — et sur un document certifié, réparer revient à

@@ -232,7 +232,7 @@ describe('DT active', () => {
         await screen.findByRole('heading', { level: 3, name: 'own' });
         const group = within(screen.getByRole('group', { name: 'Véhicules affichés' }));
         expect(group.getAllByRole('button').map(b => b.textContent)).toEqual([
-            '🏢 Véhicules de la DT (DT de Paris)', '🌐 Vue globale', "⚠️ Points d'attention 33 véhicules",
+            'Véhicules de la DT (DT de Paris)', 'Vue globale', "Points d'attention 33 véhicules",
         ]);
         expect(screen.getByText(/attribué à Paris 7/).textContent).toBe('Véhicules de la DT · attribué à Paris 7');
         expect(screen.getByRole('link', { name: 'b' }).getAttribute('href')).toBe('/vehicles/b');

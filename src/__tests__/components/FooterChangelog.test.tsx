@@ -21,8 +21,17 @@ describe('FooterChangelog', () => {
         render(<FooterChangelog />);
 
         fireEvent.click(screen.getByRole('button'));
-        expect(await screen.findByText('📝 Notes de mise à jour (Changelog)')).toBeTruthy();
+        expect(await screen.findByText('Notes de mise à jour (Changelog)')).toBeTruthy();
         await waitFor(() => expect(screen.getByText(/Première version/)).toBeTruthy());
+    });
+
+    it('retire les emojis des anciennes entrées à l\'affichage', async () => {
+        vi.spyOn(global, 'fetch').mockResolvedValue(new Response('### \u2728 Ajouté\n\nLe bouton « \u{1F4D6} Carnet de bord ».', { status: 200 }));
+        render(<FooterChangelog />);
+
+        fireEvent.click(screen.getByRole('button'));
+        expect(await screen.findByText('Ajouté')).toBeTruthy();
+        expect(screen.getByText('Le bouton « Carnet de bord ».')).toBeTruthy();
     });
 
     it('affiche une erreur si le chargement échoue', async () => {
@@ -38,10 +47,10 @@ describe('FooterChangelog', () => {
         render(<FooterChangelog />);
 
         fireEvent.click(screen.getByRole('button'));
-        await screen.findByText('📝 Notes de mise à jour (Changelog)');
-        fireEvent.click(screen.getByText('✕'));
+        await screen.findByText('Notes de mise à jour (Changelog)');
+        fireEvent.click(screen.getByRole('button', { name: 'Fermer' }));
 
-        expect(screen.queryByText('📝 Notes de mise à jour (Changelog)')).toBeNull();
+        expect(screen.queryByText('Notes de mise à jour (Changelog)')).toBeNull();
     });
 
     it('ne relance pas la requête si le contenu est déjà chargé', async () => {
@@ -50,8 +59,8 @@ describe('FooterChangelog', () => {
         render(<FooterChangelog />);
 
         fireEvent.click(screen.getByRole('button'));
-        await screen.findByText('📝 Notes de mise à jour (Changelog)');
-        fireEvent.click(screen.getByText('✕'));
+        await screen.findByText('Notes de mise à jour (Changelog)');
+        fireEvent.click(screen.getByRole('button', { name: 'Fermer' }));
         fireEvent.click(screen.getByRole('button'));
 
         await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));

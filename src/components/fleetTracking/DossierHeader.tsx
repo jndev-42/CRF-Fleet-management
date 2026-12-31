@@ -7,6 +7,9 @@ import { formatFrDate } from '@/lib/fleetTracking/tasks';
 import { DOSSIERS_URL } from './useFleetDossiers';
 import { readError } from './useFleetContacts';
 import DossierStatusControl from './DossierStatusControl';
+import ErrorAlert from './ErrorAlert';
+import StatusBadge from '@/components/ui/StatusBadge';
+import { DOSSIER_STATUS_LOOK } from './statusTones';
 import styles from './dossiers.module.css';
 import taskStyles from './tasks.module.css';
 
@@ -63,11 +66,11 @@ export default function DossierHeader({ dossier, onReplace, onEdit, onDeleted }:
     return (
         <header className={styles.header}>
             <div className={styles.headerMeta}>
-                <span className={`${styles.status} ${styles[`status_${dossier.status}`]}`}>{DOSSIER_STATUS_LABELS[dossier.status]}</span>
+                <StatusBadge {...DOSSIER_STATUS_LOOK[dossier.status]}>{DOSSIER_STATUS_LABELS[dossier.status]}</StatusBadge>
                 <span>{dossier.vehicles.length === 1 && dossier.vehicles[0].plate
                     ? `${dossier.vehicles[0].name} · ${dossier.vehicles[0].plate}`
                     : dossierVehicleNames(dossier)}</span>
-                {dossier.pinned && <span className={styles.pinned}><Pin size={14} aria-hidden="true" /> Épinglé</span>}
+                {dossier.pinned && <span className={styles.pinned}><Pin size={16} aria-hidden="true" /> Épinglé</span>}
             </div>
             <h2 className={styles.title}>{dossier.title}</h2>
             <p className={taskStyles.dim}>
@@ -78,7 +81,7 @@ export default function DossierHeader({ dossier, onReplace, onEdit, onDeleted }:
             {dossier.sourceType === 'INCIDENT_REPORT' && dossier.sourceId && (
                 <p>
                     <a href={incidentReportLink(dossier.sourceId)} target="_blank" rel="noopener noreferrer" className={styles.sourceLink}>
-                        <FileText size={14} aria-hidden="true" /> Voir la déclaration d&apos;incident (PDF)
+                        <FileText size={16} aria-hidden="true" /> Voir la déclaration d&apos;incident (PDF)
                     </a>
                 </p>
             )}
@@ -91,11 +94,11 @@ export default function DossierHeader({ dossier, onReplace, onEdit, onDeleted }:
                     <Pencil size={16} aria-hidden="true" /> Modifier
                 </button>
                 <DossierStatusControl dossier={dossier} busy={busy} onPatch={body => void patch(body)} />
-                <button type="button" className={`btn btn-secondary ${taskStyles.danger}`} disabled={busy} onClick={() => void remove()}>
+                <button type="button" className="btn btn-danger" disabled={busy} onClick={() => void remove()}>
                     <Trash2 size={16} aria-hidden="true" /> Supprimer
                 </button>
             </div>
-            {error && <p role="alert" className={taskStyles.error}>{error}</p>}
+            {error && <ErrorAlert>{error}</ErrorAlert>}
         </header>
     );
 }

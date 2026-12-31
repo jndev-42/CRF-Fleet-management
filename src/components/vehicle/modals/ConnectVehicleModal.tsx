@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Link2, Loader2 } from 'lucide-react';
+import { CircleX, Link2, Loader2, TriangleAlert, X } from 'lucide-react';
 import type { RenaultVehicleData } from '@/lib/renault';
+import styles from './modals.module.css';
 import { useEscapeKey } from '@/lib/hooks/useEscapeKey';
 
 /** Charge utile de connexion renvoyée par `POST`/`PATCH /api/vehicles/[id]/connection`. */
@@ -133,28 +134,18 @@ export default function ConnectVehicleModal({
             >
                 <div className="modal-header">
                     <h2 id="connect-vehicle-title" className="modal-title">
-                        <Link2 size={18} style={{ verticalAlign: 'text-bottom', marginRight: 6 }} />
+                        <Link2 size={18} aria-hidden="true" />
                         {mode === 'edit' ? 'Modifier la connexion' : 'Connecter le véhicule'}
                     </h2>
-                    <button className="modal-close" onClick={onClose} aria-label="Fermer la modale">✕</button>
+                    <button className="modal-close" onClick={onClose} aria-label="Fermer la modale"><X size={20} aria-hidden="true" /></button>
                 </div>
 
                 <form onSubmit={handleSubmit}>
-                    <div className="modal-body">
+                    <div className={`modal-body ${styles.corps}`}>
                         {error && (
-                            <div
-                                role="alert"
-                                style={{
-                                    marginBottom: 16,
-                                    padding: '10px 12px',
-                                    background: 'var(--status-maintenance-bg)',
-                                    border: '1px solid rgba(239,68,68,0.4)',
-                                    borderRadius: 'var(--radius-sm)',
-                                    color: 'var(--error-text)',
-                                    fontSize: 13,
-                                }}
-                            >
-                                {error}
+                            <div role="alert" className={`alerte danger ${styles.message}`}>
+                                <CircleX size={18} aria-hidden="true" />
+                                <span>{error}</span>
                             </div>
                         )}
 
@@ -189,33 +180,16 @@ export default function ConnectVehicleModal({
                         </div>
 
                         {loadingCredential ? (
-                            <div style={{ fontSize: 13, color: 'var(--text-secondary)' }}>
+                            <div className={styles.texteSourd}>
                                 Recherche du compte de l&apos;UL…
                             </div>
                         ) : reuseAccount ? (
-                            <div
-                                style={{
-                                    padding: '12px 14px',
-                                    background: 'var(--bg-secondary)',
-                                    borderRadius: 'var(--radius-sm)',
-                                    border: '1px solid var(--border-primary)',
-                                    fontSize: 13,
-                                }}
-                            >
+                            <div className={styles.encart}>
                                 <div>{form.accountLabel} de l&apos;UL : <strong>{existingLogin}</strong></div>
                                 <button
                                     type="button"
                                     onClick={() => setUseOtherAccount(true)}
-                                    style={{
-                                        marginTop: 8,
-                                        background: 'none',
-                                        border: 'none',
-                                        padding: 0,
-                                        color: 'var(--text-link, #2563EB)',
-                                        cursor: 'pointer',
-                                        fontSize: 13,
-                                        textDecoration: 'underline',
-                                    }}
+                                    className={styles.lien}
                                 >
                                     Utiliser un autre compte
                                 </button>
@@ -223,19 +197,12 @@ export default function ConnectVehicleModal({
                         ) : (
                             <>
                                 {existingLogin !== null && (
-                                    <div
-                                        role="alert"
-                                        style={{
-                                            marginBottom: 14,
-                                            padding: '10px 12px',
-                                            background: 'var(--status-maintenance-bg)',
-                                            border: '1px solid rgba(239,68,68,0.4)',
-                                            borderRadius: 'var(--radius-sm)',
-                                            fontSize: 13,
-                                        }}
-                                    >
-                                        Ces identifiants remplaceront le {form.accountLabel.toLowerCase()} enregistré
-                                        pour l&apos;UL (<strong>{existingLogin}</strong>) sur tous ses véhicules connectés.
+                                    <div role="alert" className={`alerte attention ${styles.message}`}>
+                                        <TriangleAlert size={18} aria-hidden="true" />
+                                        <div>
+                                            Ces identifiants remplaceront le {form.accountLabel.toLowerCase()} enregistré
+                                            pour l&apos;UL (<strong>{existingLogin}</strong>) sur tous ses véhicules connectés.
+                                        </div>
                                     </div>
                                 )}
                                 <div className="form-row">
@@ -274,7 +241,7 @@ export default function ConnectVehicleModal({
                         </button>
                         <button type="submit" className="btn btn-primary" disabled={submitting || loadingCredential}>
                             {submitting
-                                ? <><Loader2 size={14} style={{ verticalAlign: 'text-bottom', marginRight: 6 }} />Connexion…</>
+                                ? <><Loader2 size={16} className={styles.rotation} aria-hidden="true" />Connexion…</>
                                 : (mode === 'edit' ? 'Enregistrer' : 'Connecter')}
                         </button>
                     </div>

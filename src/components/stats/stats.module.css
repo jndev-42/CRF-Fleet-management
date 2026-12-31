@@ -1,0 +1,278 @@
+/* Styles propres aux écrans de statistiques, en complément des classes globales
+   (`chart-card`, `breakdown-card`, `stats-filters-bar`…). Un sélecteur doublé ou
+   précisé par l'élément l'emporte sur la classe globale posée au même endroit. */
+
+/* ----- Filtres ----- */
+.filters.filters {
+    gap: 8px 12px;
+    padding: 12px 16px;
+}
+
+.filters :global(.form-input),
+.filters :global(.form-select) {
+    width: auto;
+    max-width: 240px;
+}
+
+.dates {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--gris);
+}
+
+.filterNote {
+    font-size: 13px;
+    line-height: 18px;
+    color: var(--gris);
+}
+
+.filterError {
+    flex-basis: 100%;
+}
+
+@media (max-width: 640px) {
+    .filters.filters {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .filters :global(.form-input),
+    .filters :global(.form-select) {
+        width: 100%;
+        max-width: none;
+        min-width: 0;
+    }
+
+    .dates :global(.form-input) {
+        flex: 1;
+        padding: 8px;
+    }
+}
+
+/* ----- Chiffres clés : un seul relevé, des filets entre les cases ----- */
+.kpis {
+    display: grid;
+    grid-template-columns: repeat(var(--colonnes), minmax(0, 1fr));
+    gap: 1px;
+    margin-bottom: 20px;
+    overflow: hidden;
+    background: var(--trait);
+    border: 1px solid var(--trait);
+    border-radius: var(--radius-md);
+}
+
+@media (max-width: 1000px) {
+    .kpis {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+.kpi {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    padding: 16px;
+    background: var(--fond);
+}
+
+/* Ordre de lecture : le libellé d'abord ; ordre visuel : le chiffre d'abord. */
+.kpiLabel {
+    order: 1;
+    font-size: 14px;
+    line-height: 20px;
+    font-weight: 500;
+}
+
+.kpiValue {
+    font-family: var(--police-section);
+    font-size: 36px;
+    line-height: 44px;
+    overflow-wrap: anywhere;
+}
+
+.kpiSub {
+    order: 2;
+    font-size: 12px;
+    line-height: 18px;
+    color: var(--gris);
+}
+
+.kpiSub strong {
+    font-weight: 600;
+    color: var(--encre);
+}
+
+.kpiAlert {
+    color: var(--attention-texte);
+}
+
+@media (max-width: 640px) {
+    .kpi {
+        padding: 12px;
+    }
+
+    .kpiValue {
+        font-size: 26px;
+        line-height: 34px;
+    }
+}
+
+.skeletonValue {
+    width: 50%;
+    height: 36px;
+    margin-bottom: 8px;
+}
+
+.skeletonLabel {
+    width: 70%;
+    height: 14px;
+}
+
+/* ----- Anneau et sa légende ----- */
+.donut {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: center;
+    gap: 16px;
+}
+
+@media (max-width: 480px) {
+    .donut {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+.legend {
+    display: grid;
+    gap: 8px;
+    padding: 0;
+    list-style: none;
+    font-size: 14px;
+    line-height: 20px;
+}
+
+.legendItem {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+}
+
+.legendName {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.legendValue {
+    font-weight: 600;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+
+.swatch {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    flex-shrink: 0;
+    border-radius: 2px;
+}
+
+.withSwatch {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 8px;
+}
+
+/* ----- Tableaux ----- */
+.budget {
+    display: grid;
+    grid-template-columns: minmax(200px, 1fr) minmax(0, 2fr);
+    align-items: center;
+    gap: 24px;
+}
+
+@media (max-width: 900px) {
+    .budget {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+.scroll {
+    min-width: 0;
+    overflow-x: auto;
+}
+
+div.scroll > table {
+    font-size: 14px;
+    line-height: 20px;
+}
+
+.scroll .number {
+    text-align: right;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+
+td.strong.strong,
+.strong {
+    font-weight: 600;
+    color: var(--encre);
+}
+
+.email {
+    font-size: 12px;
+    line-height: 18px;
+    color: var(--gris);
+    overflow-wrap: anywhere;
+}
+
+.hint {
+    font-family: var(--police-corps);
+    font-size: 12px;
+    line-height: 18px;
+    color: var(--gris);
+}
+
+td.fold.fold {
+    width: 24px;
+    color: var(--gris);
+}
+
+.foldedRow td {
+    background: var(--fond-sourd);
+}
+
+td.folded.folded {
+    padding-left: 20px;
+}
+
+.incidents {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-weight: 600;
+    color: var(--danger-texte);
+}
+
+td.emptyCell.emptyCell {
+    padding: 24px 8px;
+    text-align: center;
+}
+
+.bar {
+    background: var(--encre);
+}
+
+/* ----- Fenêtres d'export ----- */
+.dialog.dialog {
+    max-width: 420px;
+}
+
+.ready {
+    white-space: pre-line;
+}
+
+.readyIcon {
+    color: var(--succes-texte);
+}

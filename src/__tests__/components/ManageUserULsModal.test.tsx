@@ -83,7 +83,7 @@ describe('ManageUserULsModal', () => {
         render(<ManageUserULsModal user={targetUser} availableULs={uls} availableRoles={['CHVL']} onClose={vi.fn()} showToast={vi.fn()} />);
 
         await screen.findByText('Aucun droit externe configuré. L\'utilisateur n\'a accès qu\'à son UL principale.');
-        fireEvent.click(screen.getByRole('button', { name: '➕ Ajouter des droits externes' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Ajouter des droits externes' }));
 
         expect(screen.getByText('Choisir une Unité Locale...')).toBeTruthy();
 
@@ -146,7 +146,7 @@ describe('ManageUserULsModal', () => {
         render(<ManageUserULsModal user={targetUser} availableULs={uls} availableRoles={['CHVL']} onClose={vi.fn()} showToast={vi.fn()} />);
 
         await screen.findByText('Aucun droit externe configuré. L\'utilisateur n\'a accès qu\'à son UL principale.');
-        fireEvent.click(screen.getByRole('button', { name: '➕ Ajouter des droits externes' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Ajouter des droits externes' }));
 
         const options = screen.getAllByRole('option').map(o => o.textContent);
         expect(options).not.toContain('Unité Locale Lyon 3');

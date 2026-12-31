@@ -53,8 +53,8 @@ export default function PhotoPostsFilters({ filters, onChange, onReset }: PhotoP
                 />
             </div>
             {active && (
-                <button type="button" className={`btn btn-secondary ${styles.resetBtn}`} onClick={onReset}>
-                    <X size={16} />
+                <button type="button" className="btn btn-secondary" onClick={onReset}>
+                    <X size={16} aria-hidden="true" />
                     Effacer
                 </button>
             )}

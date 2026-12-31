@@ -1,0 +1,57 @@
+.row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+    margin-bottom: 16px;
+}
+
+.stat {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 12px 16px;
+    background: var(--fond);
+    border: 1px solid var(--trait);
+    border-radius: var(--radius-md);
+    color: var(--encre);
+    font-family: inherit;
+    text-align: left;
+}
+
+button.stat {
+    cursor: pointer;
+}
+
+button.stat:hover {
+    border-color: var(--trait-fort);
+}
+
+/* Compteur choisi : contour à l'encre, doublé vers l'intérieur pour ne pas décaler la ligne. */
+button.stat[aria-pressed='true'] {
+    border-color: var(--encre);
+    box-shadow: inset 0 0 0 1px var(--encre);
+}
+
+.value {
+    font-family: var(--police-section);
+    font-size: 36px;
+    line-height: 40px;
+}
+
+.label {
+    font-size: 14px;
+    line-height: 20px;
+    color: var(--gris);
+}
+
+@media (max-width: 480px) {
+    .row {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 8px;
+    }
+
+    .value {
+        font-size: 28px;
+        line-height: 32px;
+    }
+}

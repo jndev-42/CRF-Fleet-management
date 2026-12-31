@@ -43,6 +43,9 @@ function makeByDriver(name: string, pct: number, tripCount: number): ByDriver {
   ];
 }
 
+// Icônes du palier 90 %
+const TIER_90_ICONS = ['brush', 'mailbox', 'lock-keyhole', 'tag'].map((name) => `.fun-icon .lucide-${name}`).join(', ');
+
 describe('FunFactor component', () => {
   it('renders nothing (null) when byDriver is empty', () => {
     const { container } = render(<FunFactor byDriver={[]} />);
@@ -74,13 +77,10 @@ describe('FunFactor component', () => {
   });
 
   it('renders 90% tier message for a driver at 90%', () => {
-    render(<FunFactor byDriver={makeByDriver('Alice Martin', 90, 5)} />);
-    // 90% tier: one of the pool emojis must appear
-    const emoji = screen.getByText((_, el) =>
-      (el?.classList.contains('fun-emoji') ?? false) &&
-      ['🪥', '🛖', '🔐', '🏷️'].includes(el?.textContent ?? '')
-    );
-    expect(emoji).toBeTruthy();
+    const { container } = render(<FunFactor byDriver={makeByDriver('Alice Martin', 90, 5)} />);
+    // 90% tier: one of the pool icons must appear
+    expect(container.querySelectorAll('.fun-icon svg')).toHaveLength(1);
+    expect(container.querySelector(TIER_90_ICONS)).toBeTruthy();
     // The message must include the driver's first name
     const message = screen.getByText((_, el) =>
       el?.classList.contains('fun-message') ?? false
@@ -124,7 +124,7 @@ describe('FunFactor component', () => {
         byVehicle: [{ vehicleId: 'VL002', vehicleName: 'VL188', tripCount: 8, percentOfVehicleTotal: 90 }],
       },
     ];
-    render(<FunFactor byDriver={byDriver} />);
+    const { container } = render(<FunFactor byDriver={byDriver} />);
     // Both items should be rendered — verify by driver first name presence in messages
     const messages = screen.getAllByText((_, el) =>
       el?.classList.contains('fun-message') === true
@@ -133,11 +133,9 @@ describe('FunFactor component', () => {
     const allText = messages.map((m) => m.textContent ?? '').join(' ');
     expect(allText).toContain('Bob');
     expect(allText).toContain('Alice');
-    // Bob is at 90% so his emoji must be from the 90% tier
-    const emojis = screen.getAllByText((_, el) =>
-      el?.classList.contains('fun-emoji') === true
-    );
-    const emojiTexts = emojis.map((e) => e.textContent ?? '');
-    expect(['🪥', '🛖', '🔐', '🏷️'].some((e) => emojiTexts.includes(e))).toBe(true);
+    // Bob is at 90% so his icon (first, highest pct) must be from the 90% tier
+    const items = container.querySelectorAll('.fun-item');
+    expect(items[0].textContent).toContain('Bob');
+    expect(items[0].querySelector(TIER_90_ICONS)).toBeTruthy();
   });
 });

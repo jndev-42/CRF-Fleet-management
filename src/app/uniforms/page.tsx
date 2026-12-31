@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { Shirt, TriangleAlert } from 'lucide-react';
 import { useSession } from 'next-auth/react';
 import { useRouter } from 'next/navigation';
 import { canAccessAdminPanel, canManageUniforms, isInactive } from '@/lib/roles';
@@ -57,24 +58,32 @@ export default function UniformsPage() {
         status === 'authenticated' && canAccess && hasActiveUl ? `/api/uniforms/items?ul=${encodeURIComponent(ulId ?? '')}` : null,
     );
 
-    if (status !== 'authenticated' || !canAccess) return <div className="page-loading">Chargement...</div>;
+    if (status !== 'authenticated' || !canAccess) return <div className="loading-container" role="status">Chargement...</div>;
 
     return (
         <div>
             <div className="page-header">
-                <h1 className="page-title">Uniformes{ulName ? ` — UL ${ulName}` : ''}</h1>
+                <h1 className="page-title">{`Uniformes${ulName ? ` — UL ${ulName}` : ''}`}</h1>
             </div>
 
             <UniformMyLoansCard />
 
             {!hasActiveUl ? (
-                <p>Sélectionnez une unité locale pour accéder à ses uniformes.</p>
+                <div className="alerte neutre">
+                    <Shirt size={18} aria-hidden="true" />
+                    <div>Sélectionnez une unité locale pour accéder à ses uniformes.</div>
+                </div>
             ) : (
                 <>
                     <UniformTabs tabs={tabs} active={activeTab} onSelect={setTab} />
 
                     {(activeTab === 'borrow' || activeTab === 'manage') && (catalog.loading || catalog.error) ? (
-                        catalog.loading ? <div className="page-loading">Chargement...</div> : <p role="alert">{catalog.error}</p>
+                        catalog.loading ? <div className="loading-container" role="status">Chargement...</div> : (
+                            <div className="alerte danger" role="alert">
+                                <TriangleAlert size={18} aria-hidden="true" />
+                                <div>{catalog.error}</div>
+                            </div>
+                        )
                     ) : (
                         <>
                             {activeTab === 'borrow' && (

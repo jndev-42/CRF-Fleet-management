@@ -2,10 +2,11 @@
 
 import { useEffect, useState, useCallback, useRef } from 'react';
 import { useParams, useRouter } from 'next/navigation';
-import Image from 'next/image';
+import { Search, TriangleAlert, X } from 'lucide-react';
 import StockItemRow from './StockItemRow';
 import BatchPicker from './BatchPicker';
 import CartSummary from './CartSummary';
+import { QrDone, QrLoading, QrScopeNotice, QrScreen } from '../../qr/QrScreen';
 import type { PendingMovement, QRStock, QRStockItem } from './types';
 import styles from './page.module.css';
 
@@ -181,164 +182,156 @@ export default function QRStockPage() {
     // ── Écran de succès ──────────────────────────────────────────────────────
     if (done) {
         return (
-            <div className={styles.page}>
-                <div className={styles.container}>
-                    <div className={styles.successBox}>
-                        <div className={styles.successIcon}>✅</div>
-                        <div className={styles.successTitle}>
-                            {done.length} mouvement{done.length > 1 ? 's' : ''} enregistré{done.length > 1 ? 's' : ''}
-                        </div>
-                        <ul className={styles.successList}>
-                            {done.map(m => (
-                                <li key={m.key}>
-                                    {m.itemName} : {m.change > 0 ? `+${m.change}` : m.change}
-                                </li>
-                            ))}
-                        </ul>
-                        <button
-                            type="button"
-                            className="btn btn-secondary"
-                            onClick={() => { setDone(null); fetchPage(appliedQuery, true); }}
-                        >
-                            Retour
-                        </button>
-                    </div>
-                </div>
-            </div>
+            <QrScreen label="Inventaire — Accès QR Code">
+                <QrDone
+                    title={`${done.length} mouvement${done.length > 1 ? 's' : ''} enregistré${done.length > 1 ? 's' : ''}`}
+                >
+                    <ul className={styles.successList}>
+                        {done.map(m => (
+                            <li key={m.key}>
+                                {m.itemName} : {m.change > 0 ? `+${m.change}` : m.change}
+                            </li>
+                        ))}
+                    </ul>
+                    <button
+                        type="button"
+                        className="btn btn-secondary"
+                        onClick={() => { setDone(null); fetchPage(appliedQuery, true); }}
+                    >
+                        Retour
+                    </button>
+                </QrDone>
+            </QrScreen>
         );
     }
 
     // ── Écran principal ──────────────────────────────────────────────────────
     return (
-        <div className={styles.page}>
-            <div className={styles.header}>
-                <Image src="/crf-logo.svg" alt="Croix-Rouge française" width={56} height={56} />
-                <div className={styles.headerLabel}>Inventaire — Accès QR Code</div>
-            </div>
+        <QrScreen label="Inventaire — Accès QR Code">
+            {loading && !stock && <QrLoading />}
 
-            <div className={styles.container}>
-                {loading && !stock && <div className={styles.loading} role="status" aria-live="polite">Chargement…</div>}
+            {error && (
+                <div className={`alerte danger ${styles.errorBox}`} role="alert">
+                    <TriangleAlert size={18} aria-hidden="true" />
+                    <span className={styles.errorText}>{error}</span>
+                    <button
+                        type="button"
+                        className={`icon-btn ${styles.errorDismiss}`}
+                        onClick={() => setError(null)}
+                        aria-label="Masquer le message d'erreur"
+                    >
+                        <X size={20} aria-hidden="true" />
+                    </button>
+                </div>
+            )}
 
-                {error && (
-                    <div className={styles.errorBox} role="alert">
-                        <span className={styles.errorText}>{error}</span>
-                        <button
-                            type="button"
-                            className={styles.errorDismiss}
-                            onClick={() => setError(null)}
-                            aria-label="Masquer le message d'erreur"
-                        >
-                            ✕
-                        </button>
-                    </div>
-                )}
+            {stock && (
+                <>
+                    <h1 className="page-title">{stock.stock.name}</h1>
 
-                {stock && (
-                    <>
-                        <h1 className={styles.stockName}>{stock.stock.name}</h1>
+                    <QrScopeNotice>Accès via QR Code — limité à ce stock uniquement.</QrScopeNotice>
 
-                        <div className={styles.scopeNotice}>
-                            <span>📲</span>
-                            <span>Accès via QR Code — limité à ce stock uniquement.</span>
-                        </div>
-
-                        <div className={styles.volatileNotice}>
+                    <div className={`alerte attention ${styles.volatileNotice}`}>
+                        <TriangleAlert size={18} aria-hidden="true" />
+                        <div>
                             Les mouvements ne sont enregistrés qu&apos;après avoir appuyé sur
                             « Valider ». Si vous quittez cette page avant, ils seront perdus.
                         </div>
+                    </div>
 
-                        <div className={styles.searchBar}>
-                            <input
-                                ref={searchInputRef}
-                                type="search"
-                                className={styles.searchInput}
-                                value={query}
-                                onChange={e => setQuery(e.target.value)}
-                                placeholder="Rechercher un article ou une catégorie"
-                                aria-label="Rechercher un article"
-                                maxLength={100}
-                                autoComplete="off"
-                            />
-                            {query && (
-                                <button
-                                    type="button"
-                                    className={styles.searchClear}
-                                    onClick={() => { setQuery(''); setAppliedQuery(''); searchInputRef.current?.focus(); }}
-                                    aria-label="Effacer la recherche"
-                                >
-                                    ✕
-                                </button>
-                            )}
+                    <div className={styles.searchBar}>
+                        <Search size={18} aria-hidden="true" className={styles.searchIcon} />
+                        <input
+                            ref={searchInputRef}
+                            type="search"
+                            className={`form-input ${styles.searchInput}`}
+                            value={query}
+                            onChange={e => setQuery(e.target.value)}
+                            placeholder="Rechercher un article ou une catégorie"
+                            aria-label="Rechercher un article"
+                            maxLength={100}
+                            autoComplete="off"
+                        />
+                        {query && (
+                            <button
+                                type="button"
+                                className={`icon-btn ${styles.searchClear}`}
+                                onClick={() => { setQuery(''); setAppliedQuery(''); searchInputRef.current?.focus(); }}
+                                aria-label="Effacer la recherche"
+                            >
+                                <X size={20} aria-hidden="true" />
+                            </button>
+                        )}
+                    </div>
+
+                    {loading ? (
+                        <div className={styles.loading} role="status" aria-live="polite">Chargement…</div>
+                    ) : items.length === 0 ? (
+                        <div className={styles.emptyState} role="status" aria-live="polite">
+                            {appliedQuery
+                                ? `Aucun article ne correspond à « ${appliedQuery} »`
+                                : 'Ce stock ne contient aucun article.'}
                         </div>
-
-                        {loading ? (
-                            <div className={styles.loading} role="status" aria-live="polite">Chargement…</div>
-                        ) : items.length === 0 ? (
-                            <div className={styles.emptyState} role="status" aria-live="polite">
-                                {appliedQuery
-                                    ? `Aucun article ne correspond à « ${appliedQuery} »`
-                                    : 'Ce stock ne contient aucun article.'}
+                    ) : (
+                        <>
+                            <div className={styles.resultCount} role="status" aria-live="polite">
+                                {stock.total} article{stock.total > 1 ? 's' : ''}
                             </div>
-                        ) : (
-                            <>
-                                <div className={styles.resultCount} role="status" aria-live="polite">
-                                    {stock.total} article{stock.total > 1 ? 's' : ''}
+                            <div className={styles.itemList}>
+                                {items.map(item => (
+                                    <StockItemRow
+                                        key={item.id}
+                                        item={item}
+                                        pending={pendingByItem.get(item.id) ?? 0}
+                                        onRemove={i => pushMovement(i, -1, null)}
+                                        onAdd={handleAdd}
+                                    />
+                                ))}
+                            </div>
+                            {moreError && (
+                                <div className={`alerte danger ${styles.errorBox}`} role="alert">
+                    <TriangleAlert size={18} aria-hidden="true" />
+                                    <span className={styles.errorText}>{moreError}</span>
+                                    <button
+                                        type="button"
+                                        className="btn btn-secondary"
+                                        onClick={() => fetchPage(appliedQuery, false)}
+                                    >
+                                        Réessayer
+                                    </button>
                                 </div>
-                                <div className={styles.itemList}>
-                                    {items.map(item => (
-                                        <StockItemRow
-                                            key={item.id}
-                                            item={item}
-                                            pending={pendingByItem.get(item.id) ?? 0}
-                                            onRemove={i => pushMovement(i, -1, null)}
-                                            onAdd={handleAdd}
-                                        />
-                                    ))}
-                                </div>
-                                {moreError && (
-                                    <div className={styles.errorBox} role="alert">
-                                        <span className={styles.errorText}>{moreError}</span>
-                                        <button
-                                            type="button"
-                                            className="btn btn-secondary"
-                                            onClick={() => fetchPage(appliedQuery, false)}
-                                        >
-                                            Réessayer
-                                        </button>
-                                    </div>
-                                )}
-                                {loadingMore && (
-                                    <div className={styles.loadingMore} role="status" aria-live="polite">Chargement…</div>
-                                )}
-                                {hasMore && <div ref={sentinelRef} className={styles.sentinel} aria-hidden="true" />}
-                            </>
-                        )}
+                            )}
+                            {loadingMore && (
+                                <div className={styles.loadingMore} role="status" aria-live="polite">Chargement…</div>
+                            )}
+                            {hasMore && <div ref={sentinelRef} className={styles.sentinel} aria-hidden="true" />}
+                        </>
+                    )}
 
-                        {/* Réserve d'espace : la barre du panier est fixe et
-                            masquerait sinon les derniers articles de la liste. */}
-                        {cart.length > 0 && <div className={styles.cartSpacer} aria-hidden="true" />}
+                    {/* Réserve d'espace : la barre du panier est fixe et
+                        masquerait sinon les derniers articles de la liste. */}
+                    {cart.length > 0 && <div className={styles.cartSpacer} aria-hidden="true" />}
 
-                        {cart.length > 0 && (
-                            <CartSummary
-                                cart={cart}
-                                token={token}
-                                onCancelOne={key => setCart(prev => prev.filter(m => m.key !== key))}
-                                onSuccess={handleSubmitSuccess}
-                                onError={setError}
-                                onSubmitStart={() => setError(null)}
-                            />
-                        )}
+                    {cart.length > 0 && (
+                        <CartSummary
+                            cart={cart}
+                            token={token}
+                            onCancelOne={key => setCart(prev => prev.filter(m => m.key !== key))}
+                            onSuccess={handleSubmitSuccess}
+                            onError={setError}
+                            onSubmitStart={() => setError(null)}
+                        />
+                    )}
 
-                        {picking && (
-                            <BatchPicker
-                                item={picking}
-                                onClose={() => setPicking(null)}
-                                onPick={handlePick}
-                            />
-                        )}
-                    </>
-                )}
-            </div>
-        </div>
+                    {picking && (
+                        <BatchPicker
+                            item={picking}
+                            onClose={() => setPicking(null)}
+                            onPick={handlePick}
+                        />
+                    )}
+                </>
+            )}
+        </QrScreen>
     );
 }

@@ -1,5 +1,5 @@
 import React from 'react';
-import { AlertTriangle, Link2, Pencil, RefreshCw, Unlink } from 'lucide-react';
+import { Link2, Pencil, RefreshCw, TriangleAlert, Unlink } from 'lucide-react';
 import type { RenaultVehicleData } from '@/lib/renault';
 import type { Vehicle } from '@/app/vehicles/[id]/types';
 import { canManageVehicles, isSuperAdmin } from '@/lib/roles';
@@ -45,7 +45,7 @@ export default function VehicleConnectionBlock({
         return (
             <div style={{ marginBottom: 24 }}>
                 <button className="btn btn-secondary" onClick={() => onConnect('connect')}>
-                    <Link2 size={16} style={{ verticalAlign: 'text-bottom', marginRight: 6 }} />
+                    <Link2 size={16} aria-hidden="true" />
                     Connecter le véhicule
                 </button>
             </div>
@@ -54,34 +54,18 @@ export default function VehicleConnectionBlock({
 
     if (connection.status === 'ERROR') {
         return (
-            <div
-                role="alert"
-                style={{
-                    marginBottom: 24,
-                    padding: '14px 16px',
-                    background: 'var(--status-maintenance-bg)',
-                    border: '1px solid rgba(239,68,68,0.4)',
-                    borderRadius: 'var(--radius-md)',
-                    color: 'var(--error-text)',
-                }}
-            >
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontWeight: 600 }}>
-                    <AlertTriangle size={18} />
-                    Connexion au compte constructeur interrompue
+            <div role="alert" className="alerte danger" style={{ marginBottom: 24, padding: 16 }}>
+                <TriangleAlert size={20} aria-hidden="true" />
+                <div>
+                    <div style={{ fontWeight: 600 }}>Connexion au compte constructeur interrompue</div>
+                    {connection.lastError && <div style={{ marginTop: 4 }}>{connection.lastError}</div>}
+                    {canManage && (
+                        <button className="btn btn-secondary" style={{ marginTop: 12 }} onClick={() => onConnect('edit')}>
+                            <RefreshCw size={16} aria-hidden="true" />
+                            Reconnecter
+                        </button>
+                    )}
                 </div>
-                {connection.lastError && (
-                    <div style={{ marginTop: 8, fontSize: 13 }}>{connection.lastError}</div>
-                )}
-                {canManage && (
-                    <button
-                        className="btn btn-secondary"
-                        style={{ marginTop: 12 }}
-                        onClick={() => onConnect('edit')}
-                    >
-                        <RefreshCw size={16} style={{ verticalAlign: 'text-bottom', marginRight: 6 }} />
-                        Reconnecter
-                    </button>
-                )}
             </div>
         );
     }
@@ -90,13 +74,13 @@ export default function VehicleConnectionBlock({
         <>
             <RenaultConnectBlock renaultData={renaultData} loadingRenault={loadingRenault} />
             {canManage && (
-                <div style={{ display: 'flex', gap: 8, marginBottom: 24 }}>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 24 }}>
                     <button className="btn btn-secondary" onClick={() => onConnect('edit')}>
-                        <Pencil size={16} style={{ verticalAlign: 'text-bottom', marginRight: 6 }} />
+                        <Pencil size={16} aria-hidden="true" />
                         Modifier
                     </button>
                     <button className="btn btn-secondary" onClick={onDisconnect}>
-                        <Unlink size={16} style={{ verticalAlign: 'text-bottom', marginRight: 6 }} />
+                        <Unlink size={16} aria-hidden="true" />
                         Déconnecter
                     </button>
                 </div>

@@ -1,8 +1,10 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { CalendarX, ChevronRight, X } from 'lucide-react';
+import StatusBadge from '@/components/ui/StatusBadge';
 import { useEscapeKey } from '@/lib/hooks/useEscapeKey';
-import styles from './ExpiringSoonModal.module.css';
+import styles from './modals.module.css';
 
 interface ExpiringItem {
     batchId: string;
@@ -57,17 +59,19 @@ export default function ExpiringSoonModal({ stockId, onClose, onOpenBatches }: E
     };
 
     return (
-        <div className={`modal-overlay ${styles.overlay}`} onClick={onClose}>
-            <div className={`modal ${styles.modal}`} onClick={e => e.stopPropagation()}>
+        <div className="modal-overlay" onClick={onClose}>
+            <div className={`modal ${styles.wide}`} onClick={e => e.stopPropagation()}>
                 <div className="modal-header">
                     <h2 className="modal-title">Périmé bientôt (sous 1 mois)</h2>
-                    <button className="modal-close" onClick={onClose}>✕</button>
+                    <button type="button" className="modal-close" onClick={onClose} aria-label="Fermer la fenêtre">
+                        <X size={20} aria-hidden="true" />
+                    </button>
                 </div>
                 <div className="modal-body">
                     {loading ? (
                         <p>Chargement...</p>
                     ) : items.length === 0 ? (
-                        <p>Aucun article ne périme bientôt.</p>
+                        <div className="empty-state">Aucun article ne périme bientôt.</div>
                     ) : (
                         <>
                             <p className={styles.hint}>
@@ -76,11 +80,11 @@ export default function ExpiringSoonModal({ stockId, onClose, onOpenBatches }: E
                             <div className={styles.tableWrapper}>
                                 <table className={styles.table}>
                                     <thead>
-                                        <tr className={styles.headRow}>
-                                            <th className={styles.headCell}>Article</th>
-                                            <th className={styles.headCell}>Catégorie</th>
-                                            <th className={styles.headCell}>Péremption</th>
-                                            <th className={styles.headCellRight}>Quantité</th>
+                                        <tr>
+                                            <th>Article</th>
+                                            <th>Catégorie</th>
+                                            <th>Péremption</th>
+                                            <th className={styles.number}>Quantité</th>
                                         </tr>
                                     </thead>
                                     <tbody>
@@ -93,25 +97,23 @@ export default function ExpiringSoonModal({ stockId, onClose, onOpenBatches }: E
                                                         onClose();
                                                         onOpenBatches(item.itemId, item.itemName);
                                                     }}
-                                                    className={styles.row}
-                                                    style={{ background: expired ? 'rgba(220,38,38,0.06)' : undefined }}
-                                                    onMouseEnter={e => (e.currentTarget.style.background = expired ? 'rgba(220,38,38,0.12)' : 'var(--bg-hover, rgba(0,0,0,0.04))')}
-                                                    onMouseLeave={e => (e.currentTarget.style.background = expired ? 'rgba(220,38,38,0.06)' : '')}
+                                                    className={`${styles.clickable}${expired ? ` ${styles.expired}` : ''}`}
                                                     title={`Voir les lots de « ${item.itemName} »`}
                                                 >
-                                                    <td className={styles.nameCell}>
+                                                    <td className={styles.name}>
                                                         {item.itemName}
-                                                        <span className={styles.arrow}>→</span>
+                                                        <ChevronRight size={16} aria-hidden="true" />
                                                     </td>
-                                                    <td className={styles.categoryCell}>{item.category || '-'}</td>
-                                                    <td
-                                                        className={styles.expiryCell}
-                                                        style={{ color: expired ? 'var(--status-maintenance)' : 'var(--status-inuse)' }}
-                                                    >
-                                                        {formatDate(item.expiryDate)}
-                                                        {expired && ' ⚠️ PÉRIMÉ'}
+                                                    <td data-label="Catégorie" className={styles.muted}>{item.category || '-'}</td>
+                                                    <td data-label="Péremption">
+                                                        <span>
+                                                            <span className={expired ? styles.late : styles.soon}>{formatDate(item.expiryDate)}</span>
+                                                            {expired && (
+                                                                <StatusBadge tone="danger" icon={CalendarX} className={styles.badgeGap}>Périmé</StatusBadge>
+                                                            )}
+                                                        </span>
                                                     </td>
-                                                    <td className={styles.quantityCell}>
+                                                    <td data-label="Quantité" className={styles.number}>
                                                         {item.quantity}
                                                     </td>
                                                 </tr>

@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { useSession } from 'next-auth/react';
 import { useRouter, useParams } from 'next/navigation';
 import Link from 'next/link';
-import { AlertCircle, ArrowLeft, Camera, FileText, Pencil, Trash2, ZoomIn } from 'lucide-react';
+import { AlertCircle, ArrowLeft, CalendarDays, Camera, FileText, Landmark, MapPin, Pencil, Trash2, TriangleAlert, UserRound, ZoomIn } from 'lucide-react';
 import { SUPPLIES_BY_CATEGORY, MISSION_TYPE_LABELS, TEAM_DYNAMICS_LABELS } from '@/lib/mission-supplies';
 import type { SupplyCategory } from '@/lib/mission-supplies';
 import {
@@ -116,8 +116,8 @@ function InterventionCard({
     if (rows.length === 0) return null;
 
     return (
-        <div className="card">
-            <h3 className={styles.cardTitle}>{title}</h3>
+        <div className="detail-card">
+            <h3 className="detail-card-title">{title}</h3>
             <table className={styles.supplyTable}>
                 <tbody>
                     {rows.map(cat => (
@@ -181,7 +181,7 @@ export default function MissionDetailPage() {
         }
     }
 
-    if (status === 'loading' || loading) return <div className="page-loading">Chargement...</div>;
+    if (status === 'loading' || loading) return <div className="loading-container">Chargement...</div>;
     if (!report) return null;
 
     const hasIncidents = report.had_acr || report.had_hemorrhage || report.had_complex_care;
@@ -213,22 +213,20 @@ export default function MissionDetailPage() {
 
     return (
         <main id="main-content" className="page-container">
-            <div className="page-header">
-                <div className={styles.headerLeft}>
-                    <Link href="/missions" className={styles.backLink}>
-                        <ArrowLeft size={16} />
-                        Retour
-                    </Link>
-                    <h1 className="page-title">{report.mission_name}</h1>
-                </div>
-                <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
+            <Link href="/missions" className="back-link">
+                <ArrowLeft size={18} aria-hidden="true" />
+                Retour
+            </Link>
+            <div className={`page-header ${styles.header}`}>
+                <h1 className="page-title">{report.mission_name}</h1>
+                <div className={styles.headerActions}>
                     {isR2Ref(report.drive_folder_id) && (
                         <button
                             className="btn btn-secondary"
                             onClick={() => setPhotosOpen(true)}
                             aria-label="Voir les photos de communication"
                         >
-                            <Camera size={15} />
+                            <Camera size={16} aria-hidden="true" />
                             Photos
                         </button>
                     )}
@@ -238,7 +236,7 @@ export default function MissionDetailPage() {
                             className="btn btn-secondary"
                             aria-label="Modifier ce compte rendu"
                         >
-                            <Pencil size={15} />
+                            <Pencil size={16} aria-hidden="true" />
                             Modifier
                         </Link>
                     )}
@@ -249,7 +247,7 @@ export default function MissionDetailPage() {
                             disabled={deleting}
                             aria-label="Supprimer ce compte rendu"
                         >
-                            <Trash2 size={15} />
+                            <Trash2 size={16} aria-hidden="true" />
                             {deleting ? 'Suppression...' : 'Supprimer'}
                         </button>
                     )}
@@ -257,25 +255,41 @@ export default function MissionDetailPage() {
             </div>
 
             {/* Meta info */}
-            <div className={styles.metaBar}>
-                <span className={`${styles.typeBadge} ${styles[`type${report.mission_type}`]}`}>
+            <div className={`vehicle-facts ${styles.metaBar}`}>
+                <span className="vehicle-type-badge">
                     {MISSION_TYPE_LABELS[report.mission_type] ?? report.mission_type}
                 </span>
-                <span className={styles.metaItem}>{report.mission_date}</span>
-                <span className={styles.metaItem}>{report.location}</span>
-                {attachmentLabel && <span className={styles.metaItem}>{attachmentLabel}</span>}
-                {report.submitter_name && <span className={styles.metaItem}>Par {report.submitter_name}</span>}
+                <span>
+                    <CalendarDays size={16} aria-hidden="true" />
+                    <span>{report.mission_date}</span>
+                </span>
+                <span>
+                    <MapPin size={16} aria-hidden="true" />
+                    <span>{report.location}</span>
+                </span>
+                {attachmentLabel && (
+                    <span>
+                        <Landmark size={16} aria-hidden="true" />
+                        <span>{attachmentLabel}</span>
+                    </span>
+                )}
+                {report.submitter_name && (
+                    <span>
+                        <UserRound size={16} aria-hidden="true" />
+                        <span>{`Par ${report.submitter_name}`}</span>
+                    </span>
+                )}
             </div>
 
             {showHistoryTab && (
-                <div className="filters-bar" role="tablist" aria-label="Sections du compte rendu">
+                <div className="tab-bar" role="tablist" aria-label="Sections du compte rendu">
                     <button
                         type="button"
                         role="tab"
                         id="mission-tab-report"
                         aria-controls="mission-panel-report"
                         aria-selected={activeTab === 'report'}
-                        className={`filter-btn${activeTab === 'report' ? ' active' : ''}`}
+                        className={`tab-btn${activeTab === 'report' ? ' active' : ''}`}
                         onClick={() => setTab('report')}
                     >
                         Rapport
@@ -286,7 +300,7 @@ export default function MissionDetailPage() {
                         id="mission-tab-history"
                         aria-controls="mission-panel-history"
                         aria-selected={activeTab === 'history'}
-                        className={`filter-btn${activeTab === 'history' ? ' active' : ''}`}
+                        className={`tab-btn${activeTab === 'history' ? ' active' : ''}`}
                         onClick={() => setTab('history')}
                     >
                         Historique des modifications ({edits.length})
@@ -308,8 +322,8 @@ export default function MissionDetailPage() {
             >
             <div className={styles.grid}>
                 {/* Section 1 — Infos mission */}
-                <div className="card">
-                    <h2 className={styles.cardTitle}>Informations mission</h2>
+                <div className="detail-card">
+                    <h2 className="detail-card-title">Informations mission</h2>
                     <dl className={styles.dl}>
                         <dt>Type</dt><dd>{MISSION_TYPE_LABELS[report.mission_type] ?? report.mission_type}</dd>
                         <dt>Date</dt><dd>{report.mission_date}</dd>
@@ -342,15 +356,18 @@ export default function MissionDetailPage() {
                         {isDpsOrPaps && report.signed_report_mode && <><dt>Rapport signé</dt><dd>{SIGNED_REPORT_MODE_LABELS[report.signed_report_mode]}</dd></>}
                     </dl>
                     {isDpsOrPaps && report.signed_report_mode === 'NONE' && (
-                        <p className={styles.followupNote}>L&apos;UL est responsable de l&apos;absence de rapport de mission signé.</p>
+                        <div className={`alerte attention ${styles.cardNote}`}>
+                            <TriangleAlert size={18} aria-hidden="true" />
+                            <p>L&apos;UL est responsable de l&apos;absence de rapport de mission signé.</p>
+                        </div>
                     )}
                 </div>
 
                 {/* Incidents */}
                 {hasIncidents && (
-                    <div className={`card ${styles.incidentCard}`}>
-                        <h2 className={styles.cardTitle}>
-                            <AlertCircle size={18} className={styles.incidentIcon} />
+                    <div className={`detail-card ${styles.incidentCard}`}>
+                        <h2 className="detail-card-title">
+                            <AlertCircle size={18} aria-hidden="true" />
                             Incidents critiques
                         </h2>
                         <ul className={styles.incidentList}>
@@ -366,31 +383,30 @@ export default function MissionDetailPage() {
 
                 {/* Accident bénévole */}
                 {report.volunteer_accident && (
-                    <div className={`card ${styles.incidentCard}`}>
-                        <h2 className={styles.cardTitle}>
-                            <AlertCircle size={18} className={styles.incidentIcon} />
+                    <div className={`detail-card ${styles.incidentCard}`}>
+                        <h2 className="detail-card-title">
+                            <AlertCircle size={18} aria-hidden="true" />
                             Accident bénévole
                         </h2>
-                        <p className={styles.accidentDetails}>{report.volunteer_accident_details || '—'}</p>
+                        <p className={styles.freeText}>{report.volunteer_accident_details || '—'}</p>
                     </div>
                 )}
 
                 {/* Rapport signé */}
                 {signedReportUrl && (
                     <div
-                        className="card"
-                        style={{ cursor: 'pointer' }}
+                        className={`detail-card ${styles.signedReport}`}
                         onClick={() => setSignedReportOpen(true)}
                         title="Cliquer pour agrandir"
                     >
-                        <h2 className={styles.cardTitle} style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                        <h2 className="detail-card-title">
                             Rapport signé
-                            <ZoomIn size={15} style={{ color: 'var(--text-secondary)', marginLeft: 'auto' }} />
+                            <ZoomIn size={16} aria-hidden="true" className={styles.zoomIcon} />
                         </h2>
                         {signedReportIsPdf ? (
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginTop: '0.75rem', color: 'var(--text-secondary)' }}>
-                                <FileText size={36} />
-                                <span style={{ fontSize: '0.875rem' }}>Document PDF — cliquer pour ouvrir</span>
+                            <div className={styles.signedReportPdf}>
+                                <FileText size={32} aria-hidden="true" />
+                                <span>Document PDF — cliquer pour ouvrir</span>
                             </div>
                         ) : (
                             /* eslint-disable-next-line @next/next/no-img-element */
@@ -398,12 +414,7 @@ export default function MissionDetailPage() {
                                 src={signedReportUrl}
                                 alt="Rapport de mission signé"
                                 onError={() => setSignedReportIsPdf(true)}
-                                style={{
-                                    width: '100%',
-                                    borderRadius: 6,
-                                    border: '1px solid var(--border-primary)',
-                                    marginTop: '0.5rem',
-                                }}
+                                className={styles.signedReportImage}
                             />
                         )}
                     </div>
@@ -411,8 +422,8 @@ export default function MissionDetailPage() {
 
                 {/* Dynamique équipe */}
                 {report.presence_ul === true && (
-                    <div className="card">
-                        <h2 className={styles.cardTitle}>Dynamique d&apos;équipe</h2>
+                    <div className="detail-card">
+                        <h2 className="detail-card-title">Dynamique d&apos;équipe</h2>
                         <dl className={styles.dl}>
                             <dt>{report.ulName ? `Présence UL ${report.ulName}` : 'Présence UL'}</dt><dd>Oui</dd>
                             {report.team_dynamics && <><dt>Dynamique</dt><dd>{TEAM_DYNAMICS_LABELS[report.team_dynamics] ?? report.team_dynamics}</dd></>}
@@ -425,23 +436,23 @@ export default function MissionDetailPage() {
 
                 {/* Commentaire libre mission */}
                 {report.mission_comment && (
-                    <div className="card">
-                        <h2 className={styles.cardTitle}>Commentaire</h2>
-                        <p style={{ whiteSpace: 'pre-wrap' }}>{report.mission_comment}</p>
+                    <div className="detail-card">
+                        <h2 className="detail-card-title">Commentaire</h2>
+                        <p className={styles.freeText}>{report.mission_comment}</p>
                     </div>
                 )}
 
                 {/* Observations du rapport DPS / PAPS */}
                 {report.crf_observations && (
-                    <div className="card">
-                        <h2 className={styles.cardTitle}>Observations Croix-Rouge</h2>
-                        <p style={{ whiteSpace: 'pre-wrap' }}>{report.crf_observations}</p>
+                    <div className="detail-card">
+                        <h2 className="detail-card-title">Observations Croix-Rouge</h2>
+                        <p className={styles.freeText}>{report.crf_observations}</p>
                     </div>
                 )}
                 {report.organizer_observations && (
-                    <div className="card">
-                        <h2 className={styles.cardTitle}>Observations organisateur</h2>
-                        <p style={{ whiteSpace: 'pre-wrap' }}>{report.organizer_observations}</p>
+                    <div className="detail-card">
+                        <h2 className="detail-card-title">Observations organisateur</h2>
+                        <p className={styles.freeText}>{report.organizer_observations}</p>
                     </div>
                 )}
             </div>
@@ -449,7 +460,7 @@ export default function MissionDetailPage() {
             {/* Répartition des interventions */}
             {hasInterventionBreakdown && (
                 <section className={styles.suppliesSection}>
-                    <h2 className={styles.sectionTitle}>Répartition des interventions</h2>
+                    <h2 className="section-title">Répartition des interventions</h2>
                     <div className={styles.suppliesGrid}>
                         <InterventionCard
                             title="Par type de prise en charge"
@@ -470,14 +481,14 @@ export default function MissionDetailPage() {
             {/* Matériel utilisé */}
             {supplyCategories.length > 0 && (
                 <section className={styles.suppliesSection}>
-                    <h2 className={styles.sectionTitle}>Matériel consommé</h2>
+                    <h2 className="section-title">Matériel consommé</h2>
                     <div className={styles.suppliesGrid}>
                         {supplyCategories.map(cat => {
                             const def = SUPPLIES_BY_CATEGORY[cat];
                             const items = report.supplies[cat] ?? [];
                             return (
-                                <div key={cat} className="card">
-                                    <h3 className={styles.cardTitle}>{def?.label ?? cat}</h3>
+                                <div key={cat} className="detail-card">
+                                    <h3 className="detail-card-title">{def?.label ?? cat}</h3>
                                     <table className={styles.supplyTable}>
                                         <tbody>
                                             {items.map(item => (

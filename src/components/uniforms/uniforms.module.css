@@ -4,185 +4,198 @@
     display: flex;
     flex-direction: column;
     gap: 12px;
+    min-width: 0;
 }
 
-.emptyState,
 .loading {
     text-align: center;
-    color: var(--text-secondary);
+    color: var(--gris);
     padding: 32px 16px;
 }
 
-.errorBox {
-    background: var(--error-bg);
-    border: 1px solid var(--error-border);
-    border-radius: var(--radius-md);
-    padding: 12px 14px;
-    font-size: 14px;
-    color: var(--error-text);
-    display: flex;
-    align-items: flex-start;
-    gap: 12px;
+.message {
+    margin: 0;
 }
 
 .errorText {
-    flex: 1;
-    min-width: 0;
     overflow-wrap: anywhere;
 }
 
 .dismiss {
-    border: none;
-    background: transparent;
+    margin: -12px -12px -12px 0;
     color: inherit;
-    cursor: pointer;
-    font-size: 16px;
-    line-height: 1;
-    padding: 0 2px;
-    opacity: 0.7;
 }
 
-.dismiss:hover {
-    opacity: 1;
-}
-
-.successBox {
-    background: var(--status-available-bg);
-    border: 1px solid var(--status-available);
-    border-radius: var(--radius-md);
-    padding: 12px 14px;
-    font-size: 14px;
-    color: var(--status-available);
+.fullWidth {
+    width: 100%;
 }
 
 /* ── Catalogue ───────────────────────────────────────────────────────────── */
 
 .itemCard {
-    background: var(--bg-card);
-    border: 1px solid var(--border-primary);
+    background: var(--fond);
+    border: 1px solid var(--trait);
     border-radius: var(--radius-md);
-    padding: 12px 14px;
+    padding: 16px;
 }
 
 .itemName {
-    font-weight: 700;
-    font-size: 15px;
-    margin: 0 0 8px;
+    font-family: var(--police-section);
+    font-size: 18px;
+    line-height: 24px;
+    font-weight: 400;
+    margin-bottom: 4px;
     overflow-wrap: anywhere;
+}
+
+.itemActions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
 }
 
 .sizeRow {
     display: flex;
     align-items: center;
-    gap: 12px;
-    padding: 6px 0;
-    border-top: 1px solid var(--border-primary);
+    flex-wrap: wrap;
+    gap: 4px 12px;
+    padding: 8px 0;
 }
 
-.sizeRow:first-of-type {
-    border-top: none;
+.sizeRow + .sizeRow {
+    border-top: 1px solid var(--trait);
 }
 
 .sizeLabel {
+    font-size: 15px;
     font-weight: 600;
     min-width: 48px;
 }
 
 .sizeAvailable {
     flex: 1;
-    font-size: 13px;
-    color: var(--text-secondary);
+    min-width: 90px;
+    font-size: 14px;
+    color: var(--gris);
 }
 
 .stepper {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 4px;
 }
 
 .stepperBtn {
-    width: 34px;
-    height: 34px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
     border-radius: var(--radius-sm);
-    border: 1px solid var(--border-primary);
-    background: var(--bg-secondary);
-    color: var(--text-primary);
-    font-size: 18px;
+    border: 1px solid var(--trait-fort);
+    background: var(--fond);
+    color: var(--encre);
     cursor: pointer;
 }
 
+.stepperBtn:hover:not(:disabled) {
+    background: var(--fond-page);
+}
+
 .stepperBtn:disabled {
-    opacity: 0.4;
+    background: var(--fond-sourd);
+    border-color: var(--trait);
+    color: var(--gris);
     cursor: not-allowed;
 }
 
 .stepperValue {
-    min-width: 20px;
+    min-width: 32px;
     text-align: center;
-    font-weight: 700;
+    font-family: var(--police-section);
+    font-size: 20px;
+    line-height: 26px;
+    font-weight: 400;
 }
 
+/* Le panier flotte au-dessus du catalogue pendant le défilement. */
 .cart {
     position: sticky;
     bottom: 0;
-    background: var(--bg-secondary);
-    border: 1px solid var(--border-primary);
+    z-index: 5;
+    background: var(--fond);
+    border: 1px solid var(--trait);
     border-radius: var(--radius-md);
-    padding: 12px 14px;
-    box-shadow: var(--shadow-md);
+    padding: 16px;
+    box-shadow: var(--ombre);
 }
 
 .cartTitle {
-    font-size: 15px;
-    font-weight: 700;
-    margin: 0 0 8px;
+    font-family: var(--police-section);
+    font-size: 18px;
+    line-height: 24px;
+    font-weight: 400;
+    margin-bottom: 4px;
 }
 
 .cartList {
     list-style: none;
-    margin: 0 0 12px;
-    padding: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
+    margin-bottom: 12px;
+    max-height: 30vh;
+    overflow-y: auto;
 }
 
 .cartRow {
     display: flex;
     align-items: center;
     gap: 8px;
+    min-height: 44px;
     font-size: 14px;
+}
+
+.cartRow + .cartRow {
+    border-top: 1px solid var(--trait);
+}
+
+.cartRow .dismiss {
+    margin: 0 -12px 0 0;
 }
 
 .cartLabel {
     flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
 }
 
 /* ── Listes (bandeau, À laver) ───────────────────────────────────────────── */
 
-.pieceList {
+.pieceList,
+.eventList {
     list-style: none;
-    margin: 0;
-    padding: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
+    background: var(--fond);
+    border: 1px solid var(--trait);
+    border-radius: var(--radius-md);
 }
 
 .pieceRow {
     display: flex;
     align-items: center;
-    gap: 12px;
+    gap: 8px 12px;
     flex-wrap: wrap;
-    background: var(--bg-card);
-    border: 1px solid var(--border-primary);
-    border-radius: var(--radius-sm);
     padding: 8px 12px;
+}
+
+.pieceRow + .pieceRow,
+.eventRow + .eventRow {
+    border-top: 1px solid var(--trait);
 }
 
 .pieceInfo {
     flex: 1;
     min-width: 0;
+    font-size: 15px;
+    line-height: 20px;
+    overflow-wrap: anywhere;
 }
 
 .pieceName {
@@ -190,49 +203,40 @@
 }
 
 .pieceMeta {
-    font-size: 12px;
-    color: var(--text-secondary);
+    font-size: 13px;
+    line-height: 18px;
+    color: var(--gris);
     overflow-wrap: anywhere;
 }
 
 /* ── Card « Mes pièces empruntées » ────────────────────────────────────── */
 
 .loansCard {
-    background: var(--bg-card);
-    border: 1px solid var(--border-primary);
-    border-left: 4px solid var(--crf-red);
-    border-radius: var(--radius-md);
-    box-shadow: var(--shadow-sm);
-    padding: 16px;
-    margin-bottom: 20px;
+    margin-bottom: 24px;
     display: flex;
     flex-direction: column;
-    gap: 12px;
-}
-
-.loansCardTitle {
-    margin: 0;
-    font-size: 16px;
-    font-weight: 700;
+    gap: 16px;
 }
 
 .batch {
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    gap: 8px;
 }
 
 .batchHeader {
     display: flex;
     align-items: center;
-    gap: 12px;
+    gap: 8px 12px;
     flex-wrap: wrap;
-    font-size: 13px;
-    color: var(--text-secondary);
+    font-size: 14px;
+    line-height: 20px;
+    color: var(--gris);
 }
 
 .batchTitle {
     flex: 1;
+    min-width: 160px;
 }
 
 /* ── Modale de rendu ─────────────────────────────────────────────────────── */
@@ -242,26 +246,38 @@
     flex-direction: column;
     gap: 8px;
     border: none;
-    padding: 0;
     margin: 0 0 16px;
 }
 
 .radioOption {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 12px;
+    min-height: 44px;
+    padding: 8px 12px;
+    border: 1px solid var(--trait);
+    border-radius: var(--radius-sm);
+    font-size: 15px;
+    line-height: 20px;
     cursor: pointer;
 }
 
-.textarea {
-    width: 100%;
-    min-height: 80px;
-    resize: vertical;
+.radioOption input {
+    width: 20px;
+    height: 20px;
+    flex-shrink: 0;
+    accent-color: var(--encre);
+}
+
+.radioSelected {
+    border-color: var(--encre);
+    background: var(--fond-sourd);
 }
 
 .counter {
     font-size: 12px;
-    color: var(--text-muted);
+    line-height: 18px;
+    color: var(--gris);
     text-align: right;
 }
 
@@ -271,120 +287,149 @@
     display: flex;
     gap: 8px;
     flex-wrap: wrap;
-    align-items: flex-end;
+    align-items: center;
+    min-width: 0;
 }
 
-.inlineForm :global(.form-group) {
-    margin: 0;
+.inlineForm :global(.form-input) {
+    width: auto;
+    flex: 1 1 160px;
+    min-width: 0;
 }
 
-.qtyInput {
-    width: 90px;
+.inlineForm .qtyInput {
+    flex: 0 0 90px;
+}
+
+.inlineForm .sizeInput {
+    flex: 1 1 140px;
+    max-width: 220px;
+}
+
+.addSize {
+    margin-top: 8px;
+    padding-top: 12px;
+    border-top: 1px solid var(--trait);
 }
 
 .toolbar {
     display: flex;
-    gap: 8px;
+    gap: 12px;
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
 }
 
+.filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
 .tableWrapper {
     overflow-x: auto;
-    border: 1px solid var(--border-primary);
+    background: var(--fond);
+    border: 1px solid var(--trait);
     border-radius: var(--radius-md);
 }
 
 .table {
     width: 100%;
     border-collapse: collapse;
-    font-size: 0.875rem;
+    font-size: 14px;
+    line-height: 20px;
 }
 
 .table th {
-    padding: 0.6rem 0.8rem;
-    background: var(--bg-secondary);
-    color: var(--text-secondary);
-    font-weight: 600;
+    padding: 8px 12px;
+    background: var(--fond-sourd);
+    font-family: var(--police-section);
+    font-size: 13px;
+    line-height: 18px;
+    font-weight: 400;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
     text-align: left;
-    border-bottom: 1px solid var(--border-primary);
     white-space: nowrap;
 }
 
 .table td {
-    padding: 0.6rem 0.8rem;
-    border-bottom: 1px solid var(--border-primary);
+    padding: 10px 12px;
+    border-top: 1px solid var(--trait);
     vertical-align: top;
-}
-
-.badgeOpen,
-.badgeClean,
-.badgeDirty {
-    display: inline-block;
-    padding: 2px 8px;
-    border-radius: 99px;
-    font-size: 12px;
-    font-weight: 600;
-    white-space: nowrap;
-}
-
-.badgeOpen {
-    background: var(--status-inuse-bg);
-    color: var(--status-inuse);
-}
-
-.badgeClean {
-    background: var(--status-available-bg);
-    color: var(--status-available);
-}
-
-.badgeDirty {
-    background: var(--status-maintenance-bg);
-    color: var(--status-maintenance);
 }
 
 /* ── Historique ──────────────────────────────────────────────────────────── */
 
-.searchInput {
+.toolbar .searchInput {
     flex: 1;
     min-width: 200px;
     max-width: 360px;
 }
 
-.eventList {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-}
-
 .eventRow {
     display: flex;
     align-items: flex-start;
-    gap: 12px;
+    gap: 4px 12px;
     flex-wrap: wrap;
-    background: var(--bg-card);
-    border: 1px solid var(--border-primary);
-    border-radius: var(--radius-sm);
-    padding: 8px 12px;
+    padding: 12px;
+    font-size: 14px;
+    line-height: 20px;
+}
+
+.eventRow strong {
+    font-weight: 600;
 }
 
 .eventDate {
-    font-size: 12px;
-    color: var(--text-secondary);
+    font-size: 13px;
+    color: var(--gris);
     white-space: nowrap;
-    min-width: 110px;
+    min-width: 120px;
 }
 
 .eventBody {
     flex: 1;
-    min-width: 0;
+    min-width: 200px;
     overflow-wrap: anywhere;
 }
 
 .loadMore {
     align-self: center;
+}
+
+/* Au téléphone, chaque emprunt devient une fiche : aucune colonne à faire défiler. */
+@media (max-width: 640px) {
+    .table thead {
+        display: none;
+    }
+
+    .table,
+    .table tbody,
+    .table tr,
+    .table td {
+        display: block;
+    }
+
+    .table tr {
+        padding: 12px;
+    }
+
+    .table tr + tr {
+        border-top: 1px solid var(--trait);
+    }
+
+    .table td {
+        padding: 2px 0;
+        border-top: 0;
+    }
+
+    .table td[data-label]::before {
+        content: attr(data-label);
+        color: var(--gris);
+    }
+
+    .table td:first-child {
+        font-weight: 600;
+    }
 }

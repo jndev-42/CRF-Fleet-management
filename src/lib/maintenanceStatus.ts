@@ -7,7 +7,7 @@
  * `src/app/api/vehicles/[id]/route.ts:88-96` et `src/app/api/vehicles/route.ts:95-99` :
  * une maintenance date-seule finissant aujourd'hui reste éditable.
  *
- * ⚠️ FUSEAU HORAIRE — les deux branches comparent en **UTC** (`toISOString()`).
+ * ATTENTION : FUSEAU HORAIRE — les deux branches comparent en **UTC** (`toISOString()`).
  * En `Europe/Paris`, une maintenance date-seule finissant « hier en local » reste donc
  * éditable 1 à 2 h de plus. Ce décalage est **identique à celui du SQL existant** cité
  * ci-dessus : il est intentionnellement conservé pour rester cohérent avec lui.

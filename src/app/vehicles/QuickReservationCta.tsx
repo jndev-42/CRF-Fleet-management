@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { CalendarDays } from 'lucide-react';
 import type { ReservationCtaState } from '@/lib/vehicleReservationEligibility';
 import styles from './QuickBorrow.module.css';
 
@@ -36,9 +37,10 @@ export default function QuickReservationCta({ state, message, eligibleCount, onO
                 disabled={disabled}
                 aria-label="Réserver un véhicule"
             >
+                <CalendarDays size={18} aria-hidden="true" />
                 {state === 'LOADING'
-                    ? '📅 Réserver…'
-                    : `📅 Réserver (${eligibleCount} véhicule${eligibleCount > 1 ? 's' : ''})`}
+                    ? 'Réserver…'
+                    : `Réserver (${eligibleCount} véhicule${eligibleCount > 1 ? 's' : ''})`}
             </button>
 
             {state === 'NONE_ELIGIBLE' && (

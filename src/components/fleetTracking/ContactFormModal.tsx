@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, type FormEvent } from 'react';
+import { X } from 'lucide-react';
 import {
     CONTACT_CATEGORIES,
     CONTACT_CATEGORY_LABELS,
@@ -13,6 +14,7 @@ import {
 import PhoneFields from './PhoneFields';
 import { CONTACTS_URL, readError } from './useFleetContacts';
 import { useModalFocus } from './useModalFocus';
+import ErrorAlert from './ErrorAlert';
 import styles from './fleetTracking.module.css';
 
 interface Props {
@@ -94,7 +96,7 @@ export default function ContactFormModal({ contact, onClose, onSaved }: Props) {
             <div ref={dialogRef} className="modal" role="dialog" aria-modal="true" aria-labelledby="contact-modal-title" onClick={e => e.stopPropagation()}>
                 <div className="modal-header">
                     <h2 id="contact-modal-title" className="modal-title">{contact ? 'Modifier le contact' : 'Nouveau contact'}</h2>
-                    <button type="button" className="modal-close" onClick={requestClose} disabled={saving} aria-label="Fermer la modale">✕</button>
+                    <button type="button" className="modal-close" onClick={requestClose} disabled={saving} aria-label="Fermer la modale"><X size={20} aria-hidden="true" /></button>
                 </div>
                 <form onSubmit={handleSubmit}>
                     <div className="modal-body">
@@ -128,11 +130,11 @@ export default function ContactFormModal({ contact, onClose, onSaved }: Props) {
                             Partager ce contact aux autres UL (lecture seule pour elles)
                         </label>
                         <p className={styles.hint}>Partagé, le contact est visible par toutes les UL, notes comprises.</p>
-                        {error && <p role="alert" className={styles.error}>{error}</p>}
+                        {error && <ErrorAlert>{error}</ErrorAlert>}
                     </div>
                     <div className="modal-footer">
                         {contact && (
-                            <button type="button" className={`btn btn-secondary ${styles.danger}`} onClick={handleDelete} disabled={saving}>Supprimer</button>
+                            <button type="button" className={`btn btn-danger ${styles.pushStart}`} onClick={handleDelete} disabled={saving}>Supprimer</button>
                         )}
                         <button type="button" className="btn btn-secondary" onClick={requestClose} disabled={saving}>Annuler</button>
                         <button type="submit" className="btn btn-primary" disabled={saving}>{saving ? 'Enregistrement…' : 'Enregistrer'}</button>

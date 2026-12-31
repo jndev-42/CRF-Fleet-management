@@ -89,7 +89,7 @@ export default function QuickReturnSection({
     }
 
     return (
-        <div className={styles.section}>
+        <div>
             {returnableVehicles.length > 0 && (
                 <div className={styles.ctaRow}>
                     <QuickReturnCta
@@ -119,7 +119,7 @@ export default function QuickReturnSection({
                     pendingVehicleId={pendingVehicleId}
                     onSelect={handleSelect}
                     onClose={() => setPickerOpen(false)}
-                    title="↩️ Choisir le véhicule à rendre"
+                    title="Choisir le véhicule à rendre"
                     emptyLabel="Aucun véhicule à rendre pour le moment."
                 />
             )}

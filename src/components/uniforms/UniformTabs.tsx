@@ -19,14 +19,14 @@ interface Props {
 /** Onglets de `/uniforms` — la liste visible est calculée par la page selon les rôles. */
 export default function UniformTabs({ tabs, active, onSelect }: Props) {
     return (
-        <div className="filters-bar" role="tablist" aria-label="Sections Uniformes">
+        <div className="tab-bar" role="tablist" aria-label="Sections Uniformes">
             {tabs.map(tab => (
                 <button
                     key={tab}
                     type="button"
                     role="tab"
                     aria-selected={active === tab}
-                    className={`filter-btn${active === tab ? ' active' : ''}`}
+                    className={`tab-btn${active === tab ? ' active' : ''}`}
                     onClick={() => onSelect(tab)}
                 >
                     {LABELS[tab]}

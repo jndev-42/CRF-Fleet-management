@@ -74,11 +74,10 @@ export default function Step1General({ data, onChange }: Step1Props) {
                 <input
                     id="victim_count"
                     type="number"
-                    className="form-input"
+                    className={`form-input ${styles.countInput}`}
                     min={0}
                     value={data.victim_count}
                     onChange={e => onChange({ victim_count: Math.max(0, parseInt(e.target.value, 10) || 0) })}
-                    style={{ maxWidth: '8rem' }}
                 />
             </div>
 

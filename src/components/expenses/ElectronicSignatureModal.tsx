@@ -1,8 +1,9 @@
 'use client';
 
-import React, { useState, useRef, useEffect } from 'react';
-import { X, CheckCircle, ShieldCheck, RefreshCw, Edit3, Type } from 'lucide-react';
+import React, { useId, useState, useRef, useEffect } from 'react';
+import { PenLine, RefreshCw, ShieldCheck, Signature, Type, X } from 'lucide-react';
 import { useEscapeKey } from '@/lib/hooks/useEscapeKey';
+import styles from './ElectronicSignatureModal.module.css';
 
 export interface SignatureData {
     mode: 'draw' | 'typed';
@@ -17,7 +18,7 @@ export interface SignatureData {
 /**
  * Couleurs de la zone de signature, identiques à celles de l'image produite.
  *
- * ⚠️ NE PAS LES REMPLACER PAR DES VARIABLES DE THÈME. La zone représente une
+ * NE PAS LES REMPLACER PAR DES VARIABLES DE THÈME. La zone représente une
  * feuille de papier : le fond reste clair dans les deux thèmes, donc l'encre
  * doit rester sombre. Un `var(--text-primary)` s'éclaircissait en thème sombre
  * et rendait la signature invisible.
@@ -32,7 +33,7 @@ const ENCRE = {
     /** Encre du tracé à la main. */
     trace: '#0f172a',
     /** Texte d'invite avant tout tracé. */
-    invite: '#94a3b8',
+    invite: '#64748b',
 } as const;
 
 interface ElectronicSignatureModalProps {
@@ -71,6 +72,7 @@ export default function ElectronicSignatureModal({
     consentText = DEFAULT_CONSENT_TEXT,
 }: ElectronicSignatureModalProps) {
     useEscapeKey(onClose, isOpen);
+    const id = useId();
     const [prevIsOpen, setPrevIsOpen] = useState(isOpen);
     const [mode, setMode] = useState<'draw' | 'typed'>('typed');
     const [typedText, setTypedText] = useState(signerName || '');
@@ -222,181 +224,91 @@ export default function ElectronicSignatureModal({
     };
 
     return (
-        <div style={{
-            position: 'fixed',
-            inset: 0,
-            zIndex: 9999,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            background: 'rgba(15, 23, 42, 0.65)',
-            backdropFilter: 'blur(4px)',
-            padding: '16px'
-        }}>
-            <div style={{
-                background: 'var(--bg-primary, #ffffff)',
-                borderRadius: '16px',
-                border: '1px solid var(--border-primary, #e2e8f0)',
-                boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)',
-                width: '100%',
-                maxWidth: '540px',
-                maxHeight: '90vh',
-                overflowY: 'auto',
-                display: 'flex',
-                flexDirection: 'column'
-            }}>
+        <div className="modal-overlay">
+            <div className="modal" role="dialog" aria-modal="true" aria-labelledby={`${id}-title`}>
                 {/* Header */}
-                <div style={{
-                    padding: '16px 20px',
-                    background: 'linear-gradient(135deg, #ef4444 0%, #dc2626 100%)',
-                    color: '#ffffff',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between'
-                }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                        <ShieldCheck size={24} />
-                        <div>
-                            <h3 style={{ margin: 0, fontSize: '1.125rem', fontWeight: 700 }}>
-                                Signature électronique
-                            </h3>
-                            <p style={{ margin: 0, fontSize: '0.75rem', opacity: 0.9 }}>
-                                {roleTitle} · Sceau sécurisé Croix-Rouge française
-                            </p>
-                        </div>
+                <div className="modal-header">
+                    <div>
+                        <h2 id={`${id}-title`} className="modal-title">
+                            <ShieldCheck size={18} aria-hidden="true" />
+                            Signature électronique
+                        </h2>
+                        <p className={styles.role}>
+                            {roleTitle} · Sceau sécurisé Croix-Rouge française
+                        </p>
                     </div>
-                    <button
-                        onClick={onClose}
-                        style={{
-                            background: 'rgba(255, 255, 255, 0.2)',
-                            border: 'none',
-                            color: '#ffffff',
-                            borderRadius: '50%',
-                            width: '32px',
-                            height: '32px',
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            cursor: 'pointer'
-                        }}
-                    >
-                        <X size={18} />
+                    <button type="button" className="modal-close" onClick={onClose} aria-label="Fermer">
+                        <X size={20} aria-hidden="true" />
                     </button>
                 </div>
 
-                <div style={{ padding: '20px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
+                <div className={`modal-body ${styles.body}`}>
                     {/* User Info */}
-                    <div style={{
-                        background: 'var(--bg-secondary, #f8fafc)',
-                        padding: '12px 14px',
-                        borderRadius: '8px',
-                        border: '1px solid var(--border-primary, #e2e8f0)',
-                        fontSize: '0.8125rem',
-                        display: 'grid',
-                        gridTemplateColumns: '1fr 1fr',
-                        gap: '8px'
-                    }}>
+                    <dl className={styles.signer}>
                         <div>
-                            <span style={{ color: 'var(--text-muted)', fontSize: '0.75rem' }}>Signataire</span>
-                            <div style={{ fontWeight: 600, color: 'var(--text-primary, #0f172a)' }}>{signerName}</div>
+                            <dt>Signataire</dt>
+                            <dd>{signerName}</dd>
                         </div>
                         {signerEmail && (
-                        <div>
-                            <span style={{ color: 'var(--text-muted)', fontSize: '0.75rem' }}>Email</span>
-                            <div style={{ fontWeight: 600, color: 'var(--text-primary, #0f172a)', wordBreak: 'break-all' }}>{signerEmail}</div>
-                        </div>
+                            <div>
+                                <dt>Email</dt>
+                                <dd>{signerEmail}</dd>
+                            </div>
                         )}
-                    </div>
+                    </dl>
 
                     {/* Function Input */}
                     <div>
-                        <label style={{ display: 'block', fontSize: '0.8125rem', fontWeight: 600, color: 'var(--text-primary, #0f172a)', marginBottom: '4px' }}>
+                        <label className="form-label" htmlFor={`${id}-function`}>
                             Fonction / Qualité du signataire :
                         </label>
                         <input
+                            id={`${id}-function`}
                             type="text"
+                            className="form-input"
                             value={functionTitle}
                             onChange={(e) => setFunctionTitle(e.target.value)}
                             placeholder="ex. Bénévole local, Président local, Directeur..."
-                            style={{
-                                width: '100%',
-                                padding: '8px 12px',
-                                borderRadius: '6px',
-                                border: '1px solid var(--border-primary, #cbd5e1)',
-                                fontSize: '0.875rem',
-                                background: 'var(--bg-primary, #ffffff)',
-                                color: 'var(--text-primary, #0f172a)'
-                            }}
                         />
                     </div>
 
                     {/* Mode Selector */}
-                    <div>
-                        <label style={{ display: 'block', fontSize: '0.8125rem', fontWeight: 600, color: 'var(--text-primary, #0f172a)', marginBottom: '6px' }}>
+                    <div role="group" aria-labelledby={`${id}-mode`}>
+                        <span id={`${id}-mode`} className="form-label">
                             Style de signature manuscrite :
-                        </label>
-                        <div style={{ display: 'flex', gap: '8px' }}>
+                        </span>
+                        <div className={styles.modes}>
                             <button
                                 type="button"
                                 onClick={() => setMode('typed')}
-                                style={{
-                                    flex: 1,
-                                    padding: '8px 12px',
-                                    borderRadius: '6px',
-                                    border: mode === 'typed' ? '2px solid var(--crf-red)' : '1px solid var(--border-primary, #cbd5e1)',
-                                    background: mode === 'typed' ? 'rgba(239, 68, 68, 0.08)' : 'transparent',
-                                    color: mode === 'typed' ? 'var(--crf-red)' : 'var(--text-secondary, #475569)',
-                                    fontWeight: 600,
-                                    fontSize: '0.8125rem',
-                                    display: 'flex',
-                                    alignItems: 'center',
-                                    justifyContent: 'center',
-                                    gap: '6px',
-                                    cursor: 'pointer'
-                                }}
+                                className={styles.mode}
+                                aria-pressed={mode === 'typed'}
                             >
-                                <Type size={16} /> Stylisée (Nom & Prénom)
+                                <Type size={16} aria-hidden="true" />
+                                Stylisée (Nom & Prénom)
                             </button>
                             <button
                                 type="button"
                                 onClick={() => setMode('draw')}
-                                style={{
-                                    flex: 1,
-                                    padding: '8px 12px',
-                                    borderRadius: '6px',
-                                    border: mode === 'draw' ? '2px solid var(--crf-red)' : '1px solid var(--border-primary, #cbd5e1)',
-                                    background: mode === 'draw' ? 'rgba(239, 68, 68, 0.08)' : 'transparent',
-                                    color: mode === 'draw' ? 'var(--crf-red)' : 'var(--text-secondary, #475569)',
-                                    fontWeight: 600,
-                                    fontSize: '0.8125rem',
-                                    display: 'flex',
-                                    alignItems: 'center',
-                                    justifyContent: 'center',
-                                    gap: '6px',
-                                    cursor: 'pointer'
-                                }}
+                                className={styles.mode}
+                                aria-pressed={mode === 'draw'}
                             >
-                                <Edit3 size={16} /> Tracer à la main
+                                <PenLine size={16} aria-hidden="true" />
+                                Tracer à la main
                             </button>
                         </div>
                     </div>
 
                     {/* Signature Surface */}
                     {mode === 'typed' ? (
-                        <div>
+                        <div className={styles.surface}>
                             <input
                                 type="text"
+                                className="form-input"
                                 value={typedText}
                                 onChange={(e) => setTypedText(e.target.value)}
                                 placeholder="Saisissez Prénom et Nom"
-                                style={{
-                                    width: '100%',
-                                    padding: '10px 12px',
-                                    borderRadius: '6px',
-                                    border: '1px solid var(--border-primary, #cbd5e1)',
-                                    fontSize: '0.875rem',
-                                    marginBottom: '8px'
-                                }}
+                                aria-label="Prénom et nom"
                             />
                             {/*
                                 Aperçu « papier » : le fond reste clair dans les deux
@@ -405,47 +317,29 @@ export default function ElectronicSignatureModal({
                                 (`generateTypedSignatureDataUrl`) puis apposée sur un
                                 PDF blanc.
 
-                                ⚠️ LES COULEURS SONT FIGÉES, PAS THÉMATISÉES. Avec
+                                LES COULEURS SONT FIGÉES, PAS THÉMATISÉES. Avec
                                 `var(--text-primary)`, l'encre s'éclaircissait en
                                 thème sombre sur ce fond clair : la signature devenait
                                 illisible. Elles reprennent volontairement celles de
                                 l'image générée.
                             */}
-                            <div style={{
-                                height: '100px',
-                                background: ENCRE.papier,
-                                border: '1px dashed #cbd5e1',
-                                borderRadius: '8px',
-                                display: 'flex',
-                                alignItems: 'center',
-                                justifyContent: 'center',
-                                position: 'relative'
-                            }}>
-                                <div style={{
-                                    fontFamily: 'Georgia, Times New Roman, serif',
-                                    fontStyle: 'italic',
-                                    fontSize: '1.75rem',
-                                    color: ENCRE.texte,
-                                    borderBottom: `2px solid ${ENCRE.parafe}`,
-                                    paddingBottom: '4px',
-                                    paddingLeft: '16px',
-                                    paddingRight: '16px'
-                                }}>
+                            <div className={styles.paper} style={{ background: ENCRE.papier }}>
+                                <div
+                                    className={styles.typed}
+                                    style={{
+                                        fontStyle: 'italic',
+                                        color: ENCRE.texte,
+                                        borderBottom: `2px solid ${ENCRE.parafe}`,
+                                    }}
+                                >
                                     {typedText || signerName}
                                 </div>
                             </div>
                         </div>
                     ) : (
-                        <div>
+                        <div className={styles.surface}>
                             {/* Même aperçu « papier » que pour la signature stylisée. */}
-                            <div style={{
-                                position: 'relative',
-                                height: '120px',
-                                background: ENCRE.papier,
-                                border: '1px dashed #cbd5e1',
-                                borderRadius: '8px',
-                                touchAction: 'none'
-                            }}>
+                            <div className={`${styles.paper} ${styles.canvas}`} style={{ background: ENCRE.papier }}>
                                 <canvas
                                     ref={canvasRef}
                                     width={460}
@@ -457,116 +351,40 @@ export default function ElectronicSignatureModal({
                                     onTouchStart={startDrawing}
                                     onTouchMove={draw}
                                     onTouchEnd={stopDrawing}
-                                    style={{ width: '100%', height: '100%', cursor: 'crosshair' }}
                                 />
                                 {!hasDrawn && (
-                                    <div style={{
-                                        position: 'absolute',
-                                        inset: 0,
-                                        display: 'flex',
-                                        alignItems: 'center',
-                                        justifyContent: 'center',
-                                        // Figé pour la même raison : le fond de la
-                                        // zone ne suit pas le thème.
-                                        color: ENCRE.invite,
-                                        fontSize: '0.8125rem',
-                                        pointerEvents: 'none'
-                                    }}>
+                                    // Couleur figée pour la même raison : le fond de la zone ne suit pas le thème.
+                                    <div className={styles.invite} style={{ color: ENCRE.invite }}>
                                         Dessinez votre signature ici...
                                     </div>
                                 )}
                             </div>
-                            <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '6px' }}>
-                                <button
-                                    type="button"
-                                    onClick={clearCanvas}
-                                    style={{
-                                        background: 'none',
-                                        border: 'none',
-                                        color: 'var(--text-muted)',
-                                        fontSize: '0.75rem',
-                                        cursor: 'pointer',
-                                        display: 'flex',
-                                        alignItems: 'center',
-                                        gap: '4px'
-                                    }}
-                                >
-                                    <RefreshCw size={12} /> Effacer et recommencer
-                                </button>
-                            </div>
+                            <button type="button" onClick={clearCanvas} className={`btn btn-secondary btn-sm ${styles.clear}`}>
+                                <RefreshCw size={16} aria-hidden="true" />
+                                Effacer et recommencer
+                            </button>
                         </div>
                     )}
 
                     {/* Legal Checkbox */}
-                    <label style={{
-                        display: 'flex',
-                        alignItems: 'flex-start',
-                        gap: '8px',
-                        fontSize: '0.78125rem',
-                        color: 'var(--text-secondary, #475569)',
-                        cursor: 'pointer',
-                        background: 'rgba(239, 68, 68, 0.04)',
-                        padding: '10px',
-                        borderRadius: '6px',
-                        border: '1px solid rgba(239, 68, 68, 0.15)'
-                    }}>
+                    <label className={styles.consent}>
                         <input
                             type="checkbox"
                             checked={consentChecked}
                             onChange={(e) => setConsentChecked(e.target.checked)}
-                            style={{ marginTop: '2px', cursor: 'pointer' }}
                         />
-                        <span>
-                            {consentText}
-                        </span>
+                        <span>{consentText}</span>
                     </label>
                 </div>
 
                 {/* Footer Buttons */}
-                <div style={{
-                    padding: '14px 20px',
-                    background: 'var(--bg-secondary, #f8fafc)',
-                    borderTop: '1px solid var(--border-primary, #e2e8f0)',
-                    display: 'flex',
-                    justifyContent: 'flex-end',
-                    gap: '10px'
-                }}>
-                    <button
-                        type="button"
-                        onClick={onClose}
-                        disabled={loading}
-                        style={{
-                            padding: '8px 16px',
-                            borderRadius: '6px',
-                            border: '1px solid var(--border-primary, #cbd5e1)',
-                            background: 'var(--bg-secondary)',
-                            color: 'var(--text-secondary)',
-                            fontWeight: 600,
-                            fontSize: '0.875rem',
-                            cursor: 'pointer'
-                        }}
-                    >
+                <div className="modal-footer">
+                    <button type="button" className="btn btn-secondary" onClick={onClose} disabled={loading}>
                         Annuler
                     </button>
-                    <button
-                        type="button"
-                        onClick={handleConfirm}
-                        disabled={loading}
-                        style={{
-                            padding: '8px 18px',
-                            borderRadius: '6px',
-                            border: 'none',
-                            background: 'var(--crf-red)',
-                            color: '#ffffff',
-                            fontWeight: 600,
-                            fontSize: '0.875rem',
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: '6px',
-                            cursor: 'pointer'
-                        }}
-                    >
-                        <CheckCircle size={16} /> Signer et {actionVerb ?? (roleTitle === 'Demandeur' ? 'soumettre' : 'valider')}
+                    <button type="button" className="btn btn-primary" onClick={handleConfirm} disabled={loading}>
+                        <Signature size={16} aria-hidden="true" />
+                        {`Signer et ${actionVerb ?? (roleTitle === 'Demandeur' ? 'soumettre' : 'valider')}`}
                     </button>
                 </div>
             </div>

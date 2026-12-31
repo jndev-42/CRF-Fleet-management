@@ -48,7 +48,7 @@ describe('notifyIncidentSubmitted', () => {
 
         await notifyIncidentSubmitted({ vehicleId: 'VL001', type: null, authorId: 'u1' });
 
-        expect(sendPushNotification.mock.calls[0][0].headings.fr).toBe('🚨 Incident déclaré');
+        expect(sendPushNotification.mock.calls[0][0].headings.fr).toBe('Incident déclaré');
     });
 
     it('exclut le déclarant et l\'auteur de l\'action', async () => {

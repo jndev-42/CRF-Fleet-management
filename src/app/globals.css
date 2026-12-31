@@ -883,37 +883,11 @@ svg.lucide {
 }
 
 /* Point de couleur : légendes de graphique et de calendrier. */
-.status-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: currentColor;
-  flex-shrink: 0;
-}
-
-.vehicle-meta {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
-}
-
-.meta-item {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
 
 .meta-label {
   font-size: 12px;
   line-height: 18px;
   color: var(--gris);
-}
-
-.meta-value {
-  font-size: 14px;
-  line-height: 20px;
-  font-weight: 600;
-  color: var(--encre);
 }
 
 /* Jauge de carburant ou de batterie */
@@ -1115,29 +1089,6 @@ svg.lucide {
   border-color: var(--attente-texte);
 }
 
-.trip-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 12px;
-}
-
-.trip-driver {
-  font-weight: 600;
-  font-size: 15px;
-}
-
-.trip-date {
-  font-size: 13px;
-  color: var(--gris);
-}
-
-.trip-details {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
-  gap: 12px;
-}
-
 .trip-detail-item {
   display: flex;
   flex-direction: column;
@@ -1317,9 +1268,6 @@ svg.lucide {
 }
 
 /* Fuel Slider */
-.fuel-slider-container {
-  position: relative;
-}
 
 .fuel-slider {
   -webkit-appearance: none;
@@ -1338,14 +1286,6 @@ svg.lucide {
   border-radius: 50%;
   background: var(--encre);
   cursor: pointer;
-}
-
-.fuel-value {
-  font-family: var(--police-section);
-  font-size: 28px;
-  line-height: 34px;
-  text-align: center;
-  margin-top: 8px;
 }
 
 /* ===== MODAL ===== */
@@ -1531,6 +1471,64 @@ svg.lucide {
   font-weight: 600;
   color: var(--encre);
   margin-bottom: 4px;
+}
+
+/* Choix exclusif entre deux ou trois vues : la vue courante est à l'encre, jamais en rouge. */
+.segments {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-self: flex-start;
+  gap: 4px;
+  max-width: 100%;
+  padding: 4px;
+  background: var(--fond);
+  border: 1px solid var(--trait);
+  border-radius: var(--radius-md);
+}
+
+.segments > button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 4px 12px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--gris);
+  font-family: inherit;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+}
+
+.segments > button:hover {
+  color: var(--encre);
+  background: var(--fond-page);
+}
+
+.segments > button[aria-pressed='true'],
+.segments > button[aria-checked='true'] {
+  background: var(--encre);
+  color: var(--fond);
+}
+
+@media (pointer: coarse) {
+  .segments > button {
+    min-height: 44px;
+  }
+}
+
+/* Texte réservé aux lecteurs d'écran. */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 /* ===== FILTERS ===== */
@@ -1754,7 +1752,7 @@ svg.lucide {
 
 .tour-tooltip-title {
   font-size: 16px;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--text-primary);
 }
 
@@ -1959,66 +1957,6 @@ svg.lucide {
 }
 
 /* ===== STATS PAGE ===== */
-.kpi-grid {
-  display: grid;
-  grid-template-columns: repeat(6, 1fr);
-  gap: 12px;
-  margin-bottom: 20px;
-}
-
-@media (max-width: 1100px) {
-  .kpi-grid {
-    grid-template-columns: repeat(3, 1fr);
-  }
-}
-
-@media (max-width: 640px) {
-  .kpi-grid {
-    grid-template-columns: repeat(2, 1fr);
-  }
-}
-
-.kpi-card {
-  background: var(--bg-card);
-  border: 1px solid var(--border-primary);
-  border-radius: var(--radius-md);
-  padding: 16px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.kpi-icon {
-  width: 36px;
-  height: 36px;
-  border-radius: var(--radius-sm);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.kpi-icon.red { background: var(--danger-fond); color: var(--danger-texte); }
-.kpi-icon.green { background: var(--succes-fond); color: var(--succes-texte); }
-.kpi-icon.amber { background: var(--attention-fond); color: var(--attention-texte); }
-.kpi-icon.blue { background: var(--info-fond); color: var(--info-texte); }
-
-.kpi-label {
-  font-size: 12px;
-  line-height: 18px;
-  color: var(--gris);
-}
-
-.kpi-value {
-  font-family: var(--police-section);
-  font-size: 28px;
-  line-height: 34px;
-  color: var(--encre);
-}
-
-.kpi-sub {
-  font-size: 11px;
-  color: var(--text-secondary);
-}
 
 /* Charts */
 .charts-grid {
@@ -2055,7 +1993,7 @@ svg.lucide {
 }
 
 .chart-sub {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--text-muted);
   margin-bottom: 16px;
 }
@@ -2141,25 +2079,14 @@ svg.lucide {
 }
 
 .pct-badge {
+  background: var(--puce);
+  color: var(--encre);
   padding: 2px 7px;
   border-radius: 99px;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
 }
 
-.pct-high { background: var(--danger-fond); color: var(--danger-texte); }
-.pct-mid { background: var(--attention-fond); color: var(--attention-texte); }
-.pct-low { background: var(--succes-fond); color: var(--succes-texte); }
-
-.vs-avg { font-size: 11px; }
-.incident-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--danger-texte);
-  display: inline-block;
-  margin-left: 2px;
-}
 
 .dominance-bar {
   height: 4px;
@@ -2190,17 +2117,6 @@ svg.lucide {
   margin-bottom: 16px;
 }
 
-.fun-title {
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--text-primary);
-}
-
-.fun-subtitle {
-  font-size: 11px;
-  color: var(--text-muted);
-}
-
 .fun-items {
   display: flex;
   flex-direction: column;
@@ -2227,27 +2143,12 @@ svg.lucide {
   font-size: 13px;
   color: var(--text-primary);
   line-height: 1.5;
-  cursor: pointer;
-  user-select: none;
 }
 
 .fun-context {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--text-muted);
   margin-top: 4px;
-}
-
-.fun-hidden {
-  filter: blur(6px);
-  cursor: pointer;
-  user-select: none;
-}
-
-.fun-reveal-hint {
-  font-size: 11px;
-  color: var(--gris);
-  margin-top: 4px;
-  cursor: pointer;
 }
 
 /* Stats filters bar */
@@ -2261,42 +2162,6 @@ svg.lucide {
   align-items: center;
   gap: 16px;
   flex-wrap: wrap;
-}
-
-.stats-filter-label {
-  font-size: 12px;
-  color: var(--text-muted);
-  font-weight: 500;
-  text-transform: uppercase;
-  letter-spacing: .05em;
-}
-
-.stats-date-input {
-  background: var(--bg-secondary);
-  border: 1px solid var(--border-hover);
-  color: var(--text-primary);
-  border-radius: var(--radius-sm);
-  padding: 6px 10px;
-  font-size: 13px;
-  font-family: inherit;
-}
-
-.stats-filter-sep {
-  color: var(--text-muted);
-}
-
-.stats-date-error {
-  color: var(--status-maintenance);
-  font-size: 12px;
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
-
-.stats-filter-hint {
-  color: var(--text-muted);
-  font-size: 12px;
-  margin-left: auto;
 }
 
 /* MultiSelectDropdown */
@@ -2425,12 +2290,6 @@ svg.lucide {
 }
 
 /* Stats skeleton */
-.stats-skeleton-grid {
-  display: grid;
-  grid-template-columns: repeat(6, 1fr);
-  gap: 12px;
-  margin-bottom: 20px;
-}
 
 @keyframes shimmer {
   0% { opacity: .4; }
@@ -2480,23 +2339,6 @@ svg.lucide {
 }
 
 /* ===== EXPENSES RESPONSIVE STYLES ===== */
-.expenses-container {
-  padding: 24px 16px;
-  max-width: var(--content-max-width);
-  margin: 0 auto;
-  display: flex;
-  flex-direction: column;
-  gap: 24px;
-  width: 100%;
-  box-sizing: border-box;
-}
-
-@media (max-width: 640px) {
-  .expenses-container {
-    padding: 12px 10px;
-    gap: 16px;
-  }
-}
 
 .expenses-grid {
   display: grid;
@@ -2629,41 +2471,6 @@ svg.lucide {
   .expense-item-amount-group {
     flex: 1 1 auto;
     justify-content: flex-end;
-  }
-}
-
-.expense-scope-tabs {
-  display: flex;
-  gap: 4px;
-  background: var(--bg-primary);
-  padding: 4px;
-  border-radius: var(--radius-md);
-  border: 1px solid var(--border-primary);
-  width: 100%;
-}
-
-@media (min-width: 640px) {
-  .expense-scope-tabs {
-    width: auto;
-  }
-}
-
-.expense-scope-btn {
-  flex: 1;
-  padding: 8px 12px;
-  border-radius: var(--radius-sm);
-  border: none;
-  font-size: 0.8125rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.2s ease;
-  text-align: center;
-}
-
-@media (min-width: 640px) {
-  .expense-scope-btn {
-    flex: initial;
-    padding: 6px 14px;
   }
 }
 

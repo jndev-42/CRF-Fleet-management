@@ -56,7 +56,7 @@ export default function MultiSelectDropdown({ options, value, onChange, placehol
     <div className="multiselect" ref={ref}>
       <button
         type="button"
-        className={`multiselect-trigger stats-date-input${value.length > 0 ? ' multiselect-trigger--active' : ''}`}
+        className={`form-input multiselect-trigger${value.length > 0 ? ' multiselect-trigger--active' : ''}`}
         onClick={() => setOpen((o) => !o)}
         aria-haspopup="listbox"
         aria-expanded={open}
@@ -64,16 +64,16 @@ export default function MultiSelectDropdown({ options, value, onChange, placehol
         <span className="multiselect-trigger-label">{triggerLabel}</span>
         {value.length > 0 && (
           <span className="multiselect-clear" role="button" aria-label="Effacer" onClick={handleClear}>
-            <X size={12} />
+            <X size={16} aria-hidden="true" />
           </span>
         )}
-        <ChevronDown size={13} className={`multiselect-chevron${open ? ' multiselect-chevron--open' : ''}`} />
+        <ChevronDown size={16} aria-hidden="true" className={`multiselect-chevron${open ? ' multiselect-chevron--open' : ''}`} />
       </button>
 
       {open && (
         <div className="multiselect-dropdown" role="listbox" aria-multiselectable="true">
           <div className="multiselect-search-wrap">
-            <Search size={13} className="multiselect-search-icon" />
+            <Search size={16} aria-hidden="true" className="multiselect-search-icon" />
             <input
               autoFocus
               type="text"

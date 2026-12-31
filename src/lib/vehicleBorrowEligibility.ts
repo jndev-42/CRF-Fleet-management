@@ -5,7 +5,7 @@
  * entre la page détail et la CTA d'emprunt rapide du dashboard `/vehicles`,
  * plutôt que dupliquée entre deux surfaces.
  *
- * ✅ Divergence front/serveur RÉSOLUE : le front suit désormais la règle serveur
+ * Divergence front/serveur RÉSOLUE : le front suit désormais la règle serveur
  * canonique de `src/app/api/trips/route.ts` (garde de rôle). Un CHVPSP pur face à
  * un véhicule non-VPSP est refusé des deux côtés, et un SUPER_ADMIN pur est
  * autorisé des deux côtés.

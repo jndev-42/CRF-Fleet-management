@@ -1,0 +1,29 @@
+.badges {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.toggle {
+    min-height: 32px;
+    border: 1px solid var(--trait-fort);
+    font-family: inherit;
+    cursor: pointer;
+}
+
+.toggle:hover {
+    border-color: var(--encre);
+}
+
+.absent {
+    border-style: dashed;
+    background: transparent;
+    color: var(--gris);
+}
+
+@media (pointer: coarse) {
+    .toggle {
+        min-height: 44px;
+    }
+}

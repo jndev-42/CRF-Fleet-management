@@ -37,7 +37,7 @@ describe('DesinfPreCheckinModal', () => {
         mockFetch(() => new Response(JSON.stringify(usersResponse), { status: 200 }));
         render(<DesinfPreCheckinModal tripId="trip-1" vehicleId="veh-1" onClose={vi.fn()} onConfirm={vi.fn()} />);
 
-        expect((screen.getByRole('button', { name: '✅ Valider' }) as HTMLButtonElement).disabled).toBe(true);
+        expect((screen.getByRole('button', { name: 'Valider' }) as HTMLButtonElement).disabled).toBe(true);
     });
 
     it('soumet les informations de désinfection (happy path)', async () => {
@@ -51,7 +51,7 @@ describe('DesinfPreCheckinModal', () => {
         fireEvent.click(screen.getByRole('button', { name: /Sélectionner un responsable/ }));
         fireEvent.click(await screen.findByText('Jean Dupont'));
         fireEvent.change(screen.getByPlaceholderText('Ex : LOT-2026-001'), { target: { value: 'LOT-2026-042' } });
-        fireEvent.click(screen.getByRole('button', { name: '✅ Valider' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Valider' }));
 
         await waitFor(() => expect(onConfirm).toHaveBeenCalled());
         const patchCall = fetchMock.mock.calls.find(c => (c[1] as RequestInit)?.method === 'PATCH');
@@ -72,7 +72,7 @@ describe('DesinfPreCheckinModal', () => {
         fireEvent.click(screen.getByRole('button', { name: /Sélectionner un responsable/ }));
         fireEvent.click(await screen.findByText('Jean Dupont'));
         fireEvent.change(screen.getByPlaceholderText('Ex : LOT-2026-001'), { target: { value: 'LOT-1' } });
-        fireEvent.click(screen.getByRole('button', { name: '✅ Valider' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Valider' }));
 
         expect(await screen.findByText('Trajet non trouvé')).toBeTruthy();
         expect(fetchMock).toHaveBeenCalled();

@@ -145,7 +145,7 @@ describe('PATCH /api/reservations/[id] — validation', () => {
 
         const notifs = await notifsFor('user-chvl');
         expect(notifs).toHaveLength(1);
-        expect(notifs[0].title).toBe('✅ Réservation validée');
+        expect(notifs[0].title).toBe('Réservation validée');
         expect(sentMails()).toEqual([{ kind: 'reservation-validated', vehicle: 'VL 186', start: new Date(startTime), end: new Date(endTime) }]);
         expect(notifs[0].url).toBe('/vehicles/VL%20186');
     });
@@ -182,7 +182,7 @@ describe('DELETE /api/reservations/[id] — annulation', () => {
 
         const notifs = await notifsFor('user-chvl');
         expect(notifs).toHaveLength(1);
-        expect(notifs[0].title).toBe('❌ Réservation annulée');
+        expect(notifs[0].title).toBe('Réservation annulée');
         expect(notifs[0].message).toContain('VL 186');
         expect(sentMails()).toEqual([{ kind: 'reservation-cancelled', vehicle: 'VL 186', start: new Date(startTime), end: new Date(endTime) }]);
         expect(notifs[0].url).toBe('/vehicles/VL%20186');
@@ -226,7 +226,7 @@ describe('/api/reservations/recurrence/[groupId]', () => {
 
         const notifs = await notifsFor('user-chvl');
         expect(notifs).toHaveLength(1);
-        expect(notifs[0].title).toBe('❌ Réservation annulée');
+        expect(notifs[0].title).toBe('Réservation annulée');
         expect(notifs[0].message).toContain('2 occurrence(s)');
         expect(sentMails()).toEqual([{
             kind: 'recurrence-cancelled', vehicle: 'VL 186', slots: 2, start: new Date(first.startTime), end: new Date(last.endTime),

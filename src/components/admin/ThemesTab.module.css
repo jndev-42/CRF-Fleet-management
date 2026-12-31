@@ -1,109 +1,52 @@
 .container {
-    display: flex;
-    flex-direction: column;
+    display: grid;
     gap: 16px;
 }
 
-.help {
-    margin: 0 0 8px 0;
+.help,
+.description {
     font-size: 14px;
-    color: var(--text-secondary);
+    line-height: 20px;
+    color: var(--gris);
 }
 
-.error {
-    padding: 10px 12px;
-    border: 1px solid var(--error-border);
-    border-radius: var(--radius-md);
-    background: var(--error-bg);
-    color: var(--error-text);
-    font-size: 13px;
-}
-
+/* Réglages à gauche, aperçu à droite ; l'aperçu passe au-dessus sur mobile. */
 .card {
-    display: flex;
-    flex-direction: column;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 380px);
+    align-items: start;
+    gap: 24px;
+}
+
+.reglages {
+    display: grid;
     gap: 16px;
-    padding: 20px 24px;
-    background: var(--bg-secondary);
-    border: 1px solid var(--border-primary);
-    border-radius: var(--radius-lg);
+    min-width: 0;
 }
 
 .header {
     display: flex;
     flex-wrap: wrap;
-    gap: 12px;
     align-items: flex-start;
     justify-content: space-between;
+    gap: 8px 12px;
+}
+
+.header > div {
+    flex: 1 1 220px;
 }
 
 .title {
-    margin: 0 0 4px 0;
     font-size: 16px;
-    font-weight: 700;
-    color: var(--text-primary);
-}
-
-.description {
-    margin: 0;
-    font-size: 13px;
-    color: var(--text-secondary);
-}
-
-.badge {
-    padding: 4px 10px;
-    border-radius: 999px;
-    font-size: 12px;
+    line-height: 22px;
     font-weight: 600;
-    white-space: nowrap;
-    background: var(--bg-card);
-    color: var(--text-secondary);
-    border: 1px solid var(--border-primary);
-}
-
-.active {
-    background: rgba(34, 139, 34, 0.12);
-    color: #1f7a1f;
-    border-color: rgba(34, 139, 34, 0.4);
-}
-
-.scheduled {
-    background: rgba(37, 99, 235, 0.1);
-    color: #1d4ed8;
-    border-color: rgba(37, 99, 235, 0.35);
-}
-
-:global(.dark) .active {
-    color: #7bd88f;
-}
-
-:global(.dark) .scheduled {
-    color: #8fb4ff;
-}
-
-.inactive {
-    opacity: 0.85;
-}
-
-.switch {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    font-size: 14px;
-    font-weight: 600;
-    color: var(--text-primary);
-    cursor: pointer;
 }
 
 .dates {
-    display: flex;
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr));
     gap: 16px;
-}
-
-.dates > div {
-    flex: 1 1 180px;
-    max-width: 240px;
+    max-width: 480px;
 }
 
 .actions {
@@ -113,51 +56,73 @@
     gap: 12px;
 }
 
-.messageSuccess {
-    font-size: 13px;
-    color: var(--text-secondary);
+.messageSuccess,
+.messageError {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 14px;
+    color: var(--succes-texte);
 }
 
 .messageError {
-    font-size: 13px;
-    color: var(--error-text);
+    color: var(--danger-texte);
 }
 
 .scope {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    margin: 0;
-    padding: 0;
-    border: none;
+    min-width: 0;
+    border: 0;
 }
 
 .scopeLegend {
-    padding: 0;
-    margin-bottom: 4px;
     font-size: 14px;
-    font-weight: 600;
-    color: var(--text-primary);
+    line-height: 20px;
+    font-weight: 500;
 }
 
-.scopeOption {
+.option {
     display: flex;
     align-items: center;
-    gap: 8px;
-    font-size: 14px;
-    color: var(--text-primary);
+    gap: 10px;
+    min-height: 36px;
+    font-size: 15px;
+    line-height: 20px;
     cursor: pointer;
+}
+
+.option input {
+    width: 18px;
+    height: 18px;
+    flex: none;
+    accent-color: var(--encre);
 }
 
 .ulList {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
-    gap: 6px 16px;
-    padding-left: 24px;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr));
+    gap: 0 16px;
+    padding-left: 28px;
 }
 
 .scopeSummary {
-    margin: 0;
-    font-size: 13px;
-    color: var(--text-secondary);
+    margin-top: 4px;
+    font-size: 14px;
+    color: var(--gris);
+}
+
+@media (pointer: coarse) {
+    .option {
+        min-height: 44px;
+    }
+}
+
+@media (max-width: 860px) {
+    .card {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 16px;
+    }
+
+    .card > :last-child {
+        order: -1;
+    }
 }

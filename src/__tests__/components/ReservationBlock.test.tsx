@@ -91,7 +91,7 @@ describe('ReservationBlock', () => {
         await waitFor(() => expect(onChange).toHaveBeenCalledWith(true));
     });
 
-    it('ouvre la modale de création via le bouton "+ Réserver"', async () => {
+    it('ouvre la modale de création via le bouton "Réserver"', async () => {
         mockFetch(async () => new Response(JSON.stringify([]), { status: 200 }));
 
         render(
@@ -104,30 +104,30 @@ describe('ReservationBlock', () => {
         );
 
         await screen.findByText('Aucune réservation prévue pour le moment.');
-        fireEvent.click(screen.getByRole('button', { name: '+ Réserver' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Réserver' }));
 
         expect(screen.getByText('Réserver ce véhicule')).toBeTruthy();
         expect(screen.getByText('Votre demande sera soumise à validation par un responsable.')).toBeTruthy();
     });
 
-    it('masque "+ Réserver" pour un chauffeur simple face au mauvais type, l\'affiche pour un cadre non chauffeur', async () => {
+    it('masque "Réserver" pour un chauffeur simple face au mauvais type, l\'affiche pour un cadre non chauffeur', async () => {
         mockFetch(async () => new Response(JSON.stringify([]), { status: 200 }));
 
         const { unmount } = render(
             <ReservationBlock vehicleId="VP001" vehicleType="VPSP" currentUserEmail="me@test.com" userRoles={['CHVL']} />
         );
         await screen.findByText('Aucune réservation prévue pour le moment.');
-        expect(screen.queryByRole('button', { name: '+ Réserver' })).toBeNull();
+        expect(screen.queryByRole('button', { name: 'Réserver' })).toBeNull();
         unmount();
 
         render(
             <ReservationBlock vehicleId="VP001" vehicleType="VPSP" currentUserEmail="me@test.com" userRoles={['CADRE']} />
         );
         await screen.findByText('Aucune réservation prévue pour le moment.');
-        expect(screen.getByRole('button', { name: '+ Réserver' })).toBeTruthy();
+        expect(screen.getByRole('button', { name: 'Réserver' })).toBeTruthy();
     });
 
-    it('désactive le bouton "+ Réserver" si le permis est bloqué et l\'utilisateur non-gestionnaire', async () => {
+    it('désactive le bouton "Réserver" si le permis est bloqué et l\'utilisateur non-gestionnaire', async () => {
         mockFetch(async () => new Response(JSON.stringify([]), { status: 200 }));
 
         render(
@@ -141,7 +141,7 @@ describe('ReservationBlock', () => {
         );
 
         await screen.findByText('Aucune réservation prévue pour le moment.');
-        expect((screen.getByRole('button', { name: '+ Réserver' }) as HTMLButtonElement).disabled).toBe(true);
+        expect((screen.getByRole('button', { name: 'Réserver' }) as HTMLButtonElement).disabled).toBe(true);
     });
 
     it('soumet une nouvelle réservation non récurrente (happy path)', async () => {
@@ -166,7 +166,7 @@ describe('ReservationBlock', () => {
         );
 
         await screen.findByText('Aucune réservation prévue pour le moment.');
-        fireEvent.click(screen.getByRole('button', { name: '+ Réserver' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Réserver' }));
 
         const modal = screen.getByText('Réserver ce véhicule').closest('.modal-content') as HTMLElement;
         const dateInputs = within(modal).getAllByDisplayValue('') as HTMLInputElement[];
@@ -281,7 +281,7 @@ describe('ReservationBlock', () => {
         );
 
         await screen.findByText('Autre Chauffeur');
-        expect(screen.queryByRole('button', { name: '+ Réserver' })).toBeNull();
+        expect(screen.queryByRole('button', { name: 'Réserver' })).toBeNull();
         expect(screen.queryByRole('button', { name: 'Modifier cette occurrence' })).toBeNull();
         expect(screen.queryByRole('button', { name: 'Annuler cette occurrence' })).toBeNull();
     });
@@ -300,7 +300,7 @@ describe('ReservationBlock', () => {
         );
 
         await screen.findByText('Autre Chauffeur');
-        expect(screen.getByText('🔁 Récurrente')).toBeTruthy();
+        expect(screen.getByText('Récurrente')).toBeTruthy();
         expect(screen.getByRole('button', { name: /Annuler toutes les occurrences futures/ })).toBeTruthy();
         expect(screen.getByRole('button', { name: /Valider toutes les occurrences futures/ })).toBeTruthy();
     });

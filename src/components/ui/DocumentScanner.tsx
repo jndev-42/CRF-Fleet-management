@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
-import { Camera, CameraOff, Check, Loader2, Plus, RotateCcw, Smartphone, Trash2, X } from 'lucide-react';
+import { Camera, CameraOff, Check, Loader2, Plus, RotateCcw, Smartphone, TriangleAlert, X } from 'lucide-react';
 import { CAPTURE_ANALYSIS_SIZE, detectQuad, loadOpenCv, warpAndEnhance, type EnhanceMode, type OpenCv } from '@/lib/documentScanner/opencv';
 import { MAX_SCAN_PAGES, pagesToPdfFile } from '@/lib/documentScanner/output';
 import { isConvexQuad, isStable, type Quad } from '@/lib/documentScanner/geometry';
@@ -211,9 +211,9 @@ export default function DocumentScanner({ onComplete, onClose, onFallback }: Doc
     if (camera.status === 'denied' || camera.status === 'unavailable' || engineFailed) {
         const denied = camera.status === 'denied';
         return (
-            <div className={styles.root} role="dialog" aria-modal="true" aria-label="Scanner de document">
+            <div className={`dark ${styles.root}`} role="dialog" aria-modal="true" aria-label="Scanner de document">
                 <div className={styles.fallback}>
-                    <CameraOff size={40} />
+                    <CameraOff size={32} aria-hidden="true" />
                     <p className={styles.fallbackTitle}>
                         {denied ? 'Accès caméra refusé' : 'Le scanner n’est pas disponible'}
                     </p>
@@ -232,10 +232,10 @@ export default function DocumentScanner({ onComplete, onClose, onFallback }: Doc
     }
 
     return (
-        <div className={styles.root} role="dialog" aria-modal="true" aria-label="Scanner de document">
+        <div className={`dark ${styles.root}`} role="dialog" aria-modal="true" aria-label="Scanner de document">
             <div className={styles.topBar}>
                 <button type="button" className={styles.iconButton} onClick={handleClose} aria-label="Fermer le scanner">
-                    <X size={22} />
+                    <X size={20} aria-hidden="true" />
                 </button>
                 <span className={styles.title}>
                     {phase === 'camera' && 'Cadrez le document'}
@@ -316,7 +316,12 @@ export default function DocumentScanner({ onComplete, onClose, onFallback }: Doc
                 )}
             </div>
 
-            {error && <div role="alert" className={styles.error}>{error}</div>}
+            {error && (
+                <div role="alert" className={`alerte danger ${styles.error}`}>
+                    <TriangleAlert size={18} aria-hidden="true" />
+                    <span>{error}</span>
+                </div>
+            )}
 
             {pages.length > 0 && (
                 <div className={styles.thumbs}>
@@ -330,7 +335,7 @@ export default function DocumentScanner({ onComplete, onClose, onFallback }: Doc
                                 aria-label={`Supprimer la page ${i + 1}`}
                                 onClick={() => setPages((prev) => prev.filter((_, k) => k !== i))}
                             >
-                                <Trash2 size={12} />
+                                <X size={16} aria-hidden="true" />
                             </button>
                         </div>
                     ))}
@@ -343,7 +348,7 @@ export default function DocumentScanner({ onComplete, onClose, onFallback }: Doc
                         <div className={styles.slot}>
                             {pages.length > 0 && (
                                 <button type="button" className="btn btn-secondary" onClick={() => void finish(null)} disabled={busy}>
-                                    <Check size={16} /> Terminer
+                                    <Check size={16} aria-hidden="true" /> Terminer
                                 </button>
                             )}
                         </div>
@@ -354,7 +359,7 @@ export default function DocumentScanner({ onComplete, onClose, onFallback }: Doc
                             disabled={camera.status !== 'live'}
                             aria-label="Prendre la photo"
                         >
-                            <Camera size={26} />
+                            <Camera size={26} aria-hidden="true" />
                         </button>
                         <div className={`${styles.slot} ${styles.slotEnd}`}>
                             {/* Pas de bascule une fois des pages scannées : elles seraient perdues (« Terminer » les enregistre) */}
@@ -370,7 +375,7 @@ export default function DocumentScanner({ onComplete, onClose, onFallback }: Doc
                 {phase === 'adjust' && (
                     <>
                         <button type="button" className="btn btn-secondary" onClick={retake} disabled={busy}>
-                            <RotateCcw size={16} /> Reprendre
+                            <RotateCcw size={16} aria-hidden="true" /> Reprendre
                         </button>
                         <button
                             type="button"
@@ -378,20 +383,20 @@ export default function DocumentScanner({ onComplete, onClose, onFallback }: Doc
                             onClick={() => raw && quad && void process(raw.canvas, quad, mode)}
                             disabled={busy}
                         >
-                            {busy ? <Loader2 size={16} className={styles.spin} /> : <Check size={16} />} Valider
+                            {busy ? <Loader2 size={16} className={styles.spin} aria-hidden="true" /> : <Check size={16} aria-hidden="true" />} Valider
                         </button>
                     </>
                 )}
                 {phase === 'review' && (
                     <>
                         <button type="button" className="btn btn-secondary" onClick={retake} disabled={busy}>
-                            <RotateCcw size={16} /> Reprendre
+                            <RotateCcw size={16} aria-hidden="true" /> Reprendre
                         </button>
                         <button type="button" className="btn btn-secondary" onClick={addPage} disabled={busy || !canAddPage}>
-                            <Plus size={16} /> Ajouter une page
+                            <Plus size={16} aria-hidden="true" /> Ajouter une page
                         </button>
                         <button type="button" className="btn btn-primary" onClick={() => void finish(processed)} disabled={busy}>
-                            {busy ? <Loader2 size={16} className={styles.spin} /> : <Check size={16} />} Terminer
+                            {busy ? <Loader2 size={16} className={styles.spin} aria-hidden="true" /> : <Check size={16} aria-hidden="true" />} Terminer
                         </button>
                     </>
                 )}

@@ -1,14 +1,16 @@
 import Link from 'next/link';
+import { ChevronRight, CircleQuestionMark, CircleX, Clock, Siren, type LucideIcon } from 'lucide-react';
+import StatusBadge, { type StatusTone } from '@/components/ui/StatusBadge';
 import { incidentTypeLabel, type AttentionPoint, type AttentionUl, type AttentionVehicle } from '@/lib/fleetTracking/attention';
 import { CONTROL_TYPE_LABELS, dueLabel, formatControlDay } from '@/lib/fleetTracking/controls';
 import { DOSSIER_STATUS_LABELS } from '@/lib/fleetTracking/dossiers';
 import styles from './attention.module.css';
 
-const LEVELS: Record<AttentionPoint['level'], { label: string; className: string }> = {
-    1: { label: 'Dépassé', className: styles.overdue },
-    2: { label: 'Incident', className: styles.incident },
-    3: { label: 'À venir', className: styles.upcoming },
-    4: { label: 'Date inconnue', className: styles.unknown },
+const LEVELS: Record<AttentionPoint['level'], { label: string; tone: StatusTone; icon: LucideIcon }> = {
+    1: { label: 'Dépassé', tone: 'danger', icon: CircleX },
+    2: { label: 'Incident', tone: 'danger', icon: Siren },
+    3: { label: 'À venir', tone: 'attention', icon: Clock },
+    4: { label: 'Date inconnue', tone: 'neutre', icon: CircleQuestionMark },
 };
 
 function remainingKmLabel(km: number): string {
@@ -74,12 +76,12 @@ export default function AttentionVehicleBlock({ vehicle, uls }: { vehicle: Atten
                         <span className={styles.meta}><b>{owner.name}</b>{owner.assignedTo && ` · attribué à ${owner.assignedTo}`}</span>
                     )}
                 </div>
-                <span className={styles.meta} aria-hidden="true">›</span>
+                <ChevronRight size={18} aria-hidden="true" />
             </div>
             <ul className={styles.points}>
                 {vehicle.points.map(point => (
                     <li key={point.kind === 'INCIDENT' ? point.id : point.controlType} className={styles.point}>
-                        <span><span className={`${styles.tag} ${LEVELS[point.level].className}`}>{LEVELS[point.level].label}</span></span>
+                        <span><StatusBadge tone={LEVELS[point.level].tone} icon={LEVELS[point.level].icon}>{LEVELS[point.level].label}</StatusBadge></span>
                         <b>{pointTitle(point)}</b>
                         <span className={styles.detail}>{pointDetail(point)}</span>
                         <span className={styles.aside}><PointAside point={point} vehicleName={vehicle.name} /></span>

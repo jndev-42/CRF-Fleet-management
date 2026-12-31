@@ -3,7 +3,7 @@
 import { useEffect, useState, useCallback, useRef } from 'react';
 import { useSession } from 'next-auth/react';
 import { useParams, useRouter } from 'next/navigation';
-import Image from 'next/image';
+import { ArrowLeft, CircleCheck, KeyRound } from 'lucide-react';
 import IncidentReportModal from '@/components/vehicle/modals/IncidentReportModal';
 import CheckOutForm from './CheckOutForm';
 import CheckInForm from './CheckInForm';
@@ -12,7 +12,9 @@ import VehicleDocumentsCard from '@/components/vehicle/VehicleDocumentsCard';
 import QRActions from './QRActions';
 import { useLicenseBlocked } from './useLicenseBlocked';
 import { vehiclePhotoUrl } from '@/lib/vehiclePhoto';
+import { QrAccessError, QrDone, QrLoading, QrScopeNotice, QrScreen } from '../QrScreen';
 import type { QRVehicle } from './types';
+import styles from '../qr.module.css';
 
 export default function QRVehiclePage() {
     const params = useParams();
@@ -79,189 +81,111 @@ export default function QRVehiclePage() {
     // ── Render ────────────────────────────────────────────────────────────────
 
     return (
-        <div style={{
-            minHeight: '100vh',
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'center',
-            justifyContent: 'flex-start',
-            padding: '24px 16px 48px',
-            background: 'var(--bg-primary)',
-        }}>
-            {/* Header branding */}
-            <div style={{ marginBottom: 32, textAlign: 'center' }}>
-                <Image
-                    src="/crf-logo.svg"
-                    alt="Croix-Rouge française"
-                    width={56}
-                    height={56}
-                    style={{ marginBottom: 8 }}
-                />
-                <div style={{ fontSize: 12, color: 'var(--text-muted)', letterSpacing: 1, textTransform: 'uppercase' }}>
-                    Accès QR Code
-                </div>
-            </div>
+        <QrScreen label="Accès QR Code">
+            {loading && <QrLoading />}
 
-            <div style={{ width: '100%', maxWidth: 440 }}>
+            {!loading && error && <QrAccessError message={error} />}
 
-                {/* Loading */}
-                {loading && (
-                    <div role="status" aria-live="polite" style={{ textAlign: 'center', color: 'var(--text-secondary)', padding: 48 }}>
-                        <div style={{ fontSize: 32, marginBottom: 12 }}>⏳</div>
-                        Chargement...
-                    </div>
-                )}
+            {/* Success state */}
+            {!loading && done && (
+                <QrDone
+                    icon={done === 'checkedout' ? KeyRound : CircleCheck}
+                    title={done === 'checkedout' ? 'Véhicule emprunté !' : 'Véhicule rendu !'}
+                >
+                    <p className={styles.outcomeText}>
+                        {done === 'checkedout'
+                            ? 'Bon trajet ! N\'oubliez pas de scanner ce QR Code à votre retour pour rendre le véhicule.'
+                            : 'Merci pour votre retour. Le véhicule est de nouveau disponible.'}
+                    </p>
+                    <button
+                        className="btn btn-secondary"
+                        onClick={() => { setDone(null); fetchVehicle(); setStep('view'); }}
+                    >
+                        Retour
+                    </button>
+                </QrDone>
+            )}
 
-                {/* Error */}
-                {!loading && error && (
-                    <div role="alert" style={{
-                        textAlign: 'center',
-                        padding: 32,
-                        background: 'rgba(239,68,68,0.07)',
-                        border: '1px solid rgba(239,68,68,0.3)',
-                        borderRadius: 16,
-                    }}>
-                        <div style={{ fontSize: 40, marginBottom: 12 }}>❌</div>
-                        <div style={{ fontWeight: 700, fontSize: 18, marginBottom: 8 }}>Accès impossible</div>
-                        <div style={{ color: 'var(--text-secondary)', fontSize: 14 }}>{error}</div>
-                    </div>
-                )}
+            {/* Vehicle card */}
+            {!loading && !error && vehicle && !done && (
+                <>
+                    <QrScopeNotice>Accès via QR Code — limité à ce véhicule uniquement.</QrScopeNotice>
 
-                {/* Success state */}
-                {!loading && done && (
-                    <div style={{
-                        textAlign: 'center',
-                        padding: 40,
-                        background: 'rgba(16,185,129,0.07)',
-                        border: '1px solid rgba(16,185,129,0.3)',
-                        borderRadius: 16,
-                    }}>
-                        <div style={{ fontSize: 56, marginBottom: 16 }}>
-                            {done === 'checkedout' ? '🚗' : '✅'}
-                        </div>
-                        <div style={{ fontWeight: 700, fontSize: 20, marginBottom: 8 }}>
-                            {done === 'checkedout' ? 'Véhicule emprunté !' : 'Véhicule rendu !'}
-                        </div>
-                        <div style={{ color: 'var(--text-secondary)', fontSize: 14, marginBottom: 24 }}>
-                            {done === 'checkedout'
-                                ? 'Bon trajet ! N\'oubliez pas de scanner ce QR Code à votre retour pour rendre le véhicule.'
-                                : 'Merci pour votre retour. Le véhicule est de nouveau disponible.'}
-                        </div>
-                        <button
-                            className="btn btn-secondary"
-                            onClick={() => { setDone(null); fetchVehicle(); setStep('view'); }}
-                        >
-                            Retour
-                        </button>
-                    </div>
-                )}
+                    <VehicleInfoCard
+                        vehicle={vehicle}
+                        photoSrc={vehiclePhotoUrl(`/api/qr/${encodeURIComponent(token)}/photo`, vehicle.photoUpdatedAt)}
+                    />
 
-                {/* Vehicle card */}
-                {!loading && !error && vehicle && !done && (
-                    <>
-                        {/* QR bypass notice */}
-                        <div style={{
-                            background: 'rgba(59,130,246,0.08)',
-                            border: '1px solid rgba(59,130,246,0.25)',
-                            borderRadius: 10,
-                            padding: '10px 14px',
-                            fontSize: 12,
-                            color: '#60A5FA',
-                            marginBottom: 20,
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: 8,
-                        }}>
-                            <span>📲</span>
-                            <span>Accès via QR Code — limité à ce véhicule uniquement.</span>
-                        </div>
-
-                        <VehicleInfoCard
-                            vehicle={vehicle}
-                            photoSrc={vehiclePhotoUrl(`/api/qr/${encodeURIComponent(token)}/photo`, vehicle.photoUpdatedAt)}
+                    {step === 'view' && !!vehicle.documents?.length && (
+                        <VehicleDocumentsCard
+                            documents={vehicle.documents}
+                            documentUrl={(documentId) => `/api/qr/${encodeURIComponent(token)}/documents/${encodeURIComponent(documentId)}`}
                         />
+                    )}
 
-                        {step === 'view' && !!vehicle.documents?.length && (
-                            <VehicleDocumentsCard
-                                documents={vehicle.documents}
-                                documentUrl={(documentId) => `/api/qr/${encodeURIComponent(token)}/documents/${encodeURIComponent(documentId)}`}
-                            />
-                        )}
+                    {/* Actions */}
+                    {step === 'view' && (
+                        <QRActions
+                            vehicle={vehicle}
+                            canCheckIn={canCheckIn}
+                            licenseBlocked={licenseBlocked}
+                            onCheckOut={() => setStep('checkout')}
+                            onCheckIn={() => setStep('checkin')}
+                            onDeclareIncident={() => setShowIncidentReport(true)}
+                        />
+                    )}
 
-                        {/* Actions */}
-                        {step === 'view' && (
-                            <QRActions
+                    {/* Checkout form */}
+                    {step === 'checkout' && (
+                        <div>
+                            <button className={`btn btn-secondary ${styles.back}`} onClick={() => setStep('view')}>
+                                <ArrowLeft size={16} aria-hidden="true" />
+                                Retour
+                            </button>
+                            <h2 className={`section-title ${styles.formTitle}`}>{`Emprunter ${vehicle.name}`}</h2>
+                            <CheckOutForm
                                 vehicle={vehicle}
-                                canCheckIn={canCheckIn}
-                                licenseBlocked={licenseBlocked}
-                                onCheckOut={() => setStep('checkout')}
-                                onCheckIn={() => setStep('checkin')}
-                                onDeclareIncident={() => setShowIncidentReport(true)}
-                            />
-                        )}
-
-                        {/* Checkout form */}
-                        {step === 'checkout' && (
-                            <div>
-                                <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 20 }}>
-                                    <button
-                                        className="btn btn-secondary"
-                                        onClick={() => setStep('view')}
-                                        style={{ padding: '6px 12px', fontSize: 13 }}
-                                    >
-                                        ← Retour
-                                    </button>
-                                    <h2 style={{ margin: 0, fontSize: 18, fontWeight: 700 }}>Emprunter {vehicle.name}</h2>
-                                </div>
-                                <CheckOutForm
-                                    vehicle={vehicle}
-                                    token={token}
-                                    onSuccess={() => {
-                                        setDone('checkedout');
-                                        showToast('Véhicule emprunté avec succès !');
-                                    }}
-                                />
-                            </div>
-                        )}
-
-                        {/* Checkin form */}
-                        {step === 'checkin' && (
-                            <div>
-                                <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 20 }}>
-                                    <button
-                                        className="btn btn-secondary"
-                                        onClick={() => setStep('view')}
-                                        style={{ padding: '6px 12px', fontSize: 13 }}
-                                    >
-                                        ← Retour
-                                    </button>
-                                    <h2 style={{ margin: 0, fontSize: 18, fontWeight: 700 }}>Rendre {vehicle.name}</h2>
-                                </div>
-                                <CheckInForm
-                                    vehicle={vehicle}
-                                    token={token}
-                                    onSuccess={() => {
-                                        setDone('checkedin');
-                                        showToast('Véhicule rendu avec succès !');
-                                    }}
-                                />
-                            </div>
-                        )}
-
-                        {showIncidentReport && vehicle && (
-                            <IncidentReportModal
-                                vehicle={vehicle}
-                                tripId={activeTrip?.id}
-                                onClose={() => setShowIncidentReport(false)}
+                                token={token}
                                 onSuccess={() => {
-                                    showToast('Incident déclaré avec succès !');
-                                    fetchVehicle();
+                                    setDone('checkedout');
+                                    showToast('Véhicule emprunté avec succès !');
                                 }}
                             />
-                        )}
-                    </>
-                )}
-            </div>
+                        </div>
+                    )}
+
+                    {/* Checkin form */}
+                    {step === 'checkin' && (
+                        <div>
+                            <button className={`btn btn-secondary ${styles.back}`} onClick={() => setStep('view')}>
+                                <ArrowLeft size={16} aria-hidden="true" />
+                                Retour
+                            </button>
+                            <h2 className={`section-title ${styles.formTitle}`}>{`Rendre ${vehicle.name}`}</h2>
+                            <CheckInForm
+                                vehicle={vehicle}
+                                token={token}
+                                onSuccess={() => {
+                                    setDone('checkedin');
+                                    showToast('Véhicule rendu avec succès !');
+                                }}
+                            />
+                        </div>
+                    )}
+
+                    {showIncidentReport && vehicle && (
+                        <IncidentReportModal
+                            vehicle={vehicle}
+                            tripId={activeTrip?.id}
+                            onClose={() => setShowIncidentReport(false)}
+                            onSuccess={() => {
+                                showToast('Incident déclaré avec succès !');
+                                fetchVehicle();
+                            }}
+                        />
+                    )}
+                </>
+            )}
 
             {/* Toast */}
             {toast && (
@@ -269,6 +193,6 @@ export default function QRVehiclePage() {
                     <div className={`toast ${toast.type}`}>{toast.message}</div>
                 </div>
             )}
-        </div>
+        </QrScreen>
     );
 }

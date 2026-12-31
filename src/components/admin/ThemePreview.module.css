@@ -1,0 +1,175 @@
+/*
+ * Aperçu d'un thème saisonnier : une page en réduction, dans le mode clair ou sombre courant.
+ * Les thèmes ne s'appliquent qu'à <html> (src/styles/seasons/*.css) : leurs valeurs sont donc
+ * recopiées ici. `theme-preview.test.ts` échoue si les deux divergent.
+ */
+.apercu {
+    --saison-marqueur: var(--marqueur-ciel);
+    --saison-filet: var(--trait);
+    position: relative;
+    isolation: isolate;
+    height: 190px;
+    overflow: hidden;
+    border: 1px solid var(--trait);
+    border-radius: var(--radius-md);
+    background: var(--fond-page);
+    color: var(--encre);
+    user-select: none;
+}
+
+.vendanges-montmartre {
+    --saison-marqueur: #ffc72c;
+    --fond-page: #fdfbf4;
+    --saison-filet: #111111;
+    --saison-guirlande: url("/seasons/vendanges/vine-branch.svg");
+    --saison-scene-gauche: url("/seasons/vendanges/scene-left.svg");
+    --saison-scene-droite: url("/seasons/vendanges/scene-right.svg");
+}
+
+:global(.dark) .vendanges-montmartre {
+    --saison-marqueur: #6d2f7a;
+    --fond-page: #0e0b12;
+    --saison-filet: #ffc72c;
+    --saison-guirlande: url("/seasons/vendanges/vine-branch-d.svg");
+    --saison-scene-gauche: url("/seasons/vendanges/scene-left-d.svg");
+    --saison-scene-droite: url("/seasons/vendanges/scene-right-d.svg");
+}
+
+.halloween {
+    --saison-marqueur: #ffa14d;
+    --fond-page: #fdf7f0;
+    --saison-filet: #2a1245;
+    --saison-guirlande: url("/seasons/halloween/garland.svg");
+    --saison-scene-gauche: url("/seasons/halloween/scene-left.svg");
+    --saison-scene-droite: url("/seasons/halloween/scene-right.svg");
+}
+
+:global(.dark) .halloween {
+    --saison-marqueur: #7a3a08;
+    --fond-page: #0f0a1a;
+    --saison-filet: #ff7a1a;
+    --saison-guirlande: url("/seasons/halloween/garland-d.svg");
+    --saison-scene-gauche: url("/seasons/halloween/scene-left-d.svg");
+    --saison-scene-droite: url("/seasons/halloween/scene-right-d.svg");
+}
+
+.noel {
+    --saison-marqueur: #a9d8b0;
+    --fond-page: #fbf8ef;
+    --saison-filet: #c9a227;
+    --saison-guirlande: url("/seasons/noel/garland.svg");
+    --saison-scene-gauche: url("/seasons/noel/scene-left.svg");
+    --saison-scene-droite: url("/seasons/noel/scene-right.svg");
+    --noel-neige: url("/seasons/noel/snow.svg");
+}
+
+:global(.dark) .noel {
+    --saison-marqueur: #1f5c3a;
+    --fond-page: #0b1610;
+    --saison-filet: #e2bf5a;
+    --saison-guirlande: url("/seasons/noel/garland-d.svg");
+    --noel-neige: url("/seasons/noel/snow-d.svg");
+}
+
+/* Neige de Noël, immobile dans l'aperçu. */
+.noel::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: var(--noel-neige) 0 0 / 160px 160px;
+    opacity: 0.7;
+}
+
+.entete {
+    position: relative;
+    display: flex;
+    align-items: center;
+    height: 32px;
+    padding: 0 12px;
+    background: var(--fond);
+    border-bottom: 1px solid var(--saison-filet);
+    font-family: var(--police-titre);
+    font-size: 14px;
+}
+
+.entete::after {
+    content: '';
+    position: absolute;
+    top: calc(100% - 2px);
+    left: 0;
+    right: 0;
+    height: 16px;
+    background: var(--saison-guirlande, none) repeat-x 0 0 / auto 16px;
+}
+
+.scene {
+    position: absolute;
+    bottom: 0;
+    z-index: -1;
+    width: 64px;
+    aspect-ratio: 220 / 480;
+    background: var(--saison-scene-gauche, none) 0 0 / 100% 100% no-repeat;
+}
+
+.gauche {
+    left: 0;
+}
+
+.droite {
+    right: 0;
+    background-image: var(--saison-scene-droite, none);
+}
+
+.contenu {
+    display: grid;
+    gap: 10px;
+    width: min(100% - 144px, 320px);
+    margin: 26px auto 0;
+}
+
+.titre {
+    position: relative;
+    isolation: isolate;
+    justify-self: start;
+    margin-left: 6px;
+    font-family: var(--police-titre);
+    font-size: 18px;
+    line-height: 24px;
+}
+
+.titre::before {
+    content: '';
+    position: absolute;
+    inset: 1px 18% 0 -6px;
+    z-index: -1;
+    background: var(--saison-marqueur);
+    border-radius: 0.55em 0.85em 0.7em 0.5em;
+    transform: rotate(-0.6deg);
+}
+
+.carte {
+    display: grid;
+    gap: 8px;
+    padding: 10px;
+    background: var(--fond);
+    border: 1px solid var(--trait);
+    border-radius: var(--radius-sm);
+}
+
+.intertitre {
+    justify-self: start;
+    padding: 0 8px 1px 6px;
+    background: var(--saison-marqueur);
+    border-radius: 0.5em 0.9em 0.7em 0.45em;
+    font-family: var(--police-section);
+    font-size: 13px;
+    line-height: 18px;
+}
+
+.trait {
+    height: 6px;
+    width: 80%;
+    border-radius: 3px;
+    background: var(--puce);
+}

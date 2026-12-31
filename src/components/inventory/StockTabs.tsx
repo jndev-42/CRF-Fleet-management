@@ -3,7 +3,7 @@
 import React from 'react';
 import { InvStockListRow } from '@/lib/inventory/stocks';
 import styles from './StockTabs.module.css';
-import { QrCode, Upload } from 'lucide-react';
+import { Copy, Package, Pencil, Plus, QrCode, Trash2, Upload } from 'lucide-react';
 
 interface StockTabsProps {
     stocks: InvStockListRow[];
@@ -43,7 +43,7 @@ export default function StockTabs({
                             className={`${styles.tabItem} ${isActive ? styles.tabActive : ''}`}
                             onClick={() => onSelectStock(stock.id)}
                         >
-                            <span className={styles.tabIcon}>📦</span>
+                            <Package size={16} aria-hidden="true" />
                             <span className={styles.tabName}>{stock.name}</span>
 
                             {isAdmin && (
@@ -54,7 +54,7 @@ export default function StockTabs({
                                         title="Renommer le stock"
                                         onClick={() => onOpenRename(stock)}
                                     >
-                                        ✏️
+                                        <Pencil size={16} aria-hidden="true" />
                                     </button>
                                     {/* Pas de garde sur `stocks.length` : dupliquer un stock
                                         unique est un cas d'usage valide, contrairement à sa
@@ -65,7 +65,7 @@ export default function StockTabs({
                                         title="Dupliquer le stock"
                                         onClick={() => onOpenDuplicate(stock)}
                                     >
-                                        ⧉
+                                        <Copy size={16} aria-hidden="true" />
                                     </button>
                                     <button
                                         type="button"
@@ -73,11 +73,7 @@ export default function StockTabs({
                                         title="QR Code du stock"
                                         onClick={() => onOpenQrCode(stock)}
                                     >
-                                        {/* Icône lucide et non un emoji : `🔳` se rendait en
-                                            glyphe couleur, plus gros et mal aligné à côté des
-                                            glyphes texte voisins, et ne ressemblait pas à un
-                                            QR Code. */}
-                                        <QrCode size={15} aria-hidden="true" />
+                                        <QrCode size={16} aria-hidden="true" />
                                     </button>
                                     {stocks.length > 1 && (
                                         <button
@@ -86,7 +82,7 @@ export default function StockTabs({
                                             title="Supprimer le stock"
                                             onClick={() => onDeleteStock(stock)}
                                         >
-                                            ✕
+                                            <Trash2 size={16} aria-hidden="true" />
                                         </button>
                                     )}
                                 </div>
@@ -102,7 +98,7 @@ export default function StockTabs({
                         onClick={onOpenCreate}
                         title="Créer un nouveau stock"
                     >
-                        <span>+</span>
+                        <Plus size={16} aria-hidden="true" />
                         <span className={styles.addTabText}>Nouveau stock</span>
                     </button>
                 )}
@@ -114,7 +110,7 @@ export default function StockTabs({
                         onClick={onOpenImport}
                         title="Importer un CSV"
                     >
-                        <Upload size={15} aria-hidden="true" />
+                        <Upload size={16} aria-hidden="true" />
                         <span className={styles.addTabText}>Importer un CSV</span>
                     </button>
                 )}

@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useSession } from 'next-auth/react';
 import { ArrowLeft, Bell, ChevronRight, Mail, Trash2, X } from 'lucide-react';
 import { useUL } from '@/lib/contexts/ULContext';
+import { stripEmoji } from '@/lib/stripEmoji';
 import MailSettings from '@/components/MailSettings';
 import { usePush } from '@/components/PushProvider';
 import { useNotifications, type AppNotification } from '@/components/useNotifications';
@@ -300,7 +301,7 @@ function NotificationBellContent({ onNavigate }: { onNavigate?: () => void }) {
                             onMouseOver={(e) => e.currentTarget.style.backgroundColor = 'var(--bg-card-hover)'}
                             onMouseOut={(e) => e.currentTarget.style.backgroundColor = 'transparent'}
                         >
-                            <div style={{ fontWeight: 600, fontSize: '14px' }}>{notification.title}</div>
+                            <div style={{ fontWeight: 600, fontSize: '14px' }}>{stripEmoji(notification.title)}</div>
                             <div style={{ fontSize: '13px', color: 'var(--text-secondary)', lineHeight: '1.4' }}>{notification.message}</div>
                             <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '4px' }}>
                                 {new Date(notification.createdAt).toLocaleString('fr-FR', { timeZone: 'Europe/Paris' })}
@@ -355,32 +356,32 @@ function NotificationBellContent({ onNavigate }: { onNavigate?: () => void }) {
                                 display: 'flex',
                                 alignItems: 'center',
                                 gap: 6,
-                                background: pushEnabled ? 'var(--crf-red)' : 'var(--bg-secondary)',
+                                background: pushEnabled ? 'var(--encre)' : 'var(--puce)',
                                 border: 'none',
                                 borderRadius: 20,
                                 padding: '4px 12px',
                                 cursor: 'pointer',
                                 fontSize: 12,
                                 fontWeight: 600,
-                                color: pushEnabled ? '#fff' : 'var(--text-secondary)',
+                                color: pushEnabled ? 'var(--fond)' : 'var(--gris)',
                                 transition: 'background 0.2s',
                             }}
                         >
                             <span style={{
                                 width: 8, height: 8, borderRadius: '50%',
-                                background: pushEnabled ? '#fff' : 'var(--text-muted)',
+                                background: 'currentColor',
                                 display: 'inline-block',
                             }} />
                             {pushEnabled ? 'Activées' : 'Désactivées'}
                         </button>
                     </div>}
                     {pushBlocked && !pushError && (
-                        <div style={{ fontSize: 11, color: 'var(--text-secondary)', lineHeight: 1.4 }}>
+                        <div style={{ fontSize: 12, color: 'var(--text-secondary)', lineHeight: 1.4 }}>
                             Autorisez les notifications dans les paramètres de votre navigateur pour les réactiver.
                         </div>
                     )}
                     {pushError && (
-                        <div role="alert" style={{ fontSize: 11, color: 'var(--crf-red)', lineHeight: 1.4 }}>
+                        <div role="alert" style={{ fontSize: 12, color: 'var(--danger-texte)', lineHeight: 1.4 }}>
                             {pushError}
                         </div>
                     )}
@@ -393,21 +394,20 @@ function NotificationBellContent({ onNavigate }: { onNavigate?: () => void }) {
         <div className="notification-bell-container" ref={dropdownRef} style={{ position: 'relative' }}>
             <button
                 ref={bellButtonRef}
-                className="btn btn-icon notification-bell-button"
+                className="icon-btn notification-bell-button"
                 onClick={() => { setView('list'); setIsOpen(!isOpen); }}
                 aria-label="Notifications"
                 aria-expanded={isOpen}
                 aria-haspopup={isMobile ? 'dialog' : 'true'}
-                style={{ position: 'relative', background: 'transparent', border: 'none', cursor: 'pointer', padding: '8px', color: 'var(--text-primary)' }}
             >
-                <Bell size={24} />
+                <Bell size={20} aria-hidden="true" />
                 {hasUnread && (
                     <span
                         className="notification-badge"
                         style={{
                             position: 'absolute',
-                            top: '4px',
-                            right: '6px',
+                            top: '9px',
+                            right: '10px',
                             backgroundColor: 'var(--crf-red)',
                             width: '10px',
                             height: '10px',
@@ -429,7 +429,7 @@ function NotificationBellContent({ onNavigate }: { onNavigate?: () => void }) {
                         backgroundColor: 'var(--bg-card)',
                         border: '1px solid var(--border-primary)',
                         borderRadius: 'var(--radius-md)',
-                        boxShadow: 'var(--shadow-lg)',
+                        boxShadow: 'var(--ombre)',
                         zIndex: 1000,
                         maxHeight: '400px',
                         overflowY: 'auto',

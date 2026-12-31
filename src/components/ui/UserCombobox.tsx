@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useRef } from 'react';
 import { useSession } from 'next-auth/react';
+import { Check, ChevronDown } from 'lucide-react';
 import styles from './UserCombobox.module.css';
 import { UNASSIGNED_DRIVER_NAME } from '@/lib/reservationDriver';
 
@@ -92,7 +93,7 @@ export default function UserCombobox({
                 aria-expanded={showDropdown}
             >
                 <span>{triggerLabel}</span>
-                <span className={styles.dropdownChevron}>{showDropdown ? '▲' : '▼'}</span>
+                <ChevronDown size={16} aria-hidden="true" className={`${styles.dropdownChevron} ${showDropdown ? styles.dropdownChevronOpen : ''}`} />
             </button>
 
             {showDropdown && (
@@ -140,6 +141,7 @@ export default function UserCombobox({
                                 onClick={() => handleSelect('')}
                             >
                                 {defaultLabel}
+                                {value === '' && <Check size={16} aria-hidden="true" />}
                             </div>
                         )}
                         {filteredUsers.map(u => (
@@ -151,6 +153,7 @@ export default function UserCombobox({
                                 onClick={() => handleSelect(u.id)}
                             >
                                 {u.name || u.email}
+                                {value === u.id && <Check size={16} aria-hidden="true" />}
                             </div>
                         ))}
                         {filteredUsers.length === 0 && (userSearch || filterByUl) && (

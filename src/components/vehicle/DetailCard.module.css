@@ -1,0 +1,48 @@
+.clickable {
+    cursor: pointer;
+    transition: border-color var(--transition-fast);
+}
+
+.clickable:hover {
+    border-color: var(--trait-fort);
+}
+
+.head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 8px;
+}
+
+.head h3 {
+    margin: 0;
+}
+
+/* Cible de 44 px sans agrandir la ligne de titre. */
+.edit {
+    margin: -13px -12px;
+}
+
+.value {
+    overflow-wrap: anywhere;
+}
+
+/* Échéance : une icône et un mot, dans le ton de l'urgence. */
+.deadline {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 22px;
+    line-height: 28px;
+}
+
+.succes { color: var(--succes-texte); }
+.attention { color: var(--attention-texte); }
+.danger { color: var(--danger-texte); }
+
+.clickable .subtitle {
+    color: var(--encre);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+}

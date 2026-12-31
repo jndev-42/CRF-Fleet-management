@@ -10,7 +10,7 @@ import { MEASURE_ZONE_COLORS } from '@/lib/expenses/signature-layout';
  * marges de 72 pt, bandeaux de section bleu clair, ligne de total lavande,
  * blocs de signature sans encadré, logo en pied de page.
  *
- * ⚠️ TOUTE MODIFICATION DE MISE EN PAGE DÉPLACE LES SIGNATURES. Les rectangles
+ * ATTENTION : TOUTE MODIFICATION DE MISE EN PAGE DÉPLACE LES SIGNATURES. Les rectangles
  * de `signature-layout.ts` sont MESURÉS sur ce rendu ; ils doivent être repris
  * (`scripts/measure-signature-rects.ts`) après tout changement de géométrie,
  * sous peine de widgets décalés — et figés par DocMDP, donc incorrigibles.
@@ -203,7 +203,7 @@ const styles = StyleSheet.create({
      * côte. Elle est élargie (40 % au lieu d'un tiers) et rehaussée pour que le
      * tampon y soit ~30 % plus grand qu'avant, sans chevaucher la signature.
      *
-     * ⚠️ Ces dimensions déterminent `SIGNATURE_WIDGET_RECTS` : toute retouche
+     * ATTENTION : Ces dimensions déterminent `SIGNATURE_WIDGET_RECTS` : toute retouche
      * impose de REJOUER `scripts/measure-signature-rects.ts`.
      */
     colonneSignatureV2: { width: '30%', paddingLeft: 14 },
@@ -256,7 +256,7 @@ const styles = StyleSheet.create({
     /**
      * Pied de page à hauteur FIXE.
      *
-     * ⚠️ TOUJOURS RENDU, logo ou non. `loadLogo()` renvoie une chaîne vide quand
+     * ATTENTION : TOUJOURS RENDU, logo ou non. `loadLogo()` renvoie une chaîne vide quand
      * l'image est absente ou illisible ; un pied conditionnel ferait alors
      * remonter tout le bloc signature de sa hauteur, et les rectangles de
      * `signature-layout.ts` — des constantes — désigneraient le vide. Le tracé
@@ -329,7 +329,7 @@ export interface ExpensePdfReportProps {
      * `scripts/measure-signature-rects.ts` puisse relever leurs coordonnées dans
      * le flux de contenu du PDF.
      *
-     * ⚠️ RÉSERVÉ À LA MESURE. Ce n'est pas un mode de rendu : jamais activé en
+     * ATTENTION : RÉSERVÉ À LA MESURE. Ce n'est pas un mode de rendu : jamais activé en
      * production. Il existe pour que les constantes de `signature-layout.ts`
      * soient MESURÉES et non devinées — un rectangle faux place le widget de
      * travers, et DocMDP le fige définitivement.
@@ -498,7 +498,7 @@ export default function ExpensePdfDocument({
                     Espaceur extensible : absorbe la hauteur restante et épingle le
                     bloc signature au bas de page.
 
-                    ⚠️ INDISPENSABLE au scellement. Sans lui, le bloc remonte quand
+                    ATTENTION : INDISPENSABLE au scellement. Sans lui, le bloc remonte quand
                     la note compte peu de postes, alors que les rectangles de
                     `signature-layout.ts` sont des constantes : les widgets se
                     retrouveraient décalés — et figés par DocMDP, donc incorrigibles.

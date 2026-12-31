@@ -1,6 +1,6 @@
 ---
 name: Martine, expérience
-status: draft
+status: final
 updated: 2026-12-31
 ---
 

@@ -8,11 +8,11 @@
  * donc indiscernables — c'est précisément pourquoi chaque repli sur
  * `_PREVIOUS` est journalisé.
  *
- * ⚠️ La clé est lue DANS les fonctions, jamais au niveau module. `next build`
+ * ATTENTION : La clé est lue DANS les fonctions, jamais au niveau module. `next build`
  * importe les modules sans les secrets d'exécution : un `throw` au chargement
  * casserait le build (même prudence que l'URL factice de `src/lib/db.ts`).
  *
- * ⚠️ Aucun log de ce module ne contient de clair, de clé, ni de ciphertext.
+ * ATTENTION : Aucun log de ce module ne contient de clair, de clé, ni de ciphertext.
  *
  * Rotation sans interruption :
  *   1. nouvelle clé en `CREDENTIALS_ENCRYPTION_KEY`, ancienne en

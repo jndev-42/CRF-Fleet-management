@@ -30,7 +30,7 @@ export default function NewMissionPage() {
     }
 
     if (status === 'loading' || !canAccess) {
-        return <div className="page-loading">Chargement...</div>;
+        return <div className="loading-container">Chargement...</div>;
     }
 
     return (

@@ -1,6 +1,7 @@
 'use client';
 
 import { useRef, useState, type KeyboardEvent } from 'react';
+import { ChevronDown, ChevronUp } from 'lucide-react';
 import type { DtAvailabilityStatus, DtWindowResult } from '@/lib/dtAvailability';
 import {
     DT_SHORTCUTS,
@@ -95,7 +96,7 @@ export default function DtFilterPanel(props: DtFilterPanelProps) {
     const errorId = 'dt-period-error';
 
     return (
-        <section className={`card ${styles.panel}`} aria-label="Filtres de la vue globale">
+        <section className={`card ${styles.panel}`} aria-label="Filtres de la vue globale" data-tour="filters">
             <button
                 type="button"
                 className={styles.disclosure}
@@ -104,13 +105,13 @@ export default function DtFilterPanel(props: DtFilterPanelProps) {
                 onClick={() => setOpen((o) => !o)}
             >
                 Filtres · {activeCount} actif{activeCount > 1 ? 's' : ''}
-                <span aria-hidden="true">{open ? '▴' : '▾'}</span>
+                {open ? <ChevronUp size={18} aria-hidden="true" /> : <ChevronDown size={18} aria-hidden="true" />}
             </button>
 
             <div id="dt-filter-body" className={`${styles.body} ${open ? '' : styles.collapsed}`}>
                 <div className={styles.group}>
                     <span className={styles.groupLabel}>Quand ?</span>
-                    <div role="radiogroup" aria-label="Quand" className={styles.segmented}>
+                    <div role="radiogroup" aria-label="Quand" className="segments">
                         {MODES.map((m) => (
                             <button
                                 key={m.key}
@@ -119,7 +120,6 @@ export default function DtFilterPanel(props: DtFilterPanelProps) {
                                 role="radio"
                                 aria-checked={mode === m.key}
                                 tabIndex={mode === m.key ? 0 : -1}
-                                className={`${styles.segment} ${mode === m.key ? styles.segmentActive : ''}`}
                                 onClick={() => selectMode(m.key)}
                                 onKeyDown={onRadioKeyDown}
                             >
@@ -206,7 +206,8 @@ export default function DtFilterPanel(props: DtFilterPanelProps) {
                                 aria-label={`${meta.chip}, ${vehiclesLabel(count)}`}
                                 onClick={() => props.onToggleDispo(status)}
                             >
-                                <span aria-hidden="true">{meta.icon}</span> {meta.chip}
+                                <meta.icon size={16} aria-hidden="true" />
+                                {meta.chip}
                                 <span className={`${styles.count} ${count === 0 ? styles.countZero : ''}`}>{count ?? '—'}</span>
                             </button>
                         );

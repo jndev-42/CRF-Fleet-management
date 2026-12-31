@@ -62,7 +62,12 @@ function Cell({ def, vehicle, isDtView, today, href }: {
     }
     if (def.id === 'status') {
         const meta = DT_STATUS_META[fleetStatusOf(vehicle, isDtView)];
-        return <span className={`status-badge ${meta.className} ${styles.statusBadge}`}>{meta.badge}</span>;
+        return (
+            <span className={`status-badge ${meta.className}`}>
+                <meta.icon size={14} aria-hidden="true" />
+                {meta.badge}
+            </span>
+        );
     }
     if (def.id === 'ul') {
         return (

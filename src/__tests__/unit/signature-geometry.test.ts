@@ -3,7 +3,7 @@
  * Verrouille la correspondance entre la MISE EN PAGE RENDUE et les constantes de
  * `signature-layout.ts`.
  *
- * ⚠️ POURQUOI CE TEST EXISTE. Les rectangles des widgets sont des constantes,
+ * ATTENTION : POURQUOI CE TEST EXISTE. Les rectangles des widgets sont des constantes,
  * mesurées une fois sur le rendu. Rien n'empêche une retouche de mise en page de
  * déplacer les zones sans que personne ne s'en aperçoive : le PDF resterait
  * valide, les signatures aussi, et le tracé se retrouverait simplement à côté de

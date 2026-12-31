@@ -6,24 +6,19 @@
   width: 52px;
   height: 52px;
   border-radius: 50%;
-  border: none;
+  border: 1px solid var(--trait-fort);
   cursor: pointer;
-  background: var(--crf-red);
-  color: #fff;
-  box-shadow: 0 4px 16px rgba(227, 6, 19, 0.45);
+  background: var(--fond);
+  color: var(--encre);
+  box-shadow: var(--ombre);
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: transform var(--transition-base), box-shadow var(--transition-base);
+  transition: background-color var(--transition-fast);
 }
 
 .floatingButton:hover {
-  background: var(--crf-red-light);
-  transform: scale(1.1) translateY(-2px);
-}
-
-.floatingButton:active {
-  transform: scale(0.96);
+  background: var(--fond-page);
 }
 
 @media (max-width: 768px) {
@@ -33,4 +28,9 @@
     width: 46px;
     height: 46px;
   }
+}
+
+/* Menu du téléphone ouvert : le bouton recouvrirait « Déconnexion ». */
+:global(body:has(.header-nav.open)) .floatingButton {
+  visibility: hidden;
 }

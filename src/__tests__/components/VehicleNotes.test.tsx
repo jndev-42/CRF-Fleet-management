@@ -24,19 +24,19 @@ describe('VehicleNotes', () => {
 
     it('masque le bouton Éditer pour un non-admin', () => {
         render(<VehicleNotes vehicle={mockVehicle} userRoles={['CHVL']} onSaveNotes={vi.fn()} />);
-        expect(screen.queryByText('✏️ Éditer')).toBeNull();
+        expect(screen.queryByText('Éditer')).toBeNull();
     });
 
     it('affiche le bouton Éditer pour un admin', () => {
         render(<VehicleNotes vehicle={mockVehicle} userRoles={['ADMIN']} onSaveNotes={vi.fn()} />);
-        expect(screen.getByText('✏️ Éditer')).toBeTruthy();
+        expect(screen.getByText('Éditer')).toBeTruthy();
     });
 
     it('édite et sauvegarde une note (happy path)', async () => {
         const onSaveNotes = vi.fn().mockResolvedValue(undefined);
         render(<VehicleNotes vehicle={mockVehicle} userRoles={['ADMIN']} onSaveNotes={onSaveNotes} />);
 
-        fireEvent.click(screen.getByText('✏️ Éditer'));
+        fireEvent.click(screen.getByText('Éditer'));
         const textarea = screen.getByPlaceholderText('Saisissez des informations sur le véhicule...');
         fireEvent.change(textarea, { target: { value: 'Nouvelle note' } });
         fireEvent.click(screen.getByText('Sauvegarder'));
@@ -49,7 +49,7 @@ describe('VehicleNotes', () => {
         const onSaveNotes = vi.fn();
         render(<VehicleNotes vehicle={mockVehicle} userRoles={['ADMIN']} onSaveNotes={onSaveNotes} />);
 
-        fireEvent.click(screen.getByText('✏️ Éditer'));
+        fireEvent.click(screen.getByText('Éditer'));
         fireEvent.click(screen.getByText('Annuler'));
 
         expect(onSaveNotes).not.toHaveBeenCalled();

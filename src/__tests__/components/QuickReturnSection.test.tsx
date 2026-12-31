@@ -163,7 +163,7 @@ describe('QuickReturnSection — visibilité', () => {
             vehicles: [makeVehicle({ trips: [makeTrip({ driverEmail: OTHER, secondDriverEmail: ME })] })],
         });
 
-        expect(ctaButton().textContent).toBe('↩️ Rendre VL 186');
+        expect(ctaButton().textContent).toBe('Rendre VL 186');
     });
 });
 
@@ -173,7 +173,7 @@ describe('QuickReturnSection — un seul véhicule emprunté', () => {
         const user = userEvent.setup();
         renderSection();
 
-        expect(ctaButton().textContent).toBe('↩️ Rendre VL 186');
+        expect(ctaButton().textContent).toBe('Rendre VL 186');
 
         await user.click(ctaButton());
 
@@ -230,12 +230,12 @@ describe('QuickReturnSection — plusieurs véhicules empruntés', () => {
         const user = userEvent.setup();
         renderSection({ vehicles: TWO });
 
-        expect(ctaButton().textContent).toBe('↩️ Rendre un véhicule (2)');
+        expect(ctaButton().textContent).toBe('Rendre un véhicule (2)');
 
         await user.click(ctaButton());
 
         expect(screen.getByRole('dialog')).toBeTruthy();
-        expect(screen.getByText('↩️ Choisir le véhicule à rendre')).toBeTruthy();
+        expect(screen.getByText('Choisir le véhicule à rendre')).toBeTruthy();
         const rows = screen.getAllByTestId('picker-row');
         expect(rows.map(r => r.textContent)).toEqual([
             expect.stringContaining('VL 186'),
@@ -261,7 +261,7 @@ describe('QuickReturnSection — plusieurs véhicules empruntés', () => {
             ],
         });
 
-        expect(ctaButton().textContent).toBe('↩️ Rendre un véhicule (2)');
+        expect(ctaButton().textContent).toBe('Rendre un véhicule (2)');
 
         await user.click(ctaButton());
         expect(screen.getAllByTestId('picker-row')).toHaveLength(2);

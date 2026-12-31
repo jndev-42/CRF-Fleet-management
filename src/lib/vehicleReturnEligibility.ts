@@ -3,7 +3,7 @@
  *
  * Pendant de `src/lib/vehicleBorrowEligibility.ts` pour la CTA « Rendre » de `/vehicles`.
  *
- * ⚠️ DIVERGENCE DÉLIBÉRÉE avec `src/app/vehicles/[id]/page.tsx:145` — ce n'est PAS une
+ * ATTENTION : DIVERGENCE DÉLIBÉRÉE avec `src/app/vehicles/[id]/page.tsx:145` — ce n'est PAS une
  * duplication incohérente à « corriger ». Les deux règles répondent à deux questions
  * différentes :
  *

@@ -1,7 +1,17 @@
+import { CircleCheck, MapPin, Route, Wrench } from 'lucide-react';
+import { VehicleTypeIcon } from '@/components/icons';
+import StatusBadge from '@/components/ui/StatusBadge';
 import FuelBar from '@/components/vehicle/FuelBar';
 import VehiclePhoto from '@/components/vehicle/VehiclePhoto';
 import type { QRVehicle } from './types';
 import { formatDate } from './types';
+import styles from '../qr.module.css';
+
+function VehicleStatus({ status }: { status: QRVehicle['status'] }) {
+    if (status === 'AVAILABLE') return <StatusBadge tone="succes" icon={CircleCheck}>Disponible</StatusBadge>;
+    if (status === 'IN_USE') return <StatusBadge tone="attente" icon={Route}>En mission</StatusBadge>;
+    return <StatusBadge tone="danger" icon={Wrench}>Indisponible</StatusBadge>;
+}
 
 export default function VehicleInfoCard({ vehicle, photoSrc }: { vehicle: QRVehicle; photoSrc?: string | null }) {
     const activeTrip = vehicle.activeTrip;
@@ -9,72 +19,53 @@ export default function VehicleInfoCard({ vehicle, photoSrc }: { vehicle: QRVehi
     return (
         <>
             {/* Vehicle info card */}
-            <div style={{
-                background: 'var(--bg-card)',
-                border: '1px solid var(--border-primary)',
-                borderRadius: 16,
-                padding: '20px 24px',
-                marginBottom: 20,
-            }}>
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 4 }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                        {photoSrc && <VehiclePhoto src={photoSrc} vehicleName={vehicle.name} />}
-                        <h1 style={{ margin: 0, fontSize: 22, fontWeight: 800 }}>{vehicle.name}</h1>
-                    </div>
-                    <span style={{
-                        fontSize: 11, fontWeight: 700, padding: '3px 10px', borderRadius: 20,
-                        background: vehicle.status === 'AVAILABLE'
-                            ? 'rgba(16,185,129,0.15)' : vehicle.status === 'IN_USE'
-                                ? 'rgba(245,158,11,0.15)' : 'rgba(100,116,139,0.15)',
-                        color: vehicle.status === 'AVAILABLE'
-                            ? 'var(--status-available)' : vehicle.status === 'IN_USE'
-                                ? 'var(--status-inuse)' : '#64748B',
-                    }}>
-                        {vehicle.status === 'AVAILABLE' ? 'Disponible' :
-                            vehicle.status === 'IN_USE' ? 'En mission' : 'Indisponible'}
-                    </span>
+            <div className={`detail-card ${styles.vehicle}`}>
+                <div className={styles.vehicleHead}>
+                    {photoSrc && <VehiclePhoto src={photoSrc} vehicleName={vehicle.name} />}
+                    <h1 className="page-title">{vehicle.name}</h1>
                 </div>
-                <div style={{ color: 'var(--text-secondary)', fontSize: 14, marginBottom: 16 }}>
-                    {vehicle.plate} · {vehicle.type}
+                <div className={styles.chips}>
+                    <span className="vehicle-detail-plate">{vehicle.plate}</span>
+                    <span className="vehicle-type-badge">
+                        <VehicleTypeIcon type={vehicle.type} size={14} aria-hidden="true" />
+                        {vehicle.type}
+                    </span>
+                    <VehicleStatus status={vehicle.status} />
                 </div>
 
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginBottom: 12 }}>
-                    <div style={{ background: 'var(--bg-primary)', borderRadius: 8, padding: '10px 14px' }}>
-                        <div style={{ fontSize: 11, color: 'var(--text-muted)', marginBottom: 2 }}>Kilométrage</div>
-                        <div style={{ fontWeight: 700 }}>{vehicle.mileage.toLocaleString('fr-FR')} km</div>
+                <div className={styles.figures}>
+                    <div>
+                        <div className="meta-label">Kilométrage</div>
+                        <div className={styles.figure}>{vehicle.mileage.toLocaleString('fr-FR')} km</div>
                     </div>
-                    <div style={{ background: 'var(--bg-primary)', borderRadius: 8, padding: '10px 14px' }}>
-                        <div style={{ fontSize: 11, color: 'var(--text-muted)', marginBottom: 2 }}>
-                            {vehicle.fuelType === 'Électrique' ? 'Batterie' : 'Carburant'}
-                        </div>
-                        <div style={{ fontWeight: 700 }}>{vehicle.fuelLevel}%</div>
+                    <div>
+                        <div className="meta-label">{vehicle.fuelType === 'Électrique' ? 'Batterie' : 'Carburant'}</div>
+                        <div className={styles.figure}>{vehicle.fuelLevel}%</div>
                         <FuelBar level={vehicle.fuelLevel} electric={vehicle.fuelType === 'Électrique'} style={{ marginTop: 4 }} />
                     </div>
                 </div>
 
                 {vehicle.parkingSpot && (
-                    <div style={{ fontSize: 13, color: 'var(--text-secondary)' }}>
-                        📍 Stationnement : <strong>{vehicle.parkingSpot}</strong>
+                    <div className={styles.parking}>
+                        <MapPin className="icone-texte" aria-hidden="true" />
+                        Stationnement : <strong>{vehicle.parkingSpot}</strong>
                     </div>
                 )}
             </div>
 
             {/* Active trip info */}
             {activeTrip && (
-                <div style={{
-                    background: 'var(--status-inuse-bg)',
-                    border: '1px solid var(--status-inuse)',
-                    borderRadius: 12,
-                    padding: '14px 18px',
-                    marginBottom: 20,
-                }}>
-                    <div style={{ fontWeight: 700, color: 'var(--status-inuse)', marginBottom: 4 }}>
-                        🧑‍✈️ En mission avec {activeTrip.driverName || activeTrip.driverEmail}
-                        {(activeTrip.secondDriverName || activeTrip.secondDriverEmail) && ` et ${activeTrip.secondDriverName || activeTrip.secondDriverEmail}`}
-                    </div>
-                    <div style={{ fontSize: 13, color: 'var(--text-secondary)' }}>
-                        Depuis le {formatDate(activeTrip.checkOutAt)} · {activeTrip.missionType}
-                        {activeTrip.missionName && ` : ${activeTrip.missionName}`}
+                <div className={`alerte attente ${styles.trip}`}>
+                    <Route size={18} aria-hidden="true" />
+                    <div>
+                        <div className={styles.tripTitle}>
+                            En mission avec {activeTrip.driverName || activeTrip.driverEmail}
+                            {(activeTrip.secondDriverName || activeTrip.secondDriverEmail) && ` et ${activeTrip.secondDriverName || activeTrip.secondDriverEmail}`}
+                        </div>
+                        <div>
+                            Depuis le {formatDate(activeTrip.checkOutAt)} · {activeTrip.missionType}
+                            {activeTrip.missionName && ` : ${activeTrip.missionName}`}
+                        </div>
                     </div>
                 </div>
             )}

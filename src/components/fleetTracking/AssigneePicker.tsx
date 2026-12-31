@@ -55,12 +55,12 @@ export default function AssigneePicker({ options, value, onChange, currentUserId
                         <span className={styles.avatar} aria-hidden="true">{initialsOf(a.name)}</span>
                         {label(a)}
                         <button type="button" className={styles.chipRemove} aria-label={`Retirer ${a.name}`} onClick={() => onChange(value.filter(v => v.id !== a.id))}>
-                            <X size={14} aria-hidden="true" />
+                            <X size={16} aria-hidden="true" />
                         </button>
                     </span>
                 ))}
                 <label className={styles.pickerInput}>
-                    <Search size={14} aria-hidden="true" />
+                    <Search size={16} aria-hidden="true" />
                     <input
                         type="text"
                         role="combobox"

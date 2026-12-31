@@ -1,9 +1,11 @@
 'use client';
 
 import React from 'react';
+import { LoaderCircle, X } from 'lucide-react';
 import { useEscapeKey } from '@/lib/hooks/useEscapeKey';
 import type { DashboardVehicle } from '@/app/vehicles/types';
 import styles from '@/app/vehicles/QuickBorrow.module.css';
+import modalStyles from './modals.module.css';
 
 interface VehiclePickerModalProps {
     /** Uniquement les véhicules réellement empruntables — le modal ne filtre rien. */
@@ -28,14 +30,14 @@ export default function VehiclePickerModal({
     pendingVehicleId,
     onSelect,
     onClose,
-    title = '🚗 Choisir un véhicule',
+    title = 'Choisir un véhicule',
     emptyLabel = 'Aucun véhicule empruntable pour le moment.',
 }: VehiclePickerModalProps) {
     useEscapeKey(onClose);
     const isHydrating = pendingVehicleId !== null;
 
     return (
-        <div className="modal-overlay" onClick={onClose} style={{ zIndex: 100 }}>
+        <div className="modal-overlay" onClick={onClose}>
             <div
                 className="modal"
                 role="dialog"
@@ -45,7 +47,7 @@ export default function VehiclePickerModal({
             >
                 <div className="modal-header">
                     <h2 className="modal-title" id="vehicle-picker-title">{title}</h2>
-                    <button className="modal-close" onClick={onClose} aria-label="Fermer">✕</button>
+                    <button className="modal-close" onClick={onClose} aria-label="Fermer"><X size={20} aria-hidden="true" /></button>
                 </div>
                 <div className="modal-body">
                     {eligibleVehicles.length === 0 ? (
@@ -67,7 +69,9 @@ export default function VehiclePickerModal({
                                         <span className={styles.pickerPlate}>{vehicle.plate}</span>
                                     </span>
                                     {pendingVehicleId === vehicle.id && (
-                                        <span role="status" aria-label="Chargement du véhicule">⏳</span>
+                                        <span role="status" aria-label="Chargement du véhicule">
+                                            <LoaderCircle size={20} className={modalStyles.rotation} aria-hidden="true" />
+                                        </span>
                                     )}
                                 </button>
                             ))}

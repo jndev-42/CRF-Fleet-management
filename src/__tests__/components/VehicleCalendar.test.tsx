@@ -109,12 +109,13 @@ describe('VehicleCalendar — vue matrice par défaut, légende et persistance',
     expect(screen.getByRole('button', { name: 'Mois' }).getAttribute('aria-pressed')).toBe('false');
     expect(screen.getByRole('button', { name: 'Jour' }).getAttribute('aria-pressed')).toBe('false');
 
-    // Légende des 5 états
-    expect(screen.getByText(/Réservation \(Jaune\)/)).toBeTruthy();
-    expect(screen.getByText(/Emprunt effectué \(Vert\)/)).toBeTruthy();
-    expect(screen.getByText(/Emprunt en cours \(Vert pointillés\)/)).toBeTruthy();
-    expect(screen.getByText(/Maintenance \(Rouge\)/)).toBeTruthy();
-    expect(screen.getByText(/Maintenance fin inconnue \(Rouge pointillés\)/)).toBeTruthy();
+    // Légende des 6 états
+    expect(screen.getByText('Réservation')).toBeTruthy();
+    expect(screen.getByText('Réservation en attente')).toBeTruthy();
+    expect(screen.getByText('Emprunt effectué')).toBeTruthy();
+    expect(screen.getByText('Emprunt en cours')).toBeTruthy();
+    expect(screen.getByText('Maintenance')).toBeTruthy();
+    expect(screen.getByText('Maintenance fin inconnue')).toBeTruthy();
 
     // Matrice + conteneur défilable + véhicules (y compris VL 01 libre)
     const matrix = await screen.findByTestId('calendar-matrix');
@@ -502,8 +503,8 @@ describe('VehicleCalendar — vue DT groupée par UL', () => {
 });
 
 describe('VehicleCalendar — modifier / supprimer une maintenance', () => {
-  const EDIT_LABEL = '✏️ Modifier';
-  const DELETE_LABEL = '🗑️ Supprimer';
+  const EDIT_LABEL = 'Modifier';
+  const DELETE_LABEL = 'Supprimer';
   const CALENDAR_URL = '/api/vehicles/calendar';
 
   const adminSession = { data: { user: { roles: ['ADMIN'] } }, status: 'authenticated' };
@@ -560,7 +561,8 @@ describe('VehicleCalendar — modifier / supprimer une maintenance', () => {
     const bars = await screen.findAllByTitle(new RegExp(reason));
     fireEvent.click(bars[0]);
     await screen.findByText('Raison / Motif');
-    expect(screen.getByText(reason)).toBeTruthy();
+    // La barre porte aussi le motif : on le vérifie dans la fenêtre de détail.
+    expect(within(screen.getByRole('dialog')).getByText(reason)).toBeTruthy();
   }
 
   it('affiche « Modifier » et « Supprimer » pour un ADMIN sur une maintenance en cours', async () => {
@@ -639,7 +641,7 @@ describe('VehicleCalendar — modifier / supprimer une maintenance', () => {
 
     fireEvent.click(screen.getByRole('button', { name: DELETE_LABEL }));
 
-    expect(await screen.findByText('🗑️ Supprimer la maintenance')).toBeTruthy();
+    expect(await screen.findByText('Supprimer la maintenance')).toBeTruthy();
     const deleteCalls = fetchSpy.mock.calls.filter(c => (c[1] as RequestInit | undefined)?.method === 'DELETE');
     expect(deleteCalls).toHaveLength(0);
   });
@@ -651,7 +653,7 @@ describe('VehicleCalendar — modifier / supprimer une maintenance', () => {
     render(<VehicleCalendar />);
     await openMaintenanceDetails('Panne embrayage');
     fireEvent.click(screen.getByRole('button', { name: DELETE_LABEL }));
-    await screen.findByText('🗑️ Supprimer la maintenance');
+    await screen.findByText('Supprimer la maintenance');
 
     const before = calendarCalls(fetchSpy);
     fireEvent.click(screen.getByRole('button', { name: 'Confirmer la suppression' }));
@@ -672,7 +674,7 @@ describe('VehicleCalendar — modifier / supprimer une maintenance', () => {
     render(<VehicleCalendar />);
     await openMaintenanceDetails('Panne embrayage');
     fireEvent.click(screen.getByRole('button', { name: EDIT_LABEL }));
-    await screen.findByText('✏️ Modifier la maintenance');
+    await screen.findByText('Modifier la maintenance');
 
     const before = calendarCalls(fetchSpy);
     fireEvent.click(screen.getByRole('button', { name: 'Enregistrer les modifications' }));

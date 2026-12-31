@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Plus, QrCode } from 'lucide-react';
+import { Plus, QrCode, TriangleAlert, X } from 'lucide-react';
 import type { UniformItemView } from '@/lib/uniforms/catalog';
 import { sendJson } from './api';
 import UniformItemEditor from './UniformItemEditor';
@@ -49,23 +49,26 @@ export default function UniformManagement({ items, ulId, ulName, canRegenerateQr
                         required
                     />
                     <button type="submit" className="btn btn-primary" disabled={busy}>
-                        <Plus size={16} aria-hidden="true" /> Créer l&apos;article
+                        <Plus size={16} aria-hidden="true" />
+                        Créer l&apos;article
                     </button>
                 </form>
                 <button type="button" className="btn btn-secondary" onClick={() => setShowQr(true)}>
-                    <QrCode size={16} aria-hidden="true" /> QR Code Uniformes
+                    <QrCode size={16} aria-hidden="true" />
+                    QR Code Uniformes
                 </button>
             </div>
 
             {error && (
-                <div className={styles.errorBox} role="alert">
+                <div className={`alerte danger ${styles.message}`} role="alert">
+                    <TriangleAlert size={18} aria-hidden="true" />
                     <span className={styles.errorText}>{error}</span>
-                    <button type="button" className={styles.dismiss} onClick={() => setError(null)} aria-label="Masquer le message d'erreur">✕</button>
+                    <button type="button" className={`icon-btn ${styles.dismiss}`} onClick={() => setError(null)} aria-label="Masquer le message d'erreur"><X size={20} aria-hidden="true" /></button>
                 </div>
             )}
 
             {items.length === 0 ? (
-                <div className={styles.emptyState}>Aucun article. Créez-en un pour commencer.</div>
+                <div className="empty-state">Aucun article. Créez-en un pour commencer.</div>
             ) : items.map(item => (
                 // Clé = id + nom serveur : l'éditeur amorce son champ de
                 // renommage une seule fois, il est remonté si le nom change.

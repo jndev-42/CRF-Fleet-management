@@ -1,9 +1,11 @@
 'use client';
 
 import React from 'react';
+import { VehicleTypeIcon } from '@/components/icons';
 import styles from './VehicleCalendar.module.css';
+import { EVENT_ICONS, eventKind, type CalendarEventKind } from './calendarEventStyle';
 import type { CalendarEvent, CalendarViewMode } from '@/lib/calendarEvents';
-import type { MatrixBarStyle, MatrixVehicleRow, TimelineColumn } from '@/lib/calendarMatrix';
+import type { MatrixVehicleRow, TimelineColumn } from '@/lib/calendarMatrix';
 
 interface CalendarMatrixRowProps {
   row: MatrixVehicleRow;
@@ -18,12 +20,13 @@ const LANE_HEIGHT = 28;
 const LANE_GAP = 4;
 const ROW_PAD_Y = 10;
 
-const BAR_STYLE_CLASS: Record<MatrixBarStyle, string> = {
-  reservation: styles.eventReservation,
-  tripCompleted: styles.eventTripCompleted,
-  tripOngoing: styles.eventTripOngoing,
-  maintenanceCompleted: styles.eventMaintenanceCompleted,
-  maintenanceOngoing: styles.eventMaintenanceOngoing,
+const BAR_CLASS: Record<CalendarEventKind, string> = {
+  reservation: styles.barInfo,
+  reservationPending: `${styles.barAttente} ${styles.barPending}`,
+  tripCompleted: styles.barSucces,
+  tripOngoing: `${styles.barAttente} ${styles.barOpenEnd}`,
+  maintenance: styles.barDanger,
+  maintenanceOpen: `${styles.barDanger} ${styles.barOpenEnd}`,
 };
 
 /** Ligne d'un véhicule dans la matrice : cellule véhicule sticky + piste horizontale des barres. */
@@ -53,7 +56,10 @@ export default function CalendarMatrixRow({
             {row.vehicle.name}
           </span>
           {row.vehicle.type && (
-            <span className={styles.vehicleTypeBadge}>{row.vehicle.type}</span>
+            <span className={styles.vehicleType} title={row.vehicle.type}>
+              <VehicleTypeIcon type={row.vehicle.type} size={16} aria-hidden="true" />
+              <span className={styles.srOnly}>{row.vehicle.type}</span>
+            </span>
           )}
         </div>
         {row.vehicle.plate && (
@@ -81,12 +87,14 @@ export default function CalendarMatrixRow({
         )}
 
         {row.bars.map(bar => {
+          const kind = eventKind(bar.event);
+          const Icon = EVENT_ICONS[kind];
           const widthPct = Math.max(0, (bar.endRatio - bar.startRatio) * 100);
           return (
             <button
               key={bar.id}
               type="button"
-              className={`${styles.timelineBar} ${BAR_STYLE_CLASS[bar.style]} ${bar.continuesLeft ? styles.barContinuesLeft : ''} ${bar.continuesRight ? styles.barContinuesRight : ''}`}
+              className={`${styles.timelineBar} ${BAR_CLASS[kind]} ${bar.continuesLeft ? styles.barContinuesLeft : ''} ${bar.continuesRight ? styles.barContinuesRight : ''}`}
               style={{
                 left: `${(bar.startRatio * 100).toFixed(4)}%`,
                 width: `${widthPct.toFixed(4)}%`,
@@ -106,6 +114,7 @@ export default function CalendarMatrixRow({
                     ←
                   </span>
                 )}
+                <Icon size={14} aria-hidden="true" className={styles.barIcon} />
                 <span className={styles.barPrimary}>{bar.primaryLabel}</span>
                 {bar.secondaryLabel && (
                   <span className={styles.barSecondary}>{bar.secondaryLabel}</span>

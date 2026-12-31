@@ -5,7 +5,7 @@
  * `src/lib/renault.ts` reste un client de fetch qui lève des erreurs typées et
  * n'écrit aucun statut ; c'est ici qu'on décide ce qu'une erreur signifie.
  *
- * ⚠️ Module **serveur** : il importe `@/lib/db`. Ne jamais l'importer depuis un
+ * ATTENTION : Module **serveur** : il importe `@/lib/db`. Ne jamais l'importer depuis un
  * Client Component — cela tirerait `@libsql/client` dans le bundle navigateur.
  * Le prédicat client équivalent est `isVehicleConnected(vehicle)` dans
  * `src/app/vehicles/[id]/utils.ts`.

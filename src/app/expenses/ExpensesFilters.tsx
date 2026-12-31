@@ -1,3 +1,5 @@
+import styles from './expenses.module.css';
+
 interface ExpensesFiltersProps {
     isManager: boolean;
     viewScope: 'ul' | 'my';
@@ -14,57 +16,32 @@ export default function ExpensesFilters({
     setIncludeProcessed,
 }: ExpensesFiltersProps) {
     return (
-        <div style={{
-            display: 'flex',
-            flexWrap: 'wrap',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            gap: '16px',
-            background: 'var(--bg-secondary)',
-            padding: '12px 16px',
-            borderRadius: 'var(--radius-lg)',
-            border: '1px solid var(--border-primary)'
-        }}>
-            <div className="expense-scope-tabs">
+        <div className={styles.filters}>
+            <div className={`tab-bar ${styles.tabs}`}>
                 <button
                     type="button"
                     onClick={() => setViewScope('ul')}
-                    className="expense-scope-btn"
-                    style={{
-                        background: viewScope === 'ul' ? 'var(--crf-red)' : 'transparent',
-                        color: viewScope === 'ul' ? '#ffffff' : 'var(--text-secondary)',
-                    }}
+                    className={`tab-btn${viewScope === 'ul' ? ' active' : ''}`}
+                    aria-pressed={viewScope === 'ul'}
                 >
                     {isManager ? 'Notes à traiter (UL)' : 'Notes en attente de paiement'}
                 </button>
                 <button
                     type="button"
                     onClick={() => setViewScope('my')}
-                    className="expense-scope-btn"
-                    style={{
-                        background: viewScope === 'my' ? 'var(--crf-red)' : 'transparent',
-                        color: viewScope === 'my' ? '#ffffff' : 'var(--text-secondary)',
-                    }}
+                    className={`tab-btn${viewScope === 'my' ? ' active' : ''}`}
+                    aria-pressed={viewScope === 'my'}
                 >
                     Mes notes de frais
                 </button>
             </div>
 
             {isManager && viewScope === 'ul' && (
-                <label style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '8px',
-                    fontSize: '0.8125rem',
-                    cursor: 'pointer',
-                    color: 'var(--text-primary)',
-                    fontWeight: 500
-                }}>
+                <label className={styles.toggle}>
                     <input
                         type="checkbox"
                         checked={includeProcessed}
                         onChange={(e) => setIncludeProcessed(e.target.checked)}
-                        style={{ cursor: 'pointer' }}
                     />
                     <span>Afficher toutes les notes (y compris déjà traitées)</span>
                 </label>

@@ -9,7 +9,7 @@
  * indépendamment, et le décalage ne serait visible qu'après scellement — donc
  * définitivement figé par DocMDP.
  *
- * ⚠️ UNITÉS. `widgetRect` attend des POINTS PDF, origine en BAS À GAUCHE.
+ * ATTENTION : UNITÉS. `widgetRect` attend des POINTS PDF, origine en BAS À GAUCHE.
  * `@react-pdf/renderer` positionne en pourcentages/points avec origine en HAUT
  * À GAUCHE. La conversion est `pdfY = PAGE_HEIGHT - yDepuisLeHaut - hauteur`.
  * Ne JAMAIS rétro-analyser le flux de contenu du PDF pour retrouver ces valeurs :
@@ -36,7 +36,7 @@ export const PAGE_HEIGHT = 841.890015;
  * transformation composées. Aucune rasterisation, aucune approximation.
  * Ne jamais les recalculer à la main — REJOUER LE SCRIPT.
  *
- * ⚠️ CES VALEURS NE SONT CONSTANTES QUE PARCE QUE LA MISE EN PAGE EST INVARIANTE.
+ * ATTENTION : CES VALEURS NE SONT CONSTANTES QUE PARCE QUE LA MISE EN PAGE EST INVARIANTE.
  * Trois dispositifs le garantissent en mode `forSealing`, tous indispensables :
  *   1. un espaceur `flexGrow: 1` épingle le bloc signature au bas de page, sinon
  *      il remonte quand la note compte peu de postes ;
@@ -98,7 +98,7 @@ export const MEASURE_ZONE_COLORS = {
 /**
  * Les quatre champs de signature, posés d'un coup AVANT le premier scellement.
  *
- * ⚠️ L'ORDRE ET LES NOMS SONT CONTRACTUELS : `sealStep1`, `sealStep2` (RESPO),
+ * ATTENTION : L'ORDRE ET LES NOMS SONT CONTRACTUELS : `sealStep1`, `sealStep2` (RESPO),
  * `sealStep3` (payeur) et `sealPresident` remplissent respectivement
  * `Signature1`, `Signature2`, `Signature3` et `Signature4`. Un champ ne peut pas
  * être ajouté après la certification sans invalider les signatures déjà posées
@@ -189,7 +189,7 @@ export function toPdfY(yFromTop: number, height: number): number {
  * produire un document cassé — le bloc signature partirait en page 2 alors que le widget est
  * toujours posé sur la page 1 (`addSignatureFields` n'annote que celle-ci).
  *
- * ⚠️ Valeur DÉRIVÉE, pas devinée : `signature-layout.test.ts` rend le composant à
+ * ATTENTION : Valeur DÉRIVÉE, pas devinée : `signature-layout.test.ts` rend le composant à
  * MAX_ITEMS_SINGLE_PAGE puis à MAX_ITEMS_SINGLE_PAGE + 1 et vérifie le basculement
  * à 2 pages. Toute modification de la mise en page du PDF casse ce test et donne
  * la nouvelle valeur, au lieu de laisser passer un document invalide.

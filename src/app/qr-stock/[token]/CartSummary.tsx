@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { X } from 'lucide-react';
 import { MAX_MOVEMENTS, type PendingMovement } from './types';
 import styles from './page.module.css';
 
@@ -36,7 +37,7 @@ export default function CartSummary({
         if (submitting) return;
         setSubmitting(true);
         onSubmitStart();
-        // ⚠️ PROJECTION OBLIGATOIRE — ne pas poster `cart` tel quel.
+        // PROJECTION OBLIGATOIRE — ne pas poster `cart` tel quel.
         //
         // Le schéma Zod de la route est `.strict()` : il REJETTE les clés
         // inconnues au lieu de les dépouiller. `key` et `itemName` sont des
@@ -91,7 +92,7 @@ export default function CartSummary({
                         </span>
                         <button
                             type="button"
-                            className={styles.cartRemove}
+                            className={`icon-btn ${styles.cartRemove}`}
                             onClick={() => onCancelOne(movement.key)}
                             // Le libellé porte le mouvement COMPLET, pas le seul nom
                             // d'article : deux mouvements sur le même article donnaient
@@ -99,7 +100,7 @@ export default function CartSummary({
                             // lecteur d'écran, et impossibles à cibler dans un test.
                             aria-label={`Annuler ${movement.change > 0 ? `l'ajout de ${movement.change}` : `le retrait de ${Math.abs(movement.change)}`} sur ${describe(movement)}`}
                         >
-                            ✕
+                            <X size={18} aria-hidden="true" />
                         </button>
                     </li>
                 ))}
@@ -114,7 +115,7 @@ export default function CartSummary({
 
             <button
                 type="button"
-                className={`btn btn-primary ${styles.submitBtn}`}
+                className={`btn btn-primary btn-lg ${styles.submitBtn}`}
                 onClick={submit}
                 disabled={submitting || tooMany || cart.length === 0}
             >

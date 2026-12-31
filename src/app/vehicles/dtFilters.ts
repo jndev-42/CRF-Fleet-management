@@ -1,3 +1,5 @@
+import type { LucideIcon } from 'lucide-react';
+import { VEHICLE_STATUS_ICONS } from '@/components/icons';
 /**
  * Filtres de la Vue DT, côté client : état ↔ URL, raccourcis de période, filtrage à
  * facettes et textes affichés. Fonctions pures — l'état React vit dans `useDtFilters`.
@@ -36,12 +38,12 @@ const DISPO_SLUGS: Record<DtAvailabilityStatus, string> = {
 };
 
 /** Libellés (puce au pluriel, badge au singulier), icône et classe `.status-badge`. */
-export const DT_STATUS_META: Record<DtAvailabilityStatus, { chip: string; badge: string; icon: string; className: string }> = {
-    AVAILABLE: { chip: 'Disponibles', badge: 'Disponible', icon: '🟢', className: 'available' },
-    POTENTIAL: { chip: 'Potentiellement disponibles', badge: 'Potentiellement disponible', icon: '🕓', className: 'potential' },
-    RESERVED: { chip: 'Réservés', badge: 'Réservé', icon: '📅', className: 'reserved' },
-    IN_USE: { chip: 'En mission', badge: 'En mission', icon: '🟡', className: 'inuse' },
-    MAINTENANCE: { chip: 'Maintenance', badge: 'Maintenance', icon: '🔴', className: 'maintenance' },
+export const DT_STATUS_META: Record<DtAvailabilityStatus, { chip: string; badge: string; icon: LucideIcon; className: string }> = {
+    AVAILABLE: { chip: 'Disponibles', badge: 'Disponible', icon: VEHICLE_STATUS_ICONS.AVAILABLE, className: 'available' },
+    POTENTIAL: { chip: 'Potentiellement disponibles', badge: 'Potentiellement disponible', icon: VEHICLE_STATUS_ICONS.POTENTIAL, className: 'potential' },
+    RESERVED: { chip: 'Réservés', badge: 'Réservé', icon: VEHICLE_STATUS_ICONS.RESERVED, className: 'reserved' },
+    IN_USE: { chip: 'En mission', badge: 'En mission', icon: VEHICLE_STATUS_ICONS.IN_USE, className: 'inuse' },
+    MAINTENANCE: { chip: 'Maintenance', badge: 'Maintenance', icon: VEHICLE_STATUS_ICONS.MAINTENANCE, className: 'maintenance' },
 };
 
 /** Statuts proposés en puces : « Potentiellement disponible » n'existe que sur une période future. */

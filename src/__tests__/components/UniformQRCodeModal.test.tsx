@@ -54,7 +54,7 @@ describe('UniformQRCodeModal', () => {
         const fetchMock = mockFetch();
         renderModal();
 
-        expect(screen.getByText('⏳ Génération du QR Code...')).toBeTruthy();
+        expect(screen.getByText('Génération du QR Code...')).toBeTruthy();
         expect(await screen.findByText(/\/qr-uniforms\/tok-uni-1/)).toBeTruthy();
 
         expect(fetchMock).toHaveBeenCalledWith(

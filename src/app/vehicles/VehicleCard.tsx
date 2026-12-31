@@ -1,6 +1,8 @@
 'use client';
 
 import Link from 'next/link';
+import { CalendarDays, CircleParking, Clock, Fuel, Gauge, UserRound, Wrench, Zap } from 'lucide-react';
+import { BoiteAutoIcon, BoiteManuelleIcon, DsaIcon, VEHICLE_STATUS_ICONS, VehicleTypeIcon } from '@/components/icons';
 import VehiclePhoto from '@/components/vehicle/VehiclePhoto';
 import VehicleAssignmentControl from '@/components/vehicle/VehicleAssignmentControl';
 import { vehiclePhotoUrl } from '@/lib/vehiclePhoto';
@@ -8,6 +10,7 @@ import type { RenaultVehicleData } from '@/lib/renault';
 import { DT_STATUS_META, formatDtDateTime, formatDtDay } from './dtFilters';
 import type { DashboardVehicle } from './types';
 import { assignmentBadgeLabel } from './assignment';
+import VehicleFuelGauge from './VehicleFuelGauge';
 
 const statusLabels: Record<string, string> = {
   AVAILABLE: 'Disponible',
@@ -21,11 +24,8 @@ const statusClass: Record<string, string> = {
   MAINTENANCE: 'maintenance',
 };
 
-function getFuelClass(level: number) {
-  if (level >= 50) return 'full';
-  if (level >= 25) return 'mid';
-  return 'low';
-}
+/** Badge d'un nom d'UL : une ligne, coupée par des points de suspension. */
+const TRUNCATED = { display: 'inline-block', maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis' } as const;
 
 interface VehicleCardProps {
   vehicle: DashboardVehicle;
@@ -58,6 +58,7 @@ export default function VehicleCard({ vehicle, isDtView, renaultData: rData, isF
   const showDriver = availability ? availability.status === 'IN_USE' : vehicle.status === 'IN_USE';
   const photoSrc = vehiclePhotoUrl(`/api/vehicles/${encodeURIComponent(vehicle.name)}/photo`, vehicle.photoUpdatedAt);
   const assignmentBadge = assignmentBadgeLabel(vehicle);
+  const StatusIcon = VEHICLE_STATUS_ICONS[vehicle.status];
   const showAssignment = canAssign && Boolean(vehicle.isDtOwned);
 
   return (
@@ -74,26 +75,17 @@ export default function VehicleCard({ vehicle, isDtView, renaultData: rData, isF
         // Un préchargement par carte affichée = une fonction serveur réveillée par véhicule de la liste
         prefetch={false}
       >
-        <div className="vehicle-card-header" style={{ gap: 12 }}>
+        <div className="vehicle-card-header">
+          <span className="vehicle-icon">
+            <VehicleTypeIcon type={vehicle.type} size={28} aria-hidden="true" />
+          </span>
           {/* Le nom revient à la ligne entre ses mots ; le badge d'UL, insécable, passe sous le nom
               quand la place manque au lieu d'être écrasé à côté (statut long, nom long). */}
           <div className="vehicle-card-identity">
             <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 6 }}>
               <span className="vehicle-name" style={{ overflowWrap: 'anywhere' }}>{vehicle.name}</span>
               {isDtView && vehicle.ulName && (
-                <span title={`UL ${vehicle.ulName}`} style={{
-                  whiteSpace: 'nowrap',
-                  maxWidth: '100%',
-                  overflow: 'hidden',
-                  textOverflow: 'ellipsis',
-                  fontSize: 10,
-                  fontWeight: 600,
-                  padding: '1px 6px',
-                  borderRadius: 4,
-                  background: 'rgba(255, 255, 255, 0.08)',
-                  border: '1px solid var(--border-primary)',
-                  color: 'var(--text-secondary)'
-                }}>
+                <span className="vehicle-type-badge" title={`UL ${vehicle.ulName}`} style={TRUNCATED}>
                   UL {vehicle.ulName}
                 </span>
               )}
@@ -102,32 +94,18 @@ export default function VehicleCard({ vehicle, isDtView, renaultData: rData, isF
             {assignmentBadge && (
               <span
                 data-testid="vehicle-assignment-badge"
+                className="vehicle-type-badge"
                 title={assignmentBadge}
-                style={{
-                  display: 'inline-block',
-                  marginTop: 6,
-                  maxWidth: '100%',
-                  overflow: 'hidden',
-                  textOverflow: 'ellipsis',
-                  whiteSpace: 'nowrap',
-                  fontSize: 11,
-                  fontWeight: 600,
-                  padding: '2px 8px',
-                  borderRadius: 4,
-                  background: 'rgba(139, 92, 246, 0.12)',
-                  border: '1px solid rgba(139, 92, 246, 0.3)',
-                  color: 'var(--text-primary)',
-                }}
+                style={{ ...TRUNCATED, marginTop: 6 }}
               >
                 {assignmentBadge}
               </span>
             )}
           </div>
           <div className="vehicle-card-badges">
-            <span className="vehicle-type-badge">{vehicle.type}</span>
             {dtMeta ? (
-              <span className={`status-badge ${dtMeta.className}`} style={{ textAlign: 'right' }} aria-label={`Statut : ${dtMeta.badge}`}>
-                <span aria-hidden="true">{dtMeta.icon}</span>
+              <span className={`status-badge ${dtMeta.className}`} aria-label={`Statut : ${dtMeta.badge}`}>
+                <dtMeta.icon size={14} aria-hidden="true" />
                 {dtMeta.badge}
               </span>
             ) : (
@@ -135,35 +113,32 @@ export default function VehicleCard({ vehicle, isDtView, renaultData: rData, isF
                 className={`status-badge ${statusClass[vehicle.status]}`}
                 aria-label={`Statut : ${statusLabels[vehicle.status]}`}
               >
-                <span className="status-dot" aria-hidden="true" />
+                {StatusIcon && <StatusIcon size={14} aria-hidden="true" />}
                 {statusLabels[vehicle.status]}
               </span>
             )}
             {!availability && vehicle.hasActiveMaintenance && vehicle.status !== 'MAINTENANCE' && (
               <span className="status-badge maintenance" aria-label="Statut : Maintenance en cours">
-                <span className="status-dot" aria-hidden="true" />
-                🔧 Maintenance
+                <Wrench size={14} aria-hidden="true" />
+                Maintenance
               </span>
             )}
           </div>
         </div>
 
         {showDriver && vehicle.trips[0] && (
-          <div style={{
-            padding: '8px 12px',
-            background: 'var(--status-inuse-bg)',
-            borderRadius: 'var(--radius-sm)',
-            fontSize: 13,
-            color: 'var(--status-inuse)',
-            marginBottom: 12,
-          }}>
-            🧑‍✈️ {vehicle.trips[0].driverName} {vehicle.trips[0].secondDriverName ? ` & ${vehicle.trips[0].secondDriverName}` : ''} — {vehicle.trips[0].missionType}
+          <div style={{ display: 'flex', gap: 8, fontSize: 14, lineHeight: '20px' }}>
+            <UserRound size={18} aria-hidden="true" />
+            <span>
+              {vehicle.trips[0].driverName}{vehicle.trips[0].secondDriverName ? ` & ${vehicle.trips[0].secondDriverName}` : ''} — {vehicle.trips[0].missionType}
+            </span>
           </div>
         )}
 
         {availability?.status === 'POTENTIAL' && availability.missionSince && (
-          <div style={{ fontSize: 13, color: 'var(--text-secondary)', marginBottom: 12 }}>
-            🕓 En mission depuis le {formatDtDay(availability.missionSince)}
+          <div style={{ display: 'flex', gap: 8, fontSize: 14, lineHeight: '20px', color: 'var(--gris)' }}>
+            <Clock size={18} aria-hidden="true" />
+            <span>En mission depuis le {formatDtDay(availability.missionSince)}</span>
           </div>
         )}
 
@@ -173,12 +148,10 @@ export default function VehicleCard({ vehicle, isDtView, renaultData: rData, isF
             style={{
               listStyle: 'none',
               padding: '8px 12px',
-              margin: '0 0 12px',
-              background: 'var(--bg-secondary)',
-              border: '1px solid var(--border-primary)',
+              background: 'var(--fond-sourd)',
+              border: '1px solid var(--trait)',
               borderRadius: 'var(--radius-sm)',
               fontSize: 13,
-              color: 'var(--text-primary)',
               display: 'flex',
               flexDirection: 'column',
               gap: 6,
@@ -186,8 +159,11 @@ export default function VehicleCard({ vehicle, isDtView, renaultData: rData, isF
           >
             {availability.reservations.map((r) => (
               <li key={r.id}>
-                <strong>📅 {formatDtDateTime(r.startTime)} → {formatDtDateTime(r.endTime)}</strong>
-                <div style={{ color: 'var(--text-secondary)' }}>
+                <strong className="avec-icone" style={{ fontWeight: 600 }}>
+                  <CalendarDays size={16} aria-hidden="true" />
+                  <span>{formatDtDateTime(r.startTime)} → {formatDtDateTime(r.endTime)}</span>
+                </strong>
+                <div style={{ color: 'var(--gris)' }}>
                   {r.userName || 'Réservant inconnu'} · {r.status === 'PENDING' ? 'en attente' : 'validée'}
                   {r.reason ? ` · ${r.reason}` : ''}
                 </div>
@@ -196,92 +172,50 @@ export default function VehicleCard({ vehicle, isDtView, renaultData: rData, isF
           </ul>
         )}
 
-        {vehicle.hasDSA && (
-          <div style={{ fontSize: 12, color: 'var(--status-available)', marginBottom: 8, fontWeight: 600 }}>🫀 DSA</div>
-        )}
-
-        {vehicle.fuelType === 'Électrique' ? (
-          <div style={{ fontSize: 12, color: '#3B82F6', marginBottom: 8, fontWeight: 600 }}>⚡ Électrique</div>
-        ) : vehicle.fuelType === 'Diesel' ? (
-          <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginBottom: 8, fontWeight: 600 }}>⛽ Diesel</div>
-        ) : vehicle.fuelType === 'Essence' ? (
-          <div style={{ fontSize: 12, color: 'var(--status-inuse)', marginBottom: 8, fontWeight: 600 }}>⛽ Essence</div>
-        ) : null}
-
-        {vehicle.transmission === 'Automatique' ? (
-          <div style={{ fontSize: 12, color: '#14B8A6', marginBottom: 8, fontWeight: 600 }}>⚙️ Automatique</div>
-        ) : vehicle.transmission === 'Manuelle' ? (
-          <div style={{ fontSize: 12, color: '#8B5CF6', marginBottom: 8, fontWeight: 600 }}>⚙️ Manuelle</div>
-        ) : null}
-
-        <div className="vehicle-meta">
-          <div className="meta-item">
-            <span className="meta-label">Kilométrage</span>
-            <span className="meta-value">
-              {rData?.totalMileage
-                ? <span>{rData.totalMileage?.toLocaleString('fr-FR')} km</span>
-                : `${vehicle.mileage.toLocaleString('fr-FR')} km`
-              }
+        <div className="vehicle-facts">
+          <span title="Type de véhicule">
+            <VehicleTypeIcon type={vehicle.type} size={16} aria-hidden="true" />
+            {vehicle.type}
+          </span>
+          <span title="Kilométrage">
+            <Gauge size={16} aria-hidden="true" />
+            <span className="sr-only">Kilométrage : </span>
+            {(rData?.totalMileage || vehicle.mileage).toLocaleString('fr-FR')} km
+          </span>
+          {vehicle.parkingSpot && (
+            <span title="Stationnement">
+              <CircleParking size={16} aria-hidden="true" />
+              <span className="sr-only">Stationnement : </span>
+              <span style={{ minWidth: 0, overflowWrap: 'anywhere' }}>{vehicle.parkingSpot}</span>
             </span>
-          </div>
-          <div className="meta-item">
-            <span className="meta-label">Stationnement</span>
-            <span className="meta-value">
-              {vehicle.parkingSpot || '—'}
+          )}
+          {vehicle.fuelType && (
+            <span title="Énergie">
+              {vehicle.fuelType === 'Électrique' ? <Zap size={16} aria-hidden="true" /> : <Fuel size={16} aria-hidden="true" />}
+              {vehicle.fuelType}
             </span>
-          </div>
+          )}
+          {vehicle.transmission && (
+            <span title="Boîte de vitesses">
+              {vehicle.transmission === 'Automatique' ? <BoiteAutoIcon size={16} aria-hidden="true" /> : <BoiteManuelleIcon size={16} aria-hidden="true" />}
+              {vehicle.transmission}
+            </span>
+          )}
+          {vehicle.hasDSA && (
+            <span title="Défibrillateur à bord">
+              <DsaIcon size={16} aria-hidden="true" />
+              DSA
+            </span>
+          )}
         </div>
 
-        {(() => {
-          // Display Live Renault Data if available
-          if (rData) {
-            const isElec = rData.isElectric;
-            const val = isElec ? rData.batteryLevel : rData.fuelQuantity;
-            const label = isElec ? '🔋 Batterie (live)' : (vehicle.fuelType === 'Diesel' ? '⛽ Diesel (live)' : '⛽ Essence (live)');
-            const displayVal = isElec ? `${val}%` : `${val} L`;
-            const fillPct = isElec ? (val || 0) : Math.min(((val || 0) / 50) * 100, 100);
-
-            return (
-              <div className="fuel-bar-container" {...(isFirst ? { 'data-tour': 'fuel-bar' } : {})}>
-                <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                  <span className="meta-label" style={{ color: isElec ? '#2563EB' : 'var(--status-inuse)', fontWeight: 600 }}>{label}</span>
-                  <span className="meta-label" style={{ fontWeight: 600 }}>{displayVal}</span>
-                </div>
-                <div className="fuel-bar">
-                  <div
-                    className={`fuel-bar-fill ${getFuelClass(fillPct)}`}
-                    style={{ width: `${fillPct}%` }}
-                  />
-                </div>
-                <div style={{ fontSize: 11, color: 'var(--text-secondary)', marginTop: 4, textAlign: 'right' }}>
-                  Autonomie: {rData.batteryAutonomy || rData.fuelAutonomy || '—'} km
-                </div>
-              </div>
-            );
-          }
-
-          // Fallback to manual manual data
-          return (
-            <div className="fuel-bar-container" {...(isFirst ? { 'data-tour': 'fuel-bar' } : {})}>
-              <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                <span className="meta-label">{vehicle.fuelType === 'Électrique' ? 'Batterie' : (vehicle.fuelType === 'Diesel' ? 'Diesel' : 'Essence')}</span>
-                <span className="meta-label">{vehicle.fuelLevel}%</span>
-              </div>
-              <div className="fuel-bar">
-                <div
-                  className={`fuel-bar-fill ${getFuelClass(vehicle.fuelLevel)}`}
-                  style={{ width: `${vehicle.fuelLevel}%` }}
-                />
-              </div>
-            </div>
-          );
-        })()}
+        <VehicleFuelGauge vehicle={vehicle} renaultData={rData} tourAnchor={isFirst} />
       </Link>
       {showAssignment && (
         <div style={{
-          padding: '12px 24px 16px',
-          background: 'var(--bg-card)',
-          border: '1px solid var(--border-primary)',
+          padding: '12px 16px 16px',
+          background: 'var(--fond)',
+          border: '1px solid var(--trait)',
           borderTop: 'none',
           borderRadius: '0 0 var(--radius-lg) var(--radius-lg)',
         }}>

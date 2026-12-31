@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useMemo } from 'react';
+import { CalendarDays, RefreshCw } from 'lucide-react';
 import styles from './RecurrencePanel.module.css';
 
 const DAY_LABELS = ['Dim', 'Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam'];
@@ -73,9 +74,9 @@ export default function RecurrencePanel({ state, onChange }: RecurrencePanelProp
 
     return (
         <div className={styles.panel}>
-            <div className={styles.panelHeader}>
-                <span className={styles.panelIcon}>🔁</span>
-                <span className={styles.panelTitle}>Paramètres de récurrence</span>
+            <div className="detail-card-title" style={{ marginBottom: 0 }}>
+                <RefreshCw size={16} aria-hidden="true" />
+                Paramètres de récurrence
             </div>
 
             {/* Jours de la semaine */}
@@ -151,12 +152,12 @@ export default function RecurrencePanel({ state, onChange }: RecurrencePanelProp
 
             {/* Résumé humain */}
             {humanSummary && (
-                <div className={styles.summary}>
-                    <span className={styles.summaryIcon}>📅</span>
+                <div className="alerte info">
+                    <CalendarDays size={18} aria-hidden="true" />
                     <div>
                         <div className={styles.summaryText}>{humanSummary}</div>
                         {occurrenceCount > 0 && (
-                            <div className={styles.summaryCount}>
+                            <div>
                                 {occurrenceCount} occurrence{occurrenceCount > 1 ? 's' : ''} seront créées
                             </div>
                         )}

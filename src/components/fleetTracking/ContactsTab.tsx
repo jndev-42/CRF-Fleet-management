@@ -8,6 +8,7 @@ import ContactFormModal from './ContactFormModal';
 import { filterContacts, type CategoryFilter } from './filterContacts';
 import { useFleetContacts } from './useFleetContacts';
 import { useVCardExport } from './useVCardExport';
+import ErrorAlert from './ErrorAlert';
 import styles from './fleetTracking.module.css';
 
 interface Props {
@@ -57,7 +58,7 @@ export default function ContactsTab({ ulName }: Props) {
                         aria-label="Rechercher un contact"
                     />
                 </label>
-                <div className="filters-bar" role="group" aria-label="Filtrer par catégorie" style={{ margin: 0 }}>
+                <div className={styles.categories} role="group" aria-label="Filtrer par catégorie">
                     {filters.map(f => (
                         <button
                             key={f}
@@ -86,7 +87,7 @@ export default function ContactsTab({ ulName }: Props) {
                 </div>
             </div>
 
-            {(error || actionError) && <p role="alert" className={styles.error}>{actionError || error}</p>}
+            {(error || actionError) && <ErrorAlert>{actionError || error}</ErrorAlert>}
 
             <h3 className={styles.sectionTitle}>
                 Contacts de l&apos;UL{ulName ? ` ${ulName}` : ''} <span className={styles.dim}>· {visibleOwn.length}</span>

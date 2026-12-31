@@ -100,7 +100,7 @@ const VEHICLE_TYPE_ICONS: Record<VehicleType, LucideIcon> = {
 };
 
 /** Icône du type de véhicule ; une voiture pour un type inconnu. */
-export function VehicleTypeIcon({ type, ...props }: LucideProps & { type: string | null | undefined }) {
+export function VehicleTypeIcon({ type, ...props }: Omit<LucideProps, 'type'> & { type: string | null | undefined }) {
     const canonical = canonicalVehicleType(type);
     const Icon = canonical ? VEHICLE_TYPE_ICONS[canonical] : Car;
     return <Icon {...props} />;

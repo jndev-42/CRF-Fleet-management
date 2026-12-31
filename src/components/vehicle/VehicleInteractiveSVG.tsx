@@ -1,4 +1,6 @@
 import React from 'react';
+import { Check } from 'lucide-react';
+import styles from './VehicleInteractiveSVG.module.css';
 
 interface VehicleInteractiveSVGProps {
     selectedZones: string[];
@@ -36,45 +38,35 @@ export default function VehicleInteractiveSVG({
 
     return (
         <div style={{ width }}>
-            {title && <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 8, color: 'var(--text-secondary)' }}>{title}</div>}
-            <svg
-                viewBox="0 0 100 110"
-                style={{ width: '100%', height: 'auto', background: 'var(--bg-secondary)', borderRadius: 'var(--radius-md)', padding: 10 }}
-            >
+            {title && <div className={styles.title}>{title}</div>}
+            <svg viewBox="0 0 100 110" className={styles.diagram}>
                 {zones.map(zone => (
                     <path
                         key={zone.id}
                         d={zone.d}
-                        fill={selectedZones.includes(zone.id) ? 'var(--status-maintenance)' : 'var(--bg-card)'}
-                        stroke={selectedZones.includes(zone.id) ? '#B91C1C' : 'var(--border-primary)'}
-                        strokeWidth="1"
+                        className={`${styles.zone} ${zone.id.startsWith('wheel') ? styles.wheel : ''} ${selectedZones.includes(zone.id) ? styles.zoneSelected : ''}`}
                         onClick={() => onZoneClick(zone.id)}
-                        style={{ cursor: 'pointer', transition: 'fill 0.2s' }}
                     >
                         <title>{zone.label}</title>
                     </path>
                 ))}
             </svg>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 8 }}>
-                {zones.map(zone => (
-                    <button
-                        key={zone.id}
-                        type="button"
-                        onClick={() => onZoneClick(zone.id)}
-                        style={{
-                            fontSize: 10,
-                            padding: '2px 6px',
-                            borderRadius: 4,
-                            border: '1px solid',
-                            borderColor: selectedZones.includes(zone.id) ? 'var(--status-maintenance)' : 'var(--border-primary)',
-                            background: selectedZones.includes(zone.id) ? 'rgba(239, 68, 68, 0.1)' : 'var(--bg-card)',
-                            color: selectedZones.includes(zone.id) ? 'var(--status-maintenance)' : 'var(--text-secondary)',
-                            cursor: 'pointer'
-                        }}
-                    >
-                        {zone.label}
-                    </button>
-                ))}
+            <div className={styles.labels}>
+                {zones.map(zone => {
+                    const selected = selectedZones.includes(zone.id);
+                    return (
+                        <button
+                            key={zone.id}
+                            type="button"
+                            aria-pressed={selected}
+                            onClick={() => onZoneClick(zone.id)}
+                            className={`${styles.label} ${selected ? styles.labelSelected : ''}`}
+                        >
+                            {selected && <Check size={14} aria-hidden="true" />}
+                            {zone.label}
+                        </button>
+                    );
+                })}
             </div>
         </div>
     );

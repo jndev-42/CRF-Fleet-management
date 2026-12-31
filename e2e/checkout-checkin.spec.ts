@@ -21,13 +21,13 @@ test('check-out puis check-in d\'un véhicule disponible', async ({ page }) => {
   // fraîchement connecté et intercepte les clics — on le ferme s'il est là.
   await page.getByRole('button', { name: 'Passer' }).click({ timeout: 5000 }).catch(() => {});
 
-  await page.getByRole('button', { name: '🟢 Disponibles' }).click();
+  await page.getByRole('button', { name: /Disponibles$/ }).click();
   await page.locator('a.vehicle-card').first().click();
   await page.waitForURL(/\/vehicles\/.+/);
 
   // ── Check-out ──────────────────────────────────────────────────────────
   // Le bouton d'en-tête (aria-label="Prendre le véhicule {nom}", sans emoji)
-  // et le bouton de soumission de la modale (texte "🚗 Prendre le véhicule",
+  // et le bouton de soumission de la modale (texte "Prendre le véhicule",
   // sans aria-label) ont des noms accessibles différents — pas d'ambiguïté
   // ici tant que la modale n'est pas ouverte.
   await page.getByRole('button', { name: 'Prendre le véhicule' }).click();
@@ -45,14 +45,14 @@ test('check-out puis check-in d\'un véhicule disponible', async ({ page }) => {
     if (!(await box.isChecked())) await box.check();
   }
 
-  await checkoutDialog.getByRole('button', { name: '🚗 Prendre le véhicule', exact: true }).click();
+  await checkoutDialog.getByRole('button', { name: 'Prendre le véhicule', exact: true }).click();
   await expect(checkoutDialog).toBeHidden({ timeout: 10000 });
 
   // ── Vérifie le passage en IN_USE ──────────────────────────────────────
-  await expect(page.getByRole('button', { name: '✅ Rendre le véhicule', exact: true })).toBeVisible({ timeout: 10000 });
+  await expect(page.getByRole('button', { name: 'Rendre le véhicule', exact: true })).toBeVisible({ timeout: 10000 });
 
   // ── Check-in ───────────────────────────────────────────────────────────
-  await page.getByRole('button', { name: '✅ Rendre le véhicule', exact: true }).click();
+  await page.getByRole('button', { name: 'Rendre le véhicule', exact: true }).click();
   const checkinDialog = page.getByRole('dialog');
   await expect(checkinDialog.locator('.modal-title')).toContainText('Rendre');
 
@@ -60,7 +60,7 @@ test('check-out puis check-in d\'un véhicule disponible', async ({ page }) => {
     if (!(await box.isChecked())) await box.check();
   }
 
-  await checkinDialog.getByRole('button', { name: '✅ Rendre le véhicule', exact: true }).click();
+  await checkinDialog.getByRole('button', { name: 'Rendre le véhicule', exact: true }).click();
 
   // ── Vérifie le retour à AVAILABLE ─────────────────────────────────────
   // Nom accessible du bouton d'en-tête = aria-label "Prendre le véhicule {nom}" (sans emoji).

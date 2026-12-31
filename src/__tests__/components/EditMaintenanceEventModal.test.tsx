@@ -3,7 +3,7 @@
  *
  * Fichier testé : src/components/vehicle/modals/EditMaintenanceEventModal.tsx
  *
- * ⚠️ FUSEAU FIGÉ. Le préremplissage est un aller-retour UTC → heure LOCALE : lu via
+ * FUSEAU FIGÉ. Le préremplissage est un aller-retour UTC → heure LOCALE : lu via
  * `getFullYear`/`getHours`, jamais via `toISOString().split('T')`. Un test exécuté en
  * UTC ne distinguerait pas les deux implémentations. On force donc `Europe/Paris`
  * (UTC+2 en juillet) le temps du fichier, et on le restaure ensuite — les fichiers de

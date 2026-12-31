@@ -2,11 +2,13 @@
 
 import { useEffect, useState } from 'react';
 import { useSession } from 'next-auth/react';
+import { X } from 'lucide-react';
 import type { AssignableManager, FleetTaskDetail, TaskStatus } from '@/lib/fleetTracking/tasks';
 import TaskForm, { type TaskDefaults } from './TaskForm';
 import { TASKS_URL } from './useFleetTasks';
 import { readError } from './useFleetContacts';
 import { useModalFocus } from './useModalFocus';
+import ErrorAlert from './ErrorAlert';
 import styles from './tasks.module.css';
 
 interface Props {
@@ -68,12 +70,12 @@ export default function TaskModal({ taskId, initialStatus, assignees, defaults, 
             <div ref={dialogRef} className={`modal ${styles.modal}`} role="dialog" aria-modal="true" aria-labelledby="task-modal-title" onClick={e => e.stopPropagation()}>
                 <div className="modal-header">
                     <h2 id="task-modal-title" className="modal-title">{title}</h2>
-                    <button type="button" className="modal-close" onClick={requestClose} disabled={saving} aria-label="Fermer la modale">✕</button>
+                    <button type="button" className="modal-close" onClick={requestClose} disabled={saving} aria-label="Fermer la modale"><X size={20} aria-hidden="true" /></button>
                 </div>
                 {loaded.state === 'loading' && <div className="modal-body"><p role="status" className={styles.dim}>Chargement de la tâche…</p></div>}
                 {loaded.state === 'error' && (
                     <>
-                        <div className="modal-body"><p role="alert" className={styles.error}>{loaded.message}</p></div>
+                        <div className="modal-body"><ErrorAlert>{loaded.message}</ErrorAlert></div>
                         <div className="modal-footer">
                             <button type="button" className="btn btn-secondary" onClick={requestClose}>Fermer</button>
                         </div>

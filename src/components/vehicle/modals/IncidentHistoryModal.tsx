@@ -1,8 +1,11 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
+import { Car, Cctv, CircleCheck, CircleX, FileDown, Pencil, Siren, Trash2, X } from 'lucide-react';
+import StatusBadge from '@/components/ui/StatusBadge';
 import { Vehicle } from '@/app/vehicles/[id]/types';
 import { formatDate } from '@/app/vehicles/[id]/utils';
+import styles from './modals.module.css';
 import { useEscapeKey } from '@/lib/hooks/useEscapeKey';
 
 interface Incident {
@@ -123,74 +126,81 @@ export default function IncidentHistoryModal({ vehicle, onClose, onEditDraft }: 
         <div className="modal-overlay" onClick={onClose} style={{ zIndex: 10001 }}>
             <div className="modal" role="dialog" aria-modal="true" style={{ maxWidth: '800px' }} onClick={e => e.stopPropagation()}>
                 <div className="modal-header">
-                    <h2 className="modal-title">Historique des incidents - {vehicle.name}</h2>
-                    <button className="modal-close" onClick={onClose}>✕</button>
+                    <h2 className="modal-title">{`Historique des incidents - ${vehicle.name}`}</h2>
+                    <button className="modal-close" onClick={onClose} aria-label="Fermer la modale"><X size={20} aria-hidden="true" /></button>
                 </div>
 
-                <div className="modal-body" style={{ maxHeight: '60vh', overflowY: 'auto' }}>
+                <div className="modal-body">
                     {loading ? (
-                        <div style={{ padding: '20px', textAlign: 'center', color: 'var(--text-secondary)' }}>Chargement...</div>
+                        <div className={styles.chargement}>Chargement...</div>
                     ) : error ? (
-                        <div className="error-banner" style={{ padding: '10px', background: 'rgba(239, 68, 68, 0.1)', color: 'var(--error-text)', borderRadius: '4px', marginBottom: '15px' }}>
-                            {error}
+                        <div className="alerte danger">
+                            <CircleX size={18} aria-hidden="true" />
+                            <span>{error}</span>
                         </div>
                     ) : incidents.length === 0 ? (
-                        <div style={{ padding: '20px', textAlign: 'center', color: 'var(--text-secondary)' }}>
+                        <div className="empty-state">
+                            <div className="empty-state-icon"><CircleCheck size={32} aria-hidden="true" /></div>
                             Aucun incident enregistré pour ce véhicule.
                         </div>
                     ) : (
-                        <div className="incident-list">
+                        <div className={styles.incidents}>
                             {incidents.map(incident => (
-                                <div key={incident.id} className="incident-card">
-                                    <div className="incident-info">
-                                        <div className="incident-header">
-                                            <span className="incident-type">
-                                                {incident.type === 'FLASH' ? '📸 Flash radar' : incident.type === 'ACCIDENT' ? '🚗 Accident' : '🚨 Incident non défini'}
+                                <div key={incident.id} className={styles.incident}>
+                                    <div className={styles.incidentInfos}>
+                                        <div className={styles.incidentTete}>
+                                            <span className={styles.incidentType}>
+                                                {incident.type === 'FLASH'
+                                                    ? <Cctv size={18} aria-hidden="true" />
+                                                    : incident.type === 'ACCIDENT'
+                                                        ? <Car size={18} aria-hidden="true" />
+                                                        : <Siren size={18} aria-hidden="true" />}
+                                                {incident.type === 'FLASH' ? 'Flash radar' : incident.type === 'ACCIDENT' ? 'Accident' : 'Incident non défini'}
                                             </span>
-                                            <span className={`status-badge ${incident.status === 'SUBMITTED' ? 'status-submitted' : 'status-draft'}`}>
-                                                {incident.status === 'SUBMITTED' ? 'Validé' : 'Brouillon'}
-                                            </span>
+                                            {incident.status === 'SUBMITTED'
+                                                ? <StatusBadge tone="succes" icon={CircleCheck}>Validé</StatusBadge>
+                                                : <StatusBadge tone="neutre" icon={Pencil}>Brouillon</StatusBadge>}
                                         </div>
-                                        <div className="incident-details">
+                                        <div className={styles.incidentDetails}>
                                             <div><strong>Date :</strong> {formatOccurredAt(incident.occurredAt)}</div>
                                             <div>
                                                 <strong>Auteur :</strong> {incident.userName || incident.userEmail || 'Anonyme'}
-                                                {incident.isOwn && <span className="own-badge">Vous</span>}
+                                                {incident.isOwn && <span className={`vehicle-type-badge ${styles.vous}`}>Vous</span>}
                                             </div>
                                             {incident.submittedAt && (
                                                 <div><strong>Soumis le :</strong> {formatDate(incident.submittedAt)}</div>
                                             )}
                                         </div>
                                     </div>
-                                    <div className="incident-actions">
+                                    <div className={styles.incidentActions}>
                                         {incident.status === 'SUBMITTED' && (
-                                            <button 
+                                            <button
                                                 className="btn btn-secondary"
                                                 onClick={() => handleDownloadPdf(incident.id)}
                                                 disabled={downloadingId === incident.id}
-                                                style={{ fontSize: '13px', padding: '6px 12px' }}
                                             >
-                                                {downloadingId === incident.id ? 'Génération...' : '📄 Télécharger PDF'}
+                                                <FileDown size={16} aria-hidden="true" />
+                                                {downloadingId === incident.id ? 'Génération...' : 'Télécharger PDF'}
                                             </button>
                                         )}
                                         {incident.status === 'DRAFT' && incident.canEdit && (
-                                            <div style={{ display: 'flex', gap: '8px' }}>
-                                                <button 
+                                            <>
+                                                <button
                                                     className="btn btn-secondary"
                                                     onClick={() => onEditDraft(incident.id)}
-                                                    style={{ fontSize: '13px', padding: '6px 12px' }}
                                                 >
-                                                    ✏️ Continuer
+                                                    <Pencil size={16} aria-hidden="true" />
+                                                    Continuer
                                                 </button>
-                                                <button 
-                                                    className="btn btn-secondary"
+                                                <button
+                                                    className={`icon-btn ${styles.supprimer}`}
                                                     onClick={() => handleDeleteDraft(incident.id)}
                                                     disabled={deletingId === incident.id}
-                                                    style={{ fontSize: '13px', padding: '6px 12px', color: 'var(--status-maintenance)', borderColor: 'rgba(220, 38, 38, 0.3)' }}
+                                                    aria-label="Supprimer le brouillon"
                                                 >
-                                                    {deletingId === incident.id ? '...' : '🗑️'}
+                                                    {deletingId === incident.id ? '...' : <Trash2 size={20} aria-hidden="true" />}
                                                 </button>
-                                            </div>
+                                            </>
                                         )}
                                     </div>
                                 </div>
@@ -203,19 +213,6 @@ export default function IncidentHistoryModal({ vehicle, onClose, onEditDraft }: 
                     <button className="btn btn-secondary" onClick={onClose}>Fermer</button>
                 </div>
             </div>
-
-            <style jsx>{`
-                .incident-list { display: flex; flex-direction: column; gap: 12px; }
-                .incident-card { display: flex; justify-content: space-between; align-items: flex-start; padding: 16px; border: 1px solid var(--border-primary); border-radius: 8px; background: var(--bg-card); }
-                .incident-header { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
-                .incident-type { font-weight: 600; font-size: 15px; }
-                .status-badge { font-size: 11px; padding: 2px 8px; border-radius: 12px; font-weight: 600; text-transform: uppercase; }
-                .status-submitted { background: rgba(16, 185, 129, 0.1); color: var(--status-available); }
-                .status-draft { background: rgba(245, 158, 11, 0.1); color: var(--status-inuse); }
-                .incident-details { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; font-size: 13px; color: var(--text-secondary); }
-                .own-badge { margin-left: 6px; font-size: 10px; padding: 1px 6px; border-radius: 10px; font-weight: 700; text-transform: uppercase; background: var(--crf-red-glow); color: var(--text-accent); }
-                .incident-actions { display: flex; flex-direction: column; gap: 8px; }
-            `}</style>
         </div>
     );
 }

@@ -64,7 +64,7 @@ export async function GET(
         // note sans la sceller, et le backfill a couvert l'antériorité (couverture
         // vérifiée à 100 % avant le retrait du repli qui existait ici).
         //
-        // ⚠️ NE JAMAIS RÉGÉNÉRER À LA VOLÉE. Le PDF reconstruit ne porterait
+        // ATTENTION : NE JAMAIS RÉGÉNÉRER À LA VOLÉE. Le PDF reconstruit ne porterait
         // AUCUNE signature tout en ayant l'apparence d'un document officiel : le
         // lecteur ne verrait pas la différence, et l'anomalie resterait invisible.
         // Mieux vaut refuser et la faire remonter.

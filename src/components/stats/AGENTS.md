@@ -38,7 +38,7 @@ Use CSS variables inside chart style props, never hardcoded colors:
   border: '1px solid var(--border-primary)',
   borderRadius: 'var(--radius-md)',
 }} />
-<Bar fill="var(--crf-red)" />
+<Bar fill="var(--encre)" />
 ```
 Always wrap charts in `<ResponsiveContainer width="100%" height={300}>`.
 

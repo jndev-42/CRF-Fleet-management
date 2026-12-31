@@ -37,23 +37,23 @@ export default function CompletedMaintenanceFields({ value, onChange, pollutionT
             style={{
                 margin: '0 0 20px',
                 padding: '14px 16px',
-                background: 'var(--bg-card)',
+                background: 'var(--fond)',
                 borderRadius: 'var(--radius-sm)',
-                border: '1px solid var(--border-primary)',
+                border: '1px solid var(--trait)',
             }}
         >
             <legend style={{ display: 'flex', alignItems: 'center', gap: 6, fontWeight: 600, fontSize: 14, padding: '0 4px' }}>
                 <Wrench size={16} aria-hidden="true" /> Opérations effectuées
             </legend>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+            <div style={{ display: 'flex', flexDirection: 'column' }}>
                 {options.map(({ key, label }) => (
-                    <label key={key} htmlFor={`${idPrefix}-${key}`} style={{ display: 'flex', alignItems: 'center', gap: 10, cursor: 'pointer', fontSize: 14 }}>
+                    <label key={key} htmlFor={`${idPrefix}-${key}`} style={{ display: 'flex', alignItems: 'center', gap: 10, minHeight: 36, cursor: 'pointer', fontSize: 14 }}>
                         <input
                             id={`${idPrefix}-${key}`}
                             type="checkbox"
                             checked={value[key]}
                             onChange={e => onChange({ ...value, [key]: e.target.checked })}
-                            style={{ width: 16, height: 16, cursor: 'pointer' }}
+                            style={{ width: 18, height: 18, cursor: 'pointer', accentColor: 'var(--encre)' }}
                         />
                         {label}
                     </label>

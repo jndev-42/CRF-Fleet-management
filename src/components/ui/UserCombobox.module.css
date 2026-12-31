@@ -6,16 +6,25 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    cursor: pointer;
-    text-align: left;
+    gap: 8px;
     width: 100%;
+    text-align: left;
+    cursor: pointer;
+}
+
+.userDropdownTrigger > span {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 .dropdownChevron {
-    font-size: 10px;
-    color: var(--text-secondary);
-    flex-shrink: 0;
-    margin-left: 8px;
+    color: var(--gris);
+}
+
+.dropdownChevronOpen {
+    transform: rotate(180deg);
 }
 
 .userDropdown {
@@ -23,85 +32,98 @@
     top: calc(100% + 4px);
     left: 0;
     right: 0;
-    border: 1px solid var(--border-primary);
-    border-radius: 6px;
-    background: var(--bg-secondary);
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
     z-index: 100;
+    overflow: hidden;
+    border: 1px solid var(--trait);
+    border-radius: var(--radius-md);
+    background: var(--fond);
+    box-shadow: var(--ombre);
 }
 
 .userDropdownSearch {
     width: 100%;
-    border: none;
-    border-bottom: 1px solid var(--border-primary);
-    border-radius: 6px 6px 0 0;
-    background: transparent;
+    min-height: 44px;
     padding: 8px 12px;
-    font-size: 0.875rem;
-    color: var(--text-primary);
-    outline: none;
-    box-sizing: border-box;
+    border: 0;
+    border-bottom: 1px solid var(--trait);
+    background: transparent;
+    font-family: inherit;
+    font-size: 16px;
+    color: var(--encre);
+}
+
+.userDropdownSearch:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: -2px;
 }
 
 .userDropdownSearch::placeholder {
-    color: var(--text-tertiary);
+    color: var(--gris);
 }
 
 .userDropdownList {
-    max-height: 160px;
+    max-height: 220px;
     overflow-y: auto;
 }
 
 .userDropdownItem {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    min-height: 44px;
     padding: 8px 12px;
+    font-size: 15px;
+    line-height: 20px;
+    overflow-wrap: anywhere;
     cursor: pointer;
-    font-size: 0.875rem;
-    color: var(--text-primary);
 }
 
 .userDropdownItem:hover {
-    background: var(--bg-hover, var(--bg-primary));
+    background: var(--fond-sourd);
 }
 
 .userDropdownItemSelected {
-    background: var(--bg-hover, var(--bg-primary));
-    font-weight: 500;
+    background: var(--fond-sourd);
+    font-weight: 600;
 }
 
 .ulFilter {
     display: flex;
-    gap: 4px;
-    padding: 6px 8px;
-    border-bottom: 1px solid var(--border-primary);
+    gap: 8px;
+    padding: 8px;
 }
 
 .ulFilterBtn {
     flex: 1;
-    border: 1px solid var(--border-primary);
-    border-radius: 6px;
-    background: transparent;
-    color: var(--text-secondary);
+    min-height: 44px;
     padding: 4px 8px;
-    font-size: 0.8rem;
+    border: 1px solid var(--trait-fort);
+    border-radius: var(--radius-sm);
+    background: transparent;
+    font-family: inherit;
+    font-size: 14px;
+    color: var(--encre);
     cursor: pointer;
 }
 
 .ulFilterBtnActive {
-    background: var(--crf-red);
-    border-color: var(--crf-red);
-    color: #fff;
+    border-color: var(--encre);
+    background: var(--encre);
+    color: var(--fond);
     font-weight: 600;
 }
 
 .ulFilterCount {
-    padding: 4px 12px;
-    font-size: 0.75rem;
-    color: var(--text-tertiary);
-    border-bottom: 1px solid var(--border-primary);
+    padding: 0 12px 4px;
+    border-bottom: 1px solid var(--trait);
+    font-size: 12px;
+    line-height: 18px;
+    color: var(--gris);
 }
 
 .userDropdownEmpty {
-    padding: 8px 12px;
-    font-size: 0.875rem;
-    color: var(--text-tertiary);
+    padding: 12px;
+    font-size: 14px;
+    color: var(--gris);
 }

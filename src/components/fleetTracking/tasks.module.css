@@ -1,18 +1,13 @@
 /* Suivi technique — onglet Tâches (variables de globals.css, clair et sombre). */
 
-/* Couleurs d'état (DESIGN.md) : pastille ET libellé, jamais la couleur seule. */
-.state_TODO { --state-color: var(--text-secondary); }
-.state_IN_PROGRESS { --state-color: #60A5FA; }
-.state_WAITING { --state-color: var(--status-inuse); }
-.state_DONE { --state-color: var(--status-available); }
+/* Couleurs d'état (DESIGN.md) : icône ET libellé, jamais la couleur seule. */
+.state_TODO { --state-color: var(--neutre-texte); }
+.state_IN_PROGRESS { --state-color: var(--info-texte); }
+.state_WAITING { --state-color: var(--attente-texte); }
+.state_DONE { --state-color: var(--succes-texte); }
 
-.dot {
-    display: inline-block;
-    flex: none;
-    width: 9px;
-    height: 9px;
-    border-radius: 50%;
-    background: var(--state-color, var(--text-secondary));
+.stateIcon {
+    color: var(--state-color, var(--gris));
 }
 
 .srOnly {
@@ -28,21 +23,15 @@
 }
 
 .dim {
-    color: var(--text-secondary);
-    font-size: 13px;
+    color: var(--gris);
+    font-size: 14px;
 }
 
 .hint {
     display: block;
     margin: 4px 0 0;
     font-size: 12px;
-    color: var(--text-secondary);
-}
-
-.error {
-    color: var(--crf-red);
-    font-size: 14px;
-    margin: 8px 0;
+    color: var(--gris);
 }
 
 /* ── Barre d'outils ─────────────────────────────────────────────── */
@@ -66,7 +55,7 @@
     gap: 8px;
     flex: 1 1 220px;
     max-width: 320px;
-    color: var(--text-secondary);
+    color: var(--gris);
 }
 
 .filterGroup {
@@ -75,25 +64,11 @@
     gap: 6px;
 }
 
-.filterGroup :global(.filter-btn) {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    min-height: 44px;
-}
-
 .toolbarEnd {
     display: flex;
     flex-wrap: wrap;
     gap: 8px;
     margin-left: auto;
-}
-
-.toolbarEnd :global(.btn) {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    min-height: 44px;
 }
 
 .segmented {
@@ -106,7 +81,7 @@
 .board {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 14px;
+    gap: 12px;
     align-items: start;
 }
 
@@ -126,17 +101,17 @@
 
 .column {
     padding: 12px;
-    background: var(--bg-secondary);
-    border: 1px solid var(--border-primary);
-    border-radius: var(--radius-lg);
+    background: var(--fond-sourd);
+    border: 1px solid var(--trait);
+    border-radius: var(--radius-md);
     min-height: 160px;
     transition: border-color var(--transition-fast), background var(--transition-fast);
 }
 
 .dropTarget {
-    border-color: var(--crf-red);
+    border-color: var(--encre);
     border-style: dashed;
-    background: var(--bg-card-hover);
+    background: var(--puce);
 }
 
 .columnHeader {
@@ -144,9 +119,10 @@
     align-items: center;
     justify-content: space-between;
     margin: 0;
-    font-size: 14px;
-    font-weight: 700;
-    color: var(--text-primary);
+    font-family: var(--police-section);
+    font-size: 16px;
+    line-height: 22px;
+    font-weight: 400;
 }
 
 .columnName {
@@ -156,8 +132,10 @@
 }
 
 .count {
-    color: var(--text-secondary);
+    font-family: var(--police-corps);
+    font-size: 14px;
     font-weight: 600;
+    color: var(--gris);
 }
 
 .cards {
@@ -168,23 +146,13 @@
 
 .skeleton {
     height: 160px;
-    border-radius: var(--radius-lg);
-    background: var(--bg-card-hover);
+    border-radius: var(--radius-md);
+    background: var(--fond-sourd);
     animation: pulse 1.4s ease-in-out infinite;
 }
 
 @keyframes pulse {
     50% { opacity: 0.5; }
-}
-
-.empty {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 12px;
-    padding: 48px 16px;
-    color: var(--text-secondary);
-    text-align: center;
 }
 
 .linkBtn {
@@ -196,14 +164,14 @@
     padding: 0 6px;
     background: none;
     border: none;
-    color: var(--text-secondary);
-    font-size: 13px;
+    color: var(--gris);
+    font-size: 14px;
     font-weight: 600;
     cursor: pointer;
 }
 
 .linkBtn:hover {
-    color: var(--text-primary);
+    color: var(--encre);
 }
 
 /* ── Carte ──────────────────────────────────────────────────────── */
@@ -213,10 +181,9 @@
     flex-direction: column;
     gap: 8px;
     padding: 12px;
-    background: var(--bg-card);
-    border: 1px solid var(--border-primary);
+    background: var(--fond);
+    border: 1px solid var(--trait);
     border-radius: var(--radius-md);
-    box-shadow: var(--shadow-sm);
     cursor: pointer;
 }
 
@@ -225,14 +192,11 @@
 }
 
 .card:hover {
-    border-color: var(--border-hover);
-}
-
-.cardDone {
-    opacity: 0.65;
+    border-color: var(--trait-fort);
 }
 
 .cardDone .cardTitle {
+    color: var(--gris);
     text-decoration: line-through;
 }
 
@@ -242,9 +206,10 @@
     border: none;
     text-align: left;
     font: inherit;
-    font-size: 13.5px;
+    font-size: 15px;
+    line-height: 20px;
     font-weight: 600;
-    color: var(--text-primary);
+    color: var(--encre);
     cursor: pointer;
     overflow-wrap: anywhere;
 }
@@ -262,40 +227,25 @@
     gap: 4px;
     max-width: 100%;
     padding: 2px 8px;
-    border-radius: 999px;
+    border-radius: var(--radius-badge);
     font-size: 12px;
-    font-weight: 600;
-    background: var(--bg-secondary);
-    border: 1px solid var(--border-primary);
-    color: var(--text-primary);
+    line-height: 18px;
+    font-weight: 500;
+    background: var(--neutre-fond);
+    color: var(--neutre-texte);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
 }
 
-.pill_CONTACT {
-    background: rgba(139, 92, 246, 0.14);
-    border-color: rgba(139, 92, 246, 0.35);
-}
-
 .pill_INCIDENT {
-    background: var(--status-maintenance-bg);
-    border-color: rgba(239, 68, 68, 0.35);
-}
-
-.pill_MAINTENANCE {
-    background: rgba(96, 165, 250, 0.14);
-    border-color: rgba(96, 165, 250, 0.35);
-}
-
-.pillHigh {
-    background: var(--status-inuse-bg);
-    border-color: rgba(245, 158, 11, 0.4);
+    background: var(--danger-fond);
+    color: var(--danger-texte);
 }
 
 .pinIcon {
     margin-left: auto;
-    color: #FBBF24;
+    color: var(--encre);
 }
 
 .cardMeta {
@@ -304,7 +254,7 @@
     justify-content: space-between;
     gap: 8px;
     font-size: 12px;
-    color: var(--text-secondary);
+    color: var(--gris);
 }
 
 .due {
@@ -313,8 +263,8 @@
     gap: 4px;
 }
 
-.due_overdue { color: var(--status-maintenance); font-weight: 600; }
-.due_soon { color: var(--status-inuse); font-weight: 600; }
+.due_overdue { color: var(--danger-texte); font-weight: 600; }
+.due_soon { color: var(--attention-texte); font-weight: 600; }
 
 .clip {
     display: inline-flex;
@@ -332,15 +282,15 @@
     align-items: center;
     justify-content: center;
     flex: none;
-    width: 24px;
-    height: 24px;
+    width: 28px;
+    height: 28px;
     margin-left: -4px;
     border-radius: 50%;
-    border: 2px solid var(--bg-card);
-    background: var(--bg-card-hover);
-    color: var(--text-primary);
-    font-size: 10px;
-    font-weight: 700;
+    border: 2px solid var(--fond);
+    background: var(--puce);
+    color: var(--encre);
+    font-size: 12px;
+    font-weight: 600;
 }
 
 /* ── Pastille d'état et menu « Déplacer vers… » ─────────────────── */
@@ -351,23 +301,15 @@
 }
 
 .statusPill {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
     min-height: 32px;
-    padding: 2px 10px;
-    border-radius: 999px;
-    border: 1px solid var(--border-primary);
-    background: var(--bg-secondary);
-    color: var(--text-primary);
-    font-size: 12px;
-    font-weight: 600;
+    border: 0;
+    font-family: inherit;
     cursor: pointer;
 }
 
 .statusPill:focus-visible,
 .menuItem:focus-visible {
-    outline: 2px solid var(--crf-red);
+    outline: 2px solid var(--focus);
     outline-offset: 2px;
 }
 
@@ -382,24 +324,24 @@
     left: 0;
     min-width: 200px;
     padding: 8px;
-    background: var(--bg-card);
-    border: 1px solid var(--border-primary);
+    background: var(--fond);
+    border: 1px solid var(--trait);
     border-radius: var(--radius-md);
-    box-shadow: var(--shadow-lg);
+    box-shadow: var(--ombre);
 }
 
 .menuTitle {
     display: none;
     margin: 0 0 4px;
-    font-weight: 700;
-    color: var(--text-primary);
+    font-weight: 600;
+    color: var(--encre);
 }
 
 .menuHint {
     margin: 0 0 4px;
     padding: 0 8px;
     font-size: 12px;
-    color: var(--text-secondary);
+    color: var(--gris);
 }
 
 .menuItem {
@@ -412,18 +354,18 @@
     background: none;
     border: none;
     border-radius: var(--radius-sm);
-    color: var(--text-primary);
+    color: var(--encre);
     font-size: 14px;
     text-align: left;
     cursor: pointer;
 }
 
 .menuItem:hover {
-    background: var(--bg-card-hover);
+    background: var(--fond-sourd);
 }
 
 .menuItem[aria-checked='true'] {
-    font-weight: 700;
+    font-weight: 600;
 }
 
 .menuCheck {
@@ -445,7 +387,8 @@
 }
 
 .pinToggle[aria-pressed='true'] {
-    border-color: #FBBF24;
+    border-color: var(--encre);
+    background: var(--puce);
 }
 
 .fieldset {
@@ -467,16 +410,16 @@
     min-height: 44px;
     padding: 0 12px;
     border-radius: var(--radius-sm);
-    border: 1px solid var(--border-primary);
-    background: var(--bg-secondary);
-    color: var(--text-primary);
-    font-size: 13px;
+    border: 1px solid var(--trait);
+    background: var(--fond-sourd);
+    color: var(--encre);
+    font-size: 14px;
     cursor: pointer;
 }
 
 .stateButtonOn {
     border-color: var(--state-color);
-    font-weight: 700;
+    font-weight: 600;
     box-shadow: inset 0 0 0 1px var(--state-color);
 }
 
@@ -495,31 +438,31 @@
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    min-height: 36px;
-    padding: 2px 4px 2px 8px;
-    border-radius: 999px;
-    border: 1px solid var(--border-primary);
-    background: var(--bg-secondary);
-    color: var(--text-primary);
-    font-size: 13px;
+    min-height: 44px;
+    padding: 0 0 0 8px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--trait);
+    background: var(--fond-sourd);
+    color: var(--encre);
+    font-size: 14px;
 }
 
 .chip .avatar {
     margin-left: 0;
-    width: 22px;
-    height: 22px;
+    width: 26px;
+    height: 26px;
 }
 
 .chipRemove {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    min-width: 32px;
-    min-height: 32px;
+    min-width: 44px;
+    min-height: 44px;
     padding: 0;
     background: none;
     border: none;
-    color: var(--text-secondary);
+    color: var(--gris);
     cursor: pointer;
 }
 
@@ -535,23 +478,28 @@
     align-items: center;
     gap: 6px;
     flex: 1 1 200px;
-    min-height: 36px;
+    min-height: 44px;
     padding: 0 10px;
-    border: 1px dashed var(--border-hover);
+    border: 1px dashed var(--trait-fort);
     border-radius: var(--radius-sm);
-    color: var(--text-secondary);
+    color: var(--gris);
+}
+
+.pickerInput:focus-within {
+    outline: 2px solid var(--focus);
+    outline-offset: 1px;
 }
 
 .pickerInput input {
     flex: 1;
     min-width: 0;
-    min-height: 34px;
+    min-height: 42px;
     background: none;
     border: none;
     outline: none;
-    color: var(--text-primary);
+    color: var(--encre);
     font: inherit;
-    font-size: 13px;
+    font-size: 14px;
 }
 
 .dropdown {
@@ -563,19 +511,18 @@
     max-height: 280px;
     overflow-y: auto;
     padding: 6px;
-    background: var(--bg-card);
-    border: 1px solid var(--border-primary);
+    background: var(--fond);
+    border: 1px solid var(--trait);
     border-radius: var(--radius-md);
-    box-shadow: var(--shadow-lg);
+    box-shadow: var(--ombre);
 }
 
 .dropdownHeader {
     margin: 6px 8px 4px;
-    font-size: 11px;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-    color: var(--text-secondary);
+    font-family: var(--police-section);
+    font-size: 13px;
+    line-height: 18px;
+    font-weight: 400;
 }
 
 .dropdownItem {
@@ -588,7 +535,7 @@
     background: none;
     border: none;
     border-radius: var(--radius-sm);
-    color: var(--text-primary);
+    color: var(--encre);
     font-size: 14px;
     text-align: left;
     cursor: pointer;
@@ -596,7 +543,7 @@
 
 .dropdownItem:hover,
 .dropdownItem:focus-visible {
-    background: var(--bg-card-hover);
+    background: var(--fond-sourd);
 }
 
 .dropdownItem .avatar {
@@ -607,13 +554,13 @@
     margin-left: auto;
     padding-left: 8px;
     font-size: 12px;
-    color: var(--text-secondary);
+    color: var(--gris);
 }
 
 .dropdownEmpty {
     margin: 8px;
-    font-size: 13px;
-    color: var(--text-secondary);
+    font-size: 14px;
+    color: var(--gris);
 }
 
 .files {
@@ -627,7 +574,7 @@
     align-items: center;
     gap: 10px;
     padding: 6px 0;
-    color: var(--text-secondary);
+    color: var(--gris);
 }
 
 .fileInfo {
@@ -635,8 +582,8 @@
     flex-direction: column;
     flex: 1;
     min-width: 0;
-    font-size: 13px;
-    color: var(--text-primary);
+    font-size: 14px;
+    color: var(--encre);
     overflow-wrap: anywhere;
 }
 
@@ -645,35 +592,21 @@
     padding-left: 0;
 }
 
-.iconBtn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-width: 44px;
-    min-height: 44px;
-    padding: 0 10px;
-}
-
 .drop {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: 6px;
     padding: 14px;
-    border: 1px dashed var(--border-hover);
+    border: 1px dashed var(--trait-fort);
     border-radius: var(--radius-md);
-    color: var(--text-secondary);
-    font-size: 13px;
+    color: var(--gris);
+    font-size: 14px;
 }
 
 .drop .dropdownMeta {
     margin-left: 0;
     width: 100%;
-}
-
-.danger {
-    margin-right: auto;
-    color: var(--crf-red);
 }
 
 /* ── Adaptatif ──────────────────────────────────────────────────── */
@@ -737,7 +670,7 @@
         position: fixed;
         inset: 0;
         z-index: 1000;
-        background: rgba(0, 0, 0, 0.45);
+        background: var(--voile);
     }
 
     .statusMenu {
@@ -761,4 +694,26 @@
         min-height: 48px;
         font-size: 15px;
     }
+}
+
+.emptyText {
+    margin-bottom: 16px;
+}
+
+/* « Supprimer » à gauche du pied de fenêtre, loin d'« Enregistrer ». */
+.pushStart {
+    margin-right: auto;
+}
+
+@media (pointer: coarse) {
+    .statusPill {
+        min-height: 44px;
+    }
+}
+
+/* Utilisé par la fiche véhicule (VehicleFleetHistory). */
+.error {
+    margin: 8px 0;
+    font-size: 14px;
+    color: var(--danger-texte);
 }

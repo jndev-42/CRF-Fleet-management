@@ -36,7 +36,7 @@ export default function DossierStatusControl({ dossier, busy, onPatch }: Props) 
                 {dossier.closeReason && (
                     <span className={styles.closeReason}>Motif : {CLOSE_REASON_LABELS[dossier.closeReason]}</span>
                 )}
-                <button type="button" className="btn btn-primary" disabled={busy} onClick={() => onPatch({ status: 'OPEN' })}>
+                <button type="button" className="btn btn-secondary" disabled={busy} onClick={() => onPatch({ status: 'OPEN' })}>
                     <RotateCcw size={16} aria-hidden="true" /> Rouvrir le dossier
                 </button>
             </>

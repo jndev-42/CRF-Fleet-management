@@ -1,10 +1,12 @@
 'use client';
 
 import { useEffect, useState, useCallback } from 'react';
+import { CalendarX, Minus, Plus, Trash2, X } from 'lucide-react';
 import { useSession } from 'next-auth/react';
 import { canManageInventory } from '@/lib/roles';
+import StatusBadge from '@/components/ui/StatusBadge';
 import { useEscapeKey } from '@/lib/hooks/useEscapeKey';
-import styles from './ItemBatchesModal.module.css';
+import styles from './modals.module.css';
 
 interface Batch {
     id: string;
@@ -151,11 +153,13 @@ export default function ItemBatchesModal({ itemId, itemName, onClose, onBatchDel
     };
 
     return (
-        <div className={`modal-overlay ${styles.overlay}`} onClick={onClose}>
-            <div className={`modal ${styles.modal}`} onClick={_e => _e.stopPropagation()}>
+        <div className="modal-overlay" onClick={onClose}>
+            <div className="modal" onClick={_e => _e.stopPropagation()}>
                 <div className="modal-header">
-                    <h2 className="modal-title">Détails des lots — {itemName}</h2>
-                    <button className="modal-close" onClick={onClose}>✕</button>
+                    <h2 className="modal-title">{`Détails des lots — ${itemName}`}</h2>
+                    <button type="button" className="modal-close" onClick={onClose} aria-label="Fermer la fenêtre">
+                        <X size={20} aria-hidden="true" />
+                    </button>
                 </div>
                 <div className="modal-body">
                     {loading ? (
@@ -167,12 +171,13 @@ export default function ItemBatchesModal({ itemId, itemName, onClose, onBatchDel
                             </div>
 
                             {batches.length > 0 && (
+                                <div className={styles.tableWrapper}>
                                 <table className={styles.table}>
                                     <thead>
-                                        <tr className={styles.headRow}>
-                                            <th className={styles.headCell}>Date de péremption</th>
-                                            <th className={styles.headCellRight}>Quantité</th>
-                                            {isAdmin && <th className={styles.headCellAction}>Action</th>}
+                                        <tr>
+                                            <th>Date de péremption</th>
+                                            <th className={styles.number}>Quantité</th>
+                                            {isAdmin && <th>Action</th>}
                                         </tr>
                                     </thead>
                                     <tbody>
@@ -181,26 +186,24 @@ export default function ItemBatchesModal({ itemId, itemName, onClose, onBatchDel
                                             return (
                                                 <tr
                                                     key={batch.id}
-                                                    className={styles.row}
-                                                    style={{ background: expired ? 'rgba(220,38,38,0.05)' : undefined }}
+                                                    className={expired ? styles.expired : undefined}
                                                 >
-                                                    <td className={styles.dateCell}>
-                                                        <span style={{
-                                                            fontWeight: expired ? 600 : 400,
-                                                            color: expired ? 'var(--status-maintenance)' : undefined,
-                                                        }}>
-                                                            {formatDate(batch.expiryDate)}
-                                                            {expired && ' ⚠️ Périmé'}
+                                                    <td data-label="Péremption">
+                                                        <span>
+                                                            <span className={expired ? styles.late : undefined}>{formatDate(batch.expiryDate)}</span>
+                                                            {expired && (
+                                                                <StatusBadge tone="danger" icon={CalendarX} className={styles.badgeGap}>Périmé</StatusBadge>
+                                                            )}
                                                         </span>
                                                     </td>
-                                                    <td className={styles.qtyCell}>
+                                                    <td className={`${styles.number} ${styles.stacked}`}>
                                                         <div className={styles.qtyControls}>
                                                             {isAdmin && (
                                                                 <>
                                                                     <button
                                                                         onClick={() => handleAdjustBatchQuantity(batch.id, -10)}
                                                                         disabled={adjustingBatch[batch.id] || batch.quantity < 10}
-                                                                        className={`${styles.qtyBtn} ${styles.qtyBtnTen}`}
+                                                                        className={styles.qtyBtn}
                                                                         title="-10"
                                                                     >
                                                                         -10
@@ -208,10 +211,11 @@ export default function ItemBatchesModal({ itemId, itemName, onClose, onBatchDel
                                                                     <button
                                                                         onClick={() => handleAdjustBatchQuantity(batch.id, -1)}
                                                                         disabled={adjustingBatch[batch.id] || batch.quantity <= 0}
-                                                                        className={`${styles.qtyBtn} ${styles.qtyBtnUnit}`}
+                                                                        className={styles.qtyBtn}
                                                                         title="-1"
+                                                                        aria-label="-1"
                                                                     >
-                                                                        -
+                                                                        <Minus size={16} aria-hidden="true" />
                                                                     </button>
                                                                 </>
                                                             )}
@@ -221,15 +225,16 @@ export default function ItemBatchesModal({ itemId, itemName, onClose, onBatchDel
                                                                     <button
                                                                         onClick={() => handleAdjustBatchQuantity(batch.id, 1)}
                                                                         disabled={adjustingBatch[batch.id]}
-                                                                        className={`${styles.qtyBtn} ${styles.qtyBtnUnit}`}
+                                                                        className={styles.qtyBtn}
                                                                         title="+1"
+                                                                        aria-label="+1"
                                                                     >
-                                                                        +
+                                                                        <Plus size={16} aria-hidden="true" />
                                                                     </button>
                                                                     <button
                                                                         onClick={() => handleAdjustBatchQuantity(batch.id, 10)}
                                                                         disabled={adjustingBatch[batch.id]}
-                                                                        className={`${styles.qtyBtn} ${styles.qtyBtnTen}`}
+                                                                        className={styles.qtyBtn}
                                                                         title="+10"
                                                                     >
                                                                         +10
@@ -239,14 +244,15 @@ export default function ItemBatchesModal({ itemId, itemName, onClose, onBatchDel
                                                         </div>
                                                     </td>
                                                     {isAdmin && (
-                                                        <td className={styles.actionCell}>
+                                                        <td>
                                                             {expired && (
                                                                 <button
                                                                     onClick={() => handleDeleteBatch(batch)}
                                                                     disabled={deleting[batch.id]}
-                                                                    className={styles.deleteBtn}
+                                                                    className="btn btn-danger btn-sm"
                                                                 >
-                                                                    {deleting[batch.id] ? '...' : '🗑 Supprimer'}
+                                                                    <Trash2 size={16} aria-hidden="true" />
+                                                                    {deleting[batch.id] ? '...' : 'Supprimer'}
                                                                 </button>
                                                             )}
                                                         </td>
@@ -256,14 +262,15 @@ export default function ItemBatchesModal({ itemId, itemName, onClose, onBatchDel
                                         })}
                                     </tbody>
                                 </table>
+                                </div>
                             )}
 
-                            <div className={styles.addBatchBox}>
+                            <div className={styles.addBatch}>
                                 <h3 className={styles.addBatchTitle}>Ajouter une date de péremption</h3>
                                 <form onSubmit={handleAddBatch}>
                                     <div className={styles.fieldRow}>
-                                        <div className={styles.fieldDate}>
-                                            <label className={styles.fieldLabel}>Date</label>
+                                        <div className="form-group">
+                                            <label className="form-label">Date</label>
                                             <input
                                                 type="date"
                                                 className="form-input"
@@ -272,8 +279,8 @@ export default function ItemBatchesModal({ itemId, itemName, onClose, onBatchDel
                                                 required
                                             />
                                         </div>
-                                        <div className={styles.fieldQty}>
-                                            <label className={styles.fieldLabel}>Qté</label>
+                                        <div className="form-group">
+                                            <label className="form-label">Qté</label>
                                             <input
                                                 type="number"
                                                 className="form-input"
@@ -284,8 +291,8 @@ export default function ItemBatchesModal({ itemId, itemName, onClose, onBatchDel
                                             />
                                         </div>
                                     </div>
-                                    <div className={styles.checkboxRow}>
-                                        <label className={styles.checkboxLabel}>
+                                    <div>
+                                        <label className={styles.checkbox}>
                                             <input
                                                 type="checkbox"
                                                 checked={deductFromNoDate}
@@ -296,7 +303,7 @@ export default function ItemBatchesModal({ itemId, itemName, onClose, onBatchDel
                                     </div>
                                     <button
                                         type="submit"
-                                        className={`btn btn-primary ${styles.submitBtn}`}
+                                        className={`btn btn-primary ${styles.fullWidth}`}
                                         disabled={submitting}
                                     >
                                         {submitting ? 'Enregistrement...' : 'Enregistrer'}

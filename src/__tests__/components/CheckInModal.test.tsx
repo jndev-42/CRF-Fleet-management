@@ -218,7 +218,7 @@ describe('CheckInModal', () => {
         await screen.findByDisplayValue('12000');
         const select = screen.getByLabelText('Type de désinfection *') as HTMLSelectElement;
         expect(Array.from(select.options).map(o => o.value)).toEqual(['simple', 'aucune']);
-        expect(screen.getByText('La désinfection complète se fait par la mission 🧴 Désinfection.')).toBeTruthy();
+        expect(screen.getByText('La désinfection complète se fait par la mission Désinfection.')).toBeTruthy();
     });
 
     it('non-VPSP avec desinfTracking : propose Simple, Complète et Pas de désinf', async () => {
@@ -228,7 +228,7 @@ describe('CheckInModal', () => {
         await screen.findByDisplayValue('12000');
         const select = screen.getByLabelText('Type de désinfection *') as HTMLSelectElement;
         expect(Array.from(select.options).map(o => o.value)).toEqual(['simple', 'complète', 'aucune']);
-        expect(screen.queryByText('La désinfection complète se fait par la mission 🧴 Désinfection.')).toBeNull();
+        expect(screen.queryByText('La désinfection complète se fait par la mission Désinfection.')).toBeNull();
     });
 
     it('« Pas de désinf » masque le lot et envoie le retour sans lot', async () => {
@@ -347,7 +347,7 @@ describe('CheckInModal', () => {
             fireEvent.change(screen.getByLabelText(/Kilométrage actuel/), { target: { value: '12400' } });
             fireEvent.click(screen.getByRole('button', { name: /Rendre le véhicule/ }));
 
-            expect(await screen.findByText('⚠️ Kilométrage inhabituel')).toBeTruthy();
+            expect(await screen.findByText(/Kilométrage inhabituel/)).toBeTruthy();
             expect(fetchMock.mock.calls.some(c => (c[1] as RequestInit)?.method === 'PATCH')).toBe(false);
 
             fireEvent.click(screen.getByRole('button', { name: 'Confirmer quand même' }));
@@ -369,10 +369,10 @@ describe('CheckInModal', () => {
             fireEvent.change(screen.getByLabelText(/Kilométrage actuel/), { target: { value: '12400' } });
             fireEvent.click(screen.getByRole('button', { name: /Rendre le véhicule/ }));
 
-            await screen.findByText('⚠️ Kilométrage inhabituel');
+            await screen.findByText(/Kilométrage inhabituel/);
             fireEvent.click(screen.getByRole('button', { name: 'Corriger' }));
 
-            await waitFor(() => expect(screen.queryByText('⚠️ Kilométrage inhabituel')).toBeNull());
+            await waitFor(() => expect(screen.queryByText(/Kilométrage inhabituel/)).toBeNull());
             expect(fetchMock.mock.calls.some(c => (c[1] as RequestInit)?.method === 'PATCH')).toBe(false);
         });
 
@@ -387,7 +387,7 @@ describe('CheckInModal', () => {
             fireEvent.change(screen.getByLabelText(/Kilométrage actuel/), { target: { value: '12400' } });
             fireEvent.click(screen.getByRole('button', { name: /Rendre le véhicule/ }));
 
-            await screen.findByText('⚠️ Kilométrage inhabituel');
+            await screen.findByText(/Kilométrage inhabituel/);
             expect(uploadMediaSafely).not.toHaveBeenCalled();
         });
 
@@ -425,7 +425,7 @@ describe('CheckInModal', () => {
             fireEvent.click(screen.getByRole('button', { name: /Rendre le véhicule/ }));
 
             // La modale est peuplée depuis le corps 400, jamais par recalcul local.
-            expect(await screen.findByText('⚠️ Kilométrage inhabituel')).toBeTruthy();
+            expect(await screen.findByText(/Kilométrage inhabituel/)).toBeTruthy();
             expect(screen.getByText(/480 km parcourus en 2 jours/)).toBeTruthy();
             expect(screen.getByText(/Plafond attendu : 300 km/)).toBeTruthy();
 
@@ -496,19 +496,19 @@ describe('CheckInModal', () => {
             // Delta 100 : sous le seuil local, le 400 vient donc du serveur.
             fireEvent.change(screen.getByLabelText(/Kilométrage actuel/), { target: { value: '12100' } });
             fireEvent.click(screen.getByRole('button', { name: /Rendre le véhicule/ }));
-            await screen.findByText('⚠️ Kilométrage inhabituel');
+            await screen.findByText(/Kilométrage inhabituel/);
 
             // Confirmation : le second 400 doit tomber dans le garde anti-boucle (alerte brute).
             fireEvent.click(screen.getByRole('button', { name: 'Confirmer quand même' }));
             await waitFor(() => expect(alertSpy).toHaveBeenCalled());
-            expect(screen.queryByText('⚠️ Kilométrage inhabituel')).toBeNull();
+            expect(screen.queryByText(/Kilométrage inhabituel/)).toBeNull();
 
             // L'utilisateur corrige : le garde doit être réarmé, sinon plus aucune
             // anomalie ultérieure ne serait confirmable et le véhicule resterait IN_USE.
             fireEvent.change(screen.getByLabelText(/Kilométrage actuel/), { target: { value: '12050' } });
             fireEvent.click(screen.getByRole('button', { name: /Rendre le véhicule/ }));
 
-            expect(await screen.findByText('⚠️ Kilométrage inhabituel')).toBeTruthy();
+            expect(await screen.findByText(/Kilométrage inhabituel/)).toBeTruthy();
             expect(fetchMock.mock.calls.filter(c => (c[1] as RequestInit)?.method === 'PATCH').length).toBe(3);
             alertSpy.mockRestore();
         });
@@ -553,11 +553,11 @@ describe('CheckInModal', () => {
             fireEvent.change(screen.getByLabelText(/Kilométrage actuel/), { target: { value: '12100' } });
             fireEvent.click(screen.getByRole('button', { name: /Rendre le véhicule/ }));
 
-            await screen.findByText('⚠️ Kilométrage inhabituel');
+            await screen.findByText(/Kilométrage inhabituel/);
             expect(uploadMediaSafely).toHaveBeenCalledTimes(1);
 
             fireEvent.click(screen.getByRole('button', { name: 'Corriger' }));
-            await waitFor(() => expect(screen.queryByText('⚠️ Kilométrage inhabituel')).toBeNull());
+            await waitFor(() => expect(screen.queryByText(/Kilométrage inhabituel/)).toBeNull());
 
             // Nouveau jeu de photos : le dossier Drive déjà créé ne correspond plus.
             // Sans invalidation du ref, cette photo ne partirait jamais, sans erreur.
@@ -576,9 +576,9 @@ describe('CheckInModal', () => {
         render(<CheckInModal vehicle={mockVehicle} trip={mockTrip} onClose={vi.fn()} onSuccess={vi.fn()} />);
 
         await screen.findByDisplayValue('12000');
-        fireEvent.click(screen.getByRole('button', { name: '🚨 Signaler incident' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Signaler incident' }));
 
-        expect(await screen.findByText('🚨 Déclarer un incident')).toBeTruthy();
+        expect(await screen.findByText('Déclarer un incident')).toBeTruthy();
     });
 });
 
@@ -623,7 +623,7 @@ describe('CheckInModal — photos obligatoires au retour', () => {
 
         await submit();
         await waitFor(() => expect(patchCalls(fetchMock)).toHaveLength(1));
-        expect(screen.queryByText('📸 Photos obligatoires')).toBeNull();
+        expect(screen.queryByText('Photos obligatoires')).toBeNull();
         expect(patchBody(fetchMock).photosSkipped).toBeUndefined();
     });
 
@@ -639,11 +639,11 @@ describe('CheckInModal — photos obligatoires au retour', () => {
         render(<CheckInModal vehicle={requiredVehicle} trip={mockTrip} onClose={vi.fn()} onSuccess={vi.fn()} />);
         await submit();
 
-        expect(await screen.findByText('📸 Photos obligatoires')).toBeTruthy();
+        expect(await screen.findByText('Photos obligatoires')).toBeTruthy();
         expect(patchCalls(fetchMock)).toHaveLength(0);
 
         fireEvent.click(screen.getByRole('button', { name: /Prendre des photos/ }));
-        await waitFor(() => expect(screen.queryByText('📸 Photos obligatoires')).toBeNull());
+        await waitFor(() => expect(screen.queryByText('Photos obligatoires')).toBeNull());
         expect(patchCalls(fetchMock)).toHaveLength(0);
     });
 
@@ -651,7 +651,7 @@ describe('CheckInModal — photos obligatoires au retour', () => {
         mockFetch();
         render(<CheckInModal vehicle={requiredVehicle} trip={mockTrip} onClose={vi.fn()} onSuccess={vi.fn()} />);
         await submit();
-        const dialog = (await screen.findByText('📸 Photos obligatoires')).closest('[role="dialog"]') as HTMLElement;
+        const dialog = (await screen.findByText('Photos obligatoires')).closest('[role="dialog"]') as HTMLElement;
         expect(dialog.textContent).toContain('au retour');
         expect(dialog.textContent).not.toContain('départ');
     });
@@ -675,7 +675,7 @@ describe('CheckInModal — photos obligatoires au retour', () => {
         fireEvent.click(screen.getByRole('button', { name: /Rendre le véhicule/ }));
 
         await waitFor(() => expect(patchCalls(fetchMock)).toHaveLength(1));
-        expect(screen.queryByText('📸 Photos obligatoires')).toBeNull();
+        expect(screen.queryByText('Photos obligatoires')).toBeNull();
         expect(patchBody(fetchMock).photosSkipped).toBeUndefined();
     });
 
@@ -697,10 +697,10 @@ describe('CheckInModal — photos obligatoires au retour', () => {
         const onClose = vi.fn();
         render(<CheckInModal vehicle={requiredVehicle} trip={mockTrip} onClose={onClose} onSuccess={vi.fn()} />);
         await submit();
-        await screen.findByText('📸 Photos obligatoires');
+        await screen.findByText('Photos obligatoires');
 
         fireEvent.keyDown(window, { key: 'Escape' });
-        await waitFor(() => expect(screen.queryByText('📸 Photos obligatoires')).toBeNull());
+        await waitFor(() => expect(screen.queryByText('Photos obligatoires')).toBeNull());
         expect(onClose).not.toHaveBeenCalled();
     });
 
@@ -712,13 +712,13 @@ describe('CheckInModal — photos obligatoires au retour', () => {
         fireEvent.click(screen.getByRole('button', { name: /Rendre le véhicule/ }));
 
         // 1re fenêtre : photos ; la fenêtre d'anomalie n'est pas encore là.
-        await screen.findByText('📸 Photos obligatoires');
-        expect(screen.queryByText('⚠️ Kilométrage inhabituel')).toBeNull();
+        await screen.findByText('Photos obligatoires');
+        expect(screen.queryByText(/Kilométrage inhabituel/)).toBeNull();
         fireEvent.click(screen.getByRole('button', { name: /Continuer sans photo/ }));
 
         // 2e fenêtre : anomalie, toujours aucune requête.
-        await screen.findByText('⚠️ Kilométrage inhabituel');
-        expect(screen.queryByText('📸 Photos obligatoires')).toBeNull();
+        await screen.findByText(/Kilométrage inhabituel/);
+        expect(screen.queryByText('Photos obligatoires')).toBeNull();
         expect(patchCalls(fetchMock)).toHaveLength(0);
         fireEvent.click(screen.getByRole('button', { name: 'Confirmer quand même' }));
 
@@ -753,7 +753,7 @@ describe('CheckInModal — photos obligatoires au retour', () => {
         await submit();
 
         fireEvent.click(await screen.findByRole('button', { name: /Continuer sans photo/ }));
-        await screen.findByText('⚠️ Kilométrage inhabituel');
+        await screen.findByText(/Kilométrage inhabituel/);
         fireEvent.click(screen.getByRole('button', { name: 'Confirmer quand même' }));
 
         await waitFor(() => expect(patchCalls(fetchMock)).toHaveLength(2));

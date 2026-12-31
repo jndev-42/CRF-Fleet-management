@@ -60,7 +60,7 @@ describe('missionTypesForVehicle', () => {
 
 describe('missionTypeLabel', () => {
     it('décore la désinfection', () => {
-        expect(missionTypeLabel('Désinfection')).toBe('🧴 Désinfection');
+        expect(missionTypeLabel('Désinfection')).toBe('Désinfection');
     });
 
     it('laisse les autres types tels quels', () => {

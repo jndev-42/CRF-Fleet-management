@@ -1,6 +1,8 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { CircleCheck, Shirt, TriangleAlert, WashingMachine } from 'lucide-react';
+import StatusBadge from '@/components/ui/StatusBadge';
 import type { HistoryEvent, HistoryPage, HistoryTypeFilter } from '@/lib/uniforms/history';
 import { UNIFORMS_CHANGED_EVENT, formatDateTime } from './events';
 import styles from './uniforms.module.css';
@@ -25,7 +27,7 @@ function EventLine({ event }: { event: HistoryEvent }) {
     if (event.type === 'loan') {
         return (
             <>
-                <span className={styles.badgeOpen}>Emprunt</span>{' '}
+                <StatusBadge tone="attente" icon={Shirt}>Emprunt</StatusBadge>{' '}
                 <strong>{who}</strong> a emprunté {pieces}
                 {event.source === 'qr' ? ' (via QR)' : ''}
             </>
@@ -35,8 +37,8 @@ function EventLine({ event }: { event: HistoryEvent }) {
         return (
             <>
                 {event.returnedClean
-                    ? <span className={styles.badgeClean}>Rendu propre</span>
-                    : <span className={styles.badgeDirty}>Rendu sale</span>}{' '}
+                    ? <StatusBadge tone="succes" icon={CircleCheck}>Rendu propre</StatusBadge>
+                    : <StatusBadge tone="attention" icon={TriangleAlert}>Rendu sale</StatusBadge>}{' '}
                 <strong>{who}</strong> a rendu {pieces}
                 {event.returnComment && <div className={styles.pieceMeta}>{event.returnComment}</div>}
             </>
@@ -44,7 +46,7 @@ function EventLine({ event }: { event: HistoryEvent }) {
     }
     return (
         <>
-            <span className={styles.badgeClean}>Lavage</span>{' '}
+            <StatusBadge tone="info" icon={WashingMachine}>Lavage</StatusBadge>{' '}
             {pieces}{event.washedByName ? <> lavé par <strong>{event.washedByName}</strong></> : ' lavé'}
             <div className={styles.pieceMeta}>Emprunté par {who}</div>
         </>
@@ -162,7 +164,7 @@ export default function UniformHistory() {
     return (
         <div className={styles.section}>
             <div className={styles.toolbar}>
-                <div className="filters-bar" role="tablist" aria-label="Type d'événement">
+                <div className={styles.filters} role="tablist" aria-label="Type d'événement">
                     {FILTERS.map(f => (
                         <button
                             key={f.value}
@@ -187,12 +189,14 @@ export default function UniformHistory() {
                 />
             </div>
 
-            {error && <div className={styles.errorBox} role="alert"><span className={styles.errorText}>{error}</span></div>}
+            {error && <div className={`alerte danger ${styles.message}`} role="alert">
+                    <TriangleAlert size={18} aria-hidden="true" />
+                    <span className={styles.errorText}>{error}</span></div>}
 
             {loading ? (
                 <div className={styles.loading} role="status">Chargement…</div>
             ) : events.length === 0 ? (
-                !error && <div className={styles.emptyState}>Aucun événement.</div>
+                !error && <div className="empty-state">Aucun événement.</div>
             ) : (
                 <>
                     <ul className={styles.eventList}>

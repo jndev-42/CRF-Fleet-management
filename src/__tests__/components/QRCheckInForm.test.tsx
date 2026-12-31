@@ -140,7 +140,7 @@ describe('CheckInForm (QR) — désinfection à chaque retour d\'un VPSP (desinf
     });
 
     const typeSelect = () => screen.getByText('Type de désinfection *').parentElement!.querySelector('select') as HTMLSelectElement;
-    const helpText = 'La désinfection complète se fait par la mission 🧴 Désinfection.';
+    const helpText = 'La désinfection complète se fait par la mission Désinfection.';
 
     it('VPSP avec desinfOnReturn : propose Simple et Pas de désinf (pas Complète) avec une aide', async () => {
         render(<CheckInForm vehicle={{ ...vehicle, desinfOnReturn: true, activeTrip: { ...trip, missionType: 'DPS' } }} token="tok-1" onSuccess={vi.fn()} />);

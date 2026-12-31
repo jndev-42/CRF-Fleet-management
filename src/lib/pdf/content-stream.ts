@@ -53,7 +53,7 @@ export function contentStreams(pdf: Buffer): string {
  * Rectangle peint avec la couleur donnée, en coordonnées de PAGE
  * (`[x1, y1, x2, y2]`, origine en bas à gauche).
  *
- * ⚠️ SUIVRE LA MATRICE COURANTE EST INDISPENSABLE. `@react-pdf/renderer` imbrique
+ * ATTENTION : SUIVRE LA MATRICE COURANTE EST INDISPENSABLE. `@react-pdf/renderer` imbrique
  * chaque bloc dans un `q … cm … Q` : deux colonnes voisines émettent des
  * coordonnées locales IDENTIQUES, seule la translation englobante les distingue.
  * Lire les nombres de l'opérateur `re` sans composer les transformations

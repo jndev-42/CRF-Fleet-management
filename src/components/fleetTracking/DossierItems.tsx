@@ -7,6 +7,7 @@ import type { TaskAttachment } from '@/lib/fleetTracking/tasks';
 import DossierItemRow from './DossierItemRow';
 import { DOSSIERS_URL } from './useFleetDossiers';
 import { readError } from './useFleetContacts';
+import ErrorAlert from './ErrorAlert';
 import styles from './dossiers.module.css';
 import taskStyles from './tasks.module.css';
 
@@ -67,7 +68,7 @@ export default function DossierItems({ dossier, onUpdate, onAttachmentAdded }: P
                     <label className={taskStyles.srOnly} htmlFor="dossier-item-label">Libellé de la pièce</label>
                     <input id="dossier-item-label" className="form-input" autoFocus value={label} maxLength={MAX_ITEM_LABEL}
                         placeholder="Référence du sinistre, devis, facture…" onChange={e => setLabel(e.target.value)} />
-                    <button type="submit" className="btn btn-primary" disabled={busy}>Ajouter</button>
+                    <button type="submit" className="btn btn-secondary" disabled={busy}>Ajouter</button>
                 </form>
             )}
             {dossier.items.length === 0 && !adding && <p className={taskStyles.dim}>Aucune pièce à récupérer.</p>}
@@ -85,7 +86,7 @@ export default function DossierItems({ dossier, onUpdate, onAttachmentAdded }: P
                     />
                 ))}
             </ul>
-            {error && <p role="alert" className={taskStyles.error}>{error}</p>}
+            {error && <ErrorAlert>{error}</ErrorAlert>}
         </section>
     );
 }

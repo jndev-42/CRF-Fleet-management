@@ -16,10 +16,10 @@ import { describe, it, expect, vi } from 'vitest';
 import VehicleDetailBanners from '@/app/vehicles/[id]/VehicleDetailBanners';
 import type { Trip, Vehicle } from '@/app/vehicles/[id]/types';
 
-const MAINTENANCE_TEXT = '🔧 Ce véhicule est actuellement en maintenance';
-const MISSION_TEXT = '🧑‍✈️ En mission avec Marie Curie';
-const RETURN_LABEL = '✅ Rendre';
-const END_MAINTENANCE_LABEL = '✅ Remettre en service';
+const MAINTENANCE_TEXT = 'Ce véhicule est actuellement en maintenance';
+const MISSION_TEXT = 'En mission avec Marie Curie';
+const RETURN_LABEL = 'Rendre';
+const END_MAINTENANCE_LABEL = 'Remettre en service';
 
 const activeMaintenance = {
     id: 'm-1',

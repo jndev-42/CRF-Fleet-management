@@ -1,7 +1,7 @@
 ---
 name: Martine, charte Croix-Rouge
 description: Langue visuelle des documents du pôle DPS, reprise de Derogator, avec un mode nuit et trois thèmes saisonniers.
-status: draft
+status: final
 updated: 2026-12-31
 colors:
   rouge: '#e30613'

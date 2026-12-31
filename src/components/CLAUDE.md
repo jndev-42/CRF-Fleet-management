@@ -25,11 +25,15 @@ Split at natural concern boundaries — not to hit a number. A 160-line componen
 2. **CSS Modules** (`.module.css` co-located) — component-specific layout/styles
 3. **Inline styles** — only for dynamic values; always use CSS variables
 
-## Icons — lucide-react only
+Charter tokens (`--encre`, `--fond`, `--succes-fond`/`--succes-texte`…) live in `src/app/globals.css`; contract: `_bmad-output/planning-artifacts/ux-designs/ux-system-charte-crf/DESIGN.md`. No hard-coded colour, one `btn-primary` per view, no shadow or gradient (`var(--ombre)` only for what floats).
+
+## Icons — lucide-react, never an emoji
 ```tsx
-import { Car, CheckCircle } from 'lucide-react';
-<Car size={18} />
+import { Car } from 'lucide-react';
+import { VpspIcon, VehicleTypeIcon } from '@/components/icons'; // drawn on the same grid
+<Car size={18} aria-hidden="true" />
 ```
+Status = `<StatusBadge tone icon>` (icon **and** word). No red cross or medical cross icon. Where an icon is impossible (`<option>`, notification, mail), the word is enough. `src/__tests__/unit/no-emoji.test.ts` enforces it.
 
 ## Language
 All user-facing text in **French**.

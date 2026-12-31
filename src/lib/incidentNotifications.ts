@@ -43,7 +43,7 @@ export async function notifyIncidentSubmitted({
         const { sendPushNotification } = await import('@/lib/push');
         await sendPushNotification({
             roles: ['PRESIDENT', ROLES.RESP_VEHICULE],
-            headings: { fr: `🚨 ${label} déclaré`, en: `🚨 Incident reported` },
+            headings: { fr: `${label} déclaré`, en: `Incident reported` },
             contents: {
                 fr: `${label} déclaré sur ${vehicleName}.`,
                 en: `Incident reported on ${vehicleName}.`,

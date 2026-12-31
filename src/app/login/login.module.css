@@ -1,0 +1,85 @@
+.screen {
+    display: grid;
+    place-items: center;
+    min-height: calc(100dvh - 220px);
+}
+
+.card {
+    display: grid;
+    justify-items: start;
+    gap: 16px;
+    width: 100%;
+    max-width: 440px;
+    padding: 24px;
+    background: var(--fond);
+    border: 1px solid var(--trait);
+    border-radius: var(--radius-xl);
+    box-shadow: var(--ombre);
+    font-size: 15px;
+}
+
+.card > div,
+.card > section,
+.card > form {
+    width: 100%;
+}
+
+.note,
+.legal {
+    font-size: 13px;
+    line-height: 20px;
+    color: var(--gris);
+}
+
+.note {
+    margin-bottom: 12px;
+}
+
+.legal {
+    padding-top: 16px;
+    border-top: 1px solid var(--trait);
+}
+
+.legal a {
+    color: var(--encre);
+}
+
+.accounts {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 8px;
+}
+
+.account {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    width: 100%;
+    min-height: 44px;
+    padding: 8px 12px;
+    background: var(--fond);
+    border: 1px solid var(--trait-fort);
+    border-radius: var(--radius-sm);
+    color: var(--encre);
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 500;
+    text-align: left;
+    cursor: pointer;
+}
+
+.account:hover {
+    background: var(--fond-page);
+}
+
+.google {
+    width: 100%;
+}
+
+.picker {
+    padding: 16px;
+    background: var(--fond-sourd);
+    border: 1px solid var(--trait);
+    border-radius: var(--radius-md);
+}

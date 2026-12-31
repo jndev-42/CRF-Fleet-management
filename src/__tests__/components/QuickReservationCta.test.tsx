@@ -25,7 +25,7 @@ describe('QuickReservationCta', () => {
         const user = userEvent.setup();
         const { onOpen, button } = renderCta({ state: 'NOMINAL', eligibleCount: 3 });
 
-        expect(button.textContent).toBe('📅 Réserver (3 véhicules)');
+        expect(button.textContent).toBe('Réserver (3 véhicules)');
         expect(button.disabled).toBe(false);
 
         await user.click(button);
@@ -34,14 +34,14 @@ describe('QuickReservationCta', () => {
 
     it('NOMINAL avec un seul véhicule : libellé au singulier', () => {
         const { button } = renderCta({ eligibleCount: 1 });
-        expect(button.textContent).toBe('📅 Réserver (1 véhicule)');
+        expect(button.textContent).toBe('Réserver (1 véhicule)');
     });
 
     it('LOADING : désactivée, libellé de chargement, aucun lien de refus', () => {
         const { button } = renderCta({ state: 'LOADING', message: '', eligibleCount: 0 });
 
         expect(button.disabled).toBe(true);
-        expect(button.textContent).toBe('📅 Réserver…');
+        expect(button.textContent).toBe('Réserver…');
         expect(screen.queryByRole('link')).toBeNull();
     });
 

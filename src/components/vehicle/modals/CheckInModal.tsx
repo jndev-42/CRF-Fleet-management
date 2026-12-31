@@ -1,4 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { CircleCheck, Info, Siren, TriangleAlert, Wifi, X } from 'lucide-react';
+import { DesinfectionIcon } from '@/components/icons';
 import { Trip, Vehicle } from '@/app/vehicles/[id]/types';
 import { isVehicleConnected, formatDate } from '@/app/vehicles/[id]/utils';
 import { useUL } from '@/lib/contexts/ULContext';
@@ -7,9 +9,11 @@ import { DEFAULT_MIN_FUEL_RETURN_PERCENT, fuelThresholdLabel } from '@/lib/maint
 import ChecklistItems from '../ChecklistItems';
 import UserCombobox from '@/components/ui/UserCombobox';
 import PhotoPicker from '@/components/ui/PhotoPicker';
+import StatusBadge from '@/components/ui/StatusBadge';
 import IncidentReportModal from './IncidentReportModal';
 import PhotosRequiredModal from './PhotosRequiredModal';
 import MarineApprovedOverlay from '@/components/ui/MarineApprovedOverlay';
+import styles from './modals.module.css';
 import { uploadMediaSafely } from '@/lib/imageCompression';
 import { useEscapeKey } from '@/lib/hooks/useEscapeKey';
 import MileageAnomalyModal from '@/components/ui/MileageAnomalyModal';
@@ -342,176 +346,182 @@ export default function CheckInModal({ vehicle, trip, onClose, onSuccess, onRefe
                 onClick={(e) => e.stopPropagation()}
             >
                 <div className="modal-header">
-                    <h2 id="modal-checkin-title" className="modal-title">✅ Rendre {vehicle.name}</h2>
-                    <button className="modal-close" onClick={onClose} aria-label="Fermer la modale">✕</button>
+                    <h2 id="modal-checkin-title" className="modal-title">{`Rendre ${vehicle.name}`}</h2>
+                    <button className="modal-close" onClick={onClose} aria-label="Fermer la modale"><X size={20} aria-hidden="true" /></button>
                 </div>
                 <form onSubmit={handleSubmit}>
-                    <div className="modal-body">
-                        <div
-                            style={{
-                                background: 'var(--bg-card)',
-                                borderRadius: 'var(--radius-sm)',
-                                padding: 12,
-                                marginBottom: 20,
-                                fontSize: 13,
-                                color: 'var(--text-secondary)',
-                            }}
-                        >
-                            <div><strong>Chauffeur :</strong> {trip.driverName}</div>
-                            <div><strong>Mission :</strong> {trip.missionType}{trip.missionName ? ` — ${trip.missionName}` : ''}</div>
-                            <div><strong>Départ :</strong> {formatDate(trip.checkOutAt)}</div>
-                            <div><strong>Km au départ :</strong> {trip.mileageOut.toLocaleString('fr-FR')} km</div>
-                        </div>
+                    <div className={`modal-body ${styles.corps}`}>
+                        <dl className={styles.faits}>
+                            <div>
+                                <dt>Chauffeur</dt>
+                                <dd>{trip.driverName}</dd>
+                            </div>
+                            <div>
+                                <dt>Départ</dt>
+                                <dd>{formatDate(trip.checkOutAt)}</dd>
+                            </div>
+                            <div>
+                                <dt>Mission</dt>
+                                <dd>{`${trip.missionType}${trip.missionName ? ` — ${trip.missionName}` : ''}`}</dd>
+                            </div>
+                            <div>
+                                <dt>Km au départ</dt>
+                                <dd>{trip.mileageOut.toLocaleString('fr-FR')} km</dd>
+                            </div>
+                        </dl>
 
-                        {/* Km et parking */}
-                        <div className="form-row">
+                        <section className={styles.section}>
+                            <h3 className={styles.sectionTitre}>Relevé au retour</h3>
+                            <div className="form-row">
+                                {(manualEntry || !connected) && (
+                                    <div className="form-group">
+                                        <label className="form-label" htmlFor="checkin-mileage">
+                                            Kilométrage actuel *
+                                            {loadingRenault && <span className={styles.precision}>Chargement...</span>}
+                                            {connected && !loadingRenault && !renaultError && <StatusBadge tone="succes" icon={Wifi} className={styles.etatConnexion}>Connecté</StatusBadge>}
+                                            {renaultError && <StatusBadge tone="danger" icon={TriangleAlert} className={styles.etatConnexion}>Renault injoignable</StatusBadge>}
+                                        </label>
+                                        <input
+                                            id="checkin-mileage"
+                                            className="form-input"
+                                            type="number"
+                                            min={trip.mileageOut}
+                                            value={form.mileageIn}
+                                            onChange={(e) => {
+                                                // Nouvelle valeur = nouvelle décision : la confirmation
+                                                // précédente ne doit pas court-circuiter la modale.
+                                                confirmSentRef.current = false;
+                                                setForm({ ...form, mileageIn: e.target.value === '' ? '' : Number(e.target.value) });
+                                            }}
+                                            style={mileageAnomaly === 'negative' ? { borderColor: 'var(--danger-texte)' } : undefined}
+                                            aria-invalid={mileageAnomaly === 'negative' ? true : undefined}
+                                            required
+                                        />
+                                        {mileageAnomaly === 'negative' ? (
+                                            <div className="form-hint" style={{ color: 'var(--danger-texte)' }}>
+                                                {negativeMileageMessage(trip.mileageOut)}
+                                            </div>
+                                        ) : (
+                                            <div className="form-hint">
+                                                Min: {trip.mileageOut.toLocaleString('fr-FR')} km
+                                            </div>
+                                        )}
+                                    </div>
+                                )}
+                                <div className="form-group">
+                                    <label className="form-label" htmlFor="checkin-parking">Place de stationnement</label>
+                                    <select
+                                        id="checkin-parking"
+                                        className="form-select"
+                                        value={form.parkingInSelection}
+                                        onChange={(e) => setForm({ ...form, parkingInSelection: e.target.value })}
+                                    >
+                                        {defaultParkingSpots.map(spot => (
+                                            <option key={spot} value={spot}>{spot}</option>
+                                        ))}
+                                        <option value="Autre">Autre</option>
+                                    </select>
+                                    {form.parkingInSelection === 'Autre' && (
+                                        <input
+                                            className={`form-input ${styles.champSuivant}`}
+                                            placeholder="Précisez la place..."
+                                            value={form.parkingInCustom}
+                                            onChange={(e) => setForm({ ...form, parkingInCustom: e.target.value })}
+                                            required
+                                        />
+                                    )}
+                                </div>
+                            </div>
+
+                            {/* Essence */}
                             {(manualEntry || !connected) && (
                                 <div className="form-group">
-                                    <label className="form-label" htmlFor="checkin-mileage">
-                                        Kilométrage actuel *
-                                        {loadingRenault && <span style={{ marginLeft: 8, fontSize: 11 }}>⌛ Chargement...</span>}
-                                        {connected && !loadingRenault && !renaultError && <span style={{ marginLeft: 8, color: 'var(--status-available)', fontSize: 11 }}>📡 Connecté</span>}
-                                        {renaultError && <span style={{ marginLeft: 8, color: 'var(--error-text)', fontSize: 11 }}>⚠️ Renault injoignable</span>}
-                                    </label>
+                                    <label className="form-label" htmlFor="checkin-fuel">{vehicle.fuelType === 'Électrique' ? 'Niveau de batterie *' : (vehicle.fuelType === 'Diesel' ? 'Niveau de diesel *' : 'Niveau d\'essence *')} : {form.fuelIn}%</label>
                                     <input
-                                        id="checkin-mileage"
-                                        className="form-input"
-                                        type="number"
-                                        min={trip.mileageOut}
-                                        value={form.mileageIn}
-                                        onChange={(e) => {
-                                            // Nouvelle valeur = nouvelle décision : la confirmation
-                                            // précédente ne doit pas court-circuiter la modale.
-                                            confirmSentRef.current = false;
-                                            setForm({ ...form, mileageIn: e.target.value === '' ? '' : Number(e.target.value) });
-                                        }}
-                                        style={mileageAnomaly === 'negative' ? { borderColor: 'var(--error-text)' } : undefined}
-                                        aria-invalid={mileageAnomaly === 'negative' ? true : undefined}
-                                        required
+                                        id="checkin-fuel"
+                                        type="range"
+                                        className="fuel-slider"
+                                        min={0}
+                                        max={100}
+                                        value={form.fuelIn}
+                                        onChange={(e) => setForm({ ...form, fuelIn: Number(e.target.value) })}
+                                        aria-label={vehicle.fuelType === 'Électrique' ? 'Niveau de batterie' : 'Niveau de carburant'}
+                                        aria-valuemin={0}
+                                        aria-valuemax={100}
+                                        aria-valuenow={form.fuelIn}
                                     />
-                                    {mileageAnomaly === 'negative' ? (
-                                        <div className="form-hint" style={{ color: 'var(--error-text)' }}>
-                                            {negativeMileageMessage(trip.mileageOut)}
-                                        </div>
-                                    ) : (
+                                    <FuelBar level={form.fuelIn} electric={vehicle.fuelType === 'Électrique'} style={{ marginTop: 8 }} />
+                                    {vehicle.fuelType !== 'Électrique' && (
                                         <div className="form-hint">
-                                            Min: {trip.mileageOut.toLocaleString('fr-FR')} km
+                                            En dessous de {fuelThresholdLabel(vehicle.minFuelReturnPercent ?? DEFAULT_MIN_FUEL_RETURN_PERCENT)}, le plein doit être fait avant le retour sinon le signaler
                                         </div>
                                     )}
                                 </div>
                             )}
-                            <div className="form-group">
-                                <label className="form-label" htmlFor="checkin-parking">Place de stationnement</label>
-                                <select
-                                    id="checkin-parking"
-                                    className="form-select"
-                                    value={form.parkingInSelection}
-                                    onChange={(e) => setForm({ ...form, parkingInSelection: e.target.value })}
-                                >
-                                    {defaultParkingSpots.map(spot => (
-                                        <option key={spot} value={spot}>{spot}</option>
-                                    ))}
-                                    <option value="Autre">Autre</option>
-                                </select>
-                                {form.parkingInSelection === 'Autre' && (
-                                    <input
-                                        style={{ marginTop: 8 }}
-                                        className="form-input"
-                                        placeholder="Précisez la place..."
-                                        value={form.parkingInCustom}
-                                        onChange={(e) => setForm({ ...form, parkingInCustom: e.target.value })}
-                                        required
-                                    />
-                                )}
-                            </div>
-                        </div>
 
-                        {/* Essence */}
-                        {(manualEntry || !connected) && (
+                            {connected && (
+                                <div className="form-group">
+                                    <label className={styles.case}>
+                                        <input
+                                            type="checkbox"
+                                            checked={manualEntry}
+                                            onChange={e => setManualEntry(e.target.checked)}
+                                        />
+                                        <span>{renaultError ? 'Renault injoignable : Saisie manuelle obligatoire' : 'Saisir manuellement le kilométrage/carburant'}</span>
+                                    </label>
+                                    {!manualEntry && !renaultError && (
+                                        <div className="form-hint">
+                                            <Info className="icone-texte" aria-hidden="true" />
+                                            Les données remontent automatiquement depuis le véhicule.
+                                        </div>
+                                    )}
+                                </div>
+                            )}
+                        </section>
+
+                        <section className={styles.section}>
+                            <h3 className={styles.sectionTitre}>État du véhicule</h3>
+                            <div className="form-row">
+                                <div className="form-group">
+                                    <label className="form-label" htmlFor="checkin-condition">État du véhicule au retour *</label>
+                                    <select
+                                        id="checkin-condition"
+                                        className="form-select"
+                                        value={form.conditionIn}
+                                        onChange={(e) => setForm({ ...form, conditionIn: e.target.value })}
+                                    >
+                                        <option value="Bon état">Bon état</option>
+                                        <option value="Correct">Correct</option>
+                                        <option value="Dégradé">Dégradé</option>
+                                        <option value="Problème signalé">Problème à signaler</option>
+                                    </select>
+                                </div>
+                                <div className="form-group">
+                                    <label className="form-label" htmlFor="checkin-cleanliness">Propreté du véhicule</label>
+                                    <select
+                                        id="checkin-cleanliness"
+                                        className="form-select"
+                                        value={form.cleanlinessIn}
+                                        onChange={(e) => setForm({ ...form, cleanlinessIn: e.target.value })}
+                                    >
+                                        <option value="Propre">Propre</option>
+                                        <option value="Correct">Correct</option>
+                                        <option value="Sale">Sale</option>
+                                        <option value="Très sale">Très sale</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            {/* Checklists */}
                             <div className="form-group">
-                                <label className="form-label" htmlFor="checkin-fuel">{vehicle.fuelType === 'Électrique' ? 'Niveau de batterie *' : (vehicle.fuelType === 'Diesel' ? 'Niveau de diesel *' : 'Niveau d\'essence *')} : {form.fuelIn}%</label>
-                                <input
-                                    id="checkin-fuel"
-                                    type="range"
-                                    className="fuel-slider"
-                                    min={0}
-                                    max={100}
-                                    value={form.fuelIn}
-                                    onChange={(e) => setForm({ ...form, fuelIn: Number(e.target.value) })}
-                                    aria-label={vehicle.fuelType === 'Électrique' ? 'Niveau de batterie' : 'Niveau de carburant'}
-                                    aria-valuemin={0}
-                                    aria-valuemax={100}
-                                    aria-valuenow={form.fuelIn}
+                                <ChecklistItems
+                                    vehicleId={vehicle.id}
+                                    type="checkin"
+                                    responses={checklistIn}
+                                    onChange={setChecklistIn}
                                 />
-                                <FuelBar level={form.fuelIn} electric={vehicle.fuelType === 'Électrique'} style={{ marginTop: 8 }} />
-                                {vehicle.fuelType !== 'Électrique' && (
-                                    <div className="form-hint">
-                                        En dessous de {fuelThresholdLabel(vehicle.minFuelReturnPercent ?? DEFAULT_MIN_FUEL_RETURN_PERCENT)}, le plein doit être fait avant le retour sinon le signaler
-                                    </div>
-                                )}
                             </div>
-                        )}
-
-                        {connected && (
-                            <div style={{ marginBottom: 20 }}>
-                                <label style={{ display: 'flex', alignItems: 'center', gap: 10, cursor: 'pointer', fontSize: 14, padding: '12px 14px', background: manualEntry ? 'var(--status-maintenance-bg)' : 'rgba(59, 130, 246, 0.05)', borderRadius: 'var(--radius-sm)', border: `1px solid ${manualEntry ? 'rgba(239,68,68,0.4)' : 'rgba(59, 130, 246, 0.2)'}` }}>
-                                    <input
-                                        type="checkbox"
-                                        checked={manualEntry}
-                                        onChange={e => setManualEntry(e.target.checked)}
-                                        style={{ width: 16, height: 16, cursor: 'pointer' }}
-                                    />
-                                    <span>{renaultError ? '⚠️ Renault injoignable : Saisie manuelle obligatoire' : 'Saisir manuellement le kilométrage/carburant'}</span>
-                                </label>
-                                {!manualEntry && !renaultError && (
-                                    <div style={{ marginTop: 8, fontSize: 12, color: 'var(--text-secondary)', paddingLeft: 4 }}>
-                                        ℹ️ Les données remontent automatiquement depuis le véhicule.
-                                    </div>
-                                )}
-                            </div>
-                        )}
-
-                        {/* État et propreté */}
-                        <div className="form-row">
-                            <div className="form-group">
-                                <label className="form-label" htmlFor="checkin-condition">État du véhicule au retour *</label>
-                                <select
-                                    id="checkin-condition"
-                                    className="form-select"
-                                    value={form.conditionIn}
-                                    onChange={(e) => setForm({ ...form, conditionIn: e.target.value })}
-                                >
-                                    <option value="Bon état">✅ Bon état</option>
-                                    <option value="Correct">👍 Correct</option>
-                                    <option value="Dégradé">⚠️ Dégradé</option>
-                                    <option value="Problème signalé">❌ Problème à signaler</option>
-                                </select>
-                            </div>
-                            <div className="form-group">
-                                <label className="form-label" htmlFor="checkin-cleanliness">Propreté du véhicule</label>
-                                <select
-                                    id="checkin-cleanliness"
-                                    className="form-select"
-                                    value={form.cleanlinessIn}
-                                    onChange={(e) => setForm({ ...form, cleanlinessIn: e.target.value })}
-                                >
-                                    <option value="Propre">✨ Propre</option>
-                                    <option value="Correct">👍 Correct</option>
-                                    <option value="Sale">⚠️ Sale</option>
-                                    <option value="Très sale">❌ Très sale</option>
-                                </select>
-                            </div>
-                        </div>
-
-                        {/* Checklists */}
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 20 }}>
-                            <ChecklistItems
-                                vehicleId={vehicle.id}
-                                type="checkin"
-                                responses={checklistIn}
-                                onChange={setChecklistIn}
-                            />
-                        </div>
+                        </section>
 
                         {isMaintenanceTrip && (
                             <CompletedMaintenanceFields
@@ -524,19 +534,12 @@ export default function CheckInModal({ vehicle, trip, onClose, onSuccess, onRefe
 
                         {/* Champs Désinfection — VPSP (mission Désinfection) */}
                         {isDesinf && (
-                            <div
-                                style={{
-                                    marginBottom: 20,
-                                    padding: '14px 16px',
-                                    background: 'rgba(16, 185, 129, 0.05)',
-                                    borderRadius: 'var(--radius-sm)',
-                                    border: '1px solid rgba(16, 185, 129, 0.3)',
-                                }}
-                            >
-                                <div style={{ fontWeight: 600, fontSize: 14, marginBottom: 12, color: 'var(--status-available)' }}>
-                                    🧴 Informations de désinfection
-                                </div>
-                                <div className="form-group" style={{ marginBottom: 12 }}>
+                            <section className={styles.section}>
+                                <h3 className={styles.sectionTitre}>
+                                    <DesinfectionIcon size={18} aria-hidden="true" />
+                                    Informations de désinfection
+                                </h3>
+                                <div className="form-group">
                                     <label className="form-label" htmlFor="checkin-desinf-responsable">
                                         Responsable de la désinf. *
                                     </label>
@@ -562,24 +565,17 @@ export default function CheckInModal({ vehicle, trip, onClose, onSuccess, onRefe
                                         required
                                     />
                                 </div>
-                            </div>
+                            </section>
                         )}
 
                         {/* Champs Désinfection à chaque retour — option activée sur le véhicule (hors mission Désinfection) */}
                         {hasDesinfTracking && (
-                            <div
-                                style={{
-                                    marginBottom: 20,
-                                    padding: '14px 16px',
-                                    background: 'rgba(16, 185, 129, 0.05)',
-                                    borderRadius: 'var(--radius-sm)',
-                                    border: '1px solid rgba(16, 185, 129, 0.3)',
-                                }}
-                            >
-                                <div style={{ fontWeight: 600, fontSize: 14, marginBottom: 12, color: 'var(--status-available)' }}>
-                                    🧴 Désinfection du véhicule
-                                </div>
-                                <div className="form-group" style={{ marginBottom: 12 }}>
+                            <section className={styles.section}>
+                                <h3 className={styles.sectionTitre}>
+                                    <DesinfectionIcon size={18} aria-hidden="true" />
+                                    Désinfection du véhicule
+                                </h3>
+                                <div className="form-group">
                                     <label className="form-label" htmlFor="checkin-desinf-type">
                                         Type de désinfection *
                                     </label>
@@ -595,8 +591,8 @@ export default function CheckInModal({ vehicle, trip, onClose, onSuccess, onRefe
                                         ))}
                                     </select>
                                     {isVpspVehicleType(vehicle.type) && (
-                                        <p style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 6 }}>
-                                            La désinfection complète se fait par la mission 🧴 Désinfection.
+                                        <p className="form-hint">
+                                            La désinfection complète se fait par la mission Désinfection.
                                         </p>
                                     )}
                                 </div>
@@ -616,77 +612,77 @@ export default function CheckInModal({ vehicle, trip, onClose, onSuccess, onRefe
                                     />
                                 </div>
                                 )}
-                            </div>
+                            </section>
                         )}
 
-                        {/* Incident */}
-                        <div className="form-group">
-                            <label className="form-label" htmlFor="checkin-incident">Incident sur véhicule</label>
-                            <textarea
-                                id="checkin-incident"
-                                className="form-textarea"
-                                placeholder="Décrire l'incident si applicable..."
-                                value={form.incident}
-                                onChange={(e) => setForm({ ...form, incident: e.target.value })}
-                                style={{ minHeight: 60 }}
-                            />
-                        </div>
+                        <section className={styles.section}>
+                            <h3 className={styles.sectionTitre}>Incident et commentaires</h3>
+                            <div className="form-group">
+                                <label className="form-label" htmlFor="checkin-incident">Incident sur véhicule</label>
+                                <textarea
+                                    id="checkin-incident"
+                                    className={`form-textarea ${styles.zoneCourte}`}
+                                    placeholder="Décrire l'incident si applicable..."
+                                    value={form.incident}
+                                    onChange={(e) => setForm({ ...form, incident: e.target.value })}
+                                />
+                            </div>
 
-                        {/* Commentaires */}
-                        <div className="form-group">
-                            <label className="form-label" htmlFor="checkin-comments">Commentaires après le poste</label>
-                            <textarea
-                                id="checkin-comments"
-                                className="form-textarea"
-                                placeholder="Remarques sur le véhicule..."
-                                value={form.commentsIn}
-                                onChange={(e) => setForm({ ...form, commentsIn: e.target.value })}
-                                style={{ minHeight: 60 }}
-                            />
-                        </div>
+                            {/* Commentaires */}
+                            <div className="form-group">
+                                <label className="form-label" htmlFor="checkin-comments">Commentaires après le poste</label>
+                                <textarea
+                                    id="checkin-comments"
+                                    className={`form-textarea ${styles.zoneCourte}`}
+                                    placeholder="Remarques sur le véhicule..."
+                                    value={form.commentsIn}
+                                    onChange={(e) => setForm({ ...form, commentsIn: e.target.value })}
+                                />
+                            </div>
+                        </section>
 
-                        {/* Photos (optionnelles, ou obligatoires selon l'UL) */}
-                        <div
-                            ref={photosRef}
-                            className="form-group"
-                            style={{
-                                marginTop: 16,
-                                ...(highlightPhotos && photos.length === 0 ? { outline: '2px solid var(--crf-red)', outlineOffset: 4, borderRadius: 'var(--radius-md)' } : {}),
-                            }}
-                        >
-                            <PhotoPicker
-                                label={photosRequired ? '📸 Photos après le retour' : '📸 Photos après le retour (Optionnel)'}
-                                hint={photosRequired
-                                    ? 'Au minimum 4 photos : avant, arrière, côté gauche et côté droit. Maximum 15 Mo par photo · 150 Mo max au total.'
-                                    : 'Ces photos seront jointes à la sortie du véhicule. Maximum 15 Mo par photo · 150 Mo max au total.'}
-                                photos={photos}
-                                onPhotosChange={(next) => {
-                                    // Le jeu de photos change : le dossier Drive déjà créé ne
-                                    // correspond plus. Sans cette invalidation, un ajout de photo
-                                    // après un 400 serait silencieusement jamais uploadé.
-                                    uploadedFolderIdRef.current = undefined;
-                                    setPhotos(next);
-                                }}
-                                maxSizeMB={15}
-                                maxTotalSizeMB={150}
-                            />
-                        </div>
+                        <section className={styles.section}>
+                            <h3 className={styles.sectionTitre}>Photos</h3>
+                            {/* Optionnelles, ou obligatoires selon l'UL. */}
+                            <div
+                                ref={photosRef}
+                                className={`${styles.photos} ${photos.length > 0 ? styles.photosFaites : ''} ${highlightPhotos && photos.length === 0 ? styles.photosAttendues : ''}`}
+                            >
+                                <PhotoPicker
+                                    label={photosRequired ? 'Photos après le retour' : 'Photos après le retour (Optionnel)'}
+                                    hint={photosRequired
+                                        ? 'Au minimum 4 photos : avant, arrière, côté gauche et côté droit. Maximum 15 Mo par photo · 150 Mo max au total.'
+                                        : 'Ces photos seront jointes à la sortie du véhicule. Maximum 15 Mo par photo · 150 Mo max au total.'}
+                                    photos={photos}
+                                    onPhotosChange={(next) => {
+                                        // Le jeu de photos change : le dossier Drive déjà créé ne
+                                        // correspond plus. Sans cette invalidation, un ajout de photo
+                                        // après un 400 serait silencieusement jamais uploadé.
+                                        uploadedFolderIdRef.current = undefined;
+                                        setPhotos(next);
+                                    }}
+                                    maxSizeMB={15}
+                                    maxTotalSizeMB={150}
+                                />
+                            </div>
+                        </section>
                     </div>
-                    <div className="modal-footer" style={{ justifyContent: 'space-between' }}>
+                    <div className="modal-footer">
                         <button
                             type="button"
-                            className="btn btn-secondary"
-                            style={{ color: 'var(--status-maintenance)', borderColor: 'rgba(220, 38, 38, 0.3)' }}
+                            className={`btn btn-secondary ${styles.actionGauche}`}
                             onClick={() => setShowIncidentReport(true)}
                         >
-                            🚨 Signaler incident
+                            <Siren size={16} aria-hidden="true" />
+                            Signaler incident
                         </button>
 
                         <button type="button" className="btn btn-secondary" onClick={onClose}>
                             Annuler
                         </button>
-                        <button type="submit" className="btn btn-success" disabled={submitting || mileageAnomaly === 'negative'}>
-                            {submitting ? 'En cours...' : '✅ Rendre le véhicule'}
+                        <button type="submit" className="btn btn-primary" disabled={submitting || mileageAnomaly === 'negative'}>
+                            {!submitting && <CircleCheck size={16} aria-hidden="true" />}
+                            {submitting ? 'En cours...' : 'Rendre le véhicule'}
                         </button>
                     </div>
                 </form>

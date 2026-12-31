@@ -1,5 +1,8 @@
 import React, { useState, useEffect } from 'react';
+import { X } from 'lucide-react';
+import { DesinfectionIcon, DsaIcon } from '@/components/icons';
 import { useUL } from '@/lib/contexts/ULContext';
+import styles from './modals.module.css';
 import { useEscapeKey } from '@/lib/hooks/useEscapeKey';
 import VehicleDocumentsField, { applyDocumentChanges, DocumentChanges, NO_DOCUMENT_CHANGES } from '@/components/vehicle/VehicleDocumentsField';
 import VehiclePhotoField, { applyPhotoChange, PhotoChange } from '@/components/vehicle/VehiclePhotoField';
@@ -150,281 +153,295 @@ export default function AddVehicleModal({ isOpen, onClose, onSuccess }: AddVehic
     }
 
     return (
-        <div className="modal-overlay" onClick={onClose} style={{ zIndex: 100 }}>
+        <div className="modal-overlay" onClick={onClose}>
             <div className="modal" onClick={(e) => e.stopPropagation()}>
                 <div className="modal-header">
                     <h2 className="modal-title">Ajouter un véhicule</h2>
-                    <button className="modal-close" onClick={onClose}>✕</button>
+                    <button className="modal-close" onClick={onClose} aria-label="Fermer"><X size={20} aria-hidden="true" /></button>
                 </div>
                 <form onSubmit={handleSubmit}>
-                    <div className="modal-body">
-                        <div className="form-row">
-                            <div className="form-group">
-                                <label className="form-label">Indicatif * (ex: VPSP 753)</label>
-                                <input
-                                    className="form-input"
-                                    value={form.name}
-                                    onChange={(e) => setForm({ ...form, name: e.target.value })}
-                                    required
-                                />
-                            </div>
-                            <div className="form-group">
-                                <label className="form-label">Type *</label>
-                                <select
-                                    className="form-select"
-                                    value={form.type}
-                                    onChange={(e) => setForm({ ...form, type: e.target.value })}
-                                >
-                                    {VEHICLE_TYPES.map((t) => (
-                                        <option key={t} value={t}>{VEHICLE_TYPE_LABELS[t]}</option>
-                                    ))}
-                                </select>
-                            </div>
-                        </div>
-                        <VehicleMetadataFields
-                            values={metadata}
-                            onChange={(patch) => setMetadata((m) => ({ ...m, ...patch }))}
-                            isVpsp={isVpspVehicleType(form.type)}
-                        />
-                        <div className="form-row">
-                            <div className="form-group">
-                                <label className="form-label" htmlFor="add-vehicle-vin">VIN</label>
-                                <input
-                                    id="add-vehicle-vin"
-                                    className="form-input"
-                                    maxLength={32}
-                                    value={vin}
-                                    onChange={(e) => setVin(e.target.value.toUpperCase())}
-                                />
-                            </div>
-                        </div>
-                        <div className="form-row">
-                            <div className="form-group">
-                                <label className="form-label">Immatriculation *</label>
-                                <input
-                                    className="form-input"
-                                    value={form.plate}
-                                    onChange={(e) => setForm({ ...form, plate: e.target.value })}
-                                    required
-                                />
-                            </div>
-                            <div className="form-group">
-                                <label className="form-label">Lieu de stationnement habituel *</label>
-                                <select
-                                    className="form-select"
-                                    value={form.parkingSpotSelection}
-                                    onChange={(e) => setForm({ ...form, parkingSpotSelection: e.target.value })}
-                                >
-                                    {defaultParkingSpots.map(spot => (
-                                        <option key={spot} value={spot}>{spot}</option>
-                                    ))}
-                                    <option value="Autre">Autre</option>
-                                </select>
-                                {form.parkingSpotSelection === 'Autre' && (
+                    <div className={`modal-body ${styles.corps}`}>
+                        <section className={styles.section}>
+                            <h3 className={styles.sectionTitre}>Identification</h3>
+                            <div className="form-row">
+                                <div className="form-group">
+                                    <label className="form-label">Indicatif * (ex: VPSP 753)</label>
                                     <input
-                                        style={{ marginTop: 8 }}
                                         className="form-input"
-                                        placeholder="Précisez la place..."
-                                        value={form.parkingSpotCustom}
-                                        onChange={(e) => setForm({ ...form, parkingSpotCustom: e.target.value })}
+                                        value={form.name}
+                                        onChange={(e) => setForm({ ...form, name: e.target.value })}
                                         required
                                     />
-                                )}
+                                </div>
+                                <div className="form-group">
+                                    <label className="form-label">Type *</label>
+                                    <select
+                                        className="form-select"
+                                        value={form.type}
+                                        onChange={(e) => setForm({ ...form, type: e.target.value })}
+                                    >
+                                        {VEHICLE_TYPES.map((t) => (
+                                            <option key={t} value={t}>{VEHICLE_TYPE_LABELS[t]}</option>
+                                        ))}
+                                    </select>
+                                </div>
                             </div>
-                        </div>
-                        <div className="form-row">
-                            <div className="form-group">
-                                <label className="form-label">Énergie *</label>
-                                <select
-                                    className="form-select"
-                                    value={form.fuelType}
-                                    onChange={(e) => setForm({ ...form, fuelType: e.target.value, maxFuelCapacity: '', maxBatteryCapacityKwh: '' })}
-                                >
-                                    <option value="Essence">Essence</option>
-                                    <option value="Diesel">Diesel</option>
-                                    <option value="Électrique">Électrique</option>
-                                    <option value="Non applicable">Non applicable</option>
-                                </select>
-                            </div>
-                        </div>
-                        <div className="form-row">
-                            <div className="form-group">
-                                <label className="form-label">Boîte de vitesses *</label>
-                                <select
-                                    className="form-select"
-                                    value={form.transmission}
-                                    onChange={(e) => setForm({ ...form, transmission: e.target.value })}
-                                >
-                                    <option value="Manuelle">Manuelle</option>
-                                    <option value="Automatique">Automatique</option>
-                                </select>
-                            </div>
-                        </div>
-                        <div className="form-row">
-                            <div className="form-group">
-                                <label className="form-label">Kilométrage initial *</label>
-                                <input
-                                    type="number"
-                                    className="form-input"
-                                    value={form.mileage}
-                                    onChange={(e) => setForm({ ...form, mileage: parseInt(e.target.value) || 0 })}
-                                    required
-                                />
-                            </div>
-                            <div className="form-group">
-                                <label className="form-label">Niveau de carburant/batterie (%) *</label>
-                                <input
-                                    type="number"
-                                    min="0"
-                                    max="100"
-                                    className="form-input"
-                                    value={form.fuelLevel}
-                                    onChange={(e) => setForm({ ...form, fuelLevel: parseInt(e.target.value) || 0 })}
-                                    required
-                                />
-                            </div>
-                        </div>
-                        {form.fuelType !== 'Électrique' && form.fuelType !== 'Non applicable' && (
+                            <VehicleMetadataFields
+                                values={metadata}
+                                onChange={(patch) => setMetadata((m) => ({ ...m, ...patch }))}
+                                isVpsp={isVpspVehicleType(form.type)}
+                            />
                             <div className="form-row">
                                 <div className="form-group">
-                                    <label className="form-label">Capacité du réservoir (L) — Optionnel</label>
+                                    <label className="form-label" htmlFor="add-vehicle-vin">VIN</label>
                                     <input
-                                        type="number"
-                                        min="1"
-                                        max="300"
+                                        id="add-vehicle-vin"
                                         className="form-input"
-                                        placeholder="ex: 50"
-                                        value={form.maxFuelCapacity}
-                                        onChange={(e) => setForm({ ...form, maxFuelCapacity: e.target.value })}
+                                        maxLength={32}
+                                        value={vin}
+                                        onChange={(e) => setVin(e.target.value.toUpperCase())}
                                     />
                                 </div>
                             </div>
-                        )}
-                        {form.fuelType === 'Électrique' && (
                             <div className="form-row">
                                 <div className="form-group">
-                                    <label className="form-label">Capacité batterie (kWh) — Optionnel</label>
+                                    <label className="form-label">Immatriculation *</label>
+                                    <input
+                                        className="form-input"
+                                        value={form.plate}
+                                        onChange={(e) => setForm({ ...form, plate: e.target.value })}
+                                        required
+                                    />
+                                </div>
+                                <div className="form-group">
+                                    <label className="form-label">Lieu de stationnement habituel *</label>
+                                    <select
+                                        className="form-select"
+                                        value={form.parkingSpotSelection}
+                                        onChange={(e) => setForm({ ...form, parkingSpotSelection: e.target.value })}
+                                    >
+                                        {defaultParkingSpots.map(spot => (
+                                            <option key={spot} value={spot}>{spot}</option>
+                                        ))}
+                                        <option value="Autre">Autre</option>
+                                    </select>
+                                    {form.parkingSpotSelection === 'Autre' && (
+                                        <input
+                                            className={`form-input ${styles.champSuivant}`}
+                                            placeholder="Précisez la place..."
+                                            value={form.parkingSpotCustom}
+                                            onChange={(e) => setForm({ ...form, parkingSpotCustom: e.target.value })}
+                                            required
+                                        />
+                                    )}
+                                </div>
+                            </div>
+                        </section>
+
+                        <section className={styles.section}>
+                            <h3 className={styles.sectionTitre}>Énergie et compteur</h3>
+                            <div className="form-row">
+                                <div className="form-group">
+                                    <label className="form-label">Énergie *</label>
+                                    <select
+                                        className="form-select"
+                                        value={form.fuelType}
+                                        onChange={(e) => setForm({ ...form, fuelType: e.target.value, maxFuelCapacity: '', maxBatteryCapacityKwh: '' })}
+                                    >
+                                        <option value="Essence">Essence</option>
+                                        <option value="Diesel">Diesel</option>
+                                        <option value="Électrique">Électrique</option>
+                                        <option value="Non applicable">Non applicable</option>
+                                    </select>
+                                </div>
+                                <div className="form-group">
+                                    <label className="form-label">Boîte de vitesses *</label>
+                                    <select
+                                        className="form-select"
+                                        value={form.transmission}
+                                        onChange={(e) => setForm({ ...form, transmission: e.target.value })}
+                                    >
+                                        <option value="Manuelle">Manuelle</option>
+                                        <option value="Automatique">Automatique</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div className="form-row">
+                                <div className="form-group">
+                                    <label className="form-label">Kilométrage initial *</label>
                                     <input
                                         type="number"
-                                        min="1"
-                                        max="200"
                                         className="form-input"
-                                        placeholder="ex: 52"
-                                        value={form.maxBatteryCapacityKwh}
-                                        onChange={(e) => setForm({ ...form, maxBatteryCapacityKwh: e.target.value })}
+                                        value={form.mileage}
+                                        onChange={(e) => setForm({ ...form, mileage: parseInt(e.target.value) || 0 })}
+                                        required
+                                    />
+                                </div>
+                                <div className="form-group">
+                                    <label className="form-label">Niveau de carburant/batterie (%) *</label>
+                                    <input
+                                        type="number"
+                                        min="0"
+                                        max="100"
+                                        className="form-input"
+                                        value={form.fuelLevel}
+                                        onChange={(e) => setForm({ ...form, fuelLevel: parseInt(e.target.value) || 0 })}
+                                        required
                                     />
                                 </div>
                             </div>
-                        )}
-                        <div className="form-group">
-                            <label style={{ display: 'flex', alignItems: 'center', gap: 10, cursor: 'pointer', padding: '10px 14px', background: 'var(--bg-card)', borderRadius: 'var(--radius-sm)', border: '1px solid var(--border-primary)' }}>
-                                <input
-                                    type="checkbox"
-                                    checked={form.hasDSA}
-                                    onChange={(e) => setForm({ ...form, hasDSA: e.target.checked })}
-                                    style={{ width: 18, height: 18, accentColor: 'var(--crf-red)' }}
-                                />
-                                <span style={{ fontSize: 14, fontWeight: 500 }}>🫀 Le véhicule est équipé d&apos;un DSA</span>
-                            </label>
-                        </div>
-                        {isVpspForm && (
-                            <div className="form-group">
-                                <label className="form-label" htmlFor="desinfIntervalMonths">Désinfection tous les…</label>
-                                <select
-                                    id="desinfIntervalMonths"
-                                    className="form-select"
-                                    value={form.desinfIntervalMonths}
-                                    onChange={(e) => setForm({ ...form, desinfIntervalMonths: Number(e.target.value) })}
-                                >
-                                    <option value={1}>1 mois</option>
-                                    <option value={2}>2 mois</option>
-                                    <option value={3}>3 mois</option>
-                                </select>
-                            </div>
-                        )}
-                        {/* Désinfection à chaque retour : `desinfTracking` pour un non-VPSP, `desinfOnReturn` pour un VPSP (en plus de la périodicité ci-dessus). */}
-                        <div className="form-group">
-                            <label style={{ display: 'flex', alignItems: 'center', gap: 10, cursor: 'pointer', padding: '10px 14px', background: 'var(--bg-card)', borderRadius: 'var(--radius-sm)', border: `1px solid ${desinfOnReturnChecked ? 'rgba(16, 185, 129, 0.4)' : 'var(--border-primary)'}` }}>
-                                <input
-                                    type="checkbox"
-                                    checked={desinfOnReturnChecked}
-                                    onChange={(e) => setForm(isVpspForm
-                                        ? { ...form, desinfOnReturn: e.target.checked }
-                                        : { ...form, desinfTracking: e.target.checked })}
-                                    style={{ width: 18, height: 18, accentColor: 'var(--status-available)' }}
-                                />
-                                <div>
-                                    <span style={{ fontSize: 14, fontWeight: 500 }}>🧴 Activer le suivi de la désinfection</span>
-                                    <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 2 }}>
-                                        {isVpspForm
-                                            ? 'Lot et type demandés à chaque retour, en plus de la désinfection périodique.'
-                                            : 'Des champs supplémentaires seront demandés à chaque retour du véhicule.'}
+                            {form.fuelType !== 'Électrique' && form.fuelType !== 'Non applicable' && (
+                                <div className="form-row">
+                                    <div className="form-group">
+                                        <label className="form-label">Capacité du réservoir (L) — Optionnel</label>
+                                        <input
+                                            type="number"
+                                            min="1"
+                                            max="300"
+                                            className="form-input"
+                                            placeholder="ex: 50"
+                                            value={form.maxFuelCapacity}
+                                            onChange={(e) => setForm({ ...form, maxFuelCapacity: e.target.value })}
+                                        />
                                     </div>
                                 </div>
-                            </label>
-                        </div>
-                        {!isTrailer && <PollutionTrackingField checked={pollutionTracking} onChange={setPollutionChoice} />}
-                        <div className="form-row">
+                            )}
+                            {form.fuelType === 'Électrique' && (
+                                <div className="form-row">
+                                    <div className="form-group">
+                                        <label className="form-label">Capacité batterie (kWh) — Optionnel</label>
+                                        <input
+                                            type="number"
+                                            min="1"
+                                            max="200"
+                                            className="form-input"
+                                            placeholder="ex: 52"
+                                            value={form.maxBatteryCapacityKwh}
+                                            onChange={(e) => setForm({ ...form, maxBatteryCapacityKwh: e.target.value })}
+                                        />
+                                    </div>
+                                </div>
+                            )}
+                        </section>
+
+                        <section className={styles.section}>
+                            <h3 className={styles.sectionTitre}>Équipement et suivi</h3>
                             <div className="form-group">
-                                <label className="form-label">Date de MEC (1ère immatriculation) *</label>
-                                <input
-                                    type="date"
-                                    className="form-input"
-                                    value={form.firstRegistrationDate}
-                                    onChange={(e) => setForm({ ...form, firstRegistrationDate: e.target.value })}
-                                    required
+                                <label className={styles.case}>
+                                    <input
+                                        type="checkbox"
+                                        checked={form.hasDSA}
+                                        onChange={(e) => setForm({ ...form, hasDSA: e.target.checked })}
+                                    />
+                                    <span className={styles.caseTitre}><DsaIcon className="icone-texte" aria-hidden="true" />Le véhicule est équipé d&apos;un DSA</span>
+                                </label>
+                            </div>
+                            {isVpspForm && (
+                                <div className="form-group">
+                                    <label className="form-label" htmlFor="desinfIntervalMonths">Désinfection tous les…</label>
+                                    <select
+                                        id="desinfIntervalMonths"
+                                        className="form-select"
+                                        value={form.desinfIntervalMonths}
+                                        onChange={(e) => setForm({ ...form, desinfIntervalMonths: Number(e.target.value) })}
+                                    >
+                                        <option value={1}>1 mois</option>
+                                        <option value={2}>2 mois</option>
+                                        <option value={3}>3 mois</option>
+                                    </select>
+                                </div>
+                            )}
+                            {/* Désinfection à chaque retour : `desinfTracking` pour un non-VPSP, `desinfOnReturn` pour un VPSP (en plus de la périodicité ci-dessus). */}
+                            <div className="form-group">
+                                <label className={styles.case}>
+                                    <input
+                                        type="checkbox"
+                                        checked={desinfOnReturnChecked}
+                                        onChange={(e) => setForm(isVpspForm
+                                            ? { ...form, desinfOnReturn: e.target.checked }
+                                            : { ...form, desinfTracking: e.target.checked })}
+                                    />
+                                    <div>
+                                        <span className={styles.caseTitre}><DesinfectionIcon className="icone-texte" aria-hidden="true" />Activer le suivi de la désinfection</span>
+                                        <div className={styles.caseAide}>
+                                            {isVpspForm
+                                                ? 'Lot et type demandés à chaque retour, en plus de la désinfection périodique.'
+                                                : 'Des champs supplémentaires seront demandés à chaque retour du véhicule.'}
+                                        </div>
+                                    </div>
+                                </label>
+                            </div>
+                            {!isTrailer && <PollutionTrackingField checked={pollutionTracking} onChange={setPollutionChoice} />}
+                        </section>
+
+                        <section className={styles.section}>
+                            <h3 className={styles.sectionTitre}>Entretien</h3>
+                            <div className="form-row">
+                                <div className="form-group">
+                                    <label className="form-label">Date de MEC (1ère immatriculation) *</label>
+                                    <input
+                                        type="date"
+                                        className="form-input"
+                                        value={form.firstRegistrationDate}
+                                        onChange={(e) => setForm({ ...form, firstRegistrationDate: e.target.value })}
+                                        required
+                                    />
+                                </div>
+                            </div>
+                            <div className="form-row">
+                                <div className="form-group">
+                                    <label className="form-label">Intervalle révision (km) *</label>
+                                    <input
+                                        type="number"
+                                        min="1"
+                                        className="form-input"
+                                        placeholder="ex: 15000"
+                                        value={form.revisionKmInterval}
+                                        onChange={(e) => setForm({ ...form, revisionKmInterval: e.target.value })}
+                                        required
+                                    />
+                                </div>
+                                <div className="form-group">
+                                    <label className="form-label">Intervalle révision (années) *</label>
+                                    <input
+                                        type="number"
+                                        min="1"
+                                        max="10"
+                                        className="form-input"
+                                        placeholder="ex: 1"
+                                        value={form.revisionYearInterval}
+                                        onChange={(e) => setForm({ ...form, revisionYearInterval: e.target.value })}
+                                        required
+                                    />
+                                </div>
+                            </div>
+                        </section>
+
+                        <section className={styles.section}>
+                            <h3 className={styles.sectionTitre}>Notes et documents</h3>
+                            <div className="form-group">
+                                <label className="form-label">Notes (Optionnel)</label>
+                                <textarea
+                                    className="form-textarea"
+                                    rows={3}
+                                    placeholder="Informations supplémentaires..."
+                                    value={form.notes}
+                                    onChange={(e) => setForm({ ...form, notes: e.target.value })}
                                 />
                             </div>
-                        </div>
-                        <div className="form-row">
-                            <div className="form-group">
-                                <label className="form-label">Intervalle révision (km) *</label>
-                                <input
-                                    type="number"
-                                    min="1"
-                                    className="form-input"
-                                    placeholder="ex: 15000"
-                                    value={form.revisionKmInterval}
-                                    onChange={(e) => setForm({ ...form, revisionKmInterval: e.target.value })}
-                                    required
-                                />
-                            </div>
-                            <div className="form-group">
-                                <label className="form-label">Intervalle révision (années) *</label>
-                                <input
-                                    type="number"
-                                    min="1"
-                                    max="10"
-                                    className="form-input"
-                                    placeholder="ex: 1"
-                                    value={form.revisionYearInterval}
-                                    onChange={(e) => setForm({ ...form, revisionYearInterval: e.target.value })}
-                                    required
-                                />
-                            </div>
-                        </div>
-                        <div className="form-group">
-                            <label className="form-label">Notes (Optionnel)</label>
-                            <textarea
-                                className="form-textarea"
-                                rows={3}
-                                placeholder="Informations supplémentaires..."
-                                value={form.notes}
-                                onChange={(e) => setForm({ ...form, notes: e.target.value })}
+                            <VehicleDocumentsField
+                                documents={[]}
+                                value={documents}
+                                onChange={setDocuments}
+                                disabled={submitting}
                             />
-                        </div>
-                        <VehicleDocumentsField
-                            documents={[]}
-                            value={documents}
-                            onChange={setDocuments}
-                            disabled={submitting}
-                        />
-                        <VehiclePhotoField
-                            currentSrc={null}
-                            value={photo}
-                            onChange={setPhoto}
-                            disabled={submitting}
-                        />
+                            <VehiclePhotoField
+                                currentSrc={null}
+                                value={photo}
+                                onChange={setPhoto}
+                                disabled={submitting}
+                            />
+                        </section>
                     </div>
                     <div className="modal-footer">
                         <button type="button" className="btn btn-secondary" onClick={onClose}>

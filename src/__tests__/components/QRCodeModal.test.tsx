@@ -41,7 +41,7 @@ describe('QRCodeModal', () => {
         mockFetch();
         render(<QRCodeModal onClose={vi.fn()} vehicleName="VL186" vehicleId="VL001" userRoles={['CHVL']} />);
 
-        expect(screen.getByText('⏳ Génération du QR Code...')).toBeTruthy();
+        expect(screen.getByText('Génération du QR Code...')).toBeTruthy();
         expect(await screen.findByText(/\/qr\/tok-abc123/)).toBeTruthy();
     });
 

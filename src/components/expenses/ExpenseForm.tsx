@@ -1,8 +1,9 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { Plus, Trash, Save, Send, AlertTriangle } from 'lucide-react';
+import { Plus, Save, Send, Trash2, TriangleAlert } from 'lucide-react';
 import { useSession } from 'next-auth/react';
 import PhotoPicker from '@/components/ui/PhotoPicker';
 import ElectronicSignatureModal, { SignatureData } from '@/components/expenses/ElectronicSignatureModal';
+import styles from './ExpenseForm.module.css';
 
 interface ExpenseItem {
     label: string;
@@ -334,35 +335,25 @@ export default function ExpenseForm({ onClose, onSuccess, initialData }: Expense
     return (
         <div className="expense-form-card">
             <div>
-                <h2 style={{ margin: 0, fontSize: '1.5rem', fontWeight: 700, color: 'var(--text-primary)' }}>
+                <h2 className={styles.title}>
                     {initialData ? 'Modifier la note de frais' : 'Nouvelle note de frais'}
                 </h2>
-                <p style={{ margin: '4px 0 0 0', fontSize: '0.875rem', color: 'var(--text-secondary)' }}>
+                <p className="page-description">
                     {initialData ? 'Mettez à jour les détails de votre brouillon.' : 'Remplissez les détails des dépenses encourues.'}
                 </p>
             </div>
 
             {(error || budgetsUnavailable) && (
-                <div role="alert" style={{
-                    display: 'flex',
-                    alignItems: 'flex-start',
-                    gap: '10px',
-                    padding: '12px 16px',
-                    background: 'rgba(239, 68, 68, 0.1)',
-                    border: '1px solid rgba(239, 68, 68, 0.3)',
-                    borderRadius: 'var(--radius-md)',
-                    color: 'var(--error-text)',
-                    fontSize: '0.875rem'
-                }}>
-                    <AlertTriangle size={18} style={{ flexShrink: 0, marginTop: '2px' }} />
+                <div role="alert" className="alerte danger">
+                    <TriangleAlert size={18} aria-hidden="true" />
                     <div>{error || budgetsUnavailableMessage}</div>
                 </div>
             )}
 
             {/* Mission */}
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                <label className="form-label" htmlFor="missionName" style={{ fontWeight: 600, margin: 0 }}>
-                    Nom de la mission <span style={{ color: 'var(--crf-red)' }}>*</span>
+            <div className={styles.field}>
+                <label className="form-label" htmlFor="missionName">
+                    Nom de la mission <span className={styles.required}>*</span>
                 </label>
                 <input
                     id="missionName"
@@ -376,9 +367,9 @@ export default function ExpenseForm({ onClose, onSuccess, initialData }: Expense
                 />
             </div>
 
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                <label className="form-label" htmlFor="missionDate" style={{ fontWeight: 600, margin: 0 }}>
-                    Date de la mission <span style={{ color: 'var(--crf-red)' }}>*</span>
+            <div className={styles.field}>
+                <label className="form-label" htmlFor="missionDate">
+                    Date de la mission <span className={styles.required}>*</span>
                 </label>
                 <input
                     id="missionDate"
@@ -390,17 +381,17 @@ export default function ExpenseForm({ onClose, onSuccess, initialData }: Expense
                     disabled={loading}
                     required
                 />
-                <p style={{ margin: 0, fontSize: '0.75rem', color: 'var(--text-tertiary)' }}>
+                <p className="form-hint">
                     Date à laquelle la mission a eu lieu.
                 </p>
             </div>
 
             {/* Imputation de la dépense */}
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                <label className="form-label" style={{ fontWeight: 600, margin: 0 }}>Imputation de la dépense</label>
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px', alignItems: 'center' }}>
+            <div className={styles.field}>
+                <label className="form-label">Imputation de la dépense</label>
+                <div className={styles.inline}>
                     <select
-                        className="form-input"
+                        className="form-select"
                         style={{ flex: '1 1 140px' }}
                         value={imputation}
                         onChange={(e) => setImputation(e.target.value as 'DLUS' | 'DLAS' | 'UL' | 'Autre')}
@@ -427,20 +418,20 @@ export default function ExpenseForm({ onClose, onSuccess, initialData }: Expense
             </div>
 
             {/* Dépenses */}
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
-                    <label className="form-label" style={{ fontWeight: 600, margin: 0 }}>Dépenses</label>
+            <div className={styles.expenses}>
+                <div className={styles.expensesHead}>
+                    <h3 className={styles.subtitle}>Dépenses</h3>
                     <button
                         type="button"
                         onClick={handleAddItem}
-                        className="btn btn-secondary"
-                        style={{ padding: '6px 12px', fontSize: '0.8125rem', gap: '4px' }}
+                        className="btn btn-secondary btn-sm"
                     >
-                        <Plus size={14} /> Ajouter une ligne
+                        <Plus size={16} aria-hidden="true" />
+                        Ajouter une ligne
                     </button>
                 </div>
 
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                <div className={styles.lines}>
                     {items.map((item, idx) => (
                         <div key={idx} className="expense-item-card">
                             <span className="expense-item-card-index">Ligne {idx + 1}</span>
@@ -466,7 +457,7 @@ export default function ExpenseForm({ onClose, onSuccess, initialData }: Expense
                                             disabled={loading}
                                             required
                                         />
-                                        <span style={{ color: 'var(--text-secondary)', fontWeight: 600 }}>€</span>
+                                        <span className={styles.currency}>€</span>
                                     </div>
                                     <button
                                         type="button"
@@ -476,14 +467,14 @@ export default function ExpenseForm({ onClose, onSuccess, initialData }: Expense
                                         disabled={loading}
                                         aria-label="Supprimer la dépense"
                                     >
-                                        <Trash size={16} />
+                                        <Trash2 size={20} aria-hidden="true" />
                                     </button>
                                 </div>
                             </div>
                             {/* Budget analytique de la ligne — obligatoire, jamais « N/A », jamais archivé */}
-                            <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                                <label className="form-label" htmlFor={`budget-${idx}`} style={{ margin: 0, fontSize: '0.8125rem' }}>
-                                    Budget <span style={{ color: 'var(--crf-red)' }}>*</span>
+                            <div className={styles.field}>
+                                <label className="form-label" htmlFor={`budget-${idx}`}>
+                                    Budget <span className={styles.required}>*</span>
                                 </label>
                                 <select
                                     id={`budget-${idx}`}
@@ -505,70 +496,33 @@ export default function ExpenseForm({ onClose, onSuccess, initialData }: Expense
             </div>
 
             {/* Total Block */}
-            <div style={{
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-                padding: '14px 18px',
-                background: 'var(--bg-secondary)',
-                borderRadius: 'var(--radius-md)',
-                border: '1px solid var(--border-primary)',
-            }}>
-                <span style={{ fontWeight: 600, color: 'var(--text-secondary)' }}>Total</span>
-                <span style={{ fontSize: '1.25rem', fontWeight: 800, color: 'var(--text-primary)' }}>
-                    {total.toFixed(2)} €
-                </span>
+            <div className={styles.total}>
+                <span>Total</span>
+                <span className={styles.totalValue}>{total.toFixed(2)} €</span>
             </div>
 
             {/* Toggle Remboursement */}
-            <div style={{
-                display: 'flex',
-                flexDirection: 'column',
-                gap: '12px',
-                padding: '16px',
-                background: 'var(--bg-secondary)',
-                borderRadius: 'var(--radius-md)',
-                border: '1px solid var(--border-primary)',
-            }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px' }}>
-                    <div style={{ flex: 1 }}>
-                        <span style={{ fontWeight: 600, color: 'var(--text-primary)' }}>Demande de remboursement</span>
-                        <p style={{ margin: '2px 0 0 0', fontSize: '0.75rem', color: 'var(--text-tertiary)' }}>
+            <div className={styles.refund}>
+                <label className={styles.switchRow}>
+                    <span className={styles.switchText}>
+                        <span className={styles.switchTitle}>Demande de remboursement</span>
+                        <span className={styles.switchHint}>
                             Activez pour demander la restitution de ces frais.
-                        </p>
-                    </div>
-                    <label className="switch" style={{ position: 'relative', display: 'inline-block', width: '48px', height: '24px', flexShrink: 0 }}>
+                        </span>
+                    </span>
+                    <span className={styles.switch}>
                         <input
                             type="checkbox"
                             checked={requestRefund}
                             onChange={(e) => setRequestRefund(e.target.checked)}
                             disabled={loading}
-                            style={{ opacity: 0, width: 0, height: 0 }}
                         />
-                        <span style={{
-                            position: 'absolute',
-                            cursor: 'pointer',
-                            top: 0, left: 0, right: 0, bottom: 0,
-                            backgroundColor: requestRefund ? 'var(--crf-red)' : 'var(--border-primary)',
-                            borderRadius: '24px',
-                            transition: '0.3s'
-                        }}>
-                            <span style={{
-                                position: 'absolute',
-                                content: '""',
-                                height: '18px', width: '18px',
-                                left: requestRefund ? '26px' : '4px',
-                                bottom: '3px',
-                                backgroundColor: 'white',
-                                borderRadius: '50%',
-                                transition: '0.3s'
-                            }} />
-                        </span>
-                    </label>
-                </div>
+                        <span className={styles.track} />
+                    </span>
+                </label>
 
                 {requestRefund && (
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', marginTop: '8px', borderTop: '1px solid var(--border-primary)', paddingTop: '16px' }}>
+                    <div className={styles.receipts}>
                         {/* Justificatifs */}
                         <PhotoPicker
                             photos={photos}
@@ -582,24 +536,12 @@ export default function ExpenseForm({ onClose, onSuccess, initialData }: Expense
 
                         {/* Déclaration sur l'honneur si pas de justificatifs */}
                         {photos.length === 0 && (
-                            <label style={{
-                                display: 'flex',
-                                gap: '10px',
-                                alignItems: 'flex-start',
-                                padding: '12px',
-                                background: 'rgba(234, 179, 8, 0.08)',
-                                border: '1px dashed rgba(234, 179, 8, 0.3)',
-                                borderRadius: 'var(--radius-md)',
-                                cursor: 'pointer',
-                                fontSize: '0.8125rem',
-                                color: 'var(--text-primary)'
-                            }}>
+                            <label className={`alerte attention ${styles.certify}`}>
                                 <input
                                     type="checkbox"
                                     checked={certified}
                                     onChange={(e) => setCertified(e.target.checked)}
                                     disabled={loading}
-                                    style={{ marginTop: '3px' }}
                                     required
                                 />
                                 <span>
@@ -625,19 +567,19 @@ export default function ExpenseForm({ onClose, onSuccess, initialData }: Expense
                     type="button"
                     onClick={() => handleInitiateSubmit('brouillon')}
                     className="btn btn-secondary"
-                    style={{ gap: '6px' }}
                     disabled={loading || budgetsLoading || budgetsUnavailable}
                 >
-                    <Save size={16} /> Enregistrer Brouillon
+                    <Save size={16} aria-hidden="true" />
+                    Enregistrer Brouillon
                 </button>
                 <button
                     type="button"
                     onClick={() => handleInitiateSubmit('soumis')}
                     className="btn btn-primary"
-                    style={{ gap: '6px' }}
                     disabled={loading || budgetsLoading || budgetsUnavailable}
                 >
-                    <Send size={16} /> Signer et Soumettre
+                    <Send size={16} aria-hidden="true" />
+                    Signer et Soumettre
                 </button>
             </div>
 

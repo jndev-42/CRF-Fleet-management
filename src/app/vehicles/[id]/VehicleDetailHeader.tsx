@@ -1,4 +1,5 @@
-import { QrCode } from 'lucide-react';
+import { CircleCheck, ClipboardList, KeyRound, ListChecks, Pencil, QrCode, Siren, Trash2, Wrench } from 'lucide-react';
+import MenuActions from '@/components/ui/MenuActions';
 import VehicleBadges from '@/components/vehicle/VehicleBadges';
 import VehiclePhoto from '@/components/vehicle/VehiclePhoto';
 import { vehiclePhotoUrl } from '@/lib/vehiclePhoto';
@@ -46,6 +47,7 @@ export default function VehicleDetailHeader({
     onEditVehicle,
     onManageChecklist,
 }: VehicleDetailHeaderProps) {
+    const canManage = canManageVehicles(userRoles);
     const photoSrc = vehiclePhotoUrl(`/api/vehicles/${encodeURIComponent(vehicle.name)}/photo`, vehicle.photoUpdatedAt);
 
     return (
@@ -53,29 +55,18 @@ export default function VehicleDetailHeader({
             <div className="vehicle-detail-info">
                 <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
                     {photoSrc && <VehiclePhoto src={photoSrc} vehicleName={vehicle.name} />}
-                    <h1 style={{ margin: 0 }}>{vehicle.name}</h1>
+                    <h1 className="page-title">{vehicle.name}</h1>
                     <button
+                        type="button"
+                        className="icon-btn"
                         onClick={onShowQR}
                         title="Générer un QR Code pour cette page"
                         aria-label="Afficher le QR code du véhicule"
-                        style={{
-                            background: 'transparent',
-                            border: 'none',
-                            cursor: 'pointer',
-                            padding: '6px',
-                            display: 'flex',
-                            alignItems: 'center',
-                            color: 'var(--text-secondary)',
-                            borderRadius: 'var(--radius-md)',
-                            transition: 'all 0.2s'
-                        }}
-                        onMouseOver={e => e.currentTarget.style.background = 'rgba(255,255,255,0.05)'}
-                        onMouseOut={e => e.currentTarget.style.background = 'transparent'}
                     >
-                        <QrCode size={20} />
+                        <QrCode size={20} aria-hidden="true" />
                     </button>
                 </div>
-                <div className="vehicle-detail-plate" style={{ marginTop: '8px' }}>{vehicle.plate}</div>
+                <div><span className="vehicle-detail-plate">{vehicle.plate}</span></div>
                 <VehicleBadges
                     vehicle={vehicle}
                     userRoles={userRoles}
@@ -84,7 +75,6 @@ export default function VehicleDetailHeader({
                         if (isDtView) return;
                         onToggleDSA();
                     }}
-                    onDelete={!isDtView ? onDelete : undefined}
                 />
             </div>
             <div className="vehicle-detail-actions">
@@ -109,76 +99,84 @@ export default function VehicleDetailHeader({
                             title={titleAttr}
                             aria-label={`Prendre le véhicule ${vehicle.name}`}
                         >
-                            🚗 Prendre le véhicule
+                            <KeyRound size={18} aria-hidden="true" />
+                            Prendre le véhicule
                         </button>
                     );
                 })()}
                 {!isDtView && vehicle.status === 'IN_USE' && activeTrip && (
                     <button
-                        className={`btn btn-success btn-lg ${!canCheckIn ? 'disabled' : ''}`}
+                        className={`btn btn-primary btn-lg ${!canCheckIn ? 'disabled' : ''}`}
                         onClick={() => { if (canCheckIn) onCheckIn(); }}
                         disabled={!canCheckIn}
                         title={!canCheckIn ? "Seul l'emprunteur ou un admin peut rendre ce véhicule" : ""}
                     >
-                        ✅ Rendre le véhicule
+                        <CircleCheck size={18} aria-hidden="true" />
+                        Rendre le véhicule
                     </button>
                 )}
                 {!isDtView && (
                     <button
                         className="btn btn-secondary"
                         onClick={onDeclareIncident}
-                        style={{ color: 'var(--status-maintenance)', borderColor: 'rgba(220, 38, 38, 0.3)' }}
                     >
-                        🚨 Déclarer un incident
+                        <Siren size={18} aria-hidden="true" />
+                        Déclarer un incident
                     </button>
                 )}
-                <button
-                    className="btn btn-secondary"
-                    onClick={onShowIncidentHistory}
-                >
-                    📋 Historique des incidents
-                </button>
-                {/*
-                  * Mettre en maintenance reste possible sur un véhicule EMPRUNTÉ : c'est même
-                  * le cas nominal — quelqu'un prend le véhicule justement pour l'amener à
-                  * l'atelier, et la maintenance doit pouvoir être déclarée avant son retour.
-                  * L'ancienne garde `status !== 'IN_USE'` rendait ce geste impossible.
-                  *
-                  * « ✅ Remettre en service » ne peut pas apparaître ici sur un véhicule
-                  * emprunté : ce libellé exige `status === 'MAINTENANCE'`, et la maintenance
-                  * n'écrase jamais IN_USE (clauses `AND status != 'IN_USE'` de
-                  * `maintenance-events/route.ts`, et `computeEffectiveStatus` qui ne dérive
-                  * jamais MAINTENANCE depuis IN_USE). Le seul chemin de remise en service vit
-                  * dans `MaintenanceBanner`, où il est fermé tant qu'un trajet est ouvert.
-                  *
-                  * Bouton masqué quand le véhicule est emprunté ET déjà en maintenance : le
-                  * bandeau porte alors l'information, et rouvrir la modale ne ferait qu'empiler
-                  * une seconde ligne de maintenance sur la même période.
-                  */}
-                {!isDtView && canManageVehicles(userRoles)
-                    && !(vehicle.status === 'IN_USE' && vehicle.activeMaintenance) && (
-                    <button
-                        className="btn btn-secondary"
-                        onClick={onToggleMaintenance}
-                    >
-                        {vehicle.status === 'MAINTENANCE' ? '✅ Remettre en service' : '🔧 Maintenance'}
+                {isDtView ? (
+                    <button type="button" className="btn btn-secondary" onClick={onShowIncidentHistory}>
+                        <ClipboardList size={18} aria-hidden="true" />
+                        Historique des incidents
                     </button>
-                )}
-                {!isDtView && canManageVehicles(userRoles) && (
-                    <button
-                        className="btn btn-secondary"
-                        onClick={onEditVehicle}
-                    >
-                        ✏️ Éditer le véhicule
-                    </button>
-                )}
-                {!isDtView && canManageVehicles(userRoles) && (
-                    <button
-                        className="btn btn-secondary"
-                        onClick={onManageChecklist}
-                    >
-                        ⚙️ Gérer la checklist
-                    </button>
+                ) : (
+                    <MenuActions>
+                        <button type="button" onClick={onShowIncidentHistory}>
+                            <ClipboardList size={18} aria-hidden="true" />
+                            Historique des incidents
+                        </button>
+                        {/*
+                          * Mettre en maintenance reste possible sur un véhicule EMPRUNTÉ : c'est même
+                          * le cas nominal — quelqu'un prend le véhicule justement pour l'amener à
+                          * l'atelier, et la maintenance doit pouvoir être déclarée avant son retour.
+                          * L'ancienne garde `status !== 'IN_USE'` rendait ce geste impossible.
+                          *
+                          * « Remettre en service » ne peut pas apparaître ici sur un véhicule
+                          * emprunté : ce libellé exige `status === 'MAINTENANCE'`, et la maintenance
+                          * n'écrase jamais IN_USE (clauses `AND status != 'IN_USE'` de
+                          * `maintenance-events/route.ts`, et `computeEffectiveStatus` qui ne dérive
+                          * jamais MAINTENANCE depuis IN_USE). Le seul chemin de remise en service vit
+                          * dans `MaintenanceBanner`, où il est fermé tant qu'un trajet est ouvert.
+                          *
+                          * Bouton masqué quand le véhicule est emprunté ET déjà en maintenance : le
+                          * bandeau porte alors l'information, et rouvrir la modale ne ferait qu'empiler
+                          * une seconde ligne de maintenance sur la même période.
+                          */}
+                        {canManage && !(vehicle.status === 'IN_USE' && vehicle.activeMaintenance) && (
+                            <button type="button" onClick={onToggleMaintenance}>
+                                {vehicle.status === 'MAINTENANCE' ? <CircleCheck size={18} aria-hidden="true" /> : <Wrench size={18} aria-hidden="true" />}
+                                {vehicle.status === 'MAINTENANCE' ? 'Remettre en service' : 'Maintenance'}
+                            </button>
+                        )}
+                        {canManage && (
+                            <>
+                                <button type="button" onClick={onEditVehicle}>
+                                    <Pencil size={18} aria-hidden="true" />
+                                    Éditer le véhicule
+                                </button>
+                                <button type="button" onClick={onManageChecklist}>
+                                    <ListChecks size={18} aria-hidden="true" />
+                                    Gérer la checklist
+                                </button>
+                                {onDelete && (
+                                    <button type="button" className="danger" onClick={onDelete}>
+                                        <Trash2 size={18} aria-hidden="true" />
+                                        Supprimer le véhicule
+                                    </button>
+                                )}
+                            </>
+                        )}
+                    </MenuActions>
                 )}
             </div>
         </div>

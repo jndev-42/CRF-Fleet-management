@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, type FormEvent } from 'react';
+import { X } from 'lucide-react';
 import {
     CONTROL_TYPE_LABELS,
     MAX_APPOINTMENT_NOTES,
@@ -14,6 +15,7 @@ import {
 import { APPOINTMENTS_URL } from './useFleetControls';
 import { readError, useFleetContacts } from './useFleetContacts';
 import { useModalFocus } from './useModalFocus';
+import ErrorAlert from './ErrorAlert';
 import styles from './tasks.module.css';
 import controlStyles from './controls.module.css';
 
@@ -115,7 +117,7 @@ export default function AppointmentModal({ row, today, onClose, onSaved, onParti
                     <h2 id="appointment-modal-title" className="modal-title">
                         {existing && !row.appointmentPast ? 'Modifier le rendez-vous' : 'Fixer un rendez-vous'}
                     </h2>
-                    <button type="button" className="modal-close" onClick={requestClose} disabled={busy} aria-label="Fermer la modale">✕</button>
+                    <button type="button" className="modal-close" onClick={requestClose} disabled={busy} aria-label="Fermer la modale"><X size={20} aria-hidden="true" /></button>
                 </div>
                 <form onSubmit={handleSubmit} noValidate>
                     <div className="modal-body">
@@ -156,7 +158,7 @@ export default function AppointmentModal({ row, today, onClose, onSaved, onParti
                                 Créer une tâche « {appointmentTaskTitle(row.controlType, row.vehicle.name)} »
                             </label>
                         )}
-                        {error && <p role="alert" className={styles.error}>{error}</p>}
+                        {error && <ErrorAlert>{error}</ErrorAlert>}
                     </div>
                     <div className={`modal-footer ${controlStyles.modalFooter}`}>
                         {existing && (

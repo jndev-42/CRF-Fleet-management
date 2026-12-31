@@ -145,7 +145,7 @@ async function runDailyChecks(): Promise<NextResponse> {
                         const { sendPushNotification } = await import('@/lib/push');
                         await sendPushNotification({
                             roles: ['ADMIN', ROLES.RESP_VEHICULE],
-                            headings: { en: `🚨 Utilisation suspecte : ${name}`, fr: `🚨 Utilisation suspecte : ${name}` },
+                            headings: { en: `Utilisation suspecte : ${name}`, fr: `Utilisation suspecte : ${name}` },
                             contents: {
                                 en: `${name} a été déplacé sans emprunt. Mouvement inexpliqué de +${gap} km.`,
                                 fr: `${name} a été déplacé sans emprunt. Mouvement inexpliqué de +${gap} km.`

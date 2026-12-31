@@ -44,9 +44,9 @@ export type DesinfReturnChoice = (typeof DESINF_RETURN_CHOICES)[number];
 
 /** Libellés des choix au retour. */
 export const DESINF_RETURN_CHOICE_LABELS: Record<DesinfReturnChoice, string> = {
-    simple: '🧼 Simple',
-    complète: '✨ Complète',
-    aucune: '🚫 Pas de désinf',
+    simple: 'Simple',
+    complète: 'Complète',
+    aucune: 'Pas de désinf',
 };
 
 /**

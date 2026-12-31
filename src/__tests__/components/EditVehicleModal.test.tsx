@@ -85,7 +85,7 @@ describe('EditVehicleModal Component', () => {
             />
         );
 
-        expect(await screen.findByText('✏️ Éditer le véhicule')).toBeTruthy();
+        expect(await screen.findByText('Éditer le véhicule')).toBeTruthy();
 
         expect(screen.getByDisplayValue('VL186')).toBeTruthy();
         expect(screen.getByDisplayValue('HJ-269-FE')).toBeTruthy();
@@ -197,7 +197,7 @@ describe('EditVehicleModal Component', () => {
         const { unmount } = render(
             <EditVehicleModal isOpen={true} onClose={vi.fn()} onSuccess={vi.fn()} vehicle={mockVehicle} />
         );
-        await screen.findByText('✏️ Éditer le véhicule');
+        await screen.findByText('Éditer le véhicule');
         expect(screen.queryByLabelText('Désinfection tous les…')).toBeNull();
         unmount();
 
@@ -269,7 +269,7 @@ describe('EditVehicleModal Component', () => {
         });
 
         render(<EditVehicleModal isOpen={true} onClose={vi.fn()} onSuccess={vi.fn()} vehicle={mockVehicle} />);
-        await screen.findByText('✏️ Éditer le véhicule');
+        await screen.findByText('Éditer le véhicule');
         const checkbox = screen.getByLabelText(/Activer le suivi de la désinfection/) as HTMLInputElement;
         expect(checkbox.checked).toBe(true);
         fireEvent.click(checkbox);

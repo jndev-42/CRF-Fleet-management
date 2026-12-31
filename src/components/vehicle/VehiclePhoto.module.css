@@ -4,15 +4,10 @@
     height: 56px;
     padding: 0;
     overflow: hidden;
-    background: var(--bg-secondary);
-    border: 1px solid var(--border-primary);
-    border-radius: var(--radius-md);
+    background: var(--puce);
+    border: 1px solid var(--trait);
+    border-radius: var(--radius-sm);
     cursor: zoom-in;
-}
-
-.thumbnail:focus-visible {
-    outline: 2px solid var(--crf-red);
-    outline-offset: 2px;
 }
 
 .thumbnail img {
@@ -31,13 +26,14 @@
     justify-content: center;
     box-sizing: border-box;
     padding: 16px;
-    background-color: rgba(0, 0, 0, 0.92);
+    background: var(--voile);
 }
 
 .image {
     display: block;
-    /* Une photo transparente (PNG/WebP) se détache sur le fond du thème, pas sur le voile noir. */
-    background: var(--bg-primary);
+    /* Une photo transparente (PNG/WebP) se détache sur le fond du thème, pas sur le voile. */
+    background: var(--fond-page);
+    border-radius: var(--radius-sm);
     max-width: 100%;
     max-height: 100%;
     object-fit: contain;
@@ -47,17 +43,17 @@
     position: absolute;
     top: calc(12px + env(safe-area-inset-top, 0px));
     right: 12px;
-    display: flex;
-    align-items: center;
-    padding: 8px 10px;
-    color: white;
-    background: rgba(255, 255, 255, 0.15);
-    border: none;
-    border-radius: 8px;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    color: var(--encre);
+    background: var(--fond);
+    border: 1px solid var(--trait-fort);
+    border-radius: var(--radius-sm);
     cursor: pointer;
 }
 
-.close:focus-visible {
-    outline: 2px solid white;
-    outline-offset: 2px;
+.close:hover {
+    background: var(--fond-page);
 }

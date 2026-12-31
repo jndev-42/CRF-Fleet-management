@@ -85,25 +85,25 @@ describe('TripItem — désinfection', () => {
 
     it('« aucune » : badge et détail « Pas de désinf. », sans lot', () => {
         renderDesinf('DPS', 'aucune');
-        expect(screen.getAllByText('🚫 Pas de désinf.')).toHaveLength(2);
+        expect(screen.getAllByText('Pas de désinf.')).toHaveLength(2);
         expect(screen.queryByText(/Lot/)).toBeNull();
     });
 
     it('mission Désinfection : affichée « complète »', () => {
         renderDesinf('Désinfection', null, 'LOT-P');
-        expect(screen.getByText('✨ Désinf. complète')).toBeTruthy();
-        expect(screen.getByText('✨ Complète')).toBeTruthy();
+        expect(screen.getByText('Désinf. complète')).toBeTruthy();
+        expect(screen.getByText('Complète')).toBeTruthy();
     });
 
     it('mission Désinfection en cours (pas encore rendue) : aucun badge', () => {
         render(<TripItem trip={{ ...trip(null), missionType: 'Désinfection', desinfType: null, checkInAt: null }} vehicle={vehicle} userRoles={['CHVL']} onDelete={vi.fn()} onViewPhotos={vi.fn()} />);
         expect(screen.queryByText(/Désinf\. complète/)).toBeNull();
-        expect(screen.queryByText('✨ Complète')).toBeNull();
+        expect(screen.queryByText('Complète')).toBeNull();
     });
 
     it('retour « simple » inchangé', () => {
         renderDesinf('DPS', 'simple', 'LOT-R');
-        expect(screen.getByText('🧼 Désinf. simple')).toBeTruthy();
+        expect(screen.getByText('Désinf. simple')).toBeTruthy();
     });
 
     it('rien sans désinfection', () => {

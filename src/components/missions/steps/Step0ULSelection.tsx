@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
+import { CircleX } from 'lucide-react';
 import type { MissionFormData } from '../MissionWizard';
 import styles from '../MissionWizard.module.css';
 
@@ -82,12 +83,12 @@ export default function Step0ULSelection({ data, onChange }: Step0Props) {
             </p>
 
             {loadError && (
-                <div className={styles.errorBox} role="alert">
-                    {loadError}
+                <div className={`alerte danger ${styles.bannerWithAction}`} role="alert">
+                    <CircleX size={18} aria-hidden="true" />
+                    <span>{loadError}</span>
                     <button
                         type="button"
                         className="btn btn-secondary"
-                        style={{ marginLeft: '0.75rem' }}
                         onClick={() => setReloadKey(k => k + 1)}
                         disabled={loading}
                     >
@@ -100,7 +101,7 @@ export default function Step0ULSelection({ data, onChange }: Step0Props) {
                 <label className="form-label" htmlFor="ul_selection">Structure de rattachement *</label>
                 <select
                     id="ul_selection"
-                    className="form-input"
+                    className="form-select"
                     value={selectValue}
                     disabled={loading}
                     onChange={e => handleSelect(e.target.value)}

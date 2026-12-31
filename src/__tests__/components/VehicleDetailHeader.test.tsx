@@ -26,7 +26,7 @@ const TITLE_RESERVED = "Ce véhicule est actuellement réservé par quelqu'un d'
 const TITLE_ROLE = "Vous n'avez pas les droits pour emprunter ce véhicule";
 
 const BORROW_LABEL = 'Prendre le véhicule VL186';
-const RETURN_LABEL = '✅ Rendre le véhicule';
+const RETURN_LABEL = 'Rendre le véhicule';
 
 const baseVehicle: Vehicle = {
     id: 'veh-1',
@@ -91,7 +91,7 @@ function vehicleActionLabels(container: HTMLElement): (string | null)[] {
     const actions = container.querySelector('.vehicle-detail-actions')!;
     return Array.from(actions.querySelectorAll('button'))
         .map(b => b.textContent)
-        .filter(t => t === '🚗 Prendre le véhicule' || t === RETURN_LABEL);
+        .filter(t => t === 'Prendre le véhicule' || t === RETURN_LABEL);
 }
 
 beforeEach(() => {
@@ -193,7 +193,7 @@ describe('VehicleDetailHeader — garde de rendu par statut', () => {
     it('AVAILABLE : seul « Prendre » est rendu', () => {
         const { container } = renderHeader();
 
-        expect(vehicleActionLabels(container)).toEqual(['🚗 Prendre le véhicule']);
+        expect(vehicleActionLabels(container)).toEqual(['Prendre le véhicule']);
         expect(screen.queryByRole('button', { name: RETURN_LABEL })).toBeNull();
     });
 
@@ -225,8 +225,8 @@ describe('VehicleDetailHeader — garde de rendu par statut', () => {
 // `status !== 'IN_USE'` sur ce bouton rendrait le geste impossible depuis l'UI,
 // alors même que le serveur l'accepte. Ne pas « durcir » ces tests.
 describe('bouton Maintenance', () => {
-    const MAINT_LABEL = '🔧 Maintenance';
-    const END_MAINT_LABEL = '✅ Remettre en service';
+    const MAINT_LABEL = 'Maintenance';
+    const END_MAINT_LABEL = 'Remettre en service';
 
     it('IN_USE sans maintenance : un ADMIN peut déclarer la maintenance', () => {
         renderHeader({
@@ -294,7 +294,7 @@ describe('bouton Maintenance', () => {
 });
 
 describe('VehicleDetailHeader — actions de gestion selon le rôle', () => {
-    const MAINT_LABEL = '🔧 Maintenance';
+    const MAINT_LABEL = 'Maintenance';
     const EDIT_LABEL = /Éditer le véhicule/;
     const CHECKLIST_LABEL = /Gérer la checklist/;
 

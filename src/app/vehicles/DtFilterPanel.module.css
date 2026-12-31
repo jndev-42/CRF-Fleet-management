@@ -1,4 +1,4 @@
-/* Panneau de filtres de la Vue DT — remplace la barre statut (Tous / 🟢 / 🟡 / 🔴) en Vue DT */
+/* Panneau de filtres de la Vue DT — remplace les compteurs-filtres de la Vue UL */
 
 .panel {
     display: flex;
@@ -24,11 +24,9 @@
 }
 
 .groupLabel {
-    font-size: 12px;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.3px;
-    color: var(--text-secondary);
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--encre);
     margin-bottom: 8px;
 }
 
@@ -36,34 +34,6 @@
     margin-bottom: 0;
 }
 
-.segmented {
-    display: inline-flex;
-    align-self: flex-start;
-    gap: 4px;
-    padding: 4px;
-    background: var(--bg-secondary);
-    border: 1px solid var(--border-primary);
-    border-radius: var(--radius-md);
-}
-
-.segment {
-    padding: 6px 16px;
-    border: none;
-    border-radius: var(--radius-sm);
-    background: transparent;
-    color: var(--text-secondary);
-    font-family: inherit;
-    font-size: 13px;
-    font-weight: 600;
-    cursor: pointer;
-}
-
-.segmentActive {
-    background: var(--crf-red);
-    color: white;
-}
-
-.segment:focus-visible,
 .chip:focus-visible,
 .linkButton:focus-visible,
 .disclosure:focus-visible {
@@ -126,8 +96,8 @@
     min-width: 20px;
     padding: 0 6px;
     border-radius: 10px;
-    background: var(--bg-secondary);
-    color: var(--text-primary);
+    background: var(--puce);
+    color: var(--encre);
     font-size: 12px;
     font-weight: 600;
     text-align: center;

@@ -1,0 +1,338 @@
+/* Fenêtres de l'inventaire. */
+
+.narrow {
+    max-width: 440px;
+}
+
+.wide {
+    max-width: 760px;
+}
+
+.message {
+    margin-bottom: 16px;
+}
+
+.hint {
+    margin-bottom: 12px;
+    font-size: 14px;
+    line-height: 20px;
+    color: var(--gris);
+}
+
+.fieldHint {
+    margin-top: 8px;
+    font-size: 13px;
+    line-height: 20px;
+    color: var(--gris);
+    overflow-wrap: anywhere;
+}
+
+.fieldHint code,
+.lineErrors code {
+    font-family: var(--police-plaque);
+    font-size: 12px;
+}
+
+.chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 8px;
+}
+
+/* ── Tableaux ─────────────────────────────────────────────────────────────── */
+
+.tableWrapper {
+    overflow: auto;
+    border: 1px solid var(--trait);
+    border-radius: var(--radius-md);
+}
+
+.scroll {
+    max-height: 400px;
+}
+
+.table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+    line-height: 20px;
+}
+
+.table th {
+    position: sticky;
+    top: 0;
+    padding: 8px 12px;
+    background: var(--fond-sourd);
+    font-family: var(--police-section);
+    font-size: 13px;
+    line-height: 18px;
+    font-weight: 400;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    text-align: left;
+    white-space: nowrap;
+}
+
+.table td {
+    padding: 10px 12px;
+    border-top: 1px solid var(--trait);
+    vertical-align: middle;
+}
+
+.table .number {
+    text-align: right;
+}
+
+td.number {
+    font-family: var(--police-section);
+    font-size: 18px;
+    line-height: 24px;
+    font-variant-numeric: tabular-nums;
+}
+
+.clickable {
+    cursor: pointer;
+}
+
+.clickable:hover {
+    background: var(--fond-page);
+}
+
+.expired {
+    background: var(--danger-fond);
+}
+
+.name {
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.name svg {
+    margin-left: 4px;
+    vertical-align: -3px;
+    color: var(--gris);
+}
+
+.muted {
+    color: var(--gris);
+}
+
+.soon {
+    font-weight: 600;
+    color: var(--attention-texte);
+}
+
+.late {
+    font-weight: 600;
+    color: var(--danger-texte);
+}
+
+.positive {
+    font-weight: 600;
+    color: var(--succes-texte);
+}
+
+.negative {
+    font-weight: 600;
+    color: var(--danger-texte);
+}
+
+.badgeGap {
+    margin-left: 8px;
+    white-space: nowrap;
+}
+
+.orderCell {
+    white-space: nowrap;
+}
+
+/* ── Lots d'un article ────────────────────────────────────────────────────── */
+
+.noDateBox {
+    margin-bottom: 16px;
+    font-size: 14px;
+    line-height: 20px;
+    color: var(--gris);
+}
+
+.noDateBox strong {
+    margin-right: 4px;
+    font-family: var(--police-section);
+    font-size: 24px;
+    line-height: 30px;
+    font-weight: 400;
+    color: var(--encre);
+}
+
+.qtyControls {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 4px;
+}
+
+.qtyBtn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    border: 1px solid var(--trait-fort);
+    border-radius: var(--radius-sm);
+    background: var(--fond);
+    color: var(--encre);
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+}
+
+.qtyBtn:hover:not(:disabled) {
+    background: var(--fond-page);
+}
+
+.qtyBtn:disabled {
+    background: var(--fond-sourd);
+    border-color: var(--trait);
+    color: var(--gris);
+    cursor: not-allowed;
+}
+
+.qtyValue {
+    min-width: 36px;
+    text-align: center;
+}
+
+.addBatch {
+    margin-top: 20px;
+}
+
+.addBatchTitle {
+    margin-bottom: 12px;
+    font-family: var(--police-section);
+    font-size: 16px;
+    line-height: 22px;
+    font-weight: 400;
+}
+
+.fieldRow {
+    display: grid;
+    grid-template-columns: 2fr 1fr;
+    gap: 12px;
+}
+
+.fieldRow > * {
+    min-width: 0;
+}
+
+/* ── Cases à cocher, source, erreurs d'import ─────────────────────────────── */
+
+.checkbox {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 12px 0;
+    font-size: 15px;
+    line-height: 20px;
+    cursor: pointer;
+}
+
+.checkbox input {
+    width: 20px;
+    height: 20px;
+    flex-shrink: 0;
+    accent-color: var(--encre);
+}
+
+.checkboxHint {
+    display: block;
+    margin-top: 4px;
+    font-size: 13px;
+    line-height: 18px;
+    color: var(--gris);
+}
+
+.sourceStock {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px;
+    border: 1px solid var(--trait);
+    border-radius: var(--radius-sm);
+    background: var(--fond-sourd);
+    font-size: 15px;
+    overflow-wrap: anywhere;
+}
+
+.lineErrors {
+    margin-bottom: 16px;
+    padding: 12px 12px 12px 28px;
+    max-height: 220px;
+    overflow-y: auto;
+    border: 1px solid var(--trait);
+    border-radius: var(--radius-md);
+    font-size: 14px;
+    line-height: 20px;
+}
+
+.lineErrors li + li {
+    margin-top: 4px;
+}
+
+.lineErrors strong {
+    font-weight: 600;
+}
+
+.fullWidth {
+    width: 100%;
+}
+
+/* Au téléphone, chaque ligne devient une fiche : l'intitulé de colonne passe devant la valeur. */
+@media (max-width: 640px) {
+    .table thead {
+        display: none;
+    }
+
+    .table,
+    .table tbody,
+    .table tr,
+    .table td {
+        display: block;
+    }
+
+    .table tr {
+        padding: 12px;
+    }
+
+    .table tr + tr {
+        border-top: 1px solid var(--trait);
+    }
+
+    .table td {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 4px 0;
+        border-top: 0;
+    }
+
+    .table td:empty {
+        display: none;
+    }
+
+    .table td.stacked {
+        display: block;
+    }
+
+    .table td[data-label]::before {
+        content: attr(data-label);
+        flex-shrink: 0;
+        font-family: var(--police-corps);
+        font-size: 13px;
+        line-height: 18px;
+        font-weight: 400;
+        color: var(--gris);
+    }
+}

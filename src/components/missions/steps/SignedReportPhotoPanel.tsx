@@ -35,68 +35,29 @@ export default function SignedReportPhotoPanel({ file, onChange }: SignedReportP
             )}
 
             {file && (
-                <div style={{ marginTop: '1.25rem' }}>
-                    <div
-                        style={{
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: '1rem',
-                            padding: '0.75rem',
-                            border: '1px solid var(--border-primary)',
-                            borderRadius: 8,
-                            background: 'var(--bg-secondary)',
-                        }}
-                    >
-                        {isImage ? (
-                            /* eslint-disable-next-line @next/next/no-img-element -- aperçu d'un fichier local (URL blob:) */
-                            <img
-                                ref={previewRef}
-                                alt="Aperçu du rapport signé"
-                                style={{
-                                    width: 80,
-                                    height: 80,
-                                    objectFit: 'cover',
-                                    borderRadius: 6,
-                                    flexShrink: 0,
-                                    border: '1px solid var(--border-primary)',
-                                }}
-                            />
-                        ) : (
-                            <div
-                                style={{
-                                    width: 80,
-                                    height: 80,
-                                    display: 'flex',
-                                    alignItems: 'center',
-                                    justifyContent: 'center',
-                                    background: 'var(--bg-tertiary)',
-                                    borderRadius: 6,
-                                    flexShrink: 0,
-                                }}
-                            >
-                                <FileText size={36} style={{ color: 'var(--text-secondary)' }} />
-                            </div>
-                        )}
-
-                        <div style={{ flex: 1, minWidth: 0 }}>
-                            <p style={{ margin: 0, fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                                {file.name}
-                            </p>
-                            <p className={styles.fieldHint} style={{ margin: '0.25rem 0 0' }}>
-                                {(file.size / 1024 / 1024).toFixed(2)} Mo
-                            </p>
+                <div className={styles.signedCard}>
+                    {isImage ? (
+                        /* eslint-disable-next-line @next/next/no-img-element -- aperçu d'un fichier local (URL blob:) */
+                        <img ref={previewRef} alt="Aperçu du rapport signé" className={styles.filePreview} />
+                    ) : (
+                        <div className={styles.fileIcon}>
+                            <FileText size={32} aria-hidden="true" />
                         </div>
+                    )}
 
-                        <button
-                            type="button"
-                            className="btn btn-secondary"
-                            onClick={() => onChange(null)}
-                            aria-label="Supprimer le fichier"
-                            style={{ flexShrink: 0 }}
-                        >
-                            Changer
-                        </button>
+                    <div className={styles.fileMeta}>
+                        <p className={styles.fileName}>{file.name}</p>
+                        <p className={styles.fieldHint}>{(file.size / 1024 / 1024).toFixed(2)} Mo</p>
                     </div>
+
+                    <button
+                        type="button"
+                        className="btn btn-secondary"
+                        onClick={() => onChange(null)}
+                        aria-label="Supprimer le fichier"
+                    >
+                        Changer
+                    </button>
                 </div>
             )}
         </div>

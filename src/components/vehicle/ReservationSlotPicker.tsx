@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import styles from './ReservationSlotPicker.module.css';
 
 const WEEKDAY_LABELS = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'];
@@ -176,20 +177,20 @@ export default function ReservationSlotPicker({
             <div className={styles.header}>
                 <button
                     type="button"
-                    className={styles.navBtn}
+                    className="icon-btn"
                     onClick={() => setViewMonth(m => new Date(m.getFullYear(), m.getMonth() - 1, 1))}
                     aria-label="Mois précédent"
                 >
-                    ◀
+                    <ChevronLeft size={20} aria-hidden="true" />
                 </button>
                 <span className={styles.monthLabel}>{monthLabel}</span>
                 <button
                     type="button"
-                    className={styles.navBtn}
+                    className="icon-btn"
                     onClick={() => setViewMonth(m => new Date(m.getFullYear(), m.getMonth() + 1, 1))}
                     aria-label="Mois suivant"
                 >
-                    ▶
+                    <ChevronRight size={20} aria-hidden="true" />
                 </button>
             </div>
 
@@ -237,7 +238,8 @@ export default function ReservationSlotPicker({
             </div>
 
             <p className={styles.legend}>
-                <span className={styles.legendBusy} aria-hidden="true" /> Créneau déjà occupé (réservation, emprunt ou maintenance)
+                <span className={styles.legendBusy} aria-hidden="true"><span className={styles.dot} /></span>
+                Créneau déjà occupé (réservation, emprunt ou maintenance)
             </p>
         </div>
     );

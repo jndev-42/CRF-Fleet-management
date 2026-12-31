@@ -1,0 +1,53 @@
+/* Bandeaux de la fiche véhicule : l'icône et le cadre portent le ton (classe `alerte`), le texte reste à l'encre. */
+
+.banner {
+    margin-bottom: 24px;
+    padding: 16px;
+}
+
+.content {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px 24px;
+}
+
+.text {
+    flex: 1 1 260px;
+    min-width: 0;
+}
+
+.title {
+    font-size: 16px;
+    line-height: 22px;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.meta {
+    margin-top: 2px;
+    font-size: 14px;
+    line-height: 20px;
+    overflow-wrap: anywhere;
+}
+
+.actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-top: 12px;
+}
+
+.driverForm {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.driverPicker {
+    width: 240px;
+    max-width: 100%;
+}

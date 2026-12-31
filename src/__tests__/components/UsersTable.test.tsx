@@ -47,7 +47,7 @@ describe('UsersTable', () => {
     it('affiche le statut "Non validés" pour un chauffeur sans papiers validés', () => {
         render(<UsersTable {...baseProps()} />);
         expect(screen.getByText(/Non validés/)).toBeTruthy();
-        expect(screen.getByRole('button', { name: '🪪 Valider les papiers' })).toBeTruthy();
+        expect(screen.getByRole('button', { name: 'Valider les papiers' })).toBeTruthy();
     });
 
     it('affiche le statut "Valides" avec la date pour un chauffeur validé', () => {
@@ -55,34 +55,34 @@ describe('UsersTable', () => {
         render(<UsersTable {...baseProps({ users: [validatedUser] })} />);
         expect(screen.getByText(/Valides \(2026-01-15\)/)).toBeTruthy();
         expect(screen.getByText('par admin@test.com')).toBeTruthy();
-        expect(screen.queryByRole('button', { name: '🪪 Valider les papiers' })).toBeNull();
+        expect(screen.queryByRole('button', { name: 'Valider les papiers' })).toBeNull();
     });
 
     it.each([['ADMIN'], ['RESP_VEHICULE']])('affiche les papiers et la validation pour un %s qui porte aussi CHVL', (role) => {
         const manager = { ...baseUser, roles: [role, 'CHVL'] };
         render(<UsersTable {...baseProps({ users: [manager] })} />);
         expect(screen.getByText(/Non validés/)).toBeTruthy();
-        expect(screen.getByRole('button', { name: '🪪 Valider les papiers' })).toBeTruthy();
+        expect(screen.getByRole('button', { name: 'Valider les papiers' })).toBeTruthy();
     });
 
     it.each([['ADMIN'], ['SUPER_ADMIN'], ['RESP_VEHICULE']])('n\'affiche ni papiers ni bouton pour un %s sans rôle chauffeur', (role) => {
         const manager = { ...baseUser, roles: [role] };
         render(<UsersTable {...baseProps({ users: [manager] })} />);
         expect(screen.queryByText(/Non validés/)).toBeNull();
-        expect(screen.queryByRole('button', { name: '🪪 Valider les papiers' })).toBeNull();
+        expect(screen.queryByRole('button', { name: 'Valider les papiers' })).toBeNull();
     });
 
     it('n\'affiche pas de statut papiers pour un compte qui n\'emprunte jamais', () => {
         const tresorier = { ...baseUser, roles: ['TRESORIER'] };
         render(<UsersTable {...baseProps({ users: [tresorier] })} />);
         expect(screen.queryByText(/Non validés/)).toBeNull();
-        expect(screen.queryByRole('button', { name: '🪪 Valider les papiers' })).toBeNull();
+        expect(screen.queryByRole('button', { name: 'Valider les papiers' })).toBeNull();
     });
 
     it('appelle onValidatePapers au clic', () => {
         const onValidatePapers = vi.fn();
         render(<UsersTable {...baseProps({ onValidatePapers })} />);
-        fireEvent.click(screen.getByRole('button', { name: '🪪 Valider les papiers' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Valider les papiers' }));
         expect(onValidatePapers).toHaveBeenCalledWith('user-1', 'Jean Dupont');
     });
 
@@ -96,19 +96,19 @@ describe('UsersTable', () => {
     it('masque la colonne UL et les actions admin pour un non-admin', () => {
         render(<UsersTable {...baseProps({ isAdmin: false })} />);
         expect(screen.queryByLabelText('UL de chauffeur@test.com')).toBeNull();
-        expect(screen.queryByRole('button', { name: '🗑️' })).toBeNull();
+        expect(screen.queryByRole('button', { name: /^Supprimer / })).toBeNull();
     });
 
     it('masque les actions de gestion en lecture seule', () => {
         render(<UsersTable {...baseProps({ isReadOnly: true })} />);
-        expect(screen.queryByRole('button', { name: '🔑 Droits UL' })).toBeNull();
-        expect(screen.queryByRole('button', { name: '🗑️' })).toBeNull();
+        expect(screen.queryByRole('button', { name: 'Droits UL' })).toBeNull();
+        expect(screen.queryByRole('button', { name: /^Supprimer / })).toBeNull();
     });
 
     it('appelle onRequestDelete au clic sur supprimer', () => {
         const onRequestDelete = vi.fn();
         render(<UsersTable {...baseProps({ onRequestDelete })} />);
-        fireEvent.click(screen.getByRole('button', { name: '🗑️' }));
+        fireEvent.click(screen.getByRole('button', { name: /^Supprimer / }));
         expect(onRequestDelete).toHaveBeenCalledWith('chauffeur@test.com', 'Jean Dupont');
     });
 

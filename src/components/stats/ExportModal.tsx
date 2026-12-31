@@ -1,6 +1,8 @@
 'use client';
 
+import { Download, FileText, X } from 'lucide-react';
 import { useEscapeKey } from '@/lib/hooks/useEscapeKey';
+import styles from './stats.module.css';
 
 interface ExportModalProps {
   type: 'csv' | 'pdf';
@@ -14,15 +16,17 @@ export default function ExportModal({ type, defaultFrom, defaultTo, onConfirm, o
     useEscapeKey(onClose);
   return (
     <div className="modal-overlay" onClick={onClose}>
-      <div className="modal" onClick={(e) => e.stopPropagation()} style={{ maxWidth: 380 }}>
+      <div className={`modal ${styles.dialog}`} role="dialog" aria-modal="true" aria-labelledby="export-title" onClick={(e) => e.stopPropagation()}>
         <div className="modal-header">
-          <h2 className="modal-title">
+          <h2 id="export-title" className="modal-title">
             {type === 'csv' ? 'Export CSV' : 'Export PDF'}
           </h2>
-          <button className="modal-close" onClick={onClose} aria-label="Fermer">✕</button>
+          <button className="modal-close" onClick={onClose} aria-label="Fermer">
+            <X size={20} aria-hidden="true" />
+          </button>
         </div>
         <div className="modal-body">
-          <p style={{ fontSize: 13, color: 'var(--text-muted)', marginBottom: 16 }}>
+          <p className="page-description" style={{ marginBottom: 16 }}>
             {type === 'csv'
               ? 'Choisissez la plage de dates pour l\'export (sans limite de durée)'
               : 'Choisissez la plage de dates pour le rapport PDF'}
@@ -39,8 +43,9 @@ export default function ExportModal({ type, defaultFrom, defaultTo, onConfirm, o
           >
             <div className="form-row">
               <div className="form-group" style={{ marginBottom: 0 }}>
-                <label className="form-label">Du</label>
+                <label className="form-label" htmlFor="export-from">Du</label>
                 <input
+                  id="export-from"
                   type="date"
                   name="dateFrom"
                   className="form-input"
@@ -49,8 +54,9 @@ export default function ExportModal({ type, defaultFrom, defaultTo, onConfirm, o
                 />
               </div>
               <div className="form-group" style={{ marginBottom: 0 }}>
-                <label className="form-label">Au</label>
+                <label className="form-label" htmlFor="export-to">Au</label>
                 <input
+                  id="export-to"
                   type="date"
                   name="dateTo"
                   className="form-input"
@@ -69,6 +75,7 @@ export default function ExportModal({ type, defaultFrom, defaultTo, onConfirm, o
         <div className="modal-footer">
           <button type="button" className="btn btn-secondary" onClick={onClose}>Annuler</button>
           <button type="submit" form="export-form" className="btn btn-primary">
+            {type === 'csv' ? <Download size={16} aria-hidden="true" /> : <FileText size={16} aria-hidden="true" />}
             {type === 'csv' ? 'Télécharger CSV' : 'Générer le PDF'}
           </button>
         </div>

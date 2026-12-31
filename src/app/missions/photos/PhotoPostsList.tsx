@@ -35,16 +35,16 @@ export default function PhotoPostsList({ posts, onOpen }: PhotoPostsListProps) {
         <ul className={styles.list}>
             {posts.map(post => (
                 <li key={post.id}>
-                    <button type="button" className={`card ${styles.postCard}`} onClick={() => onOpen(post)}>
+                    <button type="button" className={`detail-card ${styles.postCard}`} onClick={() => onOpen(post)}>
                         <div className={styles.postMain}>
-                            <span className={`${styles.typeBadge} ${styles[`type${post.mission_type}`] ?? ''}`}>
+                            <span className="vehicle-type-badge">
                                 {MISSION_TYPE_LABELS[post.mission_type] ?? post.mission_type}
                             </span>
                             <span className={styles.postName}>{post.mission_name || 'Poste sans nom'}</span>
                         </div>
                         <div className={styles.postMeta}>
-                            <span><CalendarDays size={14} aria-hidden="true" /> {formatPostDate(post.mission_date)}</span>
-                            <span><Clock size={14} aria-hidden="true" /> {formatPostHours(post.start_time, post.end_time)}</span>
+                            <span><CalendarDays size={16} aria-hidden="true" /> {formatPostDate(post.mission_date)}</span>
+                            <span><Clock size={16} aria-hidden="true" /> {formatPostHours(post.start_time, post.end_time)}</span>
                         </div>
                         <span className={styles.photoCount}>
                             <Camera size={16} aria-hidden="true" />

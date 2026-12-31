@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { KeyRound } from 'lucide-react';
+import { KeyRound, TriangleAlert } from 'lucide-react';
 import type { CreateMcpTokenInput, McpScope } from './useMcpTokens';
 import styles from './McpTokensTab.module.css';
 
@@ -40,8 +40,8 @@ export default function McpTokenCreateForm({ onCreate, onError }: McpTokenCreate
     return (
         <form className={styles.card} onSubmit={handleSubmit}>
             <h3 className={styles.cardTitle}>Nouveau jeton</h3>
-            <div className="form-row">
-                <div className="form-group">
+            <div className={styles.colonnes}>
+                <div>
                     <label className="form-label" htmlFor="mcp-token-name">Nom</label>
                     <input
                         id="mcp-token-name"
@@ -53,14 +53,14 @@ export default function McpTokenCreateForm({ onCreate, onError }: McpTokenCreate
                         required
                     />
                 </div>
-                <div className="form-group">
+                <div>
                     <label className="form-label" htmlFor="mcp-token-scope">Portée</label>
                     <select id="mcp-token-scope" className="form-select" value={scope} onChange={e => setScope(e.target.value as McpScope)}>
                         <option value="read">Lecture seule</option>
                         <option value="write">Lecture et écriture</option>
                     </select>
                 </div>
-                <div className="form-group">
+                <div>
                     <label className="form-label" htmlFor="mcp-token-validity">Validité</label>
                     <select
                         id="mcp-token-validity"
@@ -73,12 +73,13 @@ export default function McpTokenCreateForm({ onCreate, onError }: McpTokenCreate
                 </div>
             </div>
             {scope === 'write' && (
-                <p className={styles.warning}>
-                    En lecture et écriture, l&apos;IA peut modifier et supprimer des données avec vos droits.
-                </p>
+                <div className="alerte attention">
+                    <TriangleAlert size={18} aria-hidden="true" />
+                    <span>En lecture et écriture, l&apos;IA peut modifier et supprimer des données avec vos droits.</span>
+                </div>
             )}
             <button type="submit" className={`btn btn-primary ${styles.inlineButton}`} disabled={submitting || !name.trim()}>
-                <KeyRound size={14} aria-hidden="true" />
+                <KeyRound size={16} aria-hidden="true" />
                 {submitting ? 'Génération…' : 'Générer le jeton'}
             </button>
         </form>

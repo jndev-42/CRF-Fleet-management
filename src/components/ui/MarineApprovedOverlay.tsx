@@ -72,21 +72,19 @@ export default function MarineApprovedOverlay({
                             className={styles.spikySeal}
                             aria-hidden="true"
                         >
-                            {/* Outer gold glow/border */}
+                            {/* Contour du sceau */}
                             <polygon
                                 points={pointsString}
-                                fill="#fbbf24" /* gold amber-400 */
-                                stroke="#d97706" /* amber-600 */
-                                strokeWidth="6"
+                                className={styles.sealEdge}
+                                strokeWidth="4"
                                 strokeLinejoin="round"
                             />
                             {/* Inner circle of the seal */}
-                            <circle cx="150" cy="150" r="90" fill="#f59e0b" stroke="#b45309" strokeWidth="4" />
+                            <circle cx="150" cy="150" r="90" className={styles.sealCore} />
                             {/* Inner star detail */}
                             <path
                                 d="M 150 110 L 162 135 L 189 139 L 169 158 L 174 185 L 150 172 L 126 185 L 131 158 L 111 139 L 138 135 Z"
-                                fill="#ffffff"
-                                opacity="0.8"
+                                className={styles.sealStar}
                             />
                         </svg>
                     </div>

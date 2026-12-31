@@ -12,9 +12,7 @@
 .backdrop {
   position: absolute;
   inset: 0;
-  background-color: rgba(15, 23, 42, 0.6); /* slate-900 with opacity */
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  background: var(--voile);
   animation: fadeInBackdrop 0.4s ease forwards;
 }
 
@@ -33,11 +31,10 @@
   width: 200px;
   height: 200px;
   border-radius: 50%;
-  border: 8px solid #ffffff;
-  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.3), 0 10px 10px -5px rgba(0, 0, 0, 0.2);
+  border: 6px solid var(--fond);
   overflow: hidden;
   animation: popIn 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
-  background-color: #ffffff;
+  background: var(--fond);
 }
 
 .marineImage {
@@ -62,7 +59,19 @@
   height: 100%;
   transform-origin: center;
   animation: spin 15s linear infinite;
-  filter: drop-shadow(0 10px 15px rgba(0, 0, 0, 0.2));
+}
+
+.sealEdge {
+  fill: var(--marqueur-jaune);
+  stroke: var(--encre);
+}
+
+.sealCore {
+  fill: var(--marqueur-ciel);
+}
+
+.sealStar {
+  fill: var(--fond);
 }
 
 .stampWrapper {
@@ -75,15 +84,15 @@
 }
 
 .stampText {
-  font-family: 'Impact', 'Arial Black', sans-serif;
-  font-size: 2.2rem;
-  font-weight: 900;
-  color: #dc2626; /* red-600 */
-  border: 5px double #dc2626;
-  border-radius: 8px;
+  font-family: var(--police-section);
+  font-size: 34px;
+  line-height: 44px;
+  font-weight: 400;
+  color: var(--danger-texte);
+  border: 5px double currentColor;
+  border-radius: var(--radius-sm);
   padding: 6px 18px;
-  background-color: rgba(255, 255, 255, 0.95);
-  box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.3);
+  background: var(--fond);
   letter-spacing: 2px;
   text-transform: uppercase;
   user-select: none;
