@@ -1,5 +1,17 @@
 # Changelog
 
+## [5.86.0] — 31 décembre 2026
+
+> Cette version nécessite une mise à jour de la base de données avant sa mise en ligne.
+
+### Ajouté
+
+- Sur la création ou la modification d'un véhicule, les gestionnaires peuvent activer l'option « Vérification mécanique mensuelle » (désactivée par défaut).
+- Lorsque cette option est activée, un message prévient le chauffeur au premier emprunt du mois (depuis la fiche véhicule ou par QR code) qu'une checklist de vérifications mécaniques est attendue. Il peut la réaliser au départ, pendant la sortie ou au retour, avec trois états par point (OK, Problème corrigé, Problème non corrigé) et une précision obligatoire en cas de problème.
+- Au retour, si la vérification n'a pas encore été faite, le chauffeur peut l'esquiver en cochant « Je ne fais pas la vérification demandée » avec un motif obligatoire ; la vérification reste alors demandée au prochain emprunt du mois jusqu'à sa réalisation effective.
+- Une carte « Vérification mécanique » apparaît sur la fiche du véhicule et ouvre l'historique complet des vérifications (réalisées ou esquivées). Le statut et le détail sont aussi consultables sur chaque trajet et dans le carnet de bord complet, où le filtre « À vérifier » inclut les problèmes non corrigés et les vérifications non effectuées.
+- En cas de problème signalé ou de vérification non effectuée, une notification (appli, push et mail dans la catégorie « Véhicules ») prévient les responsables véhicule. Aucun envoi n'a lieu lorsque tous les points sont OK.
+
 ## [5.84.0] — 31 décembre 2026
 
 ### Modifié

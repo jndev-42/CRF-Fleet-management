@@ -1,6 +1,7 @@
-import React from 'react';
-import { Camera, CameraOff, CircleCheck, Hourglass, Pencil, Route, Siren, Trash2 } from 'lucide-react';
+import React, { useState } from 'react';
+import { Camera, CameraOff, ChevronDown, ChevronUp, CircleCheck, ClipboardCheck, Hourglass, Pencil, Route, Siren, Trash2 } from 'lucide-react';
 import StatusBadge from '@/components/ui/StatusBadge';
+import MechanicalCheckDetails, { mechanicalCheckBadgeProps } from '@/components/vehicle/MechanicalCheckDetails';
 import { Trip, Vehicle } from '@/app/vehicles/[id]/types';
 import { formatDate } from '@/app/vehicles/[id]/utils';
 import { canManageVehicles } from '@/lib/roles';
@@ -32,10 +33,12 @@ interface TripItemProps {
  * Renders a single trip log detailing checkout and check-in times, mileage, fuel, and incident reports.
  */
 export default function TripItem({ trip, vehicle, userRoles, onDelete, onViewPhotos, onEditCheckOut }: TripItemProps) {
+    const [showMechanicalCheck, setShowMechanicalCheck] = useState(false);
     const isAdmin = canManageVehicles(userRoles);
     // Trajet rendu seulement : mission « Désinfection » affichée « trimestrielle » ; « aucune » = retour sans désinfection.
     const desinfType = trip.checkInAt ? displayDesinfType(trip.missionType, trip.desinfType) : null;
     const desinf = desinfType ? { ...desinfBadge(desinfType), label: desinfTypeLabel(desinfType) } : null;
+    const mechBadge = trip.mechanicalCheck ? mechanicalCheckBadgeProps(trip.mechanicalCheck) : null;
     return (
         <div className={`trip-item ${!trip.checkInAt ? 'active' : ''}`}>
             <div className={styles.head}>
@@ -73,6 +76,7 @@ export default function TripItem({ trip, vehicle, userRoles, onDelete, onViewPho
                     {trip.checkInAt ? 'Terminé' : 'En cours'}
                 </StatusBadge>
                 {desinf && <StatusBadge tone={desinf.tone} icon={desinf.icon}>{desinfType === NO_DESINF ? desinf.label : `Désinf. : ${desinf.label}`}</StatusBadge>}
+                {mechBadge && <StatusBadge tone={mechBadge.tone} icon={mechBadge.icon}>{mechBadge.label}</StatusBadge>}
                 {trip.photosSkipped && <StatusBadge tone="neutre" icon={CameraOff}>Départ sans photo</StatusBadge>}
                 {trip.photosSkippedIn && <StatusBadge tone="neutre" icon={CameraOff}>Retour sans photo</StatusBadge>}
             </div>
@@ -174,6 +178,26 @@ export default function TripItem({ trip, vehicle, userRoles, onDelete, onViewPho
                     <Camera size={16} aria-hidden="true" />
                     Voir les photos
                 </button>
+            )}
+
+            {trip.mechanicalCheck && (
+                <div style={{ marginTop: 10 }}>
+                    <button
+                        type="button"
+                        className="btn btn-secondary btn-sm"
+                        aria-expanded={showMechanicalCheck}
+                        onClick={() => setShowMechanicalCheck(v => !v)}
+                    >
+                        <ClipboardCheck size={16} aria-hidden="true" />
+                        {showMechanicalCheck ? 'Masquer la vérif. mécanique' : 'Voir la vérif. mécanique'}
+                        {showMechanicalCheck ? <ChevronUp size={14} aria-hidden="true" /> : <ChevronDown size={14} aria-hidden="true" />}
+                    </button>
+                    {showMechanicalCheck && (
+                        <div style={{ marginTop: 10 }}>
+                            <MechanicalCheckDetails check={trip.mechanicalCheck} />
+                        </div>
+                    )}
+                </div>
             )}
         </div>
     );

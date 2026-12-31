@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { X } from 'lucide-react';
+import { ClipboardCheck, X } from 'lucide-react';
 import { DesinfectionIcon, DsaIcon } from '@/components/icons';
 import { useUL } from '@/lib/contexts/ULContext';
 import styles from './modals.module.css';
@@ -35,6 +35,7 @@ export default function AddVehicleModal({ isOpen, onClose, onSuccess }: AddVehic
         desinfTracking: false,
         desinfOnReturn: false,
         desinfIntervalMonths: 3,
+        mechanicalCheckEnabled: false,
         notes: '',
         maxFuelCapacity: '',
         maxBatteryCapacityKwh: '',
@@ -113,6 +114,7 @@ export default function AddVehicleModal({ isOpen, onClose, onSuccess }: AddVehic
                     hasDSA: form.hasDSA,
                     desinfTracking: form.desinfTracking,
                     desinfOnReturn: isVpspForm ? form.desinfOnReturn : false,
+                    mechanicalCheckEnabled: form.mechanicalCheckEnabled,
                     pollutionTracking,
                     desinfIntervalMonths: isVpspForm ? form.desinfIntervalMonths : undefined,
                     notes: form.notes || undefined,
@@ -372,6 +374,21 @@ export default function AddVehicleModal({ isOpen, onClose, onSuccess }: AddVehic
                                 </label>
                             </div>
                             {!isTrailer && <PollutionTrackingField checked={pollutionTracking} onChange={setPollutionChoice} />}
+                            <div className="form-group">
+                                <label className={styles.case}>
+                                    <input
+                                        type="checkbox"
+                                        checked={form.mechanicalCheckEnabled}
+                                        onChange={(e) => setForm({ ...form, mechanicalCheckEnabled: e.target.checked })}
+                                    />
+                                    <div>
+                                        <span className={styles.caseTitre}><ClipboardCheck className="icone-texte" aria-hidden="true" />Vérification mécanique mensuelle</span>
+                                        <div className={styles.caseAide}>
+                                            Une checklist mécanique est demandée au premier emprunt de chaque mois.
+                                        </div>
+                                    </div>
+                                </label>
+                            </div>
                         </section>
 
                         <section className={styles.section}>

@@ -11,6 +11,12 @@ import { freezeChecklistLabels } from '@/lib/checklistLabels';
 import { secondDriverError } from '@/lib/eligibleDrivers';
 import { applyCheckoutCorrection, readCheckoutBaseline, sendCheckoutAlerts } from '@/lib/checkout';
 import { isLicenseBlocked, LICENSE_BLOCKED_MESSAGE, secondDriverLicenseError } from '@/lib/licenseGuard';
+import { mechanicalCheckSubmissionSchema, type MechanicalCheckRecord } from '@/lib/mechanicalCheck';
+import {
+    MechanicalCheckAlreadyCompletedError,
+    insertMechanicalCheck,
+    sendMechanicalCheckNotification,
+} from '@/lib/mechanicalCheckServer';
 
 /**
  * POST /api/qr/[token]/checkout
@@ -37,6 +43,8 @@ const checkOutSchema = z.object({
     correctedFuel: z.number().int().min(0).max(100).optional(),
     /** Confirmation explicite d'un kilométrage corrigé à la baisse (cf. mileageAnomaly.ts). */
     confirmMileageDecrease: z.boolean().optional(),
+    /** Vérification mécanique mensuelle réalisée dès le départ (optionnelle au départ). */
+    mechanicalCheck: mechanicalCheckSubmissionSchema.optional(),
 });
 
 async function postHandler(
@@ -146,6 +154,7 @@ async function postHandler(
         const timestamp = new Date().toISOString();
 
         const tx = await db.transaction('write');
+        let recordedMechanicalCheck: MechanicalCheckRecord | null = null;
         try {
             const checklistOutLabels = await freezeChecklistLabels(tx, vehicleId, data.checklistOut);
 
@@ -182,9 +191,24 @@ async function postHandler(
                 args: [mileageOut, fuelOut, timestamp, vehicleId],
             });
 
+            if (data.mechanicalCheck && Number(vehicle.mechanicalCheckEnabled ?? 0) === 1) {
+                recordedMechanicalCheck = await insertMechanicalCheck(tx, {
+                    mode: 'COMPLETED',
+                    vehicleId,
+                    tripId,
+                    stage: 'CHECKOUT',
+                    performedById: driverId,
+                    performedByName: session.user.name || session.user.email || null,
+                    items: data.mechanicalCheck.items,
+                });
+            }
+
             await tx.commit();
         } catch (e) {
             await tx.rollback();
+            if (e instanceof MechanicalCheckAlreadyCompletedError) {
+                return NextResponse.json({ error: e.message }, { status: 400 });
+            }
             throw e;
         }
 
@@ -195,6 +219,15 @@ async function postHandler(
             baseline,
             levels: correction.levels,
         });
+
+        if (recordedMechanicalCheck) {
+            await sendMechanicalCheckNotification({
+                check: recordedMechanicalCheck,
+                vehicleName: String(vehicle.name),
+                vehicleUlId: (vehicle.ulId as string | null) ?? null,
+                excludeUserId: driverId,
+            });
+        }
 
         return NextResponse.json({
             tripId,

@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Vehicle } from '@/app/vehicles/[id]/types';
-import { CircleX, X } from 'lucide-react';
+import { CircleX, ClipboardCheck, X } from 'lucide-react';
 import { DesinfectionIcon, DsaIcon } from '@/components/icons';
 import { useUL } from '@/lib/contexts/ULContext';
 import styles from './modals.module.css';
@@ -59,6 +59,7 @@ export default function EditVehicleModal({ isOpen, onClose, onSuccess, vehicle, 
         desinfTracking: !!vehicle.desinfTracking,
         desinfOnReturn: !!vehicle.desinfOnReturn,
         pollutionTracking: !!vehicle.pollutionTracking,
+        mechanicalCheckEnabled: !!vehicle.mechanicalCheckEnabled,
         desinfIntervalMonths: vehicle.desinfIntervalMonths ?? 3,
         notes: vehicle.notes || '',
         maxFuelCapacity: vehicle.maxFuelCapacity ? String(vehicle.maxFuelCapacity) : '',
@@ -115,6 +116,7 @@ export default function EditVehicleModal({ isOpen, onClose, onSuccess, vehicle, 
             desinfTracking: !!vehicle.desinfTracking,
             desinfOnReturn: !!vehicle.desinfOnReturn,
             pollutionTracking: !!vehicle.pollutionTracking,
+            mechanicalCheckEnabled: !!vehicle.mechanicalCheckEnabled,
             desinfIntervalMonths: vehicle.desinfIntervalMonths ?? 3,
             notes: vehicle.notes || '',
             maxFuelCapacity: vehicle.maxFuelCapacity ? String(vehicle.maxFuelCapacity) : '',
@@ -153,6 +155,7 @@ export default function EditVehicleModal({ isOpen, onClose, onSuccess, vehicle, 
             desinfTracking: form.desinfTracking,
             desinfOnReturn: isVpspForm ? form.desinfOnReturn : false,
             pollutionTracking: form.type !== 'Remorque' && form.pollutionTracking,
+            mechanicalCheckEnabled: form.mechanicalCheckEnabled,
             desinfIntervalMonths: isVpspForm ? form.desinfIntervalMonths : undefined,
             notes: form.notes.trim() || null,
             maxFuelCapacity: form.maxFuelCapacity ? parseInt(form.maxFuelCapacity) || null : null,
@@ -412,6 +415,21 @@ export default function EditVehicleModal({ isOpen, onClose, onSuccess, vehicle, 
                                     onChange={(checked) => setForm({ ...form, pollutionTracking: checked })}
                                 />
                             )}
+                            <div className="form-group">
+                                <label className={styles.case}>
+                                    <input
+                                        type="checkbox"
+                                        checked={form.mechanicalCheckEnabled}
+                                        onChange={(e) => setForm({ ...form, mechanicalCheckEnabled: e.target.checked })}
+                                    />
+                                    <div>
+                                        <span className={styles.caseTitre}><ClipboardCheck className="icone-texte" aria-hidden="true" />Vérification mécanique mensuelle</span>
+                                        <div className={styles.caseAide}>
+                                            Une checklist mécanique est demandée au premier emprunt de chaque mois.
+                                        </div>
+                                    </div>
+                                </label>
+                            </div>
                         </section>
 
                         <section className={styles.section}>

@@ -42,6 +42,8 @@ const AUDIENCES: Partial<Record<MailNoticeKind, MailAudience>> = {
     'desinfection-digest': VEHICLES,
     'controls-digest': VEHICLES,
     'appointment-tomorrow': VEHICLES,
+    'mechanical-check-issues': VEHICLES,
+    'mechanical-check-skipped': VEHICLES,
     'mission-incident': MISSIONS,
     'mission-report-created': MISSIONS,
     'stock-digest': { ranks: [[ROLES.RESP_INVENTAIRE], [ROLES.ADMIN]] },

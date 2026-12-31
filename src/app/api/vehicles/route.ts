@@ -26,6 +26,8 @@ const createVehicleSchema = z.object({
     desinfIntervalMonths: z.union([z.literal(1), z.literal(2), z.literal(3)]).default(3),
     /** VPSP uniquement : lot et type demandés à chaque retour, en plus de la désinfection périodique. Forcé à `false` pour un autre type. */
     desinfOnReturn: z.boolean().default(false),
+    /** Vérification mécanique mensuelle demandée au 1er emprunt du mois. */
+    mechanicalCheckEnabled: z.boolean().default(false),
     notes: z.string().optional().nullable(),
     fuelType: z.string().optional().nullable(),
     transmission: z.enum(['Manuelle', 'Automatique']).optional().nullable(),
@@ -444,8 +446,8 @@ async function postHandler(request: Request) {
         const ulId = userUlId && userUlId !== 'default' ? userUlId : null;
 
         await db.execute({
-            sql: `INSERT INTO Vehicle (id, name, type, plate, status, parkingSpot, fuelLevel, mileage, hasDSA, desinfTracking, desinfIntervalMonths, desinfOnReturn, notes, vin, fuelType, transmission, maxFuelCapacity, maxBatteryCapacityKwh, firstRegistrationDate, revisionKmInterval, revisionYearInterval, brand, model, seats, insurance, bausSerialNumber, pollutionTracking, ulId, createdAt, updatedAt)
-                  VALUES (?, ?, ?, ?, 'AVAILABLE', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            sql: `INSERT INTO Vehicle (id, name, type, plate, status, parkingSpot, fuelLevel, mileage, hasDSA, desinfTracking, desinfIntervalMonths, desinfOnReturn, mechanicalCheckEnabled, notes, vin, fuelType, transmission, maxFuelCapacity, maxBatteryCapacityKwh, firstRegistrationDate, revisionKmInterval, revisionYearInterval, brand, model, seats, insurance, bausSerialNumber, pollutionTracking, ulId, createdAt, updatedAt)
+                  VALUES (?, ?, ?, ?, 'AVAILABLE', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
             args: [
                 id,
                 data.name,
@@ -458,6 +460,7 @@ async function postHandler(request: Request) {
                 data.desinfTracking ? 1 : 0,
                 data.desinfIntervalMonths,
                 desinfOnReturn ? 1 : 0,
+                data.mechanicalCheckEnabled ? 1 : 0,
                 data.notes ?? null,
                 data.vin ?? null,
                 data.fuelType ?? null,
@@ -493,6 +496,7 @@ async function postHandler(request: Request) {
             desinfTracking: data.desinfTracking,
             desinfIntervalMonths: data.desinfIntervalMonths,
             desinfOnReturn,
+            mechanicalCheckEnabled: data.mechanicalCheckEnabled,
             notes: data.notes || null,
             vin: data.vin ?? null,
             fuelType: data.fuelType ?? null,

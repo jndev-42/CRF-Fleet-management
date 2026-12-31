@@ -1,4 +1,5 @@
 import type { VehicleDocumentMeta } from '@/lib/vehicleDocuments/types';
+import type { MechanicalCheckMonthStatus, MechanicalCheckRecord } from '@/lib/mechanicalCheck';
 
 export interface Trip {
     id: string;
@@ -48,6 +49,8 @@ export interface Trip {
     desinfType: string | null;
     /** ID de l'utilisateur pré-renseigné comme responsable désinf. (avant check-in) */
     desinfResponsableId: string | null;
+    /** Vérification mécanique mensuelle réalisée ou esquivée sur cette sortie */
+    mechanicalCheck?: MechanicalCheckRecord | null;
 }
 
 export interface DesinfectionRecord {
@@ -79,6 +82,10 @@ export interface Vehicle {
     desinfOnReturn?: boolean;
     /** Périodicité de désinfection en mois (1, 2 ou 3 — défaut 3), utilisée pour les VPSP */
     desinfIntervalMonths: number;
+    /** Vérification mécanique mensuelle activée sur ce véhicule */
+    mechanicalCheckEnabled?: boolean;
+    /** Statut mensuel (Europe/Paris) et compteurs de vérifications mécaniques */
+    mechanicalCheckStatus?: MechanicalCheckMonthStatus;
     /** Seuil de carburant au retour de l'UL du véhicule, en % (défaut 25) */
     minFuelReturnPercent?: number;
     /** Photos de départ obligatoires dans l'UL du véhicule (dérogation possible) */

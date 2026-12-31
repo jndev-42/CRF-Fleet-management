@@ -52,6 +52,7 @@ async function createTables() {
     desinfTracking INTEGER DEFAULT 0,
     desinfIntervalMonths INTEGER NOT NULL DEFAULT 3,
     desinfOnReturn INTEGER NOT NULL DEFAULT 0,
+    mechanicalCheckEnabled INTEGER NOT NULL DEFAULT 0,
     qrToken TEXT,
     notes TEXT,
     vin TEXT,
@@ -85,6 +86,25 @@ async function createTables() {
   )`);
 
   await db.execute(`CREATE INDEX IF NOT EXISTS "idx_Vehicle_assignedUlId" ON "Vehicle" ("assignedUlId")`);
+
+  await db.execute(`CREATE TABLE IF NOT EXISTS "VehicleMechanicalCheck" (
+    id TEXT PRIMARY KEY,
+    vehicleId TEXT NOT NULL,
+    tripId TEXT,
+    month TEXT NOT NULL,
+    status TEXT NOT NULL CHECK (status IN ('COMPLETED', 'SKIPPED')),
+    stage TEXT NOT NULL CHECK (stage IN ('CHECKOUT', 'DURING_TRIP', 'CHECKIN')),
+    performedById TEXT,
+    performedByName TEXT,
+    performedAt TEXT NOT NULL,
+    items TEXT,
+    hasIssues INTEGER NOT NULL DEFAULT 0,
+    hasUnresolvedIssues INTEGER NOT NULL DEFAULT 0,
+    skipReason TEXT,
+    createdAt TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+  )`);
+  await db.execute(`CREATE INDEX IF NOT EXISTS idx_VehicleMechanicalCheck_vehicle_month ON "VehicleMechanicalCheck" (vehicleId, month, performedAt DESC)`);
+  await db.execute(`CREATE INDEX IF NOT EXISTS idx_VehicleMechanicalCheck_trip ON "VehicleMechanicalCheck" (tripId)`);
 
   await db.execute(`CREATE TABLE IF NOT EXISTS "VehicleChecklistItem" (
     id TEXT PRIMARY KEY,
@@ -732,6 +752,7 @@ async function truncateTables() {
   await db.execute(`DELETE FROM "Reservation"`);
   await db.execute(`DELETE FROM "VehicleMaintenanceRecord"`);
   await db.execute(`DELETE FROM "VehicleMaintenance"`);
+  await db.execute(`DELETE FROM "VehicleMechanicalCheck"`);
   await db.execute(`DELETE FROM "VehicleChecklistItem"`);
   // Avant "Vehicle" : sans ce nettoyage, les assertions `COUNT(...) === 0` des
   // tests de connexion dépendent de l'ordre d'exécution des fichiers.
@@ -787,6 +808,7 @@ export async function seedVehicle(overrides: Partial<{
   desinfTracking: boolean | number;
   desinfIntervalMonths: number;
   desinfOnReturn: boolean | number;
+  mechanicalCheckEnabled: boolean | number;
   qrToken: string | null;
   ulId: string | null;
 }> = {}) {
@@ -810,14 +832,15 @@ export async function seedVehicle(overrides: Partial<{
     desinfTracking: 0,
     desinfIntervalMonths: 3,
     desinfOnReturn: 0,
+    mechanicalCheckEnabled: 0,
     qrToken: null,
     ulId: 'ul-paris-18',
     ...overrides,
   };
   await db.execute({
-    sql: `INSERT INTO "Vehicle" (id, name, type, plate, status, mileage, fuelLevel, vin, parkingSpot, maxFuelCapacity, maxBatteryCapacityKwh, lastDesinfDate, nextDesinfMaxDate, firstRegistrationDate, revisionKmInterval, revisionYearInterval, desinfTracking, desinfIntervalMonths, desinfOnReturn, qrToken, ulId)
-          VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
-    args: [v.id, v.name, v.type, v.plate, v.status, v.mileage, v.fuelLevel, v.vin, v.parkingSpot, v.maxFuelCapacity, v.maxBatteryCapacityKwh, v.lastDesinfDate, v.nextDesinfMaxDate, v.firstRegistrationDate, v.revisionKmInterval, v.revisionYearInterval, v.desinfTracking ? 1 : 0, v.desinfIntervalMonths, v.desinfOnReturn ? 1 : 0, v.qrToken, v.ulId],
+    sql: `INSERT INTO "Vehicle" (id, name, type, plate, status, mileage, fuelLevel, vin, parkingSpot, maxFuelCapacity, maxBatteryCapacityKwh, lastDesinfDate, nextDesinfMaxDate, firstRegistrationDate, revisionKmInterval, revisionYearInterval, desinfTracking, desinfIntervalMonths, desinfOnReturn, mechanicalCheckEnabled, qrToken, ulId)
+          VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+    args: [v.id, v.name, v.type, v.plate, v.status, v.mileage, v.fuelLevel, v.vin, v.parkingSpot, v.maxFuelCapacity, v.maxBatteryCapacityKwh, v.lastDesinfDate, v.nextDesinfMaxDate, v.firstRegistrationDate, v.revisionKmInterval, v.revisionYearInterval, v.desinfTracking ? 1 : 0, v.desinfIntervalMonths, v.desinfOnReturn ? 1 : 0, v.mechanicalCheckEnabled ? 1 : 0, v.qrToken, v.ulId],
   });
   return v;
 }

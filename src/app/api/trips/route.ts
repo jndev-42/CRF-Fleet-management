@@ -15,6 +15,12 @@ import { applyCheckoutCorrection, readCheckoutBaseline, sendCheckoutAlerts } fro
 import { omitVehicleR2Keys } from '@/lib/vehiclePhoto';
 import { assertRefBindable } from '@/lib/media/server';
 import { rememberTripReturn } from '@/lib/alerts/markers';
+import {
+    MechanicalCheckAlreadyCompletedError,
+    insertMechanicalCheck,
+    sendMechanicalCheckNotification,
+} from '@/lib/mechanicalCheckServer';
+import type { MechanicalCheckRecord } from '@/lib/mechanicalCheck';
 
 async function postHandler(request: Request) {
     try {
@@ -192,6 +198,7 @@ async function postHandler(request: Request) {
         const tx = await db.transaction('write');
         const tripId = crypto.randomUUID();
         const timestamp = new Date().toISOString();
+        let recordedMechanicalCheck: MechanicalCheckRecord | null = null;
 
         try {
             const checklistOutLabels = await freezeChecklistLabels(tx, data.vehicleId, data.checklistOut);
@@ -231,6 +238,18 @@ async function postHandler(request: Request) {
                 args: [mileageOut, fuelOut, timestamp, data.vehicleId]
             });
 
+            if (data.mechanicalCheck && Number(vehicle.mechanicalCheckEnabled ?? 0) === 1) {
+                recordedMechanicalCheck = await insertMechanicalCheck(tx, {
+                    mode: 'COMPLETED',
+                    vehicleId: data.vehicleId,
+                    tripId,
+                    stage: 'CHECKOUT',
+                    performedById: driverId,
+                    performedByName: session.user.name || session.user.email || null,
+                    items: data.mechanicalCheck.items,
+                });
+            }
+
             // Auto-delete active reservation for this user if they are taking the vehicle they reserved.
             // Une réservation VALIDATED « Chauffeur non décidé » est consommée de la même
             // façon, quel que soit l'emprunteur : elle n'appartient à personne, et la
@@ -262,6 +281,15 @@ async function postHandler(request: Request) {
                 levels: correction.levels,
             });
 
+            if (recordedMechanicalCheck) {
+                await sendMechanicalCheckNotification({
+                    check: recordedMechanicalCheck,
+                    vehicleName: String(vehicle.name),
+                    vehicleUlId: (vehicle.ulId as string | null) ?? null,
+                    excludeUserId: driverId,
+                });
+            }
+
             const trip = {
                 id: tripId,
                 vehicleId: data.vehicleId,
@@ -289,6 +317,9 @@ async function postHandler(request: Request) {
             return NextResponse.json(trip, { status: 201 });
         } catch (e) {
             await tx.rollback();
+            if (e instanceof MechanicalCheckAlreadyCompletedError) {
+                return NextResponse.json({ error: e.message }, { status: 400 });
+            }
             throw e;
         }
 

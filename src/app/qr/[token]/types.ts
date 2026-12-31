@@ -1,4 +1,5 @@
 import type { VehicleDocumentMeta } from '@/lib/vehicleDocuments/types';
+import type { MechanicalCheckMonthStatus, MechanicalCheckRecord } from '@/lib/mechanicalCheck';
 
 export interface ActiveTrip {
     id: string;
@@ -16,6 +17,7 @@ export interface ActiveTrip {
     mileageOut: number;
     fuelOut: number;
     conditionOut: string;
+    mechanicalCheck?: MechanicalCheckRecord | null;
 }
 
 export interface QRVehicle {
@@ -31,6 +33,10 @@ export interface QRVehicle {
     desinfTracking: boolean;
     /** VPSP : lot et type demandés à chaque retour (en plus de la désinfection périodique). */
     desinfOnReturn?: boolean;
+    /** Vérification mécanique mensuelle activée sur ce véhicule. */
+    mechanicalCheckEnabled?: boolean;
+    /** Statut mensuel (Europe/Paris) de la vérification mécanique. */
+    mechanicalCheckStatus?: MechanicalCheckMonthStatus;
     /** Suivi du contrôle pollution (case « Contrôle pollution » au retour d'un passage au garage). */
     pollutionTracking?: boolean;
     parkingSpot: string | null;

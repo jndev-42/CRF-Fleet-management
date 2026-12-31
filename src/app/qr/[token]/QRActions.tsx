@@ -1,4 +1,4 @@
-import { CircleCheck, KeyRound, Route, Siren, TriangleAlert, Wrench } from 'lucide-react';
+import { CircleCheck, ClipboardCheck, KeyRound, Route, Siren, TriangleAlert, Wrench } from 'lucide-react';
 import type { QRVehicle } from './types';
 import styles from '../qr.module.css';
 
@@ -8,6 +8,7 @@ export default function QRActions({
     licenseBlocked = false,
     onCheckOut,
     onCheckIn,
+    onMechanicalCheck,
     onDeclareIncident,
 }: {
     vehicle: QRVehicle;
@@ -16,8 +17,11 @@ export default function QRActions({
     licenseBlocked?: boolean;
     onCheckOut: () => void;
     onCheckIn: () => void;
+    onMechanicalCheck?: () => void;
     onDeclareIncident: () => void;
 }) {
+    const mechanicalCheckDone = vehicle.activeTrip?.mechanicalCheck?.status === 'COMPLETED';
+    const mechanicalCheckDue = vehicle.mechanicalCheckStatus?.due === true && !mechanicalCheckDone;
     return (
         <div className={styles.actions}>
             {vehicle.status === 'AVAILABLE' && (
@@ -43,10 +47,24 @@ export default function QRActions({
             )}
 
             {vehicle.status === 'IN_USE' && canCheckIn && (
-                <button className="btn btn-primary btn-lg" onClick={onCheckIn}>
-                    <CircleCheck size={18} aria-hidden="true" />
-                    Rendre ce véhicule
-                </button>
+                <>
+                    {mechanicalCheckDue && onMechanicalCheck && (
+                        <button className="btn btn-secondary btn-lg" onClick={onMechanicalCheck}>
+                            <ClipboardCheck size={18} aria-hidden="true" />
+                            Vérification mécanique
+                        </button>
+                    )}
+                    {mechanicalCheckDone && (
+                        <div className="alerte succes" role="status">
+                            <CircleCheck size={18} aria-hidden="true" />
+                            <span>Vérification mécanique mensuelle effectuée pour cette sortie.</span>
+                        </div>
+                    )}
+                    <button className="btn btn-primary btn-lg" onClick={onCheckIn}>
+                        <CircleCheck size={18} aria-hidden="true" />
+                        Rendre ce véhicule
+                    </button>
+                </>
             )}
 
             {vehicle.status === 'IN_USE' && !canCheckIn && (

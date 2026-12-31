@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { Camera, CameraOff, Check, CircleCheck, Hourglass, Route, X } from 'lucide-react';
 import PhotoViewer from '@/components/PhotoViewer';
+import MechanicalCheckDetails from '@/components/vehicle/MechanicalCheckDetails';
 import StatusBadge from '@/components/ui/StatusBadge';
 import type { LogbookTripDetail, LogbookTripSide } from '@/lib/logbook/types';
 import { desinfLabel, duration, longDay, number, plural, shortDay, time } from './format';
@@ -71,6 +72,12 @@ export default function TripDetail({ trip }: { trip: LogbookTripDetail }) {
             )}
 
             <ChecklistSection trip={trip} />
+
+            {trip.mechanicalCheck && (
+                <Section title="Vérification mécanique">
+                    <MechanicalCheckDetails check={trip.mechanicalCheck} />
+                </Section>
+            )}
 
             {trip.desinfection && (
                 <Section title="Désinfection">

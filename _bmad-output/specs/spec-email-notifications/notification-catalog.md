@@ -21,7 +21,7 @@ Les colonnes « Destinataires » plus bas valent pour l'appli et le push. Le mai
 
 | Fonction | Notifications | Mail à | À défaut | En dernier recours |
 |---|---|---|---|---|
-| Véhicules et réservations | N1, N2, N14 à N19, N21, N22, N28, N33, N34, N36 à N38 | RESP_VEHICULE | PRESIDENT | Admins |
+| Véhicules et réservations | N1, N2, N14 à N19, N21, N22, N28, N33, N34, N36 à N38, N43, N44 | RESP_VEHICULE | PRESIDENT | Admins |
 | Missions | N23, N41 | RESP_MISSION | Admins | |
 | Inventaire | N24 | RESP_INVENTAIRE | Admins | |
 | Note de frais à valider | N7, N39 | RESPO | PRESIDENT | ADMIN |
@@ -51,6 +51,8 @@ Exemples :
 | N20 | Une tâche du suivi technique vous a été attribuée. |
 | N23 | Un incident de mission a été déclaré. |
 | N41 | Un nouveau rapport de mission a été enregistré. Le détail est dans l'appli. |
+| N43 | La vérification mécanique mensuelle de VL 18 signale un ou plusieurs problèmes. Le détail est dans l'appli. |
+| N44 | La vérification mécanique mensuelle de VL 18 n'a pas été effectuée au retour. |
 
 Les colonnes ci-dessous décrivent la notification de l'appli et du push, dont le texte ne change pas.
 
@@ -106,6 +108,8 @@ L'auteur de l'action est exclu, sauf N1 et N2 où il n'est pas valideur.
 | N39 | Note de frais en attente | 7 jours à la même étape | Acteurs de l'étape (N7, N8 ou N9) | Notes de frais |
 | N40 | Note de frais en attente : trésorier à définir | Note à payer dans une UL sans trésorier : à la validation (mail seul, validateur compris), puis un rappel à 7 jours (appli, push et mail) | PRESIDENT et ADMIN (pas SUPER_ADMIN) | Notes de frais |
 | N41 | Nouveau rapport de mission | Création d'un compte rendu de mission sans case d'incident (formulaire connecté ou QR code d'UL ; si une case d'incident est cochée, seul N23 part) | RESP_MISSION | Missions |
+| N43 | Vérification mécanique : problème signalé | Soumission d'une vérification mécanique mensuelle comportant au moins un point « Problème corrigé » ou « Problème non corrigé » | PRESIDENT, RESP_VEHICULE | Véhicules |
+| N44 | Vérification mécanique non effectuée | Esquive au retour d'une vérification mécanique mensuelle due (avec motif) | PRESIDENT, RESP_VEHICULE | Véhicules |
 
 La désinfection reste portée par N21 et N22 : N33 et N34 ne la reprennent pas.
 

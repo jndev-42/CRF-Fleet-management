@@ -1,8 +1,14 @@
 'use client';
 
 import { useState } from 'react';
-import { Hourglass, KeyRound, TriangleAlert } from 'lucide-react';
+import { ClipboardCheck, Hourglass, KeyRound, TriangleAlert } from 'lucide-react';
 import ChecklistItems from '@/components/vehicle/ChecklistItems';
+import MechanicalCheckForm, {
+    createInitialMechanicalCheckFormValue,
+    toMechanicalCheckSubmission,
+    validateMechanicalCheckFormValue,
+    type MechanicalCheckFormValue,
+} from '@/components/vehicle/MechanicalCheckForm';
 import UserCombobox from '@/components/ui/UserCombobox';
 import DataCorrectionFields from '@/components/vehicle/DataCorrectionFields';
 import { useQrDrivers } from './useQrDrivers';
@@ -44,6 +50,9 @@ export default function CheckOutForm({
     const [fuelTouched, setFuelTouched] = useState(false);
     const [submitting, setSubmitting] = useState(false);
     const [error, setError] = useState<string | null>(null);
+    const mechanicalCheckDue = vehicle.mechanicalCheckStatus?.due === true;
+    const [doMechanicalCheckNow, setDoMechanicalCheckNow] = useState(false);
+    const [mechanicalCheckForm, setMechanicalCheckForm] = useState<MechanicalCheckFormValue>(createInitialMechanicalCheckFormValue);
 
     async function postCheckout(confirmMileageDecrease: boolean) {
         const isDsaChecked = checklistOut[`dsa-checkout-${vehicle.id}`] || false;
@@ -68,12 +77,22 @@ export default function CheckOutForm({
                 correctedMileage: sendMileage ? correctedMileage : undefined,
                 correctedFuel: sendFuel ? correctedFuel : undefined,
                 confirmMileageDecrease: confirmMileageDecrease || undefined,
+                mechanicalCheck: mechanicalCheckDue && doMechanicalCheckNow
+                    ? toMechanicalCheckSubmission(mechanicalCheckForm)
+                    : undefined,
             }),
         });
     }
 
     async function handleSubmit(e: React.FormEvent) {
         e.preventDefault();
+        if (mechanicalCheckDue && doMechanicalCheckNow) {
+            const mechErr = validateMechanicalCheckFormValue(mechanicalCheckForm, false);
+            if (mechErr) {
+                setError(mechErr);
+                return;
+            }
+        }
         setSubmitting(true);
         setError(null);
 
@@ -215,6 +234,46 @@ export default function CheckOutForm({
                 responses={checklistOut}
                 onChange={setChecklistOut}
             />
+
+            {mechanicalCheckDue && (
+                <div style={{ display: 'grid', gap: 10 }}>
+                    <div className="alerte attente" role="status">
+                        <ClipboardCheck size={18} aria-hidden="true" />
+                        <div style={{ display: 'grid', gap: 8, width: '100%' }}>
+                            <div>
+                                <strong>Vérification mécanique mensuelle attendue</strong>
+                                <div style={{ fontSize: 13 }}>
+                                    Aucune vérification mécanique n&apos;a encore été réalisée ce mois-ci pour ce véhicule. Vous pouvez la faire maintenant, pendant l&apos;emprunt ou au retour.
+                                </div>
+                            </div>
+                            <div>
+                                <button
+                                    type="button"
+                                    className="btn btn-secondary btn-sm"
+                                    onClick={() => {
+                                        setDoMechanicalCheckNow(v => !v);
+                                        setError(null);
+                                    }}
+                                >
+                                    <ClipboardCheck size={15} aria-hidden="true" />
+                                    {doMechanicalCheckNow ? 'La faire plus tard' : 'Faire la vérification maintenant'}
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    {doMechanicalCheckNow && (
+                        <MechanicalCheckForm
+                            value={mechanicalCheckForm}
+                            onChange={next => {
+                                setMechanicalCheckForm(next);
+                                if (error) setError(null);
+                            }}
+                            disabled={submitting}
+                            idPrefix="qr-checkout-mech"
+                        />
+                    )}
+                </div>
+            )}
 
             <div>
                 <label className="form-label">

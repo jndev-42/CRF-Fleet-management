@@ -18,6 +18,13 @@ import { MAINTENANCE_MISSION_TYPE } from '@/lib/mission-types';
 import { requiresDesinfOnReturn, DESINF_RETURN_CHOICES, NO_DESINF } from '@/lib/desinfOnReturn';
 import { completedMaintenanceSchema, insertCompletedMaintenance } from '@/lib/maintenanceRecords';
 import { parisDay } from '@/lib/maintenanceUtils';
+import { checkInMechanicalCheckSchema, type MechanicalCheckRecord } from '@/lib/mechanicalCheck';
+import {
+    MechanicalCheckAlreadyCompletedError,
+    insertMechanicalCheck,
+    isMechanicalCheckDue,
+    sendMechanicalCheckNotification,
+} from '@/lib/mechanicalCheckServer';
 
 /**
  * POST /api/qr/[token]/checkin
@@ -43,6 +50,8 @@ const checkInSchema = z.object({
     confirmMileageAnomaly: z.boolean().optional(),
     /** Trajet « Révision / Contrôle technique » : opérations effectuées (ignoré sinon). */
     completedMaintenance: completedMaintenanceSchema.optional(),
+    /** Vérification mécanique mensuelle au retour (complétée ou esquivée avec motif). */
+    mechanicalCheck: checkInMechanicalCheckSchema.optional(),
 });
 
 async function postHandler(
@@ -184,6 +193,16 @@ async function postHandler(
             }
         }
 
+        // Vérification mécanique mensuelle : si due au moment du retour, obligatoire (complétée ou esquivée avec motif).
+        const mechanicalCheckEnabled = Number(vehicle.mechanicalCheckEnabled ?? 0) === 1;
+        const mechanicalCheckDue = await isMechanicalCheckDue(db, vehicleId, mechanicalCheckEnabled);
+        if (mechanicalCheckDue && !data.mechanicalCheck) {
+            return NextResponse.json(
+                { error: 'La vérification mécanique mensuelle est attendue au retour (complétez-la ou indiquez un motif).' },
+                { status: 400 }
+            );
+        }
+
         const timestamp = new Date().toISOString();
         const checkInTimeMs = new Date(timestamp).getTime();
 
@@ -194,6 +213,7 @@ async function postHandler(
         }
 
         const tx = await db.transaction('write');
+        let recordedMechanicalCheck: MechanicalCheckRecord | null = null;
         try {
             const checklistInLabels = await freezeChecklistLabels(tx, vehicleId, data.checklistIn);
 
@@ -261,10 +281,45 @@ async function postHandler(
                 });
             }
 
+            if (mechanicalCheckDue && data.mechanicalCheck) {
+                const performedByName = session.user.name || session.user.email || null;
+                recordedMechanicalCheck = data.mechanicalCheck.mode === 'COMPLETED'
+                    ? await insertMechanicalCheck(tx, {
+                        mode: 'COMPLETED',
+                        vehicleId,
+                        tripId: String(trip.id),
+                        stage: 'CHECKIN',
+                        performedById: userId,
+                        performedByName,
+                        items: data.mechanicalCheck.items,
+                    })
+                    : await insertMechanicalCheck(tx, {
+                        mode: 'SKIPPED',
+                        vehicleId,
+                        tripId: String(trip.id),
+                        stage: 'CHECKIN',
+                        performedById: userId,
+                        performedByName,
+                        reason: data.mechanicalCheck.reason,
+                    });
+            }
+
             await tx.commit();
         } catch (e) {
             await tx.rollback();
+            if (e instanceof MechanicalCheckAlreadyCompletedError) {
+                return NextResponse.json({ error: e.message }, { status: 400 });
+            }
             throw e;
+        }
+
+        if (recordedMechanicalCheck) {
+            await sendMechanicalCheckNotification({
+                check: recordedMechanicalCheck,
+                vehicleName: String(vehicle.name),
+                vehicleUlId: (vehicle.ulId as string | null) ?? null,
+                excludeUserId: userId,
+            });
         }
 
         return NextResponse.json({ success: true, checkInAt: timestamp });
