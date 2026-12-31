@@ -65,7 +65,7 @@ describe('ItemBatchesModal', () => {
         mockFetch();
         render(<ItemBatchesModal itemId="item-1" itemName="Gants" onClose={vi.fn()} />);
 
-        expect(await screen.findByText('2027/01/01')).toBeTruthy();
+        expect(await screen.findByText('01/01/2027')).toBeTruthy();
         expect(screen.getByText(/items sans date de péremption/).querySelector('strong')?.textContent).toBe('15');
     });
 
@@ -74,7 +74,7 @@ describe('ItemBatchesModal', () => {
         mockFetch();
         render(<ItemBatchesModal itemId="item-1" itemName="Gants" onClose={vi.fn()} />);
 
-        expect((await screen.findByText('2020/01/01')).closest('td')?.textContent).toMatch(/2020\/01\/01.*Périmé/);
+        expect((await screen.findByText('01/01/2020')).closest('td')?.textContent).toMatch(/01\/01\/2020.*Périmé/);
     });
 
     it('masque les actions d\'ajustement pour un non-admin', async () => {
@@ -82,7 +82,7 @@ describe('ItemBatchesModal', () => {
         mockFetch();
         render(<ItemBatchesModal itemId="item-1" itemName="Gants" onClose={vi.fn()} />);
 
-        await screen.findByText('2027/01/01');
+        await screen.findByText('01/01/2027');
         expect(screen.queryByTitle('+1')).toBeNull();
         expect(screen.queryByRole('button', { name: /Supprimer/ })).toBeNull();
     });
@@ -92,7 +92,7 @@ describe('ItemBatchesModal', () => {
         mockFetch();
         render(<ItemBatchesModal itemId="item-1" itemName="Gants" onClose={vi.fn()} />);
 
-        await screen.findByText('2027/01/01');
+        await screen.findByText('01/01/2027');
         expect(screen.getAllByTitle('+1').length).toBeGreaterThan(0);
         expect(screen.getAllByRole('button', { name: /Supprimer/ }).length).toBeGreaterThan(0);
     });
@@ -102,7 +102,7 @@ describe('ItemBatchesModal', () => {
         const fetchMock = mockFetch();
         render(<ItemBatchesModal itemId="item-1" itemName="Gants" onClose={vi.fn()} />);
 
-        await screen.findByText('2027/01/01');
+        await screen.findByText('01/01/2027');
         fireEvent.click(screen.getAllByTitle('+1')[0]);
 
         await waitFor(() => {
@@ -117,7 +117,7 @@ describe('ItemBatchesModal', () => {
         const onBatchDeleted = vi.fn();
         render(<ItemBatchesModal itemId="item-1" itemName="Gants" onClose={vi.fn()} onBatchDeleted={onBatchDeleted} />);
 
-        await screen.findByText(/2020\/01\/01/);
+        await screen.findByText(/01\/01\/2020/);
         fireEvent.click(screen.getByRole('button', { name: /Supprimer/ }));
 
         expect(window.confirm).toHaveBeenCalled();
@@ -133,7 +133,7 @@ describe('ItemBatchesModal', () => {
         const fetchMock = mockFetch();
         render(<ItemBatchesModal itemId="item-1" itemName="Gants" onClose={vi.fn()} />);
 
-        await screen.findByText('2027/01/01');
+        await screen.findByText('01/01/2027');
         const dateInput = document.querySelector('input[type="date"]') as HTMLInputElement;
         const qtyInput = document.querySelector('input[type="number"]') as HTMLInputElement;
         fireEvent.change(dateInput, { target: { value: '2027-06-01' } });
@@ -161,7 +161,7 @@ describe('ItemBatchesModal', () => {
         });
         const { container } = render(<ItemBatchesModal itemId="item-1" itemName="Gants" onClose={vi.fn()} />);
 
-        await screen.findByText('2027/01/01');
+        await screen.findByText('01/01/2027');
         fireEvent.change(document.querySelector('input[type="date"]') as HTMLInputElement, { target: { value: '2027-06-01' } });
         fireEvent.change(document.querySelector('input[type="number"]') as HTMLInputElement, { target: { value: '20' } });
 

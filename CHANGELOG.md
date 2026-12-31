@@ -21,7 +21,7 @@
 - Sur téléphone, le haut des fenêtres (prendre ou rendre un véhicule, réserver…) reste toujours accessible. Le titre et le bouton « Fermer » restent visibles quand vous faites défiler.
 - Sur téléphone, la fenêtre de réservation et les filtres des statistiques ne dépassent plus de l'écran.
 - Le titre « Statistiques » ne perd plus sa dernière lettre à la ligne sur l'onglet « Frais ».
-- Les montants, les consommations et les tailles de photos s'affichent avec une virgule (584,56 €). Les dates des papiers et des missions s'affichent dans l'ordre jour/mois/année.
+- Les montants, les consommations et les tailles de photos s'affichent avec une virgule (584,56 €). Les dates des papiers, des missions et de l'inventaire s'affichent dans l'ordre jour/mois/année.
 - Notes de frais : les adresses mail ne sont plus coupées au milieu d'un mot, et les boutons d'action restent visibles sur tablette.
 - Sur les petits téléphones, le nom de l'UL s'affiche en entier en haut de l'écran.
 - Guide de bienvenue : « Passer » ne recouvre plus les points de progression.

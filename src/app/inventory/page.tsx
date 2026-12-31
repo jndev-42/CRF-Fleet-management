@@ -326,7 +326,7 @@ export default function InventoryPage() {
         const year = expiry.getFullYear();
         const month = String(expiry.getMonth() + 1).padStart(2, '0');
         const day = String(expiry.getDate()).padStart(2, '0');
-        const label = `${year}/${month}/${day}`;
+        const label = `${day}/${month}/${year}`;
 
         if (diffDays < 0) return { label, state: 'late' };
         if (diffDays <= 31) return { label, state: 'soon' };

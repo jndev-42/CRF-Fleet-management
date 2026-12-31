@@ -66,7 +66,7 @@ export default function InventoryHistoryModal({ itemId, itemName, onClose }: Pro
                                 <tbody>
                                     {logs.map(log => (
                                         <tr key={log.id}>
-                                            <td>{new Date(log.timestamp).toLocaleString()}</td>
+                                            <td>{new Date(log.timestamp).toLocaleString('fr-FR')}</td>
                                             <td data-label="Utilisateur">{log.userName}</td>
                                             <td data-label="Action" className={log.change > 0 ? styles.positive : styles.negative}>
                                                 {log.change > 0 ? `+${log.change}` : log.change}
