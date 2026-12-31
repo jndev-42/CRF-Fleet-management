@@ -157,7 +157,7 @@ describe('UsersTab — filtre par UL', () => {
 
     it('se combine avec la recherche et ramène à la page 1', () => {
         mockFetch();
-        const many = Array.from({ length: 8 }, (_, i) => account(`m${i}`, 'ul-1', ['ul-1']));
+        const many = Array.from({ length: 11 }, (_, i) => account(`m${i}`, 'ul-1', ['ul-1']));
         render(<UsersTab {...baseProps({ users: [...many, orphan], activeUlId: 'ul-1' })} />);
         fireEvent.click(screen.getByRole('button', { name: 'Suivant' }));
         expect(screen.getByText('Page 2 sur 2')).toBeTruthy();
@@ -170,14 +170,14 @@ describe('UsersTab — filtre par UL', () => {
     it('rattacher le seul compte de la dernière page le retire de « sans UL » et revient à une page existante', async () => {
         mockFetch(async () => new Response(JSON.stringify({ uls: [{ id: 'ul-1', name: 'Paris 1', slug: 'paris-1' }] }), { status: 200 }));
         const onRefreshUsers = vi.fn();
-        const orphans = Array.from({ length: 7 }, (_, i) => account(`o${i}`, null, []));
+        const orphans = Array.from({ length: 11 }, (_, i) => account(`o${i}`, null, []));
         render(<UsersTab {...baseProps({ users: orphans, activeUlId: 'ul-1', onRefreshUsers })} />);
         await screen.findAllByRole('option', { name: 'Paris 1' });
         pick('Utilisateurs sans UL');
         fireEvent.click(screen.getByRole('button', { name: 'Suivant' }));
-        fireEvent.change(screen.getByLabelText('UL de o6@test.com'), { target: { value: 'ul-1' } });
+        fireEvent.change(screen.getByLabelText('UL de o10@test.com'), { target: { value: 'ul-1' } });
         await waitFor(() => expect(screen.getByText('Page 1 sur 1')).toBeTruthy());
-        expect(screen.queryByText('o6@test.com')).toBeNull();
+        expect(screen.queryByText('o10@test.com')).toBeNull();
         expect(onRefreshUsers).toHaveBeenCalled();
     });
 
@@ -205,5 +205,156 @@ describe('UsersTab — filtre par UL', () => {
         mockFetch();
         render(<UsersTab {...baseProps({ users: all, isSuperAdmin: true, currentUserId: 'mienne' })} />);
         expect(screen.getAllByRole('button', { name: /Annuler la vérification/ })).toHaveLength(3);
+    });
+});
+
+describe('UsersTab — taille de page dynamique', () => {
+    const makeUsers = (count: number, homeUlId: string | null = 'ul-1', ulIds: string[] = homeUlId ? [homeUlId] : []): User[] =>
+        Array.from({ length: count }, (_, i) => ({
+            ...users[0],
+            id: `u-${i + 1}`,
+            email: `user${i + 1}@test.com`,
+            name: `Utilisateur ${i + 1}`,
+            homeUlId,
+            ulIds,
+        }));
+
+    const getBodyRows = (container: HTMLElement) => container.querySelectorAll('tbody tr');
+    const getRangeText = (container: HTMLElement) =>
+        container.textContent?.match(/Affichage de \d+ à \d+ sur \d+ utilisateur\(s\)/)?.[0];
+
+    it('affiche 10 lignes par défaut et propose exactement 5, 10, 15, 20 et 50', () => {
+        mockFetch();
+        const { container } = render(<UsersTab {...baseProps({ users: makeUsers(15) })} />);
+        expect(getBodyRows(container)).toHaveLength(10);
+        const select = screen.getByLabelText('Lignes par page') as HTMLSelectElement;
+        expect(select.value).toBe('10');
+        expect(Array.from(select.options).map(o => o.value)).toEqual(['5', '10', '15', '20', '50']);
+        expect(getRangeText(container)).toBe('Affichage de 1 à 10 sur 15 utilisateur(s)');
+        expect(screen.getByText('Page 1 sur 2')).toBeTruthy();
+    });
+
+    it('met à jour immédiatement les lignes, la plage, le nombre de pages et les boutons sur 55 comptes', () => {
+        mockFetch();
+        const { container } = render(<UsersTab {...baseProps({ users: makeUsers(55) })} />);
+        const select = screen.getByLabelText('Lignes par page') as HTMLSelectElement;
+        const prevBtn = screen.getByRole('button', { name: 'Précédent' }) as HTMLButtonElement;
+        const nextBtn = screen.getByRole('button', { name: 'Suivant' }) as HTMLButtonElement;
+
+        const cases = [
+            { size: '5', rows: 5, end: 5, pages: 11 },
+            { size: '15', rows: 15, end: 15, pages: 4 },
+            { size: '20', rows: 20, end: 20, pages: 3 },
+            { size: '50', rows: 50, end: 50, pages: 2 },
+        ];
+
+        for (const c of cases) {
+            fireEvent.change(select, { target: { value: c.size } });
+            expect(getBodyRows(container)).toHaveLength(c.rows);
+            expect(getRangeText(container)).toBe(`Affichage de 1 à ${c.end} sur 55 utilisateur(s)`);
+            expect(screen.getByText(`Page 1 sur ${c.pages}`)).toBeTruthy();
+            expect(prevBtn.disabled).toBe(true);
+            expect(nextBtn.disabled).toBe(false);
+        }
+
+        // Aller en page 2 sur 2 à 50 lignes/page vérifie la borne haute
+        fireEvent.click(nextBtn);
+        expect(getBodyRows(container)).toHaveLength(5);
+        expect(getRangeText(container)).toBe('Affichage de 51 à 55 sur 55 utilisateur(s)');
+        expect(screen.getByText('Page 2 sur 2')).toBeTruthy();
+        expect(prevBtn.disabled).toBe(false);
+        expect(nextBtn.disabled).toBe(true);
+    });
+
+    it('revient à la page 1 lors d\'un changement de taille de page', () => {
+        mockFetch();
+        const { container } = render(<UsersTab {...baseProps({ users: makeUsers(25) })} />);
+        const select = screen.getByLabelText('Lignes par page') as HTMLSelectElement;
+        fireEvent.change(select, { target: { value: '5' } });
+        fireEvent.click(screen.getByRole('button', { name: 'Suivant' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Suivant' }));
+        expect(screen.getByText('Page 3 sur 5')).toBeTruthy();
+
+        fireEvent.change(select, { target: { value: '20' } });
+        expect(screen.getByText('Page 1 sur 2')).toBeTruthy();
+        expect(getBodyRows(container)).toHaveLength(20);
+        expect(screen.getByText('user1@test.com')).toBeTruthy();
+    });
+
+    it('conserve la taille choisie avec les filtres par UL et la recherche, y compris sans résultat', () => {
+        mockFetch();
+        const ulUsers = makeUsers(22, 'ul-1', ['ul-1']);
+        const orphanUsers = makeUsers(3, null, []).map((u, i) => ({
+            ...u,
+            id: `orphan-${i + 1}`,
+            email: `orphan${i + 1}@test.com`,
+            name: `Orphelin ${i + 1}`,
+        }));
+        const { container } = render(<UsersTab {...baseProps({ users: [...ulUsers, ...orphanUsers], activeUlId: 'ul-1' })} />);
+        const select = screen.getByLabelText('Lignes par page') as HTMLSelectElement;
+
+        fireEvent.change(select, { target: { value: '20' } });
+        fireEvent.click(screen.getByRole('button', { name: 'Suivant' }));
+        expect(screen.getByText('Page 2 sur 2')).toBeTruthy();
+
+        fireEvent.click(screen.getByRole('button', { name: 'Seulement mon UL' }));
+        expect(select.value).toBe('20');
+        expect(screen.getByText('Page 1 sur 2')).toBeTruthy();
+        expect(getBodyRows(container)).toHaveLength(20);
+        expect(getRangeText(container)).toBe('Affichage de 1 à 20 sur 22 utilisateur(s)');
+
+        fireEvent.change(screen.getByPlaceholderText('Rechercher par nom ou email...'), { target: { value: 'aucun-match-xyz' } });
+        expect(select.value).toBe('20');
+        expect(screen.getByText('Aucun utilisateur trouvé.')).toBeTruthy();
+        expect(getRangeText(container)).toBe('Affichage de 0 à 0 sur 0 utilisateur(s)');
+        expect(screen.getByText('Page 1 sur 1')).toBeTruthy();
+    });
+
+    it('conserve 5 lignes/page et revient à une page existante après rattachement du seul compte de la dernière page', async () => {
+        mockFetch(async () => new Response(JSON.stringify({ uls: [{ id: 'ul-1', name: 'Paris 1', slug: 'paris-1' }] }), { status: 200 }));
+        const orphans = makeUsers(6, null, []);
+        render(<UsersTab {...baseProps({ users: orphans, activeUlId: 'ul-1' })} />);
+        await screen.findAllByRole('option', { name: 'Paris 1' });
+
+        const select = screen.getByLabelText('Lignes par page') as HTMLSelectElement;
+        fireEvent.change(select, { target: { value: '5' } });
+        fireEvent.click(screen.getByRole('button', { name: 'Utilisateurs sans UL' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Suivant' }));
+        expect(screen.getByText('Page 2 sur 2')).toBeTruthy();
+
+        fireEvent.change(screen.getByLabelText('UL de user6@test.com'), { target: { value: 'ul-1' } });
+        await waitFor(() => expect(screen.getByText('Page 1 sur 1')).toBeTruthy());
+        expect(select.value).toBe('5');
+        expect(screen.queryByText('user6@test.com')).toBeNull();
+        expect(screen.getByText('user1@test.com')).toBeTruthy();
+    });
+
+    it('conserve 5 lignes/page et revient à une page existante après suppression du seul compte de la dernière page', () => {
+        mockFetch();
+        const orphans = makeUsers(6, null, []);
+        const { rerender } = render(<UsersTab {...baseProps({ users: orphans, activeUlId: 'ul-1' })} />);
+        const select = screen.getByLabelText('Lignes par page') as HTMLSelectElement;
+
+        fireEvent.change(select, { target: { value: '5' } });
+        fireEvent.click(screen.getByRole('button', { name: 'Utilisateurs sans UL' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Suivant' }));
+        expect(screen.getByText('Page 2 sur 2')).toBeTruthy();
+
+        rerender(<UsersTab {...baseProps({ users: orphans.slice(0, 5), activeUlId: 'ul-1' })} />);
+        expect(select.value).toBe('5');
+        expect(screen.getByText('Page 1 sur 1')).toBeTruthy();
+        expect(screen.getByText('user1@test.com')).toBeTruthy();
+    });
+
+    it('fonctionne à l\'identique en lecture seule (non-admin)', () => {
+        mockFetch();
+        const { container } = render(<UsersTab {...baseProps({ users: makeUsers(15), isAdmin: false, isReadOnly: true })} />);
+        const select = screen.getByLabelText('Lignes par page') as HTMLSelectElement;
+        expect(select.value).toBe('10');
+        expect(getBodyRows(container)).toHaveLength(10);
+
+        fireEvent.change(select, { target: { value: '5' } });
+        expect(getBodyRows(container)).toHaveLength(5);
+        expect(screen.getByText('Page 1 sur 3')).toBeTruthy();
     });
 });

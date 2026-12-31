@@ -1,5 +1,11 @@
 # Changelog
 
+## [5.85.0] — 31 décembre 2026
+
+### Ajouté
+
+- Dans « Administration → Utilisateurs », vous pouvez désormais choisir le nombre de lignes affichées par page (5, 10, 15, 20 ou 50, avec 10 lignes par défaut) depuis le pied du tableau. Le choix reste actif avec la recherche et les filtres par UL.
+
 ## [5.84.0] — 31 décembre 2026
 
 ### Modifié
