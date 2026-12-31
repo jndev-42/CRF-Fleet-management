@@ -13,7 +13,9 @@
 - Le QR code d'un véhicule porte le logo officiel au-dessus du code, et non plus au centre. Ceux des UL, des stocks et des uniformes le gardent au centre. Les QR codes déjà imprimés restent valables.
 - Inventaire : un article sous son seuil affiche la mention « Stock faible », aussi sur la page ouverte par QR code.
 - Page « Aide » : les contacts sont affichés en premier.
-- Martine a sa propre icône : une fiche marquée d'un « M », dans l'onglet du navigateur, sur l'écran d'accueil du téléphone et dans les notifications. Si l'appli est déjà installée sur votre téléphone, l'ancienne icône peut rester affichée jusqu'à une réinstallation.
+- Jauges de carburant et de batterie en couleurs : vert à partir de la moitié, orange entre le quart et la moitié, rouge en dessous.
+- Le bouton pour signaler un incident est rouge partout.
+- Martine a sa propre icône : une fiche marquée d'un « M » sur fond rouge Croix-Rouge, dans l'onglet du navigateur, sur l'écran d'accueil du téléphone et dans les notifications. Si l'appli est déjà installée sur votre téléphone, l'ancienne icône peut rester affichée jusqu'à une réinstallation.
 
 ### Corrigé
 

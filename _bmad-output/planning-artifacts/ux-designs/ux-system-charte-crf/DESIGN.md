@@ -93,7 +93,9 @@ En cas d'écart avec la [maquette](mockups/maquette.html), ce document fait foi.
 
 ## Colors
 
-- **Rouge** : le logo et l'action principale, une seule par écran. Il ne décore rien. Deux exceptions : le filet de l'onglet courant, comme dans Derogator, et la jauge de carburant sous le seuil. En texte, utiliser `{colors.rouge-texte}`.
+- **Rouge** : le logo et l'action principale, une seule par écran. Il ne décore rien. Trois exceptions : le filet de l'onglet courant, comme dans Derogator, la jauge de carburant sous le quart, et « Signaler un incident » (`.btn-incident` : fond rouge pâle, bord et texte rouges, jamais plein pour ne pas concurrencer l'action principale).
+- **Jauges** : vert à partir de la moitié (`--jauge-haute`), orange entre le quart et la moitié (`--jauge-moyenne`), rouge en dessous (`--jauge-basse`). La valeur est toujours écrite à côté.
+- **Rouge en texte** : utiliser `{colors.rouge-texte}`.
 - **Marqueurs** : la couleur dit à qui s'adresse l'écran. `{colors.marqueur-ciel}` pour une UL ; `{colors.marqueur-violet}` (titre) et `{colors.marqueur-lilas}` (intertitres) pour la vue DT et l'administration ; `{colors.marqueur-jaune}` seulement pour ce qui est accordé.
 - **Statuts** : toujours une icône et un mot. Fond et texte d'un même ton ne se séparent pas.
 
@@ -145,7 +147,7 @@ Des bordures, pas d'ombres. Une seule ombre, pour ce qui flotte : menus, fenêtr
 
 **Icônes.** Lucide (`lucide-react`, déjà installé et utilisé par Derogator), trait de 2 px, couleur du texte. Huit icônes sont dessinées sur la même grille, faute d'équivalent : VPSP, PCM, remorque, quad, DSA, désinfection, boîte manuelle, boîte automatique. Leurs tracés et la correspondance emoji par emoji sont dans [construire.mjs](mockups/construire.mjs). Aucune icône ne montre de croix : l'emblème est protégé.
 
-**Icône de l'application.** Une fiche à pince noire sur `{colors.marqueur-jaune}`, le « M » d'Ultra en blanc et une ligne cochée. Fichiers dans `public/icons/` ; `martine-onglet.svg` agrandit le « M » et retire la ligne, illisible à 16 px. Ni croix, ni logo officiel : trop long pour un carré.
+**Icône de l'application.** Une fiche à pince noire sur le rouge de la charte, le « M » d'Ultra en blanc et une ligne cochée. Fichiers dans `public/icons/` ; `martine-onglet.svg` agrandit le « M » et retire la ligne, illisible à 16 px. Ni croix, ni logo officiel : trop long pour un carré.
 
 ## Do's and Don'ts
 

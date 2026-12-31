@@ -46,6 +46,11 @@
   --neutre-fond: #ececef;
   --neutre-texte: #4a4d52;
 
+  /* Jauges : 3:1 au moins sur la carte. La valeur est toujours écrite à côté. */
+  --jauge-haute: #1e8e3e;
+  --jauge-moyenne: #d06f00;
+  --jauge-basse: var(--rouge);
+
   /* La seule ombre : ce qui flotte (menus, fenêtres, connexion). */
   --ombre: 0 8px 30px rgba(0, 0, 0, 0.12);
 }
@@ -81,6 +86,9 @@
   --succes-fond: #12331d;
   --succes-texte: #85dc9c;
   --danger-fond: #431318;
+  --jauge-haute: #4cc26a;
+  --jauge-moyenne: #ffa733;
+  --jauge-basse: #ff4d57;
   --danger-texte: #ff9aa0;
   --neutre-fond: #2c2c31;
   --neutre-texte: #c2c4ca;
@@ -145,9 +153,6 @@
   --status-maintenance: var(--danger-texte);
   --status-maintenance-bg: var(--danger-fond);
 
-  --fuel-full: var(--encre);
-  --fuel-mid: var(--encre);
-  --fuel-low: var(--rouge);
 
   --shadow-sm: none;
   --shadow-md: none;
@@ -943,12 +948,16 @@ svg.lucide {
 .fuel-bar-fill {
   height: 100%;
   border-radius: 3px;
-  background: var(--encre);
+  background: var(--jauge-haute);
   transition: width var(--transition-slow);
 }
 
+.fuel-bar-fill.mid {
+  background: var(--jauge-moyenne);
+}
+
 .fuel-bar-fill.low {
-  background: var(--rouge);
+  background: var(--jauge-basse);
 }
 
 /* ===== VEHICLE DETAIL PAGE ===== */
@@ -1193,6 +1202,18 @@ svg.lucide {
   background: var(--danger-fond);
 }
 
+/* Signaler un incident : rouge partout, sans se confondre avec l'action principale. */
+.btn-incident {
+  background: var(--danger-fond);
+  border-color: var(--jauge-basse);
+  color: var(--danger-texte);
+}
+
+.btn-incident:hover:not(:disabled) {
+  background: var(--danger-fond);
+  text-decoration: underline;
+}
+
 .btn:disabled,
 .btn[aria-disabled='true'] {
   background: var(--fond-sourd);
@@ -1307,8 +1328,16 @@ svg.lucide {
   width: 24px;
   height: 24px;
   border-radius: 50%;
-  background: var(--encre);
+  background: var(--niveau, var(--jauge-haute));
   cursor: pointer;
+}
+
+.fuel-slider.mid {
+  --niveau: var(--jauge-moyenne);
+}
+
+.fuel-slider.low {
+  --niveau: var(--jauge-basse);
 }
 
 /* ===== MODAL ===== */

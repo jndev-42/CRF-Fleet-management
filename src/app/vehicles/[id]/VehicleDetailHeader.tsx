@@ -117,7 +117,7 @@ export default function VehicleDetailHeader({
                 )}
                 {!isDtView && (
                     <button
-                        className="btn btn-secondary"
+                        className="btn btn-incident"
                         onClick={onDeclareIncident}
                     >
                         <Siren size={18} aria-hidden="true" />

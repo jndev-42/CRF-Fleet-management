@@ -66,7 +66,7 @@ export default function QRActions({
                 </div>
             )}
 
-            <button className="btn btn-danger" onClick={onDeclareIncident}>
+            <button className="btn btn-incident" onClick={onDeclareIncident}>
                 <Siren size={16} aria-hidden="true" />
                 Déclarer un incident
             </button>

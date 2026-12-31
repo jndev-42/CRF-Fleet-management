@@ -12,13 +12,18 @@ interface FuelBarProps {
 const LABELS = ['E', '1/4', '1/2', '3/4', 'F'];
 const TICK_POSITIONS = [25, 50, 75];
 
-/** Sous un quart, la jauge passe au rouge. */
+/** Couleur d'une jauge : rouge sous un quart, orange sous la moitié, vert au-delà. */
+export function fuelTone(level: number): 'low' | 'mid' | 'high' {
+    if (level < 25) return 'low';
+    return level < 50 ? 'mid' : 'high';
+}
+
 export function isFuelLow(level: number): boolean {
-    return level < 25;
+    return fuelTone(level) === 'low';
 }
 
 export default function FuelBar({ level, electric, style }: FuelBarProps) {
-    const fill = <div className={`fuel-bar-fill ${isFuelLow(level) ? 'low' : ''}`} style={{ width: `${level}%` }} />;
+    const fill = <div className={`fuel-bar-fill ${fuelTone(level)}`} style={{ width: `${level}%` }} />;
 
     if (electric) return <div className="fuel-bar" style={style}>{fill}</div>;
 

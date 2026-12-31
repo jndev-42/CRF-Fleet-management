@@ -25,6 +25,12 @@ describe("icône de l'application", () => {
         expect((await sharp(file(`/icons/${name}`)).metadata()).hasAlpha).toBe(false);
     });
 
+    it.each(['martine-192.png', 'martine-512.png', 'martine-apple-180.png', 'martine-maskable-512.png', 'martine.svg', 'martine-onglet.svg'])('%s a le fond rouge de la charte', async name => {
+        const { data, info } = await sharp(file(`/icons/${name}`)).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+        const i = (Math.floor(info.height / 2) * info.width + Math.round(info.width * 0.05)) * info.channels;
+        expect([...data.subarray(i, i + 3)]).toEqual([0xe3, 0x06, 0x13]);
+    });
+
     it.each(['src/app/layout.tsx', 'public/sw.js', 'public/manifest.json'])("%s : chaque icône citée existe, servie sans connexion depuis /icons", source => {
         const urls = [...readFileSync(path.join(process.cwd(), source), 'utf8').matchAll(/['"](\/[^'"]+\.(?:svg|png))['"]/g)].map(m => m[1]);
         const icons = urls.filter(u => u.includes('martine'));

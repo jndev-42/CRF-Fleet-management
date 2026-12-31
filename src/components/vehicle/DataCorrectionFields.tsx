@@ -1,6 +1,6 @@
 import type { CSSProperties } from 'react';
 import { TriangleAlert } from 'lucide-react';
-import FuelBar from '@/components/vehicle/FuelBar';
+import FuelBar, { fuelTone } from '@/components/vehicle/FuelBar';
 import { isMileageDecrease } from '@/lib/utils/mileageAnomaly';
 
 interface DataCorrectionFieldsProps {
@@ -96,7 +96,7 @@ export default function DataCorrectionFields({
                         <input
                             id={fuelId}
                             type="range"
-                            className="fuel-slider"
+                            className={`fuel-slider ${fuelTone(correctedFuel)}`}
                             min={0}
                             max={100}
                             value={correctedFuel}

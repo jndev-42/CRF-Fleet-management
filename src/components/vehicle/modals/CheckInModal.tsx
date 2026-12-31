@@ -4,7 +4,7 @@ import { DesinfectionIcon } from '@/components/icons';
 import { Trip, Vehicle } from '@/app/vehicles/[id]/types';
 import { isVehicleConnected, formatDate } from '@/app/vehicles/[id]/utils';
 import { useUL } from '@/lib/contexts/ULContext';
-import FuelBar from '@/components/vehicle/FuelBar';
+import FuelBar, { fuelTone } from '@/components/vehicle/FuelBar';
 import { DEFAULT_MIN_FUEL_RETURN_PERCENT, fuelThresholdLabel } from '@/lib/maintenanceUtils';
 import ChecklistItems from '../ChecklistItems';
 import UserCombobox from '@/components/ui/UserCombobox';
@@ -440,7 +440,7 @@ export default function CheckInModal({ vehicle, trip, onClose, onSuccess, onRefe
                                     <input
                                         id="checkin-fuel"
                                         type="range"
-                                        className="fuel-slider"
+                                        className={`fuel-slider ${fuelTone(form.fuelIn)}`}
                                         min={0}
                                         max={100}
                                         value={form.fuelIn}
@@ -667,7 +667,7 @@ export default function CheckInModal({ vehicle, trip, onClose, onSuccess, onRefe
                     <div className="modal-footer">
                         <button
                             type="button"
-                            className={`btn btn-secondary ${styles.actionGauche}`}
+                            className={`btn btn-incident ${styles.actionGauche}`}
                             onClick={() => setShowIncidentReport(true)}
                         >
                             <Siren size={16} aria-hidden="true" />

@@ -1,9 +1,7 @@
 import { BatteryMedium, Fuel } from 'lucide-react';
 import type { RenaultVehicleData } from '@/lib/renault';
+import { fuelTone } from '@/components/vehicle/FuelBar';
 import type { DashboardVehicle } from './types';
-
-/** Sous ce niveau, la jauge passe au rouge. */
-const LOW_LEVEL = 25;
 
 interface Props {
     vehicle: Pick<DashboardVehicle, 'fuelType' | 'fuelLevel'>;
@@ -20,16 +18,16 @@ export default function VehicleFuelGauge({ vehicle, renaultData: live, tourAncho
     const value = live && !live.isElectric ? `${quantity} L` : `${quantity}%`;
     // Le constructeur donne des litres : rapportés à un réservoir de 50 L.
     const percent = live && !live.isElectric ? Math.min(((quantity || 0) / 50) * 100, 100) : quantity || 0;
-    const low = percent < LOW_LEVEL;
+    const tone = fuelTone(percent);
     const Icon = electric ? BatteryMedium : Fuel;
 
     return (
         <div className="fuel-bar-container" {...(tourAnchor ? { 'data-tour': 'fuel-bar' } : {})}>
-            <div className={`fuel-gauge${low ? ' low' : ''}`}>
+            <div className={`fuel-gauge ${tone}`}>
                 <Icon size={18} aria-hidden="true" />
                 <span className="sr-only">{electric ? 'Batterie' : 'Carburant'}{live ? ' en direct' : ''} : </span>
                 <div className="fuel-bar">
-                    <div className={`fuel-bar-fill${low ? ' low' : ''}`} style={{ width: `${percent}%` }} />
+                    <div className={`fuel-bar-fill ${tone}`} style={{ width: `${percent}%` }} />
                 </div>
                 <span>{value}</span>
             </div>

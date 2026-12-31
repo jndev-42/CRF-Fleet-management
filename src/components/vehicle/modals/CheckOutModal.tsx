@@ -463,7 +463,7 @@ export default function CheckOutModal({ vehicle, onClose, onSuccess, onRefetch }
                     <div className="modal-footer">
                         <button
                             type="button"
-                            className={`btn btn-secondary ${styles.actionGauche}`}
+                            className={`btn btn-incident ${styles.actionGauche}`}
                             onClick={() => setShowIncidentReport(true)}
                         >
                             <Siren size={16} aria-hidden="true" />

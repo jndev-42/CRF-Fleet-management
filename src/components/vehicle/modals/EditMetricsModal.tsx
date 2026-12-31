@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { CircleX, X } from 'lucide-react';
 import { Vehicle } from '@/app/vehicles/[id]/types';
-import FuelBar from '@/components/vehicle/FuelBar';
+import FuelBar, { fuelTone } from '@/components/vehicle/FuelBar';
 import styles from './modals.module.css';
 import { useEscapeKey } from '@/lib/hooks/useEscapeKey';
 
@@ -87,7 +87,7 @@ export default function EditMetricsModal({ vehicle, onClose, onSuccess }: EditMe
                             </label>
                             <input
                                 type="range"
-                                className="fuel-slider"
+                                className={`fuel-slider ${fuelTone(Number(fuelLevel))}`}
                                 value={fuelLevel === '' ? 0 : fuelLevel}
                                 onChange={(e) => setFuelLevel(parseInt(e.target.value, 10))}
                                 min={0}

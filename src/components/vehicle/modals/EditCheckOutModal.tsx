@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { CircleX, TriangleAlert, X } from 'lucide-react';
 import { Trip, Vehicle } from '@/app/vehicles/[id]/types';
 import UserCombobox from '@/components/ui/UserCombobox';
-import FuelBar from '@/components/vehicle/FuelBar';
+import FuelBar, { fuelTone } from '@/components/vehicle/FuelBar';
 import styles from './modals.module.css';
 import { useEscapeKey } from '@/lib/hooks/useEscapeKey';
 import { missionTypesForVehicle, missionTypeLabel } from '@/lib/mission-types';
@@ -216,7 +216,7 @@ export default function EditCheckOutModal({ trip, vehicle, onClose, onSuccess }:
                                     <input
                                         id="edit-fuel-out"
                                         type="range"
-                                        className="fuel-slider"
+                                        className={`fuel-slider ${fuelTone(form.fuelOut)}`}
                                         min={0}
                                         max={100}
                                         value={form.fuelOut}
