@@ -1,6 +1,6 @@
 'use client';
 
-import { CircleCheck, Clock, IdCard, KeyRound, Trash2, User as UserIcon } from 'lucide-react';
+import { CircleCheck, Clock, IdCard, KeyRound, Trash2, Undo2, User as UserIcon } from 'lucide-react';
 import StatusBadge from '@/components/ui/StatusBadge';
 import type { User, ULEntry } from './types';
 import { isDriverRole } from '@/lib/roles';
@@ -22,6 +22,8 @@ interface UsersTableProps {
     originalUserEmail?: string;
     onImpersonate?: (email: string) => Promise<void>;
     onValidatePapers: (userId: string, userName: string | null) => Promise<void>;
+    canRevokePapers: (user: User) => boolean;
+    onRequestRevokePapers: (user: User) => void;
     onManageULs: (user: User) => void;
     onRequestDelete: (email: string, name: string | null) => void;
 }
@@ -42,6 +44,8 @@ export default function UsersTable({
     originalUserEmail,
     onImpersonate,
     onValidatePapers,
+    canRevokePapers,
+    onRequestRevokePapers,
     onManageULs,
     onRequestDelete,
 }: UsersTableProps) {
@@ -128,6 +132,16 @@ export default function UsersTable({
                                                     >
                                                         <IdCard size={16} aria-hidden="true" />
                                                         Valider les papiers
+                                                    </button>
+                                                )}
+                                                {isDriver && papersValid && canRevokePapers(user) && (
+                                                    <button
+                                                        className="btn btn-secondary btn-sm"
+                                                        onClick={() => onRequestRevokePapers(user)}
+                                                        title="Annuler la vérification des papiers"
+                                                    >
+                                                        <Undo2 size={16} aria-hidden="true" />
+                                                        Annuler la vérification
                                                     </button>
                                                 )}
                                                 {isAdmin && !isReadOnly && (

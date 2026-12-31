@@ -28,6 +28,8 @@ interface User {
     validated_by: string | null;
     homeUlId?: string | null;
     homeUlName?: string | null;
+    /** Toutes les UL du compte, rattachement compris. */
+    ulIds?: string[];
 }
 
 type TabId = 'users' | 'menus' | 'uls' | 'dt' | 'banners' | 'referentiel' | 'audit' | 'themes' | 'mcp';
@@ -151,6 +153,27 @@ function AdminPageContent() {
             }
         } catch {
             showToast('Erreur lors de la validation des papiers', 'error');
+        }
+    }
+
+    async function revokePapers(userId: string, userName: string | null) {
+        try {
+            const res = await fetch(`/api/users/${encodeURIComponent(userId)}/validate-papers`, {
+                method: 'DELETE',
+            });
+            const body = await res.json();
+            if (!res.ok) {
+                showToast(body.error || "Erreur lors de l'annulation", 'error');
+                return;
+            }
+            setUsers(prev => prev.map(u =>
+                u.id === userId
+                    ? { ...u, papiers_valides: 0, last_validation: null, start_date_invalidation_process: body.start_date_invalidation_process, validated_by: null }
+                    : u
+            ));
+            showToast(`Vérification des papiers annulée pour ${userName || userId}`);
+        } catch {
+            showToast("Erreur lors de l'annulation de la vérification des papiers", 'error');
         }
     }
 
@@ -316,6 +339,10 @@ function AdminPageContent() {
                     isAdmin={isAdminUser}
                     isReadOnly={isReadOnly}
                     onValidatePapers={validatePapers}
+                    onRevokePapers={revokePapers}
+                    currentUserId={session?.user?.id}
+                    isSuperAdmin={isSuperAdminUser}
+                    activeUlId={session?.user?.ulId}
                     onCreateUser={createUser}
                     onDeleteUser={deleteUser}
                     showToast={showToast}

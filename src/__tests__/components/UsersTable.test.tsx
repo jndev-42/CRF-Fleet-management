@@ -32,6 +32,8 @@ function baseProps(overrides: Partial<Parameters<typeof UsersTable>[0]> = {}) {
         userULs: {},
         onAssignUL: vi.fn(),
         onValidatePapers: vi.fn(),
+        canRevokePapers: () => true,
+        onRequestRevokePapers: vi.fn(),
         onManageULs: vi.fn(),
         onRequestDelete: vi.fn(),
         ...overrides,
@@ -84,6 +86,27 @@ describe('UsersTable', () => {
         render(<UsersTable {...baseProps({ onValidatePapers })} />);
         fireEvent.click(screen.getByRole('button', { name: 'Valider les papiers' }));
         expect(onValidatePapers).toHaveBeenCalledWith('user-1', 'Jean Dupont');
+    });
+
+    describe('annulation de la vérification', () => {
+        const name = /Annuler la vérification/;
+        const valid = { ...baseUser, papiers_valides: 1 };
+
+        it('demande l\'annulation pour un chauffeur validé, même en lecture seule', () => {
+            const onRequestRevokePapers = vi.fn();
+            render(<UsersTable {...baseProps({ users: [valid], isAdmin: false, isReadOnly: true, onRequestRevokePapers })} />);
+            fireEvent.click(screen.getByRole('button', { name }));
+            expect(onRequestRevokePapers).toHaveBeenCalledWith(valid);
+        });
+
+        it.each([
+            ['papiers non validés', { users: [baseUser] }],
+            ['non-chauffeur', { users: [{ ...valid, roles: ['ADMIN'] }] }],
+            ['hors de portée', { users: [valid], canRevokePapers: () => false }],
+        ])('pas de bouton : %s', (_label, overrides) => {
+            render(<UsersTable {...baseProps(overrides)} />);
+            expect(screen.queryByRole('button', { name })).toBeNull();
+        });
     });
 
     it('appelle onAssignUL au changement de sélection UL (admin uniquement)', () => {

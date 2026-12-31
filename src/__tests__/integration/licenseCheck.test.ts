@@ -17,6 +17,9 @@
  *  10. Happy path ADMIN → papiers_valides=1
  *  11. Happy path CADRE → papiers_valides=1
  *  12. Cloisonnement UL (membre secondaire, autre UL, compte sans UL, session sans UL, super admin)
+ *
+ *  DELETE /api/users/[id]/validate-papers
+ *  13. 401, 403, 404, 409, happy path par rôle, cloisonnement UL
  */
 import { describe, it, expect, vi } from 'vitest';
 
@@ -27,8 +30,10 @@ vi.mock('@/lib/db', async () => {
 vi.mock('@/auth', () => ({ auth: vi.fn() }));
 
 import { GET } from '@/app/api/me/license-check/route';
-import { PATCH } from '@/app/api/users/[email]/validate-papers/route';
+import { DELETE, PATCH } from '@/app/api/users/[email]/validate-papers/route';
 import { auth } from '@/auth';
+import { addDays } from '@/lib/alerts/detect';
+import { parisDay } from '@/lib/maintenanceUtils';
 import { db, seedUser, seedRoles, seedUserRole, seedUserUL, seedUniteLocale } from './setup';
 
 const mockedAuth = vi.mocked(auth);
@@ -418,5 +423,95 @@ describe('PATCH /api/users/[id]/validate-papers', () => {
             expect(res.status).toBe(403);
             expect(await papiersValides(self.id)).toBe(0);
         });
+    });
+});
+
+describe('13. DELETE /api/users/[id]/validate-papers', () => {
+    const actor = (role: string, ulId: string | undefined = 'ul-paris-18') =>
+        ({ user: { id: `${role}-id`, email: `${role}@test.com`, name: role, roles: [role], ulId } });
+
+    async function revokeAs(session: unknown, userId: string) {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- mock session shape
+        mockedAuth.mockResolvedValue(session as any);
+        return DELETE(new Request('http://localhost', { method: 'DELETE' }), { params: Promise.resolve({ email: userId }) });
+    }
+
+    async function seedTarget(id: string, { role = 'CHVL', uls = ['ul-paris-18'], papers = {} }: { role?: string; uls?: string[]; papers?: Record<string, unknown> } = {}) {
+        await seedUniteLocale({ id: 'ul-paris-18', name: 'Paris 18', slug: 'paris-18' });
+        await seedUniteLocale({ id: 'ul-lyon', name: 'Lyon', slug: 'lyon' });
+        await seedRoles();
+        await seedUser({ id, email: `${id}@test.com`, papiers_valides: 1, last_validation: '2026-12-01', start_date_invalidation_process: null, ...papers });
+        await seedUserRole(id, role);
+        for (const [i, ulId] of uls.entries()) await seedUserUL({ userId: id, ulId, isHome: i === 0, roles: [role] });
+    }
+
+    async function papersOf(id: string) {
+        const row = (await db.execute({ sql: `SELECT papiers_valides, start_date_invalidation_process AS start FROM "User" WHERE id = ?`, args: [id] })).rows[0];
+        return [Number(row.papiers_valides), row.start];
+    }
+    const VALID = [1, null];
+
+    it('401 sans session, 403 pour un CHVL, rien n\'est écrit', async () => {
+        await seedTarget('t');
+        expect((await revokeAs(null, 't')).status).toBe(401);
+        expect((await revokeAs(actor('CHVL'), 't')).status).toBe(403);
+        expect((await revokeAs(actor('RESP_VEHICULE'), 't')).status).toBe(403);
+        expect(await papersOf('t')).toEqual(VALID);
+    });
+
+    it('404 si user inconnu', async () => {
+        expect((await revokeAs(actor('SUPER_ADMIN'), 'inconnu')).status).toBe(404);
+    });
+
+    it.each(['ADMIN', 'PRESIDENT', 'CADRE', 'SUPER_ADMIN'])('%s : le délai démarre aujourd\'hui', async role => {
+        await seedTarget('t');
+        const res = await revokeAs(actor(role), 't');
+        expect(res.status).toBe(200);
+        const body = await res.json();
+        expect(body).toMatchObject({ success: true, start_date_invalidation_process: parisDay(), blockDate: addDays(parisDay(), 14) });
+        expect(await papersOf('t')).toEqual([0, parisDay()]);
+    });
+
+    it('membre secondaire de l\'UL active → 200', async () => {
+        await seedTarget('t', { uls: ['ul-lyon', 'ul-paris-18'] });
+        expect((await revokeAs(actor('ADMIN'), 't')).status).toBe(200);
+    });
+
+    it.each([
+        ['autre UL', ['ul-lyon'], 'ul-paris-18'],
+        ['compte sans UL', [], 'ul-paris-18'],
+        ['session sur « default »', ['ul-paris-18'], 'default'],
+        ['session sans UL, compte sans UL', [], ''],
+    ])('%s : 404 pour un ADMIN, 200 pour un SUPER_ADMIN', async (_label, uls, ulId) => {
+        await seedTarget('t', { uls });
+        const refused = await revokeAs(actor('ADMIN', ulId), 't');
+        expect(refused.status).toBe(404);
+        expect((await refused.json()).error).toBe("Ce membre n'appartient pas à votre unité locale");
+        expect(await papersOf('t')).toEqual(VALID);
+        expect((await revokeAs(actor('SUPER_ADMIN', ulId), 't')).status).toBe(200);
+    });
+
+    it.each(['ADMIN', 'SUPER_ADMIN'])('%s sur ses propres papiers → 403', async role => {
+        await seedTarget(`${role}-id`);
+        expect((await revokeAs(actor(role), `${role}-id`)).status).toBe(403);
+        expect(await papersOf(`${role}-id`)).toEqual(VALID);
+    });
+
+    it('non-chauffeur → 409, rien n\'est écrit', async () => {
+        await seedTarget('t', { role: 'CADRE' });
+        expect((await revokeAs(actor('ADMIN'), 't')).status).toBe(409);
+        expect(await papersOf('t')).toEqual(VALID);
+    });
+
+    it.each(['2020-01-01', addDays(parisDay(), -5)])('délai démarré le %s → 409, la date ne bouge pas', async start => {
+        await seedTarget('t', { papers: { papiers_valides: 0, last_validation: null, start_date_invalidation_process: start } });
+        expect((await revokeAs(actor('ADMIN'), 't')).status).toBe(409);
+        expect(await papersOf('t')).toEqual([0, start]);
+    });
+
+    it('deux annulations simultanées : une seule passe', async () => {
+        await seedTarget('t');
+        const statuses = (await Promise.all([revokeAs(actor('ADMIN'), 't'), revokeAs(actor('ADMIN'), 't')])).map(r => r.status);
+        expect(statuses.sort()).toEqual([200, 409]);
     });
 });

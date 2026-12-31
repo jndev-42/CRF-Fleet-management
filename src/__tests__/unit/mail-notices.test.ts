@@ -74,6 +74,7 @@ const TEXTS: [MailNotice, string, string][] = [
     [{ kind: 'papers-block-soon', blockDate: '2027-01-06', daysLeft: 3 }, 'Papiers : blocage dans 3 jours', 'Vos papiers ne sont toujours pas validés. Présentez-les à votre DLUS/DLAS ou à votre bureau local. Sans validation, vous ne pourrez plus emprunter de véhicule dans 3 jours, à partir du 06/01/2027.'],
     [{ kind: 'papers-blocked', blockDate: '2027-01-06' }, 'Emprunt bloqué', "Vos papiers n'ont pas été validés à temps : vous ne pouvez plus emprunter de véhicule depuis le 06/01/2027. Présentez-les à votre DLUS/DLAS ou à votre bureau local."],
     [{ kind: 'papers-validated' }, 'Papiers validés', 'Vos papiers ont été validés. Vous pouvez emprunter un véhicule.'],
+    [{ kind: 'papers-revoked', blockDate: '2027-01-06' }, 'Papiers à faire revalider', 'La vérification de vos papiers a été annulée. Présentez-les à votre DLUS/DLAS ou à votre bureau local. Sans validation, vous ne pourrez plus emprunter de véhicule à partir du 06/01/2027.'],
     [{ kind: 'controls-digest', digest: controls }, 'Contrôles des véhicules : alertes du jour', '2 contrôles dépassés : VL 18 (contrôle technique, 05/01/2027), VPSP 753 (révision, kilométrage atteint). 1 contrôle à prévoir sous 30 jours : VL 20 (contrôle pollution, 30/01/2027).'],
     [{ kind: 'task-due-tomorrow', count: 1, dueDate: '2027-01-05' }, 'Tâche pour demain', 'Une tâche du suivi technique qui vous est attribuée est à faire pour demain, le 05/01/2027.'],
     [{ kind: 'appointment-tomorrow', date: '2027-01-05', appointments: [{ vehicle, controlType: 'CT' }, { vehicle: 'VPSP 753', controlType: 'REVISION' }] }, 'Rendez-vous garage demain', 'Rendez-vous demain, le 05/01/2027 : VL 18 (contrôle technique), VPSP 753 (révision).'],
@@ -89,8 +90,8 @@ const UNSUBSCRIBE = 'https://flotte.example/desinscription-mails?token=abc.def';
 const render = (notice: MailNotice) => renderMail({ ...resolveNotice(notice), link: LINK, unsubscribeUrl: UNSUBSCRIBE });
 
 describe('textes des mails', () => {
-    it('couvre les 41 notifications (43 textes)', () => {
-        expect(MAIL_NOTICE_KINDS).toHaveLength(43);
+    it('couvre les 42 notifications (44 textes)', () => {
+        expect(MAIL_NOTICE_KINDS).toHaveLength(44);
         expect(TEXTS.map(([notice]) => notice.kind).sort()).toEqual([...MAIL_NOTICE_KINDS].sort());
     });
 
@@ -152,7 +153,7 @@ describe('textes des mails', () => {
     it('range chaque notification dans la catégorie du catalogue', () => {
         const byCategory = Object.groupBy(TEXTS.map(([notice]) => resolveNotice(notice)), n => n.category);
         expect(Object.fromEntries(Object.entries(byCategory).map(([k, v]) => [k, v?.length])))
-            .toEqual({ reservations: 13, expenses: 10, vehicles: 13, missions: 2, inventory: 1, papers: 4 });
+            .toEqual({ reservations: 13, expenses: 10, vehicles: 13, missions: 2, inventory: 1, papers: 5 });
     });
 });
 
