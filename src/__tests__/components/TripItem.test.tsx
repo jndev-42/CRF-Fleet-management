@@ -1,4 +1,4 @@
-import { render, screen, fireEvent } from '@testing-library/react';
+import { cleanup, render, screen, fireEvent } from '@testing-library/react';
 import { describe, it, expect, vi } from 'vitest';
 import TripItem from '@/components/vehicle/TripItem';
 import type { Trip, Vehicle } from '@/app/vehicles/[id]/types';
@@ -83,27 +83,30 @@ describe('TripItem — désinfection', () => {
         render(<TripItem trip={{ ...trip(null), missionType, desinfType, desinfLotNumber }} vehicle={vehicle} userRoles={['CHVL']} onDelete={vi.fn()} onViewPhotos={vi.fn()} />);
     }
 
-    it('« aucune » : badge et détail « Pas de désinf. », sans lot', () => {
+    it('« aucune » : badge et détail « Pas de désinf », sans lot', () => {
         renderDesinf('DPS', 'aucune');
-        expect(screen.getAllByText('🚫 Pas de désinf.')).toHaveLength(2);
+        expect(screen.getAllByText('🚫 Pas de désinf')).toHaveLength(2);
         expect(screen.queryByText(/Lot/)).toBeNull();
     });
 
-    it('mission Désinfection : affichée « complète »', () => {
+    it('mission Désinfection : affichée « trimestrielle »', () => {
         renderDesinf('Désinfection', null, 'LOT-P');
-        expect(screen.getByText('✨ Désinf. complète')).toBeTruthy();
-        expect(screen.getByText('✨ Complète')).toBeTruthy();
+        expect(screen.getByText('Désinf. : 📅 Trimestrielle')).toBeTruthy();
+        expect(screen.getByText('📅 Trimestrielle')).toBeTruthy();
     });
 
     it('mission Désinfection en cours (pas encore rendue) : aucun badge', () => {
         render(<TripItem trip={{ ...trip(null), missionType: 'Désinfection', desinfType: null, checkInAt: null }} vehicle={vehicle} userRoles={['CHVL']} onDelete={vi.fn()} onViewPhotos={vi.fn()} />);
-        expect(screen.queryByText(/Désinf\. complète/)).toBeNull();
-        expect(screen.queryByText('✨ Complète')).toBeNull();
+        expect(screen.queryByText(/Désinf\. :/)).toBeNull();
+        expect(screen.queryByText('📅 Trimestrielle')).toBeNull();
     });
 
-    it('retour « simple » inchangé', () => {
+    it('retour : niveau saisi, sous le même libellé que l\'historique', () => {
         renderDesinf('DPS', 'simple', 'LOT-R');
-        expect(screen.getByText('🧼 Désinf. simple')).toBeTruthy();
+        expect(screen.getByText('Désinf. : 🧼 Simple')).toBeTruthy();
+        cleanup();
+        renderDesinf('Maraude', 'complète', 'LOT-R');
+        expect(screen.getByText('Désinf. : ✨ Complète (quotidienne)')).toBeTruthy();
     });
 
     it('rien sans désinfection', () => {

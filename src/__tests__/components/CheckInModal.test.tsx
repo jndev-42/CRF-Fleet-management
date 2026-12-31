@@ -201,6 +201,7 @@ describe('CheckInModal', () => {
 
         await screen.findByDisplayValue('12000');
         expect(screen.getByLabelText('Type de désinfection *')).toBeTruthy();
+        fireEvent.change(screen.getByLabelText('Type de désinfection *'), { target: { value: 'complète' } });
         // Lot blanc : passe le `required` natif, refusé par la validation JS.
         fireEvent.change(screen.getByLabelText('Numéro de lot utilisé *'), { target: { value: '   ' } });
         fireEvent.click(screen.getByRole('button', { name: /Rendre le véhicule/ }));
@@ -211,24 +212,19 @@ describe('CheckInModal', () => {
         expect(fetchMock.mock.calls.some(([input, init]) => getUrl(input as string).includes('/checkin') && (init as RequestInit)?.method === 'PATCH')).toBe(false);
     });
 
-    it('VPSP avec desinfOnReturn : propose Simple et Pas de désinf (pas Complète) avec une aide', async () => {
+    it.each([
+        ['VPSP', { type: 'VPSP', desinfOnReturn: true }],
+        ['VL', { type: 'VL', desinfTracking: true }],
+    ])('%s suivi : les mêmes choix, aucun présélectionné', async (_type, option) => {
         mockFetch();
-        render(<CheckInModal vehicle={{ ...mockVehicle, type: 'VPSP', desinfOnReturn: true }} trip={mockTrip} onClose={vi.fn()} onSuccess={vi.fn()} />);
+        render(<CheckInModal vehicle={{ ...mockVehicle, ...option }} trip={mockTrip} onClose={vi.fn()} onSuccess={vi.fn()} />);
 
         await screen.findByDisplayValue('12000');
         const select = screen.getByLabelText('Type de désinfection *') as HTMLSelectElement;
-        expect(Array.from(select.options).map(o => o.value)).toEqual(['simple', 'aucune']);
-        expect(screen.getByText('La désinfection complète se fait par la mission 🧴 Désinfection.')).toBeTruthy();
-    });
-
-    it('non-VPSP avec desinfTracking : propose Simple, Complète et Pas de désinf', async () => {
-        mockFetch();
-        render(<CheckInModal vehicle={{ ...mockVehicle, type: 'VL', desinfTracking: true }} trip={mockTrip} onClose={vi.fn()} onSuccess={vi.fn()} />);
-
-        await screen.findByDisplayValue('12000');
-        const select = screen.getByLabelText('Type de désinfection *') as HTMLSelectElement;
-        expect(Array.from(select.options).map(o => o.value)).toEqual(['simple', 'complète', 'aucune']);
-        expect(screen.queryByText('La désinfection complète se fait par la mission 🧴 Désinfection.')).toBeNull();
+        expect(Array.from(select.options).map(o => o.value)).toEqual(['', 'simple', 'complète', 'aucune']);
+        expect(select.value).toBe('');
+        expect(select.required).toBe(true);
+        expect(screen.getByRole('button', { name: 'Quel niveau choisir ?' })).toBeTruthy();
     });
 
     it('« Pas de désinf » masque le lot et envoie le retour sans lot', async () => {

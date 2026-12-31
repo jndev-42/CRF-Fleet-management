@@ -2,11 +2,12 @@ import { describe, it, expect } from 'vitest';
 import {
   hasDesinfOnReturnOption,
   requiresDesinfOnReturn,
-  allowedDesinfChoicesAtReturn,
   displayDesinfType,
+  desinfTypeLabel,
   DESINF_TYPES,
   DESINF_RETURN_CHOICES,
   NO_DESINF,
+  QUARTERLY_DESINF,
 } from '@/lib/desinfOnReturn';
 
 describe('hasDesinfOnReturnOption', () => {
@@ -41,30 +42,32 @@ describe('requiresDesinfOnReturn', () => {
 });
 
 describe('types de désinfection', () => {
-  it('deux types seulement ; « aucune » est un choix au retour, pas un type', () => {
+  it('deux niveaux au retour, jamais la trimestrielle ; « aucune » est un choix, pas un niveau', () => {
     expect(DESINF_TYPES).toEqual(['simple', 'complète']);
     expect(NO_DESINF).toBe('aucune');
     expect(DESINF_RETURN_CHOICES).toEqual(['simple', 'complète', 'aucune']);
   });
 });
 
-describe('allowedDesinfChoicesAtReturn', () => {
-  it('VPSP : simple ou pas de désinf (la complète passe par la mission Désinfection)', () => {
-    expect(allowedDesinfChoicesAtReturn('VPSP')).toEqual(['simple', 'aucune']);
-    expect(allowedDesinfChoicesAtReturn('vpsp')).toEqual(['simple', 'aucune']);
+describe('desinfTypeLabel', () => {
+  it('un libellé par niveau, avec ou sans icône', () => {
+    expect([...DESINF_RETURN_CHOICES, QUARTERLY_DESINF].map(t => desinfTypeLabel(t))).toEqual([
+      'Simple', 'Complète (quotidienne)', 'Pas de désinf', 'Trimestrielle',
+    ]);
+    expect(desinfTypeLabel('complète', { icon: true })).toBe('✨ Complète (quotidienne)');
+    expect(desinfTypeLabel(QUARTERLY_DESINF, { icon: true })).toBe('📅 Trimestrielle');
   });
 
-  it('non-VPSP ou type inconnu : les trois choix', () => {
-    expect(allowedDesinfChoicesAtReturn('VL')).toEqual(['simple', 'complète', 'aucune']);
-    expect(allowedDesinfChoicesAtReturn(null)).toEqual(['simple', 'complète', 'aucune']);
-    expect(allowedDesinfChoicesAtReturn(undefined)).toEqual(['simple', 'complète', 'aucune']);
+  it('valeur inconnue rendue telle quelle', () => {
+    expect(desinfTypeLabel('ancienne', { icon: true })).toBe('ancienne');
+    expect(desinfTypeLabel('toString')).toBe('toString');
   });
 });
 
 describe('displayDesinfType', () => {
-  it('mission Désinfection : toujours « complète »', () => {
-    expect(displayDesinfType('Désinfection', null)).toBe('complète');
-    expect(displayDesinfType('Désinfection', 'simple')).toBe('complète');
+  it('mission Désinfection : toujours « trimestrielle »', () => {
+    expect(displayDesinfType('Désinfection', null)).toBe('trimestrielle');
+    expect(displayDesinfType('Désinfection', 'simple')).toBe('trimestrielle');
   });
 
   it('sinon : valeur saisie conservée (anciens retours VPSP « complète » inclus)', () => {

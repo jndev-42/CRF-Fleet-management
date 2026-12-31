@@ -3,7 +3,8 @@
 import { useState, useEffect } from 'react';
 import type { DesinfectionRecord } from '@/app/vehicles/[id]/types';
 import { useEscapeKey } from '@/lib/hooks/useEscapeKey';
-import { displayDesinfType } from '@/lib/desinfOnReturn';
+import { displayDesinfType, desinfTypeLabel } from '@/lib/desinfOnReturn';
+import { desinfBadgeColors } from '../desinfBadge';
 
 interface DesinfHistoryModalProps {
     vehicleId: string;
@@ -104,20 +105,18 @@ export default function DesinfHistoryModal({ vehicleId, vehicleName, onClose }: 
                                             <td style={{ padding: '10px 12px' }}>{formatDate(d.checkInAt)}</td>
                                             <td style={{ padding: '10px 12px' }}>
                                                 {(() => {
-                                                    // Mission « Désinfection » (VPSP) : affichée « Complète ».
+                                                    // Mission « Désinfection » (VPSP) : affichée « Trimestrielle ».
                                                     const type = displayDesinfType(d.missionType, d.desinfType);
                                                     if (!type) return '—';
-                                                    const full = type === 'complète';
                                                     return (
                                                         <span style={{
                                                             fontSize: 12,
                                                             fontWeight: 600,
                                                             padding: '2px 8px',
                                                             borderRadius: 99,
-                                                            background: full ? 'rgba(16, 185, 129, 0.12)' : 'rgba(59, 130, 246, 0.1)',
-                                                            color: full ? 'var(--status-available)' : '#3B82F6',
+                                                            ...desinfBadgeColors(type),
                                                         }}>
-                                                            {full ? '✨ Complète' : '🧼 Simple'}
+                                                            {desinfTypeLabel(type, { icon: true })}
                                                         </span>
                                                     );
                                                 })()}

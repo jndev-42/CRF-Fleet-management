@@ -78,6 +78,9 @@
 
 td .badge { margin-left: 6px; }
 td[data-label] .badge { margin-left: 0; }
+/* Libellé long (« Complète (quotidienne) ») : il passe à la ligne plutôt que de couper les kilomètres. */
+td[data-label] .badge { white-space: normal; overflow-wrap: normal; }
+.row td[data-label="Km"] { overflow-wrap: normal; white-space: nowrap; }
 
 .ok { background: var(--status-available-bg); }
 .warn { background: var(--status-inuse-bg); }

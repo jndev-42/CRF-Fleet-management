@@ -599,19 +599,39 @@ describe('Désinfection à chaque retour sur un VPSP (desinfOnReturn)', () => {
     expect(res2.status).toBe(200);
   });
 
-  it('option active, désinfection complète au retour : 400 (elle passe par la mission Désinfection)', async () => {
+  it('option active, désinfection complète au retour : 200, échéance trimestrielle inchangée', async () => {
     await seedVpspTrip(true, 'DPS');
     const res = await PATCH(
       makeCheckInRequest({ ...validCheckInBody, desinfLotNumber: 'LOT-R-1', desinfType: 'complète' }),
       { params: Promise.resolve({ id: 'trip-1' }) }
     );
-    expect(res.status).toBe(400);
-    expect((await res.json()).error).toBe("La désinfection complète d'un VPSP se fait par la mission Désinfection");
-    const trip = (await db.execute({ sql: `SELECT checkInAt FROM "Trip" WHERE id = 'trip-1'`, args: [] })).rows[0];
-    expect(trip.checkInAt).toBeNull();
+    expect(res.status).toBe(200);
+    const trip = (await db.execute({ sql: `SELECT desinfType, desinfLotNumber FROM "Trip" WHERE id = 'trip-1'`, args: [] })).rows[0];
+    expect(trip).toMatchObject({ desinfType: 'complète', desinfLotNumber: 'LOT-R-1' });
+    const v = (await db.execute({ sql: `SELECT lastDesinfDate, nextDesinfMaxDate FROM "Vehicle" WHERE id = 'VPSP001'`, args: [] })).rows[0];
+    expect(v).toMatchObject({ lastDesinfDate: '2026-01-15', nextDesinfMaxDate: '2026-04-15' });
   });
 
-  it('valeur inconnue (ancien type « trimestrielle ») : 400 Zod', async () => {
+  it('lot blanc : 400', async () => {
+    await seedVpspTrip(true, 'DPS');
+    const res = await PATCH(
+      makeCheckInRequest({ ...validCheckInBody, desinfLotNumber: '   ', desinfType: 'complète' }),
+      { params: Promise.resolve({ id: 'trip-1' }) }
+    );
+    expect(res.status).toBe(400);
+  });
+
+  it('mission Désinfection : un type envoyé est ignoré (la trimestrielle se déduit de la mission)', async () => {
+    await seedVpspTrip(true, 'Désinfection');
+    const res = await PATCH(
+      makeCheckInRequest({ ...validCheckInBody, desinfResponsable: 'Driver', desinfLotNumber: 'LOT-P-1', desinfType: 'simple' }),
+      { params: Promise.resolve({ id: 'trip-1' }) }
+    );
+    expect(res.status).toBe(200);
+    expect((await db.execute({ sql: `SELECT desinfType FROM "Trip" WHERE id = 'trip-1'`, args: [] })).rows[0].desinfType).toBeNull();
+  });
+
+  it('« trimestrielle » refusée au retour, même par appel direct : 400 Zod', async () => {
     await seedVpspTrip(true, 'DPS');
     const res = await PATCH(
       makeCheckInRequest({ ...validCheckInBody, desinfLotNumber: 'LOT-R-1', desinfType: 'trimestrielle' }),
