@@ -1,5 +1,6 @@
 import { StatsData } from './types';
 import styles from './stats.module.css';
+import { formatDecimal } from '@/lib/utils/formatDecimal';
 
 interface VehicleBreakdownProps {
   byVehicle: StatsData['byVehicle'];
@@ -7,8 +8,8 @@ interface VehicleBreakdownProps {
 
 export default function VehicleBreakdown({ byVehicle }: VehicleBreakdownProps) {
   function getFuelDisplay(vehicle: StatsData['byVehicle'][0]): string {
-    if (vehicle.avgLPer100km > 0) return `${vehicle.avgLPer100km.toFixed(1)} L`;
-    if (vehicle.avgKwhPer100km > 0) return `${vehicle.avgKwhPer100km.toFixed(1)} kWh`;
+    if (vehicle.avgLPer100km > 0) return `${formatDecimal(vehicle.avgLPer100km)} L`;
+    if (vehicle.avgKwhPer100km > 0) return `${formatDecimal(vehicle.avgKwhPer100km)} kWh`;
     if (vehicle.avgFuelDelta > 0) return `−${Math.round(vehicle.avgFuelDelta)}%`;
     return '—';
   }

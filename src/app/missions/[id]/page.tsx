@@ -20,6 +20,7 @@ import SignedReportLightbox from '@/components/missions/SignedReportLightbox';
 import { mediaFileUrl } from '@/lib/imageCompression';
 import { isR2Ref } from '@/lib/media/refs';
 import styles from './mission-detail.module.css';
+import { formatIsoDayFr } from '@/lib/utils/date';
 
 interface SupplyEntry {
     id: string;
@@ -261,7 +262,7 @@ export default function MissionDetailPage() {
                 </span>
                 <span>
                     <CalendarDays size={16} aria-hidden="true" />
-                    <span>{report.mission_date}</span>
+                    <span>{formatIsoDayFr(report.mission_date)}</span>
                 </span>
                 <span>
                     <MapPin size={16} aria-hidden="true" />
@@ -326,7 +327,7 @@ export default function MissionDetailPage() {
                     <h2 className="detail-card-title">Informations mission</h2>
                     <dl className={styles.dl}>
                         <dt>Type</dt><dd>{MISSION_TYPE_LABELS[report.mission_type] ?? report.mission_type}</dd>
-                        <dt>Date</dt><dd>{report.mission_date}</dd>
+                        <dt>Date</dt><dd>{formatIsoDayFr(report.mission_date)}</dd>
                         <dt>Lieu</dt><dd>{report.location}</dd>
                         <dt>Nombre d&apos;intervention</dt><dd>{report.victim_count}</dd>
                         <dt>Inscriptions Pegass</dt><dd>{boolLabel(report.pegass_ok)}</dd>

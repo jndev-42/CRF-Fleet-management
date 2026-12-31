@@ -35,6 +35,8 @@
 }
 
 .table {
+    /* En dessous, le tableau défile : les adresses ne se coupent plus en morceaux. */
+    min-width: 800px;
     width: 100%;
     border-collapse: collapse;
     font-size: 14px;
@@ -80,6 +82,10 @@
     font-size: 12px;
     color: var(--gris);
     overflow-wrap: anywhere;
+}
+
+.table .meta {
+    white-space: nowrap;
 }
 
 .resource {

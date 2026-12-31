@@ -586,6 +586,27 @@ svg.lucide {
   }
 }
 
+/* Petits téléphones : la place va au nom de l'UL, sinon réduit à « UL P… ». */
+@media (max-width: 400px) {
+  .header-scope,
+  .header-brand {
+    gap: 6px;
+  }
+
+  .logo-crf img {
+    height: 18px;
+  }
+
+  .header-title {
+    font-size: 14px;
+  }
+
+  .ul-switcher {
+    padding: 0 2px 0 4px;
+    font-size: 12px;
+  }
+}
+
 .main-content {
   flex: 1;
   max-width: var(--content-max-width);
@@ -599,20 +620,22 @@ svg.lucide {
   margin-bottom: 24px;
 }
 
-/* Titre d'écran : Ultra, un seul trait de marqueur sur 82 % de sa largeur. */
+/* Titre d'écran : Ultra, un seul trait de marqueur sur 82 % de sa largeur.
+   Le retrait est un padding : en marge déduite de max-width, l'arrondi laissait au titre
+   un cheveu de moins que son texte, et la dernière lettre passait à la ligne. */
 .page-title {
   position: relative;
   isolation: isolate;
   width: fit-content;
-  max-width: calc(100% - 0.35em);
-  margin-left: 0.35em;
+  max-width: 100%;
+  padding-left: 0.35em;
   margin-bottom: 4px;
   font-family: var(--police-titre);
   font-size: 26px;
   line-height: 32px;
   font-weight: 400;
   color: var(--encre);
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 .page-title::before {
@@ -621,8 +644,8 @@ svg.lucide {
   z-index: -1;
   top: 0.08em;
   bottom: 0.02em;
-  left: -0.35em;
-  width: 82%;
+  left: 0;
+  width: calc((100% - 0.35em) * 0.82);
   background: var(--marqueur-titre);
   transform: rotate(-0.6deg);
   border-radius: 0.55em 0.85em 0.7em 0.5em;
@@ -1827,6 +1850,7 @@ svg.lucide {
 /* Controls & Progress */
 .tour-controls {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
@@ -1848,12 +1872,15 @@ svg.lucide {
   justify-content: flex-end;
 }
 
+/* Sur sa propre ligne : le nombre d'étapes varie, les points passaient sous « Passer ». */
 .tour-progress {
   display: flex;
+  flex: 1 0 100%;
+  flex-wrap: wrap;
+  order: -1;
   gap: 5px;
   align-items: center;
   justify-content: center;
-  flex-shrink: 0;
 }
 
 .tour-dot {

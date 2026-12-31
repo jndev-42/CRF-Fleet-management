@@ -5,6 +5,7 @@ import { AlertCircle } from 'lucide-react';
 import StatusBadge from '@/components/ui/StatusBadge';
 import { MISSION_TYPE_LABELS } from '@/lib/mission-supplies';
 import styles from './missions.module.css';
+import { formatIsoDayFr } from '@/lib/utils/date';
 
 export interface MissionReport {
     id: string;
@@ -66,7 +67,7 @@ export default function MissionsTable({ reports }: MissionsTableProps) {
                 <tbody>
                     {reports.map(r => (
                         <tr key={r.id}>
-                            <td className={styles.dateCell} data-label="Date">{r.mission_date}</td>
+                            <td className={styles.dateCell} data-label="Date">{formatIsoDayFr(r.mission_date)}</td>
                             <td data-label="Type">
                                 <span className="vehicle-type-badge">
                                     {MISSION_TYPE_LABELS[r.mission_type] ?? r.mission_type}

@@ -35,3 +35,20 @@ describe('filtres des statistiques sur téléphone', () => {
         expect(stats).toMatch(/flex-direction: column;[^}]*flex-wrap: nowrap;/);
     });
 });
+
+describe('titres d’écran', () => {
+    it('gardent leur dernière lettre : ni largeur rognée, ni coupure en plein mot', () => {
+        const [title] = rules(/^\.page-title$/).filter((b) => b.includes('fit-content'));
+        expect(title).toMatch(/max-width:\s*100%/);
+        expect(title).not.toContain('margin-left');
+        expect(title).not.toMatch(/overflow-wrap:\s*anywhere/);
+    });
+});
+
+describe('guide de bienvenue', () => {
+    it('les points de progression ont leur propre ligne, hors des boutons', () => {
+        const [progress] = rules(/^\.tour-progress$/);
+        expect(progress).toContain('flex: 1 0 100%');
+        expect(rules(/^\.tour-controls$/)[0]).toContain('flex-wrap: wrap');
+    });
+});

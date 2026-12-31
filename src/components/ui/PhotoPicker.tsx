@@ -6,6 +6,7 @@ import { Camera, FileText, Image as ImageIcon, ImageOff, TriangleAlert, X } from
 import { compressImage, compressImages } from '@/lib/imageCompression';
 import { useObjectUrl } from './useObjectUrl';
 import styles from './PhotoPicker.module.css';
+import { formatDecimal } from '@/lib/utils/formatDecimal';
 
 // Le scanner (et son moteur OpenCV) n'est téléchargé qu'à son ouverture
 const DocumentScanner = dynamic(() => import('./DocumentScanner'), { ssr: false });
@@ -115,11 +116,11 @@ export default function PhotoPicker({
 
             for (const f of compressedIncoming) {
                 if (f.size > maxSize) {
-                    errs.push(`"${f.name}" (${(f.size / (1024 * 1024)).toFixed(1)} Mo) dépasse ${maxSizeMB} Mo.`);
+                    errs.push(`"${f.name}" (${formatDecimal(f.size / (1024 * 1024))} Mo) dépasse ${maxSizeMB} Mo.`);
                     continue;
                 }
                 if (currentTotal + f.size > maxTotalSize) {
-                    errs.push(`Ajout de "${f.name}" (${(f.size / (1024 * 1024)).toFixed(1)} Mo) dépasse la limite totale de ${maxTotalSizeMB} Mo.`);
+                    errs.push(`Ajout de "${f.name}" (${formatDecimal(f.size / (1024 * 1024))} Mo) dépasse la limite totale de ${maxTotalSizeMB} Mo.`);
                     continue;
                 }
                 if (maxFiles !== Infinity && currentPhotos.length + validFiles.length >= maxFiles) {
@@ -143,11 +144,11 @@ export default function PhotoPicker({
             if (rawSelected) {
                 const selected = await compressImage(rawSelected, undefined, undefined, { keepTransparency });
                 if (selected.size > maxSize) {
-                    setErr(`Le fichier "${selected.name}" (${(selected.size / (1024 * 1024)).toFixed(1)} Mo) dépasse la limite de ${maxSizeMB} Mo par fichier.`);
+                    setErr(`Le fichier "${selected.name}" (${formatDecimal(selected.size / (1024 * 1024))} Mo) dépasse la limite de ${maxSizeMB} Mo par fichier.`);
                     return;
                 }
                 if (selected.size > maxTotalSize) {
-                    setErr(`Le fichier "${selected.name}" (${(selected.size / (1024 * 1024)).toFixed(1)} Mo) dépasse la limite totale de ${maxTotalSizeMB} Mo.`);
+                    setErr(`Le fichier "${selected.name}" (${formatDecimal(selected.size / (1024 * 1024))} Mo) dépasse la limite totale de ${maxTotalSizeMB} Mo.`);
                     return;
                 }
                 onFileChange?.(selected);
@@ -182,7 +183,7 @@ export default function PhotoPicker({
     const totalBytes = isMultiple
         ? currentPhotos.reduce((acc, p) => acc + p.size, 0)
         : (file ? file.size : 0);
-    const totalMB = (totalBytes / (1024 * 1024)).toFixed(1);
+    const totalMB = formatDecimal(totalBytes / (1024 * 1024));
 
     return (
         <div className={`${styles.selecteur} ${className ?? ''}`}>

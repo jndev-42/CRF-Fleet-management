@@ -4,6 +4,8 @@ import { formatDate, getStatusBadge, signingActionFor, validateLabel } from './u
 import type { ExpenseReport } from './types';
 import Pagination from '@/components/Pagination';
 import styles from './expenses.module.css';
+import { formatEuros } from '@/lib/utils/formatDecimal';
+import EmailText from '@/components/ui/EmailText';
 
 type SortField = 'userName' | 'date' | 'imputation' | 'description' | 'total' | 'requestRefund' | 'status';
 type SortOrder = 'asc' | 'desc';
@@ -161,7 +163,7 @@ export default function ExpensesTable({
                                             {(isManager || isTresorier) && (
                                                 <td className={styles.cellAuthor}>
                                                     <div className={styles.strong}>{report.userName}</div>
-                                                    <div className={styles.sub}>{report.userEmail}</div>
+                                                    <div className={styles.sub}><EmailText email={report.userEmail} /></div>
                                                 </td>
                                             )}
                                             <td className={styles.date}>
@@ -174,7 +176,7 @@ export default function ExpensesTable({
                                                 {(report.items || []).map(item => item.label).join(', ')}
                                             </td>
                                             <td className={styles.cellAmount}>
-                                                <span className={styles.amount}>{(report.total ?? 0).toFixed(2)} €</span>
+                                                <span className={styles.amount}>{formatEuros(report.total ?? 0)}</span>
                                             </td>
                                             <td className={`${styles.quiet} ${styles.cellRefund}`}>
                                                 {report.requestRefund ? 'Demandé' : 'Non demandé'}

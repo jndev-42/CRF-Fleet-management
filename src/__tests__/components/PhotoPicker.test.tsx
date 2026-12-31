@@ -32,7 +32,7 @@ describe('PhotoPicker — validation des tailles et limites', () => {
 
         render(<PhotoPicker label="Photos test" photos={[file1, file2]} onPhotosChange={vi.fn()} />);
 
-        expect(screen.getByText(/Taille totale : 5\.0 Mo \/ 150 Mo/i)).toBeTruthy();
+        expect(screen.getByText(/Taille totale : 5,0 Mo \/ 150 Mo/i)).toBeTruthy();
     });
 
     it('refuse un fichier individuel qui dépasse 15 Mo', async () => {

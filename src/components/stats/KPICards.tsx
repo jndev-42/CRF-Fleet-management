@@ -1,5 +1,6 @@
 import { StatsData } from './types';
 import KpiGrid, { type Kpi } from './KpiGrid';
+import { formatDecimal } from '@/lib/utils/formatDecimal';
 
 interface KPICardsProps {
   data: StatsData['global'];
@@ -39,7 +40,7 @@ export default function KPICards({ data }: KPICardsProps) {
       label: 'Incidents signalés',
       value: data.totalIncidents.toLocaleString('fr-FR'),
       sub: data.totalKm > 0
-        ? `${data.incidentRate.toFixed(1)} inc./100 km`
+        ? `${formatDecimal(data.incidentRate)} inc./100 km`
         : `${incidentPct}% des sorties`,
       alert: data.totalIncidents > 0,
     },
@@ -55,17 +56,17 @@ export default function KPICards({ data }: KPICardsProps) {
     },
     {
       label: 'L/100km réel',
-      value: data.avgLPer100km > 0 ? `${data.avgLPer100km.toFixed(1)} L` : '—',
+      value: data.avgLPer100km > 0 ? `${formatDecimal(data.avgLPer100km)} L` : '—',
       sub: 'consommation moyenne',
     },
     {
       label: 'kWh/100km réel',
-      value: data.avgKwhPer100km > 0 ? `${data.avgKwhPer100km.toFixed(1)} kWh` : '—',
+      value: data.avgKwhPer100km > 0 ? `${formatDecimal(data.avgKwhPer100km)} kWh` : '—',
       sub: 'consommation moyenne (EV)',
     },
     {
       label: 'kWh consommés',
-      value: data.totalKwhConsumed > 0 ? `${data.totalKwhConsumed.toFixed(0)} kWh` : '—',
+      value: data.totalKwhConsumed > 0 ? `${formatDecimal(data.totalKwhConsumed, 0)} kWh` : '—',
       sub: 'total période (EV)',
     },
   ];

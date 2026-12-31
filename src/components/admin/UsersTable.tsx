@@ -5,6 +5,8 @@ import StatusBadge from '@/components/ui/StatusBadge';
 import type { User, ULEntry } from './types';
 import { isDriverRole } from '@/lib/roles';
 import styles from './UsersTable.module.css';
+import { formatIsoDayFr } from '@/lib/utils/date';
+import EmailText from '@/components/ui/EmailText';
 
 interface UsersTableProps {
     users: User[];
@@ -76,7 +78,7 @@ export default function UsersTable({
 
                                 return (
                                     <tr key={user.id}>
-                                        <td className={styles.email}>{user.email}</td>
+                                        <td className={styles.email}><EmailText email={user.email} /></td>
                                         <td className={styles.nom}>{user.name || '—'}</td>
                                         {isAdmin && (
                                             <td>
@@ -100,7 +102,7 @@ export default function UsersTable({
                                             ) : papersValid ? (
                                                 <div className={styles.papiers}>
                                                     <StatusBadge tone="succes" icon={CircleCheck}>
-                                                        {`Valides${user.last_validation ? ` (${user.last_validation})` : ''}`}
+                                                        {`Valides${user.last_validation ? ` (${formatIsoDayFr(user.last_validation)})` : ''}`}
                                                     </StatusBadge>
                                                     {user.validated_by && (
                                                         <span className={styles.par}>par {user.validated_by}</span>
@@ -108,7 +110,7 @@ export default function UsersTable({
                                                 </div>
                                             ) : (
                                                 <StatusBadge tone="attention" icon={Clock}>
-                                                    {`Non validés${user.start_date_invalidation_process ? ` — depuis ${user.start_date_invalidation_process}` : ''}`}
+                                                    {`Non validés${user.start_date_invalidation_process ? ` — depuis ${formatIsoDayFr(user.start_date_invalidation_process)}` : ''}`}
                                                 </StatusBadge>
                                             )}
                                         </td>

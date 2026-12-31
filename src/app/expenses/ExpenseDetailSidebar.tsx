@@ -5,6 +5,7 @@ import { workflowVersionOf } from '@/lib/expenses/workflow';
 import { formatIsoDayFr } from '@/lib/utils/date';
 import type { ExpenseReport } from './types';
 import styles from './expenses.module.css';
+import { formatEuros } from '@/lib/utils/formatDecimal';
 
 interface ExpenseDetailSidebarProps {
     report: ExpenseReport;
@@ -132,13 +133,13 @@ export default function ExpenseDetailSidebar({
                     {(report.items || []).map((item, idx) => (
                         <li key={idx} className={styles.line}>
                             <span>{item.label}</span>
-                            <span>{(item.amount ?? 0).toFixed(2)} €</span>
+                            <span>{formatEuros(item.amount ?? 0)}</span>
                         </li>
                     ))}
                 </ul>
                 <div className={styles.total}>
                     <span>Total</span>
-                    <span className={styles.totalValue}>{(report.total ?? 0).toFixed(2)} €</span>
+                    <span className={styles.totalValue}>{formatEuros(report.total ?? 0)}</span>
                 </div>
             </div>
 

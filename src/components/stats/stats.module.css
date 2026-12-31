@@ -226,7 +226,7 @@ td.strong.strong,
     font-size: 12px;
     line-height: 18px;
     color: var(--gris);
-    overflow-wrap: anywhere;
+    overflow-wrap: break-word;
 }
 
 .hint {

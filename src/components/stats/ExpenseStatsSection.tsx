@@ -18,6 +18,8 @@ import KpiGrid, { KpiGridSkeleton } from './KpiGrid';
 import { AXIS_LINE, AXIS_TICK, HOVER_FILL, TOOLTIP_STYLE, TOOLTIP_TEXT } from './colors';
 import { formatAmountTooltip } from './format';
 import styles from './stats.module.css';
+import { formatEuros } from '@/lib/utils/formatDecimal';
+import EmailText from '@/components/ui/EmailText';
 
 interface ExpenseStatsSectionProps {
   dateFrom: string;
@@ -126,17 +128,17 @@ export default function ExpenseStatsSection({
             items={[
               {
                 label: 'Total des dépenses',
-                value: `${data.global.totalExpensesAmount.toFixed(2)} €`,
-                sub: <>Moyenne par note : <strong>{data.global.avgReportAmount.toFixed(2)} €</strong></>,
+                value: formatEuros(data.global.totalExpensesAmount),
+                sub: <>Moyenne par note : <strong>{formatEuros(data.global.avgReportAmount)}</strong></>,
               },
               {
                 label: 'Remboursé / Payé',
-                value: `${data.global.totalRefundedAmount.toFixed(2)} €`,
+                value: formatEuros(data.global.totalRefundedAmount),
                 sub: 'Notes traitées et comptabilisées',
               },
               {
                 label: 'En attente de paiement',
-                value: `${data.global.totalPendingAmount.toFixed(2)} €`,
+                value: formatEuros(data.global.totalPendingAmount),
                 sub: 'Soumis ou à régler',
               },
               {
@@ -164,7 +166,7 @@ export default function ExpenseStatsSection({
                     <BarChart data={data.byMonth} margin={{ top: 16, right: 8, left: 0, bottom: 0 }}>
                       <CartesianGrid vertical={false} stroke="var(--trait)" />
                       <XAxis dataKey="label" tick={AXIS_TICK} axisLine={AXIS_LINE} tickLine={false} />
-                      <YAxis width={56} tick={AXIS_TICK} axisLine={false} tickLine={false} unit="€" />
+                      <YAxis width={64} tick={AXIS_TICK} axisLine={false} tickLine={false} tickFormatter={(value: number) => formatEuros(value, 0)} />
                       <Tooltip
                         formatter={formatAmountTooltip}
                         contentStyle={TOOLTIP_STYLE}
@@ -183,7 +185,7 @@ export default function ExpenseStatsSection({
                     height={240}
                     data={data.byImputation.map((entry) => ({ name: entry.imputation, value: entry.amount }))}
                     tooltip={formatAmountTooltip}
-                    legendValue={(value) => `${value.toFixed(0)} €`}
+                    legendValue={(value) => formatEuros(value, 0)}
                   />
                 </div>
               </div>
@@ -210,11 +212,11 @@ export default function ExpenseStatsSection({
                         <tr key={user.userId}>
                           <td>
                             <div className={styles.strong}>{user.userName}</div>
-                            <div className={styles.email}>{user.userEmail}</div>
+                            <div className={styles.email}><EmailText email={user.userEmail} /></div>
                           </td>
                           <td className={styles.number}>{user.reportCount}</td>
-                          <td className={`${styles.number} ${styles.strong}`}>{user.totalAmount.toFixed(2)} €</td>
-                          <td className={`${styles.number} ${styles.strong}`}>{user.paidAmount.toFixed(2)} €</td>
+                          <td className={`${styles.number} ${styles.strong}`}>{formatEuros(user.totalAmount)}</td>
+                          <td className={`${styles.number} ${styles.strong}`}>{formatEuros(user.paidAmount)}</td>
                         </tr>
                       ))}
                     </tbody>

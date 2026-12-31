@@ -4,6 +4,7 @@ import { useSession } from 'next-auth/react';
 import PhotoPicker from '@/components/ui/PhotoPicker';
 import ElectronicSignatureModal, { SignatureData } from '@/components/expenses/ElectronicSignatureModal';
 import styles from './ExpenseForm.module.css';
+import { formatEuros } from '@/lib/utils/formatDecimal';
 
 interface ExpenseItem {
     label: string;
@@ -498,7 +499,7 @@ export default function ExpenseForm({ onClose, onSuccess, initialData }: Expense
             {/* Total Block */}
             <div className={styles.total}>
                 <span>Total</span>
-                <span className={styles.totalValue}>{total.toFixed(2)} €</span>
+                <span className={styles.totalValue}>{formatEuros(total)}</span>
             </div>
 
             {/* Toggle Remboursement */}

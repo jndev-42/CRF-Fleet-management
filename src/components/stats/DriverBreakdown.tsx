@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { ChevronDown, ChevronRight, TriangleAlert } from 'lucide-react';
 import { StatsData } from './types';
 import styles from './stats.module.css';
+import { formatDecimal } from '@/lib/utils/formatDecimal';
 
 interface DriverBreakdownProps {
   byDriver: StatsData['byDriver'];
@@ -69,10 +70,10 @@ export default function DriverBreakdown({ byDriver }: DriverBreakdownProps) {
                     {driver.avgFuelAtReturn > 0 ? `${driver.avgFuelAtReturn}%` : '—'}
                   </td>
                   <td>
-                    {driver.avgLPer100km > 0 ? `${driver.avgLPer100km.toFixed(1)}` : '—'}
+                    {driver.avgLPer100km > 0 ? formatDecimal(driver.avgLPer100km) : '—'}
                   </td>
                   <td>
-                    {driver.avgKwhPer100km > 0 ? `${driver.avgKwhPer100km.toFixed(1)}` : '—'}
+                    {driver.avgKwhPer100km > 0 ? formatDecimal(driver.avgKwhPer100km) : '—'}
                   </td>
                 </tr>
                 {isExpanded && driver.byVehicle.map((veh) => (

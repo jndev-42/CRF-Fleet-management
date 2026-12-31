@@ -4,6 +4,7 @@ import { FileText } from 'lucide-react';
 import styles from '../MissionWizard.module.css';
 import PhotoPicker from '@/components/ui/PhotoPicker';
 import { useObjectUrl } from '@/components/ui/useObjectUrl';
+import { formatDecimal } from '@/lib/utils/formatDecimal';
 
 export interface SignedReportPhotoPanelProps {
     file: File | null;
@@ -47,7 +48,7 @@ export default function SignedReportPhotoPanel({ file, onChange }: SignedReportP
 
                     <div className={styles.fileMeta}>
                         <p className={styles.fileName}>{file.name}</p>
-                        <p className={styles.fieldHint}>{(file.size / 1024 / 1024).toFixed(2)} Mo</p>
+                        <p className={styles.fieldHint}>{formatDecimal(file.size / 1024 / 1024, 2)} Mo</p>
                     </div>
 
                     <button

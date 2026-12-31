@@ -55,7 +55,7 @@ describe('UsersTable', () => {
     it('affiche le statut "Valides" avec la date pour un chauffeur validé', () => {
         const validatedUser = { ...baseUser, papiers_valides: 1, last_validation: '2026-01-15', validated_by: 'admin@test.com' };
         render(<UsersTable {...baseProps({ users: [validatedUser] })} />);
-        expect(screen.getByText(/Valides \(2026-01-15\)/)).toBeTruthy();
+        expect(screen.getByText(/Valides \(15\/01\/2026\)/)).toBeTruthy();
         expect(screen.getByText('par admin@test.com')).toBeTruthy();
         expect(screen.queryByRole('button', { name: 'Valider les papiers' })).toBeNull();
     });

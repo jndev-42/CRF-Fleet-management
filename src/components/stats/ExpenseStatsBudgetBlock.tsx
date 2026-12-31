@@ -6,6 +6,7 @@ import DonutChart from './DonutChart';
 import { COLORS } from './colors';
 import { formatAmountTooltip } from './format';
 import styles from './stats.module.css';
+import { formatEuros } from '@/lib/utils/formatDecimal';
 
 interface ExpenseStatsBudgetBlockProps {
   byBudget: ExpenseStatsDataResult['byBudget'];
@@ -58,7 +59,7 @@ export default function ExpenseStatsBudgetBlock({ byBudget }: ExpenseStatsBudget
                       </span>
                     </td>
                     <td className={styles.number}>{budget.count}</td>
-                    <td className={`${styles.number} ${styles.strong}`}>{budget.amount.toFixed(2)} €</td>
+                    <td className={`${styles.number} ${styles.strong}`}>{formatEuros(budget.amount)}</td>
                     <td className={styles.number}>{budget.percentOfTotal} %</td>
                   </tr>
                 ))}
