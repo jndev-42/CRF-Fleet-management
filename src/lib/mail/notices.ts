@@ -39,7 +39,7 @@ export const RESERVATION_STATE_TEXT: Record<ReservationState, string> = {
 /** Demande en attente ; `slots` : créneaux à venir d'une série, absent pour une réservation simple. */
 export interface WaitingRequest { start: Date; end: Date; slots?: number }
 
-/** Données autorisées de chaque notification (N1 à N41 du catalogue). */
+/** Données autorisées de chaque notification (N1 à N42 du catalogue). */
 interface NoticeData {
     /** N1 */ 'reservation-requested': PeriodData;
     /** N2 */ 'recurrence-requested': VehicleData & { slots: number };
@@ -75,6 +75,7 @@ interface NoticeData {
     /** N30 */ 'papers-block-soon': BlockData & { daysLeft: number };
     /** N31 */ 'papers-blocked': BlockData;
     /** N32 */ 'papers-validated': NoData;
+    /** N42 */ 'papers-revoked': BlockData;
     /** N33 et N34, un seul résumé */ 'controls-digest': { digest: ControlsDigest };
     /** N35 */ 'task-due-tomorrow': { count: number; dueDate: string };
     /** N36 */ 'appointment-tomorrow': { date: string; appointments: { vehicle: string; controlType: ControlType }[] };
@@ -369,6 +370,13 @@ const NOTICES: { [K in MailNoticeKind]: NoticeDefinition<K> } = {
         text: () => ({
             subject: 'Papiers validés',
             sentence: 'Vos papiers ont été validés. Vous pouvez emprunter un véhicule.',
+        }),
+    },
+    'papers-revoked': {
+        category: 'papers', origin: 'action',
+        text: d => ({
+            subject: 'Papiers à faire revalider',
+            sentence: `La vérification de vos papiers a été annulée. ${PAPERS_WHERE} Sans validation, vous ne pourrez plus emprunter de véhicule à partir du ${formatFrDay(d.blockDate)}.`,
         }),
     },
     'controls-digest': {
