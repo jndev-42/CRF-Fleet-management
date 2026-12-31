@@ -10,6 +10,8 @@ export interface User {
     validated_by: string | null;
     homeUlId?: string | null;
     homeUlName?: string | null;
+    /** Toutes les UL du compte, rattachement compris. */
+    ulIds?: string[];
 }
 
 export interface ULEntry {

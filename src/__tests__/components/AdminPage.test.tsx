@@ -34,7 +34,17 @@ const mockUseSession = vi.fn();
 vi.mock('next-auth/react', () => ({ useSession: () => mockUseSession() }));
 
 // Chaque onglet a ses propres tests : ici, seul compte celui qui est affiché.
-vi.mock('@/components/admin/UsersTab', () => ({ default: () => <div data-testid="tab-users" /> }));
+vi.mock('@/components/admin/UsersTab', () => ({
+    default: ({ users, onRevokePapers }: { users: { id: string; name: string | null; papiers_valides?: number; start_date_invalidation_process?: string | null }[]; onRevokePapers: (id: string, name: string | null) => Promise<void> }) => (
+        <div data-testid="tab-users">
+            {users.map(u => (
+                <button key={u.id} onClick={() => onRevokePapers(u.id, u.name)}>
+                    {`${u.id} : ${u.papiers_valides} depuis ${u.start_date_invalidation_process ?? 'jamais'}`}
+                </button>
+            ))}
+        </div>
+    ),
+}));
 vi.mock('@/components/admin/MenusTab', () => ({ default: () => <div data-testid="tab-menus" /> }));
 vi.mock('@/components/admin/ULsTab', () => ({ default: () => <div data-testid="tab-uls" /> }));
 vi.mock('@/components/admin/BannersTab', () => ({ default: () => <div data-testid="tab-banners" /> }));
@@ -217,5 +227,37 @@ describe('AdminPage — accès', () => {
         render(<AdminPage />);
         await waitFor(() => expect(nav.push).toHaveBeenCalledWith('/'));
         expect(global.fetch).not.toHaveBeenCalled();
+    });
+});
+
+describe('AdminPage — annulation de la vérification des papiers', () => {
+    const driver = (id: string) => ({ id, email: `${id}@croix-rouge.fr`, name: id.toUpperCase(), roles: ['CHVL'], papiers_valides: 1, last_validation: '2026-12-01', start_date_invalidation_process: null, validated_by: 'B' });
+
+    async function revokeWith(answer: () => Promise<Response>) {
+        mockUseSession.mockReturnValue(sessionFor(['ADMIN']));
+        const fetchMock = vi.fn(async (_url: string, init?: RequestInit) => init?.method === 'DELETE'
+            ? answer()
+            : new Response(JSON.stringify({ users: [driver('u1'), driver('u2')], availableRoles: [] }), { status: 200 }));
+        global.fetch = fetchMock as unknown as typeof fetch;
+        render(<AdminPage />);
+        fireEvent.click(await screen.findByRole('button', { name: 'u1 : 1 depuis jamais' }));
+        return fetchMock;
+    }
+
+    it('réussie : seule la ligne du chauffeur passe en non validé, à la date du serveur', async () => {
+        const fetchMock = await revokeWith(async () => new Response(JSON.stringify({ success: true, start_date_invalidation_process: '2026-12-31' }), { status: 200 }));
+        expect(await screen.findByRole('button', { name: 'u1 : 0 depuis 2026-12-31' })).toBeTruthy();
+        expect(screen.getByRole('button', { name: 'u2 : 1 depuis jamais' })).toBeTruthy();
+        expect(screen.getByText(/Vérification des papiers annulée pour U1/)).toBeTruthy();
+        expect(fetchMock).toHaveBeenCalledWith('/api/users/u1/validate-papers', { method: 'DELETE' });
+    });
+
+    it.each([
+        ['refusée : le message du serveur', async () => new Response(JSON.stringify({ error: 'Les papiers de ce membre ne sont pas validés' }), { status: 409 }), /ne sont pas validés/],
+        ['réseau coupé : un message d’erreur', async () => { throw new Error('offline'); }, /Erreur lors de l'annulation de la vérification/],
+    ])('%s s’affiche, la ligne ne change pas', async (_label, answer, message) => {
+        await revokeWith(answer);
+        expect(await screen.findByText(message)).toBeTruthy();
+        expect(screen.getByRole('button', { name: 'u1 : 1 depuis jamais' })).toBeTruthy();
     });
 });

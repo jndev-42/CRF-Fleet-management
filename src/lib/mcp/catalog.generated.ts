@@ -138,7 +138,7 @@ export const MCP_API_CATALOG: readonly CatalogRoute[] = [
     { path: "/api/users", methods: ['GET', 'POST'] },
     { path: "/api/users/[email]", methods: ['PATCH', 'DELETE'] },
     { path: "/api/users/[email]/ul", methods: ['GET', 'PUT', 'PATCH'] },
-    { path: "/api/users/[email]/validate-papers", methods: ['PATCH'] },
+    { path: "/api/users/[email]/validate-papers", methods: ['PATCH', 'DELETE'] },
     { path: "/api/vcard", methods: ['GET'] },
     { path: "/api/vehicles", methods: ['GET', 'POST'] },
     { path: "/api/vehicles/[id]", methods: ['GET', 'PATCH', 'DELETE'] },

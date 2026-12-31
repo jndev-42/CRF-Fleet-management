@@ -1,5 +1,12 @@
 # Changelog
 
+## [5.83.0] — 31 décembre 2026
+
+### ✨ Ajouté
+
+- Dans « Administration → Utilisateurs », trois filtres au-dessus du tableau : « Tous les utilisateurs », « Seulement mon UL » (les personnes rattachées à votre unité) et « Utilisateurs sans UL » (les comptes à rattacher). Ils se combinent avec la recherche.
+- Les personnes qui valident les papiers des chauffeurs de leur unité peuvent désormais annuler cette vérification, avec le bouton « Annuler la vérification ». Le chauffeur passe aussitôt en période de grâce : il peut encore emprunter pendant 14 jours, puis il est bloqué si ses papiers ne sont pas revalidés. Il est prévenu tout de suite, dans l'appli, par notification push et par mail, avec la date de blocage.
+
 ## [5.82.0] — 31 décembre 2026
 
 ### ✨ Ajouté

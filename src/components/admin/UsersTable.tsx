@@ -20,6 +20,8 @@ interface UsersTableProps {
     originalUserEmail?: string;
     onImpersonate?: (email: string) => Promise<void>;
     onValidatePapers: (userId: string, userName: string | null) => Promise<void>;
+    canRevokePapers: (user: User) => boolean;
+    onRequestRevokePapers: (user: User) => void;
     onManageULs: (user: User) => void;
     onRequestDelete: (email: string, name: string | null) => void;
 }
@@ -40,6 +42,8 @@ export default function UsersTable({
     originalUserEmail,
     onImpersonate,
     onValidatePapers,
+    canRevokePapers,
+    onRequestRevokePapers,
     onManageULs,
     onRequestDelete,
 }: UsersTableProps) {
@@ -139,6 +143,16 @@ export default function UsersTable({
                                                         title="Marquer les papiers comme validés"
                                                     >
                                                         🪪 Valider les papiers
+                                                    </button>
+                                                )}
+                                                {isDriver && papersValid && canRevokePapers(user) && (
+                                                    <button
+                                                        className="btn btn-secondary"
+                                                        style={{ fontSize: '13px', padding: '6px 12px' }}
+                                                        onClick={() => onRequestRevokePapers(user)}
+                                                        title="Annuler la vérification des papiers"
+                                                    >
+                                                        ↩️ Annuler la vérification
                                                     </button>
                                                 )}
                                                 {isAdmin && !isReadOnly && (
