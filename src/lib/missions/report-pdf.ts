@@ -56,8 +56,7 @@ export interface MissionReportPdfSignatures {
 const TEXT_SIZE = 9;
 const LABEL_SIZE = 8;
 const SMALL_SIZE = 7;
-/** Encre de la charte : noir. */
-const INK = rgb(0, 0, 0);
+const INK = rgb(0.06, 0.09, 0.16);
 
 /** Cases à une valeur : abscisse, ligne (haut de l'étiquette) et largeur disponible. */
 const CELLS = {

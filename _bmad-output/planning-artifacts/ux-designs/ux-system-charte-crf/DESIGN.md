@@ -145,6 +145,8 @@ Des bordures, pas d'ombres. Une seule ombre, pour ce qui flotte : menus, fenêtr
 
 **Icônes.** Lucide (`lucide-react`, déjà installé et utilisé par Derogator), trait de 2 px, couleur du texte. Huit icônes sont dessinées sur la même grille, faute d'équivalent : VPSP, PCM, remorque, quad, DSA, désinfection, boîte manuelle, boîte automatique. Leurs tracés et la correspondance emoji par emoji sont dans [construire.mjs](mockups/construire.mjs). Aucune icône ne montre de croix : l'emblème est protégé.
 
+**Icône de l'application.** Une fiche à pince noire sur `{colors.marqueur-jaune}`, le « M » d'Ultra en blanc et une ligne cochée. Fichiers dans `public/icons/` ; `martine-onglet.svg` agrandit le « M » et retire la ligne, illisible à 16 px. Ni croix, ni logo officiel : trop long pour un carré.
+
 ## Do's and Don'ts
 
 - Une action rouge par écran. Le reste est secondaire ou rangé dans « Plus d'actions ».

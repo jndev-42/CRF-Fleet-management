@@ -18,4 +18,4 @@ sources: [derogator/_bmad-output/planning-artifacts/ux/design-system, src/app/gl
 
 - [ASSUMPTION: Ultra reste la police des titres pendant les thèmes saisonniers ; Creepster et Playfair sont retirées.]
 - [ASSUMPTION: le mode sombre reste le mode par défaut, comme aujourd'hui.] Derogator n'existe qu'en clair.
-- L'icône de l'application (`public/crf-logo.svg`) redessine l'emblème avec un véhicule, ce que la charte de Derogator interdit. À remplacer ou à faire valider.
+- L'ancienne icône (`public/crf-logo.svg`), qui redessine l'emblème, reste le logo des PDF de statistiques et d'incident. À remplacer par le logo officiel ou à faire valider.

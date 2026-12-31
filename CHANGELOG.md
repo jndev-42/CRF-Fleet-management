@@ -5,7 +5,7 @@
 ### Modifié
 
 - Martine adopte la charte graphique de la Croix-Rouge française : logo officiel, polices et couleurs de la charte, titres surlignés. Tous les écrans sont refaits, sur ordinateur comme sur téléphone, en mode clair et en mode sombre.
-- Les emojis disparaissent des écrans, des notifications, des mails et des PDF. Des icônes dessinées dans le même style les remplacent, et chaque statut s'affiche avec une icône et un mot.
+- Les emojis disparaissent des écrans, des notifications et des mails. Des icônes dessinées dans le même style les remplacent, et chaque statut s'affiche avec une icône et un mot.
 - Page « Véhicules » : les compteurs (Tous, Disponibles, En mission, Maintenance) servent maintenant de filtres. Cliquez sur l'un d'eux pour n'afficher que ces véhicules.
 - Fiche véhicule : l'action principale (prendre ou rendre le véhicule) et la déclaration d'incident restent visibles. L'historique des incidents, la maintenance, la modification, la checklist et la suppression sont regroupés dans « Plus d'actions ».
 - Planning des véhicules : les couleurs changent, chaque barre porte une icône, et les réservations en attente se distinguent des réservations validées.
@@ -13,6 +13,7 @@
 - Le QR code d'un véhicule porte le logo officiel au-dessus du code, et non plus au centre. Ceux des UL, des stocks et des uniformes le gardent au centre. Les QR codes déjà imprimés restent valables.
 - Inventaire : un article sous son seuil affiche la mention « Stock faible », aussi sur la page ouverte par QR code.
 - Page « Aide » : les contacts sont affichés en premier.
+- Martine a sa propre icône : une fiche marquée d'un « M », dans l'onglet du navigateur, sur l'écran d'accueil du téléphone et dans les notifications. Si l'appli est déjà installée sur votre téléphone, l'ancienne icône peut rester affichée jusqu'à une réinstallation.
 
 ### Corrigé
 

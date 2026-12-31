@@ -43,9 +43,9 @@ export const metadata: Metadata = {
   description: "Martine - Application de compte rendus véhicules et missions pour la Croix-Rouge Française, Unité Locale de Paris 18.",
   manifest: "/manifest.json",
   icons: {
-    icon: "/crf-logo.svg",
-    shortcut: "/crf-logo.svg",
-    apple: "/crf-logo.svg",
+    icon: { url: "/icons/martine-onglet.svg", type: "image/svg+xml" },
+    // PNG à fond plein : iOS n'accepte pas le SVG et arrondit lui-même les coins.
+    apple: { url: "/icons/martine-apple-180.png", sizes: "180x180" },
   },
   appleWebApp: {
     capable: true,
