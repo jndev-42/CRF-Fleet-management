@@ -15,7 +15,7 @@ import {
 import ExpenseStatsBudgetBlock from './ExpenseStatsBudgetBlock';
 import DonutChart from './DonutChart';
 import KpiGrid, { KpiGridSkeleton } from './KpiGrid';
-import { AXIS_LINE, AXIS_TICK, HOVER_FILL, TOOLTIP_STYLE, TOOLTIP_TEXT } from './colors';
+import { SERIES_COLOR, AXIS_LINE, AXIS_TICK, HOVER_FILL, TOOLTIP_STYLE, TOOLTIP_TEXT } from './colors';
 import { formatAmountTooltip } from './format';
 import styles from './stats.module.css';
 import { formatEuros } from '@/lib/utils/formatDecimal';
@@ -173,7 +173,7 @@ export default function ExpenseStatsSection({
                         itemStyle={TOOLTIP_TEXT}
                         cursor={HOVER_FILL}
                       />
-                      <Bar dataKey="amount" fill="var(--encre)" radius={[4, 4, 0, 0]} maxBarSize={64} />
+                      <Bar dataKey="amount" fill={SERIES_COLOR} radius={[4, 4, 0, 0]} maxBarSize={64} />
                     </BarChart>
                   </ResponsiveContainer>
                 </div>

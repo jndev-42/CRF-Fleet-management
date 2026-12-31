@@ -95,6 +95,8 @@ En cas d'écart avec la [maquette](mockups/maquette.html), ce document fait foi.
 
 - **Rouge** : le logo et l'action principale, une seule par écran. Il ne décore rien. Trois exceptions : le filet de l'onglet courant, comme dans Derogator, la jauge de carburant sous le quart, et « Signaler un incident » (`.btn-incident` : fond rouge pâle, bord et texte rouges, jamais plein pour ne pas concurrencer l'action principale).
 - **Jauges** : vert à partir de la moitié (`--jauge-haute`), orange entre le quart et la moitié (`--jauge-moyenne`), rouge en dessous (`--jauge-basse`). La valeur est toujours écrite à côté.
+- **Accents de statut** : compteurs et icône des cartes véhicule, carte d'une échéance (entretien, désinfection), quantité de l'inventaire. Toujours le ton du statut écrit à côté, jamais une couleur seule ni décorative.
+- **Graphiques** : `--serie-ciel` puis `--serie-violet`, identiques en clair et en sombre (`COLORS` dans `src/components/stats/colors.ts`).
 - **Rouge en texte** : utiliser `{colors.rouge-texte}`.
 - **Marqueurs** : la couleur dit à qui s'adresse l'écran. `{colors.marqueur-ciel}` pour une UL ; `{colors.marqueur-violet}` (titre) et `{colors.marqueur-lilas}` (intertitres) pour la vue DT et l'administration ; `{colors.marqueur-jaune}` seulement pour ce qui est accordé.
 - **Statuts** : toujours une icône et un mot. Fond et texte d'un même ton ne se séparent pas.

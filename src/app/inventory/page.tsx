@@ -430,6 +430,7 @@ export default function InventoryPage() {
                                 const expiry = getExpiryDisplay(item.nearestExpiry);
                                 // Même seuil que le récap « Stock faible » (strictement sous le minimum).
                                 const isLow = item.minStock !== null && item.quantity < item.minStock;
+                                const quantityTone = item.quantity <= 0 ? styles.out : isLow ? styles.low : styles.enough;
                                 return (
                                     <tr key={item.id}>
                                         <td>
@@ -472,7 +473,7 @@ export default function InventoryPage() {
                                         </td>
                                         <td data-label="Quantité" className={styles.number}>
                                             <div>
-                                                <span className={`${styles.quantity}${isLow ? ` ${styles.low}` : ''}`}>{item.quantity}</span>
+                                                <span className={`${styles.quantity} ${quantityTone}`}>{item.quantity}</span>
                                                 {isLow && (
                                                     <StatusBadge tone="attention" icon={TriangleAlert} className={styles.badge}>Stock faible</StatusBadge>
                                                 )}

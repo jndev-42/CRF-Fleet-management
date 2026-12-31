@@ -9,16 +9,19 @@ import type { CSSProperties } from 'react';
  * l'autre. Uniquement des jetons de la charte, qui suivent le thème.
  */
 export const COLORS = [
-    'var(--encre)',
-    'var(--marqueur-ciel)',
-    'var(--marqueur-violet)',
-    'var(--succes-texte)',
-    'var(--attention-texte)',
+    'var(--serie-ciel)',
+    'var(--serie-violet)',
+    'var(--jauge-haute)',
+    'var(--jauge-moyenne)',
     'var(--info-texte)',
     'var(--attente-texte)',
     'var(--gris)',
     'var(--marqueur-jaune)',
+    'var(--encre)',
 ];
+
+/** Couleur d'un graphique à une seule série. */
+export const SERIES_COLOR = COLORS[0];
 
 /** Habillage commun des axes, de la grille et des infobulles (clair et sombre). */
 export const AXIS_TICK = { fill: 'var(--gris)', fontSize: 12 };

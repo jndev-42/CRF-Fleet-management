@@ -263,7 +263,7 @@ td.emptyCell.emptyCell {
 }
 
 .bar {
-    background: var(--encre);
+    background: var(--serie-ciel);
 }
 
 /* ----- Fenêtres d'export ----- */

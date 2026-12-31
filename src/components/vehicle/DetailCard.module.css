@@ -41,6 +41,11 @@
 .attention { color: var(--attention-texte); }
 .danger { color: var(--danger-texte); }
 
+/* Sélecteurs doublés : passent devant `.detail-card` quel que soit l'ordre des feuilles. */
+.fondSucces.fondSucces { background: var(--succes-fond); border-color: var(--succes-texte); }
+.fondAttention.fondAttention { background: var(--attention-fond); border-color: var(--attention-texte); }
+.fondDanger.fondDanger { background: var(--danger-fond); border-color: var(--danger-texte); }
+
 .clickable .subtitle {
     color: var(--encre);
     text-decoration: underline;

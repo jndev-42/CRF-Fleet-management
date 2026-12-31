@@ -22,11 +22,11 @@ interface FleetStatsRowProps {
  * juste en dessous. Porte les ancrages `data-tour` « stats » et « filters » du tour guidé.
  */
 export default function FleetStatsRow({ stats, filter, onFilter }: FleetStatsRowProps) {
-    const counters: { key: FleetFilter; label: string; value: number | null }[] = [
+    const counters: { key: FleetFilter; label: string; value: number | null; tone?: string }[] = [
         { key: 'ALL', label: onFilter ? 'Tous' : 'Total', value: stats.total },
-        { key: 'AVAILABLE', label: 'Disponibles', value: stats.available },
-        { key: 'IN_USE', label: 'En mission', value: stats.inUse },
-        { key: 'MAINTENANCE', label: 'Maintenance', value: stats.maintenance },
+        { key: 'AVAILABLE', label: 'Disponibles', value: stats.available, tone: styles.succes },
+        { key: 'IN_USE', label: 'En mission', value: stats.inUse, tone: styles.attente },
+        { key: 'MAINTENANCE', label: 'Maintenance', value: stats.maintenance, tone: styles.danger },
     ];
 
     return (
@@ -35,7 +35,7 @@ export default function FleetStatsRow({ stats, filter, onFilter }: FleetStatsRow
                 className={styles.row}
                 {...(onFilter ? { role: 'group', 'aria-label': 'Filtrer les véhicules par statut', 'data-tour': 'filters' } : {})}
             >
-                {counters.map(({ key, label, value }) => {
+                {counters.map(({ key, label, value, tone = '' }) => {
                     const content = (
                         <>
                             <span className={styles.value}>{value ?? '—'}</span>
@@ -44,11 +44,11 @@ export default function FleetStatsRow({ stats, filter, onFilter }: FleetStatsRow
                         </>
                     );
                     return onFilter ? (
-                        <button key={key} type="button" className={styles.stat} aria-pressed={filter === key} onClick={() => onFilter(key)}>
+                        <button key={key} type="button" className={`${styles.stat} ${tone}`} aria-pressed={filter === key} onClick={() => onFilter(key)}>
                             {content}
                         </button>
                     ) : (
-                        <div key={key} className={styles.stat}>{content}</div>
+                        <div key={key} className={`${styles.stat} ${tone}`}>{content}</div>
                     );
                 })}
             </div>

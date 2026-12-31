@@ -18,6 +18,14 @@
     text-align: left;
 }
 
+/* Le ton du statut : le même que sur les cartes et les badges. */
+.succes { background: var(--succes-fond); border-color: var(--succes-fond); }
+.succes .value { color: var(--succes-texte); }
+.attente { background: var(--attente-fond); border-color: var(--attente-fond); }
+.attente .value { color: var(--attente-texte); }
+.danger { background: var(--danger-fond); border-color: var(--danger-fond); }
+.danger .value { color: var(--danger-texte); }
+
 button.stat {
     cursor: pointer;
 }

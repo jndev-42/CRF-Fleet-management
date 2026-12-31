@@ -76,7 +76,7 @@ export default function VehicleCard({ vehicle, isDtView, renaultData: rData, isF
         prefetch={false}
       >
         <div className="vehicle-card-header">
-          <span className="vehicle-icon">
+          <span className={`vehicle-icon ${dtMeta?.className ?? statusClass[vehicle.status] ?? ''}`}>
             <VehicleTypeIcon type={vehicle.type} size={28} aria-hidden="true" />
           </span>
           {/* Le nom revient à la ligne entre ses mots ; le badge d'UL, insécable, passe sous le nom

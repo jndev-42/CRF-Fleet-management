@@ -51,6 +51,10 @@
   --jauge-moyenne: #d06f00;
   --jauge-basse: var(--rouge);
 
+  /* Graphiques : les mêmes en clair et en sombre, où les marqueurs s'assombrissent trop. */
+  --serie-ciel: #44bdee;
+  --serie-violet: #9595e4;
+
   /* La seule ombre : ce qui flotte (menus, fenêtres, connexion). */
   --ombre: 0 8px 30px rgba(0, 0, 0, 0.12);
 }
@@ -829,6 +833,13 @@ svg.lucide {
   background: var(--puce);
   color: var(--encre);
 }
+
+/* Icône du véhicule dans le ton de son statut, écrit à côté. */
+.vehicle-icon.available,
+.vehicle-icon.potential { background: var(--succes-fond); color: var(--succes-texte); }
+.vehicle-icon.inuse { background: var(--attente-fond); color: var(--attente-texte); }
+.vehicle-icon.reserved { background: var(--info-fond); color: var(--info-texte); }
+.vehicle-icon.maintenance { background: var(--danger-fond); color: var(--danger-texte); }
 
 .vehicle-name {
   font-size: 16px;

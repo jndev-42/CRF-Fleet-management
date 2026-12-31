@@ -13,7 +13,7 @@ import {
 } from 'recharts';
 import { StatsData } from './types';
 import DonutChart from './DonutChart';
-import { AXIS_LINE, AXIS_TICK, HOVER_FILL, TOOLTIP_STYLE, TOOLTIP_TEXT } from './colors';
+import { SERIES_COLOR, AXIS_LINE, AXIS_TICK, HOVER_FILL, TOOLTIP_STYLE, TOOLTIP_TEXT } from './colors';
 
 interface ChartsSectionProps {
   byDriver: StatsData['byDriver'];
@@ -74,7 +74,7 @@ export default function ChartsSection({ byDriver, kmOverTime, byMissionType }: C
                 itemStyle={TOOLTIP_TEXT}
                 cursor={HOVER_FILL}
               />
-              <Bar dataKey="Emprunts" fill="var(--encre)" radius={[4, 4, 0, 0]} maxBarSize={48} />
+              <Bar dataKey="Emprunts" fill={SERIES_COLOR} radius={[4, 4, 0, 0]} maxBarSize={48} />
             </BarChart>
           </ResponsiveContainer>
         )}
@@ -122,12 +122,12 @@ export default function ChartsSection({ byDriver, kmOverTime, byMissionType }: C
               <Area
                 type="monotone"
                 dataKey="Km"
-                stroke="var(--encre)"
+                stroke={SERIES_COLOR}
                 strokeWidth={2}
-                fill="var(--puce)"
-                fillOpacity={0.6}
+                fill={SERIES_COLOR}
+                fillOpacity={0.2}
                 dot={false}
-                activeDot={{ r: 4, fill: 'var(--encre)', stroke: 'var(--fond)' }}
+                activeDot={{ r: 4, fill: SERIES_COLOR, stroke: 'var(--fond)' }}
               />
             </AreaChart>
           </ResponsiveContainer>

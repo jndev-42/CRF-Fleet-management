@@ -6,6 +6,9 @@ export type DeadlineTone = 'succes' | 'attention' | 'danger';
 
 const TONE_ICONS: Record<DeadlineTone, LucideIcon> = { succes: CircleCheck, attention: Clock, danger: CircleX };
 
+/** Fond de la carte entière, dans le ton de l'échéance. */
+const TINTS: Record<DeadlineTone, string> = { succes: styles.fondSucces, attention: styles.fondAttention, danger: styles.fondDanger };
+
 /** Ton d'une échéance : dépassée, proche (dans `soonDays` jours ou moins) ou lointaine. */
 export function deadlineTone(days: number, soonDays: number): DeadlineTone {
     if (days < 0) return 'danger';
@@ -43,7 +46,7 @@ export default function DetailCard({
     const ToneIcon = tone && TONE_ICONS[tone];
     return (
         <div
-            className={`detail-card ${onClick ? styles.clickable : ''}`}
+            className={`detail-card ${onClick ? styles.clickable : ''} ${tone ? TINTS[tone] : ''}`}
             onClick={onClick}
             role={onClick ? 'button' : undefined}
             tabIndex={onClick ? 0 : undefined}

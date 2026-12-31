@@ -15,6 +15,10 @@
 - Page « Aide » : les contacts sont affichés en premier.
 - Jauges de carburant et de batterie en couleurs : vert à partir de la moitié, orange entre le quart et la moitié, rouge en dessous.
 - Le bouton pour signaler un incident est rouge partout.
+- Véhicules : les compteurs et l'icône de chaque carte prennent la couleur du statut (vert disponible, violet en mission, rouge en maintenance).
+- Fiche véhicule : la carte d'une échéance (entretien, désinfection) est verte, orange si elle approche, rouge si elle est dépassée.
+- Inventaire : la quantité s'affiche en vert, en orange quand le stock est faible, en rouge quand il est épuisé.
+- Statistiques : les graphiques sont en couleurs.
 - Martine a sa propre icône : une fiche marquée d'un « M » sur fond rouge Croix-Rouge, dans l'onglet du navigateur, sur l'écran d'accueil du téléphone et dans les notifications. Si l'appli est déjà installée sur votre téléphone, l'ancienne icône peut rester affichée jusqu'à une réinstallation.
 
 ### Corrigé

@@ -127,8 +127,16 @@
     font-variant-numeric: tabular-nums;
 }
 
+.enough {
+    color: var(--jauge-haute);
+}
+
 .low {
-    color: var(--attention-texte);
+    color: var(--jauge-moyenne);
+}
+
+.out {
+    color: var(--jauge-basse);
 }
 
 .badge,
