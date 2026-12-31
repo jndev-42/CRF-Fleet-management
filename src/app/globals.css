@@ -1311,7 +1311,9 @@ svg.lucide {
   border-radius: var(--radius-xl);
   width: 100%;
   max-width: 560px;
-  max-height: 90vh;
+  /* dvh : hauteur réellement visible. En vh, les barres du navigateur mobile poussaient le haut hors de l'écran. */
+  max-height: calc(100vh - 32px);
+  max-height: calc(100dvh - 32px);
   overflow-y: auto;
   animation: slideUp var(--transition-base) ease;
   box-shadow: var(--shadow-lg);
@@ -1326,7 +1328,8 @@ svg.lucide {
   padding: 24px;
   width: 100%;
   max-width: 560px;
-  max-height: 90vh;
+  max-height: calc(100vh - 32px);
+  max-height: calc(100dvh - 32px);
   overflow-y: auto;
   overscroll-behavior: contain;
   box-shadow: var(--shadow-lg);
@@ -1337,6 +1340,21 @@ svg.lucide {
   display: flex;
   align-items: center;
   justify-content: space-between;
+}
+
+/* Le titre et « Fermer » restent visibles quand la fenêtre défile. */
+.modal > .modal-header {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  flex: none;
+  padding-bottom: 12px;
+  background: var(--bg-secondary);
+}
+
+.modal > .modal-header + .modal-body,
+.modal > .modal-header + form > .modal-body:first-child {
+  padding-top: 8px;
 }
 
 .modal-title {
@@ -1392,7 +1410,8 @@ svg.lucide {
   .modal,
   .modal-content {
     border-radius: var(--radius-xl) var(--radius-xl) 8px 8px;
-    max-height: 95vh;
+    max-height: calc(100vh - 24px);
+    max-height: calc(100dvh - 24px);
   }
 
   .modal-footer {
@@ -2481,5 +2500,13 @@ svg.lucide {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+  }
+}
+
+/* Très petits écrans : un libellé long passe à la ligne au lieu de sortir du cadre. */
+@media (max-width: 340px) {
+  .btn {
+    max-width: 100%;
+    white-space: normal;
   }
 }

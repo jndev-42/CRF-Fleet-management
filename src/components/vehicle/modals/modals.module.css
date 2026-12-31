@@ -7,6 +7,23 @@
   gap: 0 16px;
 }
 
+/* Liste des chauffeurs et « non décidé » : côte à côte, puis l'un sous l'autre sur téléphone. */
+.choixChauffeur {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.choixChauffeur > div {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+
+.choixChauffeur > button {
+  flex: 1 1 auto;
+}
+
 .section {
   margin-top: 4px;
   padding-top: 16px;

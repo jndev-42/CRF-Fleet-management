@@ -190,8 +190,8 @@ export default function ReservationFormModal({
                     {canManageDriver && (
                         <div className="form-group">
                             <label className="form-label">Chauffeur (Pour)</label>
-                            <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
-                                <div style={{ flex: 1 }}>
+                            <div className={modalStyles.choixChauffeur}>
+                                <div>
                                     <UserCombobox
                                         users={users}
                                         value={driverSelection}

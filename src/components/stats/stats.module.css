@@ -34,6 +34,8 @@
 @media (max-width: 640px) {
     .filters.filters {
         flex-direction: column;
+        /* En colonne, le retour à la ligne élargit les filtres au-delà de l'écran. */
+        flex-wrap: nowrap;
         align-items: stretch;
     }
 

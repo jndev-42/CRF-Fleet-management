@@ -18,6 +18,8 @@
 ### Corrigé
 
 - Sur téléphone, les boutons flottants ne recouvrent plus « Déconnexion » dans le menu.
+- Sur téléphone, le haut des fenêtres (prendre ou rendre un véhicule, réserver…) reste toujours accessible. Le titre et le bouton « Fermer » restent visibles quand vous faites défiler.
+- Sur téléphone, la fenêtre de réservation et les filtres des statistiques ne dépassent plus de l'écran.
 
 ## [5.83.0] — 31 décembre 2026
 

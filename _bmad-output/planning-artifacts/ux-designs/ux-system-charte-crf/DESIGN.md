@@ -141,7 +141,7 @@ Des bordures, pas d'ombres. Une seule ombre, pour ce qui flotte : menus, fenêtr
 - **Titre d'écran** : un seul trait de marqueur, sur 82 % de la largeur du titre.
 - **Chiffre-filtre** : le nombre en Anton et son libellé ; un clic filtre la liste, sélection en contour `{colors.encre}`.
 - **Carte véhicule** : photo ou icône du type, nom, plaque, statut, puis kilométrage, place, DSA et jauge. Les badges colorés par type de carburant ou de boîte deviennent une ligne d'icônes grises.
-- **Fenêtre** : même anatomie qu'une carte, `{rounded.xl}`, actions en bas à droite, pleine largeur sur mobile.
+- **Fenêtre** : même anatomie qu'une carte, `{rounded.xl}`, actions en bas à droite, pleine largeur sur mobile. Hauteur limitée à la partie visible de l'écran (`dvh`, jamais `vh` seul) ; titre et « Fermer » restent visibles pendant le défilement.
 
 **Icônes.** Lucide (`lucide-react`, déjà installé et utilisé par Derogator), trait de 2 px, couleur du texte. Huit icônes sont dessinées sur la même grille, faute d'équivalent : VPSP, PCM, remorque, quad, DSA, désinfection, boîte manuelle, boîte automatique. Leurs tracés et la correspondance emoji par emoji sont dans [construire.mjs](mockups/construire.mjs). Aucune icône ne montre de croix : l'emblème est protégé.
 
