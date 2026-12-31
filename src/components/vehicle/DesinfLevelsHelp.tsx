@@ -22,13 +22,7 @@ const VL_LEVELS: Level[] = [
     },
 ];
 const VPSP_LEVELS: Level[] = [
-    {
-        type: 'simple',
-        uses: [
-            SIMPLE_AFTER_LOGISTICS,
-            { when: 'Entre chaque victime', what: 'surfaces, instruments, brancard, éléments souillés, etc.' },
-        ],
-    },
+    { type: 'simple', uses: [SIMPLE_AFTER_LOGISTICS] },
     { type: 'complète', uses: [{ when: 'À la fin d’une garde', what: 'tout le camion.' }] },
     {
         type: QUARTERLY_DESINF,

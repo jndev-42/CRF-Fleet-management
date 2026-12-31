@@ -13,11 +13,11 @@ Véhicule suivi : `desinfTracking` activé hors VPSP, `desinfOnReturn` activé p
 
 ## Textes de l'infobulle
 
-Repris du tableau de référence. Un VPSP affiche la colonne VPSP, tout autre véhicule la colonne VL.
+Repris du tableau de référence, sans la consigne « Entre chaque victime » (retirée à la demande de JN). Un VPSP affiche la colonne VPSP, tout autre véhicule la colonne VL.
 
 | Niveau | VPSP | VL |
 |---|---|---|
-| Simple | **Après une mission logistique :** volant et surfaces touchées. **Entre chaque victime :** surfaces, instruments, brancard, éléments souillés, etc. | **Après une mission logistique :** volant et surfaces touchées. |
+| Simple | **Après une mission logistique :** volant et surfaces touchées. | **Après une mission logistique :** volant et surfaces touchées. |
 | Complète (quotidienne) | **À la fin d'une garde :** tout le camion. | **À la fin d'une maraude ou d'une mission de secours :** tout le véhicule, au Surfanios (surfaces, sièges, sol, etc.). |
 | Trimestrielle | **Chaque trimestre :** on sort tout le matériel et on frotte tout. Elle ne se saisit pas ici : prenez le véhicule avec la mission « Désinfection ». | Non applicable, ligne absente |
 

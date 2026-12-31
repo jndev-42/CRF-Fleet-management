@@ -34,7 +34,8 @@ describe('DesinfLevelsHelp', () => {
 
     it('donne les consignes propres au VPSP et rappelle que la trimestrielle passe par la mission Désinfection', () => {
         render(<DesinfLevelsHelp vpsp />);
-        expect(screen.getByText('Entre chaque victime :')).toBeTruthy();
+        expect(screen.getByText('Après une mission logistique :')).toBeTruthy();
+        expect(screen.queryByText(/victime/)).toBeNull();
         expect(screen.getByText('À la fin d’une garde :')).toBeTruthy();
         expect(screen.queryByText(/Surfanios|maraude/)).toBeNull();
         expect(screen.getByText('📅 Trimestrielle')).toBeTruthy();
