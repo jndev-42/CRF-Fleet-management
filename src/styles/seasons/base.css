@@ -1,0 +1,92 @@
+/*
+ * Thèmes saisonniers : la partie commune.
+ *
+ * Un thème change quatre choses et rien d'autre : le fond de page, la couleur du marqueur,
+ * le filet et la guirlande sous l'en-tête, le décor des marges (Noël ajoute la neige).
+ * Polices, cartes, boutons et logo restent ceux de la charte. Chaque thème ne fait que
+ * renseigner les variables `--saison-*` ci-dessous, en clair et en sombre.
+ *
+ * Hors période, `data-season` disparaît de <html> et l'appli redevient strictement identique.
+ */
+
+/* `.charte-dt` pose ses propres marqueurs : le thème passe devant, partout. */
+html[data-season],
+html[data-season] .charte-dt {
+    --marqueur-titre: var(--saison-marqueur);
+    --marqueur-section: var(--saison-marqueur);
+}
+
+/* ===== En-tête : filet et guirlande (qui déborde de 20 px au plus, sans décaler la page) ===== */
+html[data-season] .header {
+    border-bottom-color: var(--saison-filet);
+}
+
+html[data-season] .header::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: calc(100% - 3px);
+    height: 24px;
+    background: var(--saison-guirlande) repeat-x 0 0 / auto 24px;
+    pointer-events: none;
+}
+
+/*
+ * ===== Marges : deux scènes fixes, derrière le contenu =====
+ * Le contenu occupe jusqu'à 1600 px : les cartes, opaques, passent par-dessus. Visibles dès
+ * 1280 px. La scène de droite est relevée pour laisser libres les boutons flottants.
+ */
+html[data-season] body::before,
+html[data-season] body::after {
+    content: "";
+    display: none;
+    position: fixed;
+    width: clamp(120px, calc((100vw - 1152px) / 2 + 64px), 220px);
+    aspect-ratio: 220 / 480;
+    z-index: -1;
+    background-repeat: no-repeat;
+    background-size: 100% 100%;
+    pointer-events: none;
+}
+
+html[data-season] body::before {
+    left: 0;
+    bottom: 0;
+    background-image: var(--saison-scene-gauche);
+}
+
+html[data-season] body::after {
+    right: 0;
+    bottom: 150px;
+    background-image: var(--saison-scene-droite);
+}
+
+@media (min-width: 1280px) {
+    html[data-season] body::before {
+        display: block;
+    }
+}
+
+/* La scène de droite a besoin de hauteur pour ne pas être coupée. */
+@media (min-width: 1280px) and (min-height: 680px) {
+    html[data-season] body::after {
+        display: block;
+    }
+}
+
+@media (max-width: 768px) {
+    html[data-season] .header::after {
+        height: 18px;
+        background-size: auto 18px;
+    }
+}
+
+@media print {
+    html[data-season]::before,
+    html[data-season] body::before,
+    html[data-season] body::after,
+    html[data-season] .header::after {
+        display: none;
+    }
+}

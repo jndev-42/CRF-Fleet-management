@@ -22,6 +22,7 @@ Self-contained vehicle modals — checkin/checkout, edit, maintenance, incident,
 | `MaintenanceHistoryModal.tsx` | Maintenance history |
 | `PutInMaintenanceModal.tsx` | Take vehicle out of service for maintenance |
 | `QRCodeModal.tsx` | Vehicle QR code display |
+| `modals.module.css` | Formes communes : sections, rappel des faits, cases à cocher, zone photos, tableaux d'historique |
 
 ## For AI Agents
 

@@ -93,3 +93,39 @@ export async function notifyMissionIncident(
         console.error('[missions] alerte d\'incident non envoyée :', getErrorMessage(e));
     }
 }
+
+/**
+ * Notifie (push + in-app + mail) les responsables mission de l'UL ciblée à la
+ * création d'un compte rendu de mission.
+ *
+ * - Si au moins une case d'incident est cochée (`flags.length > 0`), délègue à
+ *   `notifyMissionIncident` (seule l'alerte d'incident N23 part, sans doublon).
+ * - Sinon, envoie la notification « nouveau rapport de mission » (N41, mail neutre).
+ * - Sans UL résoluble (rapport DT dont l'auteur n'a aucune UL), n'envoie rien.
+ * - Ne lève jamais.
+ */
+export async function notifyMissionReportCreated(
+    report: IncidentAlertReport,
+    flags: IncidentFlag[],
+    actorUserId?: string | null,
+): Promise<void> {
+    if (flags.length > 0) {
+        await notifyMissionIncident(report, flags, actorUserId);
+        return;
+    }
+    try {
+        const ulId = await resolveAlertUlId(report);
+        if (!ulId) return;
+        await sendPushNotification({
+            roles: ['RESP_MISSION'],
+            headings: { fr: `Nouveau rapport de mission — ${report.missionName}` },
+            contents: { fr: 'Un nouveau compte rendu de mission a été enregistré.' },
+            mail: { kind: 'mission-report-created' },
+            url: `/missions/${report.id}`,
+            ulId,
+            ...(actorUserId ? { excludeUserId: actorUserId } : {}),
+        });
+    } catch (e: unknown) {
+        console.error('[missions] notification de nouveau rapport non envoyée :', getErrorMessage(e));
+    }
+}

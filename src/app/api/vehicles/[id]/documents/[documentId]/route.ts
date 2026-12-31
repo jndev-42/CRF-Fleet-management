@@ -4,7 +4,7 @@
  *   GET    — lecture `inline`, ou téléchargement avec `?download=1` — même UL
  *   DELETE — retrait — admin de l'UL
  *
- * ⚠️ `[id]` est le NOM du véhicule, comme pour `/api/vehicles/[id]`.
+ * ATTENTION : `[id]` est le NOM du véhicule, comme pour `/api/vehicles/[id]`.
  */
 
 import { NextResponse } from 'next/server';

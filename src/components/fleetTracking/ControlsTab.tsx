@@ -1,6 +1,7 @@
 'use client';
 
 import { useMemo, useState } from 'react';
+import { CalendarCheck } from 'lucide-react';
 import {
     CONTROL_FILTERS,
     CONTROL_FILTER_LABELS,
@@ -11,6 +12,7 @@ import {
 import AppointmentModal, { type AppointmentSaved } from './AppointmentModal';
 import ControlsTable from './ControlsTable';
 import { useFleetControls } from './useFleetControls';
+import ErrorAlert from './ErrorAlert';
 import taskStyles from './tasks.module.css';
 
 const EMPTY_MESSAGES: Record<ControlFilter, string> = {
@@ -71,7 +73,7 @@ export default function ControlsTab({ onChanged, initialFilter, onFilterChanged 
                 </div>
             </div>
 
-            {error && <p role="alert" className={taskStyles.error}>{error}</p>}
+            {error && <ErrorAlert>{error}</ErrorAlert>}
             {notice && <p role="status" className={taskStyles.dim}>{notice}</p>}
 
             {loading ? (
@@ -79,7 +81,10 @@ export default function ControlsTab({ onChanged, initialFilter, onFilterChanged 
             ) : visible.length > 0 ? (
                 <ControlsTable rows={visible} onEdit={row => { setNotice(null); setEditing(row); }} />
             ) : !error && (
-                <div className={taskStyles.empty}><p>{EMPTY_MESSAGES[filter]}</p></div>
+                <div className="empty-state">
+                    <div className="empty-state-icon"><CalendarCheck size={32} aria-hidden="true" /></div>
+                    <p>{EMPTY_MESSAGES[filter]}</p>
+                </div>
             )}
 
             {editing && (

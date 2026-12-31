@@ -116,10 +116,10 @@ describe('EditCheckOutModal', () => {
 
     it('affiche l\'option Désinfection uniquement pour un véhicule VPSP', () => {
         const { rerender } = render(<EditCheckOutModal trip={mockTrip} vehicle={mockVehicle} onClose={vi.fn()} onSuccess={vi.fn()} />);
-        expect(screen.queryByText('🧴 Désinfection')).toBeNull();
+        expect(screen.queryByText('Désinfection')).toBeNull();
 
         rerender(<EditCheckOutModal trip={mockTrip} vehicle={{ ...mockVehicle, type: 'VPSP' }} onClose={vi.fn()} onSuccess={vi.fn()} />);
-        expect(screen.getByText('🧴 Désinfection')).toBeTruthy();
+        expect(screen.getByText('Désinfection')).toBeTruthy();
     });
 
     it('n\'est pas masquée aux technologies d\'assistance (pas d\'aria-hidden sur l\'overlay)', () => {

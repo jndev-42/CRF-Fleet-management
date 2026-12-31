@@ -3,6 +3,7 @@
 import { Suspense, useEffect, useRef, useState } from 'react';
 import { useSession } from 'next-auth/react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { CircleCheck, CircleX } from 'lucide-react';
 import UsersTab from '@/components/admin/UsersTab';
 import MenusTab from '@/components/admin/MenusTab';
 import ULsTab from '@/components/admin/ULsTab';
@@ -27,6 +28,8 @@ interface User {
     validated_by: string | null;
     homeUlId?: string | null;
     homeUlName?: string | null;
+    /** Toutes les UL du compte, rattachement compris. */
+    ulIds?: string[];
 }
 
 type TabId = 'users' | 'menus' | 'uls' | 'dt' | 'banners' | 'referentiel' | 'audit' | 'themes' | 'mcp';
@@ -153,6 +156,27 @@ function AdminPageContent() {
         }
     }
 
+    async function revokePapers(userId: string, userName: string | null) {
+        try {
+            const res = await fetch(`/api/users/${encodeURIComponent(userId)}/validate-papers`, {
+                method: 'DELETE',
+            });
+            const body = await res.json();
+            if (!res.ok) {
+                showToast(body.error || "Erreur lors de l'annulation", 'error');
+                return;
+            }
+            setUsers(prev => prev.map(u =>
+                u.id === userId
+                    ? { ...u, papiers_valides: 0, last_validation: null, start_date_invalidation_process: body.start_date_invalidation_process, validated_by: null }
+                    : u
+            ));
+            showToast(`Vérification des papiers annulée pour ${userName || userId}`);
+        } catch {
+            showToast("Erreur lors de l'annulation de la vérification des papiers", 'error');
+        }
+    }
+
     async function createUser(email: string, name: string, roles: string[], ulId?: string | null) {
         const res = await fetch('/api/users', {
             method: 'POST',
@@ -200,14 +224,17 @@ function AdminPageContent() {
     if (status === 'unauthenticated' || !canAccess) return null;
 
     return (
-        <div className="page-container" style={{ padding: '0px 24px', maxWidth: 'var(--content-max-width)', margin: '0 auto' }}>
+        <div className="page-container charte-dt">
             {toast && (
-                <div className={`toast ${toast.type}`}>
-                    {toast.type === 'success' ? '✅' : '❌'} {toast.message}
+                <div className="toast-container">
+                    <div className={`toast ${toast.type}`}>
+                        {toast.type === 'success' ? <CircleCheck size={18} aria-hidden="true" /> : <CircleX size={18} aria-hidden="true" />}
+                        <span>{toast.message}</span>
+                    </div>
                 </div>
             )}
 
-            <div style={{ marginBottom: '24px' }}>
+            <div className="page-header">
                 <h1 className="page-title">Administration</h1>
                 <p className="page-description">
                     {isAdminUser
@@ -216,7 +243,7 @@ function AdminPageContent() {
                 </p>
             </div>
 
-            <div className="tab-bar" role="tablist" style={{ marginBottom: '24px' }}>
+            <div className="tab-bar" role="tablist">
                 <button
                     role="tab"
                     aria-selected={activeTab === 'users'}
@@ -312,6 +339,10 @@ function AdminPageContent() {
                     isAdmin={isAdminUser}
                     isReadOnly={isReadOnly}
                     onValidatePapers={validatePapers}
+                    onRevokePapers={revokePapers}
+                    currentUserId={session?.user?.id}
+                    isSuperAdmin={isSuperAdminUser}
+                    activeUlId={session?.user?.ulId}
                     onCreateUser={createUser}
                     onDeleteUser={deleteUser}
                     showToast={showToast}

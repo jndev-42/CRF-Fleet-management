@@ -26,7 +26,7 @@ export default function SeasonalThemeToggle() {
         <button
             type="button"
             onClick={toggleHidden}
-            className={`btn btn-secondary ${styles.toggle}`}
+            className={"icon-btn"}
             aria-pressed={!hidden}
             aria-label={hidden ? 'Afficher le thème' : 'Masquer le thème'}
             title={hidden ? 'Afficher le thème' : 'Masquer le thème'}

@@ -128,7 +128,7 @@ export async function sendCheckoutAlerts({ vehicle, user, conditionOut, baseline
             const km = (n: number) => n.toLocaleString('fr-FR');
             await sendPushNotification({
                 roles: ['PRESIDENT', ROLES.RESP_VEHICULE, 'ADMIN'],
-                headings: { fr: `⚠️ Données incorrectes — ${vName}`, en: `⚠️ Incorrect data — ${vName}` },
+                headings: { fr: `Données incorrectes — ${vName}`, en: `Incorrect data — ${vName}` },
                 contents: {
                     fr: `${driverDisplayName} a signalé des données incorrectes sur ${vName}. Km : ${km(baseline.mileage)} → ${km(levels.mileage)} km. ${fuelLabel} : ${baseline.fuel}% → ${levels.fuel}%.`,
                     en: `${driverDisplayName} reported incorrect data on ${vName}. Mileage: ${km(baseline.mileage)} → ${km(levels.mileage)} km. ${fuelLabel}: ${baseline.fuel}% → ${levels.fuel}%.`,
@@ -146,7 +146,7 @@ export async function sendCheckoutAlerts({ vehicle, user, conditionOut, baseline
             const message = `${driverDisplayName} a signalé un incident lors de la prise du véhicule ${vName}. État: ${conditionOut}`;
             await sendPushNotification({
                 roles: ['PRESIDENT', ROLES.RESP_VEHICULE],
-                headings: { en: `🚨 Incident signalé à la prise de ${vName}`, fr: `🚨 Incident signalé à la prise de ${vName}` },
+                headings: { en: `Incident signalé à la prise de ${vName}`, fr: `Incident signalé à la prise de ${vName}` },
                 contents: { en: message, fr: message },
                 mail: { kind: 'checkout-incident', vehicle: vName },
                 ...target,

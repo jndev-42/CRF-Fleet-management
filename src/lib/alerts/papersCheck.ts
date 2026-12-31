@@ -201,17 +201,25 @@ export async function sendPapersReminders(due: PapersReminder[]): Promise<{ sent
     return { sent, postponed: due.length - batch.length, failures };
 }
 
-/**
- * N32 : prévient un chauffeur que ses papiers viennent d'être validés par quelqu'un d'autre.
- * Rien pour un compte non chauffeur ou bloqué. Ne lève jamais : la validation est déjà enregistrée.
- */
-export async function notifyPapersValidated(userId: string, actorId: string | undefined): Promise<void> {
+/** Prévient un chauffeur d'une action faite par quelqu'un d'autre. Rien pour un compte non chauffeur ou bloqué. Ne lève jamais : l'action est déjà enregistrée. */
+async function notifyPapersAction(userId: string, mail: MailNotice, actorId: string | undefined): Promise<void> {
     try {
         const res = await db.execute({ sql: `${DRIVERS_SQL} AND u.id = ?`, args: [userId] });
         const driver = res.rows[0] as unknown as DriverRow | undefined;
         if (!driver || Number(driver.muted) === 1) return;
-        await notifyDriver(userId, driver.homeUlId ?? undefined, { kind: 'papers-validated' }, actorId);
+        await notifyDriver(userId, driver.homeUlId ?? undefined, mail, actorId);
     } catch (e: unknown) {
-        console.error('Papers validation notification failed:', getErrorMessage(e));
+        console.error(`Papers notification failed (${mail.kind}):`, getErrorMessage(e));
     }
 }
+
+/** N32 : les papiers viennent d'être validés. */
+export const notifyPapersValidated = (userId: string, actorId: string | undefined): Promise<void> =>
+    notifyPapersAction(userId, { kind: 'papers-validated' }, actorId);
+
+/**
+ * N42 : la vérification vient d'être annulée. Tient lieu de N29 pour ce cycle, que le contrôle
+ * quotidien n'a pas démarré et dont il tait donc le premier rappel (`silencedStages`).
+ */
+export const notifyPapersRevoked = (userId: string, blockDate: string, actorId: string | undefined): Promise<void> =>
+    notifyPapersAction(userId, { kind: 'papers-revoked', blockDate }, actorId);

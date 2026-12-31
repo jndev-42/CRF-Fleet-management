@@ -323,6 +323,14 @@ describe('PATCH /api/missions/[id]', () => {
         expect(mockedPush).not.toHaveBeenCalled();
     });
 
+    it('PATCH sans nouvelle case d\'incident : aucune notification', async () => {
+        const id = await createReport();
+        asUser(AUTHOR);
+        const res = await patchReport(patchRequest(id, { ...basePayload, location: 'Autre lieu' }), ctx(id));
+        expect(res.status).toBe(200);
+        expect(mockedPush).not.toHaveBeenCalled();
+    });
+
     it('un échec de l\'alerte ne fait pas échouer l\'enregistrement', async () => {
         const id = await createReport();
         mockedPush.mockRejectedValueOnce(new Error('push down'));
@@ -409,7 +417,7 @@ describe('GET /api/missions — RESP_MISSION', () => {
 // ── POST : alertes à la création ──────────────────────────────────────────────
 
 describe('POST — alertes d\'incident', () => {
-    it('hémorragie cochée : 201 + alerte aux RESP_MISSION de l\'UL', async () => {
+    it('hémorragie cochée : 201 + seule l\'alerte d\'incident (pas de doublon nouveau rapport)', async () => {
         asUser(AUTHOR);
         const res = await postCreate(postRequest({ ...basePayload, selected_ul_id: 'ul-18', selected_dt_code: null, had_hemorrhage: true }));
         expect(res.status).toBe(201);
@@ -419,15 +427,65 @@ describe('POST — alertes d\'incident', () => {
             roles: ['RESP_MISSION'],
             ulId: 'ul-18',
             url: `/missions/${id}`,
+            mail: { kind: 'mission-incident' },
             contents: { fr: 'Hémorragie grave.' },
+            excludeUserId: 'u-author',
         });
     });
 
-    it('aucune case cochée : aucune alerte', async () => {
-        await createReport();
+    it.each([
+        ['RESEAU', {}],
+        ['DPS', { signed_report_mode: 'NONE' }],
+        ['PAPS', { signed_report_mode: 'NONE' }],
+    ] as const)('aucune case cochée (%s) : 201 + notification nouveau rapport aux RESP_MISSION de l\'UL', async (missionType, extra) => {
         asUser(AUTHOR);
-        await postCreate(postRequest({ ...basePayload, selected_ul_id: 'ul-18', selected_dt_code: null }));
+        const res = await postCreate(postRequest({
+            ...basePayload,
+            mission_type: missionType,
+            ...extra,
+            selected_ul_id: 'ul-18',
+            selected_dt_code: null,
+        }));
+        expect(res.status).toBe(201);
+        const { id } = await res.json();
+        expect(mockedPush).toHaveBeenCalledTimes(1);
+        expect(mockedPush.mock.calls[0][0]).toMatchObject({
+            roles: ['RESP_MISSION'],
+            ulId: 'ul-18',
+            url: `/missions/${id}`,
+            mail: { kind: 'mission-report-created' },
+            headings: { fr: 'Nouveau rapport de mission — Poste Gare du Nord' },
+            contents: { fr: 'Un nouveau compte rendu de mission a été enregistré.' },
+            excludeUserId: 'u-author',
+        });
+    });
+
+    it('échec de l\'envoi push (sans incident) : 201 quand même', async () => {
+        mockedPush.mockRejectedValueOnce(new Error('push down'));
+        asUser(AUTHOR);
+        const res = await postCreate(postRequest({ ...basePayload, selected_ul_id: 'ul-18', selected_dt_code: null }));
+        expect(res.status).toBe(201);
+    });
+
+    it('rapport DT sans incident : notification vers l\'UL principale de l\'auteur ; aucun envoi sans UL', async () => {
+        asUser(AUTHOR);
+        const noUlRes = await postCreate(postRequest({ ...basePayload, selected_ul_id: null, selected_dt_code: 'DT 75' }));
+        expect(noUlRes.status).toBe(201);
         expect(mockedPush).not.toHaveBeenCalled();
+
+        await seedUserUL({ userId: 'u-author', ulId: 'ul-4', isHome: true, roles: ['CI/RPAPS'] });
+        await seedUserUL({ userId: 'u-author', ulId: 'ul-18', isHome: false, roles: ['CI/RPAPS'] });
+        const withUlRes = await postCreate(postRequest({ ...basePayload, selected_ul_id: null, selected_dt_code: 'DT 75' }));
+        expect(withUlRes.status).toBe(201);
+        const { id } = await withUlRes.json();
+        expect(mockedPush).toHaveBeenCalledTimes(1);
+        expect(mockedPush.mock.calls[0][0]).toMatchObject({
+            roles: ['RESP_MISSION'],
+            ulId: 'ul-4',
+            url: `/missions/${id}`,
+            mail: { kind: 'mission-report-created' },
+            excludeUserId: 'u-author',
+        });
     });
 
     it('échec de l\'envoi push : 201 quand même', async () => {
@@ -482,14 +540,25 @@ describe('POST — alertes d\'incident', () => {
         expect(mockedPush.mock.calls[0][0]).toMatchObject({ ulId: 'ul-18', contents: { fr: 'Prise en charge complexe.' } });
     });
 
-    it('QR d\'UL sans incident : aucune alerte', async () => {
+    it('QR d\'UL sans incident : 201 + notification nouveau rapport vers l\'UL du QR, échec push toléré', async () => {
         asUser(session('u-other', ['CHVL'], 'ul-4'));
+        mockedPush.mockRejectedValueOnce(new Error('push down'));
         const res = await postQr(
             postRequest(basePayload, 'http://localhost/api/qr-ul/tok-18/mission-report'),
             { params: Promise.resolve({ token: 'tok-18' }) },
         );
         expect(res.status).toBe(201);
-        expect(mockedPush).not.toHaveBeenCalled();
+        const { id } = await res.json();
+        expect(mockedPush).toHaveBeenCalledTimes(1);
+        expect(mockedPush.mock.calls[0][0]).toMatchObject({
+            roles: ['RESP_MISSION'],
+            ulId: 'ul-18',
+            url: `/missions/${id}`,
+            mail: { kind: 'mission-report-created' },
+            headings: { fr: 'Nouveau rapport de mission — Poste Gare du Nord' },
+            contents: { fr: 'Un nouveau compte rendu de mission a été enregistré.' },
+            excludeUserId: 'u-other',
+        });
     });
 });
 

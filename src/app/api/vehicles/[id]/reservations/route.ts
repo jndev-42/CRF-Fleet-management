@@ -342,7 +342,7 @@ async function postHandler(request: Request, props: { params: Promise<{ id: stri
 
                     await sendPushNotification({
                         roles: RESERVATION_VALIDATOR_ROLES,
-                        headings: { fr: `📋 Nouvelle réservation récurrente`, en: `📋 New recurring reservation` },
+                        headings: { fr: 'Nouvelle réservation récurrente', en: 'New recurring reservation' },
                         contents: notifMsg,
                         mail: { kind: 'recurrence-requested', vehicle: vehicleName, slots: created.length },
                         url: `/vehicles/${encodeURIComponent(vehicleName)}`,
@@ -474,7 +474,7 @@ async function postHandler(request: Request, props: { params: Promise<{ id: stri
                 // Un seul envoi pour ADMIN, présidents, cadres et responsables véhicule : qui cumule plusieurs rôles ne reçoit qu'une notification
                 await sendPushNotification({
                     roles: RESERVATION_VALIDATOR_ROLES,
-                    headings: { fr: `📋 Nouvelle demande de réservation`, en: `📋 New reservation request` },
+                    headings: { fr: 'Nouvelle demande de réservation', en: 'New reservation request' },
                     contents: {
                         fr: `${requesterName} demande ${vehicleName} du ${start.toLocaleDateString('fr-FR', { timeZone: 'Europe/Paris' })} au ${end.toLocaleDateString('fr-FR', { timeZone: 'Europe/Paris' })}. En attente de validation.`,
                         en: `${requesterName} requests ${vehicleName} from ${start.toLocaleDateString('fr-FR', { timeZone: 'Europe/Paris' })} to ${end.toLocaleDateString('fr-FR', { timeZone: 'Europe/Paris' })}. Pending validation.`

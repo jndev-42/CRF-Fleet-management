@@ -31,7 +31,7 @@ Every stock switch resets `search`, `categoryFilter`, and `page` — replicate t
 
 Per-item busy state is tracked in `Record<string, boolean>` maps (`adjusting`, `deleting`) plus `customChanges` for the free-text quantity input — keyed by item id, not index.
 
-`getExpiryDisplay()` colours the nearest expiry: red `#dc2626` if already past, orange `#d97706` within 31 days, green `#16a34a` beyond. Dates render as `YYYY/MM/DD`. Null → `—` with inherited colour.
+`getExpiryDisplay()` colours the nearest expiry: red `#dc2626` if already past, orange `#d97706` within 31 days, green `#16a34a` beyond. Dates render as `DD/MM/YYYY`. Null → `—` with inherited colour.
 
 Deleting a stock is destructive (it removes all contained items) and is confirmed with an explicit uppercase-ATTENTION `confirm()`. If the active stock is deleted, selection falls back to `updated[0]?.id || ''`.
 

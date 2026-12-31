@@ -27,10 +27,10 @@ const OLD = { startTime: iso(48), endTime: iso(50) };
 const NEW = { startTime: iso(72), endTime: iso(74) };
 const REASON = 'Motif confidentiel';
 
-const ASSIGNED = '📅 Réservation faite à votre nom';
-const MODIFIED = '✏️ Réservation modifiée';
-const WITHDRAWN = '↩️ Réservation retirée';
-const REVALIDATE = '📋 Réservation à revalider';
+const ASSIGNED = 'Réservation faite à votre nom';
+const MODIFIED = 'Réservation modifiée';
+const WITHDRAWN = 'Réservation retirée';
+const REVALIDATE = 'Réservation à revalider';
 
 /** Titres reçus par compte, toutes notifications confondues. */
 async function received(): Promise<Record<string, string[]>> {

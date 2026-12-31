@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { Wrench } from 'lucide-react';
 import { useDemoMode } from '@/lib/contexts/DemoContext';
 import { DEMO_SIMULATED_EVENT } from '@/lib/demo/readOnly';
 import styles from './DemoBanner.module.css';
@@ -30,7 +31,7 @@ export default function DemoBanner() {
 
     return (
         <div className={styles.banner} role="alert">
-            <span className={styles.icon} aria-hidden="true">🛠️</span>
+            <span className={styles.icon} aria-hidden="true"><Wrench size={20} /></span>
             <span className={styles.text}>
                 <span className={styles.strong}>Mode démo :</span>{' '}
                 Base de démonstration partagée, remise à zéro chaque nuit ou à la demande à partir des vraies données. Vos actions sont réellement enregistrées dans la démo, jamais dans la base réelle.
@@ -40,7 +41,7 @@ export default function DemoBanner() {
                     Action simulée : fichiers, véhicules connectés et notifications ne sont pas envoyés en démo
                 </span>
             )}
-            <button type="button" className={styles.btnQuit} onClick={toggleDemoMode}>
+            <button type="button" className="btn btn-secondary btn-sm" onClick={toggleDemoMode}>
                 Quitter le mode démo
             </button>
         </div>

@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { GripVertical, Settings, Trash2, X } from 'lucide-react';
 
 export interface ChecklistItemType {
     id: string;
@@ -152,27 +153,23 @@ export default function ChecklistManager({ vehicleId, vehicleName, onClose }: Ch
         <div className="modal-overlay" onClick={onClose} style={{ zIndex: 1000 }}>
             <div className="modal" onClick={e => e.stopPropagation()} style={{ maxWidth: '500px' }}>
                 <div className="modal-header">
-                    <h2 className="modal-title">⚙️ Checklist • {vehicleName}</h2>
-                    <button className="modal-close" onClick={onClose}>✕</button>
+                    <h2 className="modal-title">
+                        <Settings size={18} aria-hidden="true" />
+                        {`Checklist • ${vehicleName}`}
+                    </h2>
+                    <button className="modal-close" onClick={onClose} aria-label="Fermer">
+                        <X size={20} aria-hidden="true" />
+                    </button>
                 </div>
 
-                <div className="modal-body" style={{ padding: '0 20px 20px' }}>
+                <div className="modal-body" style={{ paddingTop: 8 }}>
                     {/* Tabs */}
-                    <div style={{ display: 'flex', gap: 10, marginBottom: 20, borderBottom: '1px solid var(--border-primary)' }}>
+                    <div className="tab-bar">
                         {(['checkout', 'checkin'] as const).map(tab => (
                             <button
                                 key={tab}
                                 onClick={() => setActiveTab(tab)}
-                                style={{
-                                    padding: '10px 16px',
-                                    background: 'none',
-                                    border: 'none',
-                                    borderBottom: activeTab === tab ? '2px solid var(--crf-red)' : '2px solid transparent',
-                                    color: activeTab === tab ? 'var(--text-primary)' : 'var(--text-secondary)',
-                                    fontWeight: activeTab === tab ? 600 : 400,
-                                    cursor: 'pointer',
-                                    transition: 'all 0.2s'
-                                }}
+                                className={`tab-btn ${activeTab === tab ? 'active' : ''}`}
                             >
                                 {tab === 'checkout' ? 'Prise (Départ)' : 'Rendu (Retour)'}
                             </button>
@@ -181,13 +178,13 @@ export default function ChecklistManager({ vehicleId, vehicleName, onClose }: Ch
 
                     {/* Active Tab Content */}
                     {loading ? (
-                        <div style={{ padding: 20, textAlign: 'center', color: 'var(--text-secondary)' }}>Chargement...</div>
+                        <div style={{ padding: 20, textAlign: 'center', color: 'var(--gris)' }}>Chargement...</div>
                     ) : (
                         <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
                             {activeItems.length === 0 ? (
                                 <div style={{
-                                    padding: '24px', textAlign: 'center', background: 'var(--bg-secondary)',
-                                    borderRadius: 'var(--radius-md)', color: 'var(--text-secondary)', fontSize: 13
+                                    padding: '24px', textAlign: 'center', background: 'var(--fond-sourd)',
+                                    borderRadius: 'var(--radius-md)', color: 'var(--gris)', fontSize: 14
                                 }}>
                                     Aucun item dans cette checklist.
                                 </div>
@@ -206,21 +203,17 @@ export default function ChecklistManager({ vehicleId, vehicleName, onClose }: Ch
                                         onDragEnd={() => setDraggedItem(null)}
                                         style={{
                                             display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12,
-                                            padding: 12, background: 'var(--bg-secondary)', border: '1px solid var(--border-primary)',
-                                            borderRadius: 'var(--radius-sm)',
+                                            padding: '8px 12px', background: 'var(--fond)', border: '1px solid var(--trait)',
+                                            borderRadius: 'var(--radius-md)',
                                             cursor: 'grab',
-                                            opacity: draggedItem === item.id ? 0.5 : 1,
-                                            transform: draggedItem === item.id ? 'scale(0.98)' : 'none',
-                                            transition: 'transform 0.1s'
+                                            opacity: draggedItem === item.id ? 0.5 : 1
                                         }}>
-                                        <div style={{ color: 'var(--text-secondary)', cursor: 'grab', fontSize: 18, marginRight: 4, display: 'flex', alignItems: 'center' }}>
-                                            ⋮⋮
-                                        </div>
-                                        <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 4 }}>
-                                            <span style={{ fontSize: 14, fontWeight: 500 }}>
+                                        <GripVertical size={18} aria-hidden="true" style={{ color: 'var(--gris)', cursor: 'grab' }} />
+                                        <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 4 }}>
+                                            <span style={{ fontSize: 14, fontWeight: 500, overflowWrap: 'anywhere' }}>
                                                 {item.label}
                                             </span>
-                                            <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, color: item.id.startsWith('dsa-') ? 'var(--text-tertiary)' : 'var(--text-secondary)', cursor: item.id.startsWith('dsa-') ? 'not-allowed' : 'pointer', width: 'fit-content' }}>
+                                            <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13, color: 'var(--gris)', cursor: item.id.startsWith('dsa-') ? 'not-allowed' : 'pointer', width: 'fit-content' }}>
                                                 <input
                                                     type="checkbox"
                                                     checked={item.required}
@@ -230,6 +223,7 @@ export default function ChecklistManager({ vehicleId, vehicleName, onClose }: Ch
                                                         }
                                                     }}
                                                     disabled={item.id.startsWith('dsa-')}
+                                                    style={{ accentColor: 'var(--encre)' }}
                                                 />
                                                 Obligatoire
                                             </label>
@@ -237,15 +231,11 @@ export default function ChecklistManager({ vehicleId, vehicleName, onClose }: Ch
                                         {!item.id.startsWith('dsa-') && (
                                             <button
                                                 onClick={() => handleDeleteItem(item.id)}
-                                                style={{
-                                                    background: 'none', border: 'none', color: 'var(--status-maintenance)',
-                                                    cursor: 'pointer', padding: 4, opacity: 0.7
-                                                }}
-                                                onMouseOver={e => e.currentTarget.style.opacity = '1'}
-                                                onMouseOut={e => e.currentTarget.style.opacity = '0.7'}
+                                                className="icon-btn"
                                                 title="Supprimer l'item"
+                                                aria-label="Supprimer l'item"
                                             >
-                                                🗑️
+                                                <Trash2 size={18} aria-hidden="true" />
                                             </button>
                                         )}
                                     </div>
@@ -254,10 +244,10 @@ export default function ChecklistManager({ vehicleId, vehicleName, onClose }: Ch
 
                             {/* Add Item Form */}
                             <form onSubmit={handleAddItem} style={{
-                                marginTop: 12, paddingTop: 16, borderTop: '1px dashed var(--border-primary)',
+                                marginTop: 12, paddingTop: 16, borderTop: '1px solid var(--trait)',
                                 display: 'flex', flexDirection: 'column', gap: 12
                             }}>
-                                <span style={{ fontSize: 13, fontWeight: 600 }}>Ajouter un item</span>
+                                <span style={{ fontSize: 14, fontWeight: 600 }}>Ajouter un item</span>
                                 <input
                                     className="form-input"
                                     placeholder="Libellé de la vérification..."
@@ -265,12 +255,13 @@ export default function ChecklistManager({ vehicleId, vehicleName, onClose }: Ch
                                     onChange={e => setNewItemLabel(e.target.value)}
                                     required
                                 />
-                                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                                    <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, cursor: 'pointer' }}>
+                                <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+                                    <label style={{ display: 'flex', alignItems: 'center', gap: 8, minHeight: 44, fontSize: 14, cursor: 'pointer' }}>
                                         <input
                                             type="checkbox"
                                             checked={newItemRequired}
                                             onChange={e => setNewItemRequired(e.target.checked)}
+                                            style={{ width: 18, height: 18, accentColor: 'var(--encre)' }}
                                         />
                                         Bloquant (obligatoire)
                                     </label>
@@ -278,7 +269,6 @@ export default function ChecklistManager({ vehicleId, vehicleName, onClose }: Ch
                                         type="submit"
                                         className="btn btn-primary"
                                         disabled={submitting || !newItemLabel.trim()}
-                                        style={{ padding: '6px 14px', fontSize: 13 }}
                                     >
                                         {submitting ? '...' : 'Ajouter'}
                                     </button>

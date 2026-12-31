@@ -1,6 +1,7 @@
 import { signIn } from "@/auth";
 import { prodDb } from "@/lib/db";
 import { isPreviewLoginEnabled, searchPreviewAccounts, PREVIEW_SEARCH_LIMIT, type PreviewAccount } from "@/lib/previewLogin";
+import styles from "./login.module.css";
 
 /**
  * Sélecteur de compte d'une preview (Server Component, rendu par `/login`).
@@ -28,16 +29,7 @@ export default async function PreviewAccountPicker({ query, callbackUrl, rawCall
     return (
         <section
             aria-labelledby="preview-picker-title"
-            style={{
-                background: 'rgba(234, 179, 8, 0.06)',
-                border: '1px solid rgba(234, 179, 8, 0.3)',
-                borderRadius: 'var(--radius-sm)',
-                padding: '16px 20px',
-                maxWidth: 440,
-                margin: '0 auto 16px auto',
-                width: '100%',
-                textAlign: 'left',
-            }}
+            className={styles.picker}
         >
             <h2 id="preview-picker-title" style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-primary)', margin: '0 0 4px 0' }}>
                 Se connecter avec un compte de la base
@@ -47,7 +39,7 @@ export default async function PreviewAccountPicker({ query, callbackUrl, rawCall
             </p>
             <form method="get" action="/login" role="search" style={{ display: 'flex', gap: 8 }}>
                 {rawCallbackUrl && <input type="hidden" name="callbackUrl" value={rawCallbackUrl} />}
-                <label htmlFor="preview-account-search" style={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0 0 0 0)', whiteSpace: 'nowrap' }}>
+                <label htmlFor="preview-account-search" className="sr-only">
                     Nom ou email
                 </label>
                 <input
@@ -85,19 +77,8 @@ export default async function PreviewAccountPicker({ query, callbackUrl, rawCall
                                 <button
                                     type="submit"
                                     aria-label={`Se connecter en tant que ${a.name}`}
-                                    style={{
-                                        width: '100%',
-                                        display: 'flex',
-                                        flexDirection: 'column',
-                                        alignItems: 'flex-start',
-                                        gap: 2,
-                                        padding: '8px 12px',
-                                        background: 'var(--bg-card)',
-                                        border: '1px solid var(--border-primary)',
-                                        borderRadius: 'var(--radius-sm)',
-                                        cursor: 'pointer',
-                                        textAlign: 'left',
-                                    }}
+                                    className={styles.account}
+                                    style={{ flexDirection: 'column', alignItems: 'flex-start', gap: 2 }}
                                 >
                                     <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-primary)' }}>{a.name}</span>
                                     <span style={{ fontSize: 12, color: 'var(--text-secondary)' }}>

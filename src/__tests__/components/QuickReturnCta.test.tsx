@@ -45,7 +45,7 @@ describe('QuickReturnCta', () => {
     it('un seul véhicule : le libellé le nomme, aria-label explicite', () => {
         const { button } = renderCta({ vehicles: [makeVehicle({ name: 'VL 186' })] });
 
-        expect(button.textContent).toBe('↩️ Rendre VL 186');
+        expect(button.textContent).toBe('Rendre VL 186');
         expect(button.getAttribute('aria-label')).toBe('Rendre le véhicule VL 186');
         expect(button.disabled).toBe(false);
     });
@@ -59,7 +59,7 @@ describe('QuickReturnCta', () => {
             ],
         });
 
-        expect(button.textContent).toBe('↩️ Rendre un véhicule (3)');
+        expect(button.textContent).toBe('Rendre un véhicule (3)');
         expect(button.getAttribute('aria-label')).toBe("Rendre un véhicule (3 en cours d'emprunt)");
         expect(button.textContent).not.toContain('VL 186');
     });
@@ -78,7 +78,7 @@ describe('QuickReturnCta', () => {
         const { onOpen, button } = renderCta({ pending: true });
 
         expect(button.disabled).toBe(true);
-        expect(button.textContent).toBe('↩️ Rendre VL 186');
+        expect(button.textContent).toBe('Rendre VL 186');
 
         await user.click(button);
         expect(onOpen).not.toHaveBeenCalled();

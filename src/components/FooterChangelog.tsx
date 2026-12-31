@@ -1,6 +1,9 @@
 'use client';
 
 import React, { useState, useEffect, ComponentType } from 'react';
+import { CircleX, FileText, X } from 'lucide-react';
+import { stripEmoji } from '@/lib/stripEmoji';
+import styles from './FooterChangelog.module.css';
 
 // Détecte si le navigateur supporte les named capture groups (ES2018)
 // Non supporté sur iOS 12 Safari — react-markdown en dépend via micromark
@@ -22,17 +25,17 @@ function SimpleMarkdown({ content }: { content: string }) {
     while (i < lines.length) {
         const line = lines[i];
         if (line.startsWith('### ')) {
-            elements.push(<h3 key={i} style={{ fontSize: 14, fontWeight: 700, marginTop: 16, marginBottom: 4, color: 'var(--text-primary)' }}>{line.slice(4)}</h3>);
+            elements.push(<h3 key={i}>{line.slice(4)}</h3>);
         } else if (line.startsWith('## ')) {
-            elements.push(<h2 key={i} style={{ fontSize: 16, fontWeight: 700, marginTop: 20, marginBottom: 6, color: 'var(--crf-red)' }}>{line.slice(3)}</h2>);
+            elements.push(<h2 key={i}>{line.slice(3)}</h2>);
         } else if (line.startsWith('# ')) {
-            elements.push(<h1 key={i} style={{ fontSize: 18, fontWeight: 800, marginTop: 24, marginBottom: 8, color: 'var(--text-primary)' }}>{line.slice(2)}</h1>);
+            elements.push(<h1 key={i}>{line.slice(2)}</h1>);
         } else if (line.startsWith('- ') || line.startsWith('* ')) {
-            elements.push(<li key={i} style={{ marginLeft: 16, marginBottom: 2 }}>{line.slice(2)}</li>);
+            elements.push(<li key={i}>{line.slice(2)}</li>);
         } else if (line.trim() === '') {
             elements.push(<br key={i} />);
         } else {
-            elements.push(<p key={i} style={{ marginBottom: 4 }}>{line}</p>);
+            elements.push(<p key={i}>{line}</p>);
         }
         i++;
     }
@@ -71,7 +74,8 @@ export default function FooterChangelog() {
                 const res = await fetch('/api/changelog');
                 if (!res.ok) throw new Error('Failed to fetch changelog');
                 const text = await res.text();
-                setContent(text);
+                // Les anciennes entrées de CHANGELOG.md portent des emojis, que la charte n'affiche plus.
+                setContent(stripEmoji(text));
             } catch (err: unknown) {
                 console.error(err);
                 setError('Impossible de charger le changelog.');
@@ -83,45 +87,34 @@ export default function FooterChangelog() {
 
     return (
         <>
-            <div style={{ marginTop: 8 }}>
-                <button
-                    onClick={openModal}
-                    style={{
-                        background: 'none',
-                        border: 'none',
-                        color: 'var(--text-secondary)',
-                        textDecoration: 'underline',
-                        cursor: 'pointer',
-                        fontSize: '12px',
-                        padding: 0
-                    }}
-                >
+            <div className={styles.version}>
+                <button onClick={openModal}>
                     v{process.env.NEXT_PUBLIC_APP_VERSION}
                 </button>
             </div>
 
             {isOpen && (
-                <div className="modal-overlay" onClick={() => setIsOpen(false)} style={{ zIndex: 9999, backdropFilter: 'blur(5px)' }}>
-                    <div className="modal" onClick={(e) => e.stopPropagation()} style={{ maxWidth: 800, width: '90%', maxHeight: '90vh', overflowY: 'auto' }}>
+                <div className="modal-overlay" onClick={() => setIsOpen(false)} style={{ zIndex: 9999 }}>
+                    <div className={`modal ${styles.modal}`} onClick={(e) => e.stopPropagation()}>
                         <div className="modal-header">
-                            <h2 className="modal-title">📝 Notes de mise à jour (Changelog)</h2>
-                            <button className="modal-close" onClick={() => setIsOpen(false)}>✕</button>
+                            <h2 className="modal-title"><FileText size={18} aria-hidden="true" />Notes de mise à jour (Changelog)</h2>
+                            <button className="modal-close" onClick={() => setIsOpen(false)} aria-label="Fermer"><X size={20} aria-hidden="true" /></button>
                         </div>
-                        <div className="modal-body" style={{ color: 'var(--text-primary)', lineHeight: 1.6 }}>
+                        <div className="modal-body">
                             {loading && (
                                 <div className="loading-container" style={{ padding: 40 }}>
                                     <div className="loading-spinner" />
-                                    <div style={{ marginTop: 12, color: 'var(--text-secondary)', fontSize: 14 }}>Chargement du changelog...</div>
+                                    <div className={styles.loadingText}>Chargement du changelog...</div>
                                 </div>
                             )}
                             {error && (
                                 <div className="empty-state">
-                                    <div style={{ fontSize: 32, marginBottom: 12 }}>❌</div>
+                                    <div className="empty-state-icon"><CircleX size={32} aria-hidden="true" /></div>
                                     <div className="empty-state-title" style={{ color: 'var(--error-text)' }}>{error}</div>
                                 </div>
                             )}
                             {!loading && !error && content && (
-                                <div className="markdown-body" style={{ textAlign: 'left', fontSize: '14px' }}>
+                                <div className={styles.content}>
                                     {ReactMarkdown && remarkGfm
                                         ? <ReactMarkdown remarkPlugins={[remarkGfm]}>{content}</ReactMarkdown>
                                         : <SimpleMarkdown content={content} />

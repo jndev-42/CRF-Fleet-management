@@ -25,7 +25,7 @@ export interface QRStock {
 /**
  * Mouvement en attente dans le panier.
  *
- * ⚠️ `key` et `itemName` sont PUREMENT CLIENT — `key` identifie la ligne dans la
+ * `key` et `itemName` sont PUREMENT CLIENT — `key` identifie la ligne dans la
  * liste, `itemName` sert à l'afficher sans relire le stock. Le schéma Zod de
  * `POST /api/qr-stock/[token]/adjust` est `.strict()` : il REJETTE les clés
  * inconnues au lieu de les dépouiller. Poster un `PendingMovement` tel quel

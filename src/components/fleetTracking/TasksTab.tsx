@@ -1,13 +1,14 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { Plus } from 'lucide-react';
+import { ClipboardList, Plus } from 'lucide-react';
 import { groupTasksByStatus, TASK_STATUSES, todayIso, vehicleTaskLink, type FleetTask, type TaskStatus } from '@/lib/fleetTracking/tasks';
 import TaskColumn from './TaskColumn';
 import TaskModal from './TaskModal';
 import TasksToolbar, { type TasksView } from './TasksToolbar';
 import { TASK_DUE_FILTER } from './tabs';
 import { EMPTY_TASK_FILTERS, useFleetTasks, useTaskOptions, type TaskFilterState } from './useFleetTasks';
+import ErrorAlert from './ErrorAlert';
 import styles from './tasks.module.css';
 
 interface Props {
@@ -108,17 +109,18 @@ export default function TasksTab({ openTaskId, onOpenTask, onChanged, initialFil
                 onCreate={() => setCreating({ status: 'TODO' })}
             />
 
-            {(error || actionError) && <p role="alert" className={styles.error}>{actionError || error}</p>}
+            {(error || actionError) && <ErrorAlert>{actionError || error}</ErrorAlert>}
 
             {loading ? (
                 <div className={styles.board} role="status" aria-label="Chargement des tâches">
                     {TASK_STATUSES.map(s => <div key={s} className={styles.skeleton} />)}
                 </div>
             ) : tasks.length === 0 && !error ? (
-                <div className={styles.empty}>
-                    <p>{filtered ? 'Aucune tâche ne correspond aux filtres.' : 'Aucune tâche pour l’instant'}</p>
+                <div className="empty-state">
+                    <div className="empty-state-icon"><ClipboardList size={32} aria-hidden="true" /></div>
+                    <p className={styles.emptyText}>{filtered ? 'Aucune tâche ne correspond aux filtres.' : 'Aucune tâche pour l’instant'}</p>
                     {!filtered && (
-                        <button type="button" className="btn btn-primary" onClick={() => setCreating({ status: 'TODO' })}>
+                        <button type="button" className="btn btn-secondary" onClick={() => setCreating({ status: 'TODO' })}>
                             <Plus size={16} aria-hidden="true" /> Tâche
                         </button>
                     )}

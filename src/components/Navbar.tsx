@@ -2,7 +2,8 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import Image from 'next/image';
+import { LogOut, Menu, X } from 'lucide-react';
+import LogoCrf from '@/components/LogoCrf';
 import { usePathname } from 'next/navigation';
 import { signOut } from 'next-auth/react';
 import { ThemeToggle } from "@/components/ThemeToggle";
@@ -58,33 +59,14 @@ export default function Navbar({ user }: NavbarProps) {
     return (
         <header className="header" role="banner">
             <a href="#main-content" className="skip-link">Aller au contenu principal</a>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                <Link href="/vehicles" className="header-brand" style={{ gap: '8px' }}>
-                    <Image src="/crf-logo.svg" alt="Croix-Rouge Française" className="header-logo" width={40} height={40} />
-                    <div className="header-title">Martine</div>
+            <div className="header-scope">
+                <Link href="/vehicles" className="header-brand">
+                    <LogoCrf />
+                    <span className="header-title">Martine</span>
                 </Link>
                 {/* Badge environnement Preview */}
-                {isPreview && (
-                    <span style={{
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        padding: '2px 9px',
-                        borderRadius: 99,
-                        fontSize: 11,
-                        fontWeight: 700,
-                        letterSpacing: '0.07em',
-                        textTransform: 'uppercase',
-                        background: 'rgba(234, 179, 8, 0.18)',
-                        color: '#ca8a04',
-                        border: '1px solid rgba(234, 179, 8, 0.4)',
-                        flexShrink: 0,
-                        userSelect: 'none',
-                    }}>
-                        Preview
-                    </span>
-                )}
+                {isPreview && <span className="status-badge attention">Preview</span>}
                 {isMultiUL || hasDtChoice ? (
-                    <div style={{ display: 'flex', alignItems: 'center', alignSelf: 'center', marginTop: '2px' }}>
                         <select
                             className="ul-switcher"
                             value={activeDT ? `dt:${activeDT.id}` : `ul:${activeUL?.id ?? ''}`}
@@ -112,9 +94,8 @@ export default function Navbar({ user }: NavbarProps) {
                                 ))
                             )}
                         </select>
-                    </div>
                 ) : (
-                    <div className="header-subtitle" style={{ alignSelf: 'center', marginTop: '2px', opacity: 0.85 }}>
+                    <div className="header-subtitle">
                         {ulLabel}
                     </div>
                 )}
@@ -124,21 +105,13 @@ export default function Navbar({ user }: NavbarProps) {
                 <>
                     {/* Burger button */}
                     <button
-                        className="burger-btn"
+                        className="icon-btn burger-btn"
                         onClick={() => setIsOpen(!isOpen)}
                         aria-label="Ouvrir le menu de navigation"
                         aria-expanded={isOpen}
                         aria-controls="mobile-nav"
                     >
-                        {isOpen ? (
-                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor" className="w-6 h-6">
-                                <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
-                            </svg>
-                        ) : (
-                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor" className="w-6 h-6">
-                                <path strokeLinecap="round" strokeLinejoin="round" d="M3 12h18M3 6h18M3 18h18" />
-                            </svg>
-                        )}
+                        {isOpen ? <X size={24} aria-hidden="true" /> : <Menu size={24} aria-hidden="true" />}
                     </button>
 
                     {/* Navigation overlay/menu */}
@@ -148,14 +121,11 @@ export default function Navbar({ user }: NavbarProps) {
                         className={`header-nav ${isOpen ? 'open' : ''}`}
                         role="navigation"
                         aria-label="Navigation principale"
-                        aria-hidden={!isOpen}
                     >
                         <div className="nav-header-mobile">
                             <span className="nav-header-title">Menu</span>
-                            <button className="burger-close" onClick={() => setIsOpen(false)}>
-                                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor" className="w-6 h-6">
-                                    <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
-                                </svg>
+                            <button className="icon-btn burger-close" onClick={() => setIsOpen(false)} aria-label="Fermer le menu">
+                                <X size={24} aria-hidden="true" />
                             </button>
                         </div>
                         <Link href="/vehicles" className={`nav-link${pathname.startsWith('/vehicles') || pathname === '/' ? ' active' : ''}`} data-tour="nav-vehicles" onClick={() => setIsOpen(false)} aria-current={pathname.startsWith('/vehicles') || pathname === '/' ? 'page' : undefined}>Véhicules</Link>
@@ -193,12 +163,13 @@ export default function Navbar({ user }: NavbarProps) {
                             <SeasonalThemeToggle />
                             <ThemeToggle />
                             <button
-                                className="btn btn-danger nav-logout-btn"
-                                title={user.email || ''}
+                                className="icon-btn nav-logout-btn"
+                                title={user.email ? `Se déconnecter (${user.email})` : 'Se déconnecter'}
                                 aria-label="Se déconnecter"
                                 onClick={handleSignOut}
                             >
-                                Déconnexion
+                                <LogOut size={20} aria-hidden="true" />
+                                <span className="nav-logout-label">Déconnexion</span>
                             </button>
                         </div>
                     </nav>

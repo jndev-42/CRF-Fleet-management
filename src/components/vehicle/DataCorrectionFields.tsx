@@ -1,5 +1,6 @@
 import type { CSSProperties } from 'react';
-import FuelBar from '@/components/vehicle/FuelBar';
+import { TriangleAlert } from 'lucide-react';
+import FuelBar, { fuelTone } from '@/components/vehicle/FuelBar';
 import { isMileageDecrease } from '@/lib/utils/mileageAnomaly';
 
 interface DataCorrectionFieldsProps {
@@ -49,18 +50,18 @@ export default function DataCorrectionFields({
         <div
             style={{
                 padding: '12px 14px',
-                background: dataIncorrect ? 'var(--status-maintenance-bg)' : 'var(--bg-card)',
+                background: dataIncorrect ? 'var(--attention-fond)' : 'var(--fond)',
                 borderRadius: 'var(--radius-sm)',
-                border: `1px solid ${dataIncorrect ? 'rgba(239,68,68,0.4)' : 'var(--border-primary)'}`,
+                border: `1px solid ${dataIncorrect ? 'var(--attention-texte)' : 'var(--trait)'}`,
                 ...style,
             }}
         >
-            <label style={{ display: 'flex', alignItems: 'center', gap: 10, cursor: 'pointer', fontSize: 14 }}>
+            <label style={{ display: 'flex', alignItems: 'center', gap: 10, minHeight: 28, cursor: 'pointer', fontSize: 14 }}>
                 <input
                     type="checkbox"
                     checked={dataIncorrect}
                     onChange={e => onDataIncorrectChange(e.target.checked)}
-                    style={{ width: 16, height: 16, cursor: 'pointer' }}
+                    style={{ width: 18, height: 18, flexShrink: 0, cursor: 'pointer', accentColor: 'var(--encre)' }}
                 />
                 <span>{connected ? 'Saisir manuellement le kilométrage/carburant' : 'Le kilométrage et/ou le niveau d\'essence est erroné'}</span>
             </label>
@@ -82,8 +83,9 @@ export default function DataCorrectionFields({
                             aria-describedby={decrease ? decreaseId : undefined}
                         />
                         {decrease && (
-                            <div id={decreaseId} className="form-hint" style={{ color: 'var(--error-text)' }}>
-                                ⚠️ Inférieur au kilométrage connu ({knownMileage.toLocaleString('fr-FR')} km) : vérifiez la saisie, le compteur sera corrigé à la baisse.
+                            <div id={decreaseId} className="form-hint" style={{ color: 'var(--danger-texte)' }}>
+                                <TriangleAlert className="icone-texte" aria-hidden="true" />
+                                Inférieur au kilométrage connu ({knownMileage.toLocaleString('fr-FR')} km) : vérifiez la saisie, le compteur sera corrigé à la baisse.
                             </div>
                         )}
                     </div>
@@ -94,7 +96,7 @@ export default function DataCorrectionFields({
                         <input
                             id={fuelId}
                             type="range"
-                            className="fuel-slider"
+                            className={`fuel-slider ${fuelTone(correctedFuel)}`}
                             min={0}
                             max={100}
                             value={correctedFuel}

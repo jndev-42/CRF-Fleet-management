@@ -89,7 +89,7 @@ describe('sendCheckoutAlerts', () => {
         expect(sendPushNotification).toHaveBeenCalledTimes(1);
         const call = vi.mocked(sendPushNotification).mock.calls[0][0];
         expect(call.roles).toEqual(['PRESIDENT', 'RESP_VEHICULE', 'ADMIN']);
-        expect(call.headings.fr).toBe('⚠️ Données incorrectes — VL 186');
+        expect(call.headings.fr).toBe('Données incorrectes — VL 186');
         expect(call.contents.fr).toMatch(/Km : 12.000 → 12.500 km\. Carburant : 40% → 40%\./);
         expect(call).toMatchObject({ url: '/vehicles/VL%20186', ulId: 'ul-lyon', excludeUserId: 'usr-1' });
         expect(call.mail).toEqual({ kind: 'checkout-data-corrected', vehicle: 'VL 186' });

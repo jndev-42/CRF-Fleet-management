@@ -128,7 +128,7 @@ async function deleteHandler(
                     const { notifyUsers } = await import('@/lib/push');
                     await notifyUsers({
                         userIds: [ownerResult.rows[0].id as string],
-                        title: `❌ Réservation annulée`,
+                        title: 'Réservation annulée',
                         message: `${deletedCount} occurrence(s) de votre réservation récurrente de ${vehicleName} (du ${first.toLocaleDateString('fr-FR', { timeZone: 'Europe/Paris' })} au ${last.toLocaleDateString('fr-FR', { timeZone: 'Europe/Paris' })}) ont été annulées.`,
                         mail: { kind: 'recurrence-cancelled', vehicle: vehicleName, slots: deletedCount, start: first, end: last },
                         url: `/vehicles/${encodeURIComponent(vehicleName)}`,
@@ -271,7 +271,7 @@ async function patchHandler(
                 const { notifyUsers } = await import('@/lib/push');
                 await notifyUsers({
                     userIds: [ownerId],
-                    title: `✅ Réservations récurrentes validées`,
+                    title: 'Réservations récurrentes validées',
                     message: `${validated} occurrence(s) de votre réservation récurrente de ${vehicleName} ont été validées.${skipped > 0 ? ` (${skipped} créneau(x) en conflit ignoré(s))` : ''}`,
                     mail: { kind: 'recurrence-validated', vehicle: vehicleName, slots: validated, skipped },
                     url: `/vehicles/${encodeURIComponent(vehicleName)}`,

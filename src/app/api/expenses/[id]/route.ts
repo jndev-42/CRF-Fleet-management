@@ -35,7 +35,7 @@ const updateExpenseReportSchema = z.object({
     validatorSignature: z.union([z.string(), z.any()]).optional().nullable(),
     payerSignature: z.union([z.string(), z.any()]).optional().nullable(),
     receiptKeys: z.array(z.string()).optional(),
-    // ⚠️ `items` DOIT rester `.optional()`. Les actions validate / reject / pay
+    // ATTENTION : `items` DOIT rester `.optional()`. Les actions validate / reject / pay
     // n'envoient jamais de lignes : les rendre requises bloquerait le circuit de
     // paiement sur des notes DÉJÀ SCELLÉES, donc non corrigeables par ré-édition.
     // Seul `budgetId` est requis À L'INTÉRIEUR d'une ligne effectivement fournie.
@@ -388,7 +388,7 @@ async function patchHandler(
                     const { sendPushNotification } = await import('@/lib/push');
                     await sendPushNotification({
                         roles: ['PRESIDENT'],
-                        headings: { fr: `📋 Note de frais à valider`, en: `📋 Expense report pending approval` },
+                        headings: { fr: 'Note de frais à valider', en: 'Expense report pending approval' },
                         contents: {
                             fr: `La note de frais de ${requesterName} (${expenseTotal.toFixed(2)} €) a été validée par le responsable d'activité et attend votre validation.`,
                             en: `Expense report from ${requesterName} (${expenseTotal.toFixed(2)} €) was approved by the activity manager and awaits your approval.`
@@ -406,7 +406,7 @@ async function patchHandler(
                     const { sendPushNotification } = await import('@/lib/push');
                     await sendPushNotification({
                         roles: ['TRESORIER'],
-                        headings: { fr: `💶 Note de frais à payer`, en: `💶 Expense report pending payment` },
+                        headings: { fr: 'Note de frais à payer', en: 'Expense report pending payment' },
                         contents: {
                             fr: `La note de frais de ${requesterName} (${expenseTotal.toFixed(2)} €) a été validée et est en attente de paiement.`,
                             en: `Expense report from ${requesterName} (${expenseTotal.toFixed(2)} €) was approved and is pending payment.`
@@ -424,7 +424,7 @@ async function patchHandler(
 
             await notifyRequester(
                 report, session.user.id,
-                nextStatus === 'valide_respo' ? `✅ Note de frais validée par le responsable` : `✅ Note de frais validée`,
+                nextStatus === 'valide_respo' ? 'Note de frais validée par le responsable' : 'Note de frais validée',
                 nextStatus === 'valide_respo'
                     ? `Votre note de frais a été validée par le responsable d'activité, en attente de la validation du président.`
                     : nextStatus === 'en_attente_paiement'
@@ -481,7 +481,7 @@ async function patchHandler(
 
             await notifyRequester(
                 report, session.user.id,
-                `❌ Note de frais refusée`,
+                'Note de frais refusée',
                 `Votre note de frais a été refusée : ${rejectionComment.trim()}`,
                 { kind: 'expense-rejected' },
             );
@@ -524,7 +524,7 @@ async function patchHandler(
 
             await notifyRequester(
                 report, session.user.id,
-                `💶 Note de frais payée`,
+                'Note de frais payée',
                 `Votre note de frais a été payée.`,
                 { kind: 'expense-paid' },
             );
@@ -689,7 +689,7 @@ async function patchHandler(
                     // D3 : à la soumission, les RESPO et le président de l'UL.
                     await sendPushNotification({
                         roles: ['RESPO', 'PRESIDENT'],
-                        headings: { fr: `📋 Note de frais à valider`, en: `📋 Expense report pending approval` },
+                        headings: { fr: 'Note de frais à valider', en: 'Expense report pending approval' },
                         contents: {
                             fr: `${requesterName} a soumis une note de frais (${finalTotal.toFixed(2)} €) à valider.`,
                             en: `${requesterName} submitted an expense report (${finalTotal.toFixed(2)} €) pending approval.`

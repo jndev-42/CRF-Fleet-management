@@ -106,7 +106,7 @@ export default function VehicleAssignmentControl({
                 onMouseDown={loadUls}
                 onChange={e => handleChange(e.target.value)}
                 aria-busy={loading || saving}
-                style={compact ? { fontSize: 13, padding: '6px 8px' } : undefined}
+                style={compact ? { fontSize: 14 } : undefined}
             >
                 <option value={NONE}>Aucune (géré par la DT)</option>
                 {options.map(ul => (
@@ -114,13 +114,13 @@ export default function VehicleAssignmentControl({
                 ))}
             </select>
             {error && (
-                <div role="alert" style={{ fontSize: 12, color: 'var(--status-maintenance)', marginTop: 4 }}>{error}</div>
+                <div role="alert" style={{ fontSize: 12, color: 'var(--danger-texte)', marginTop: 4 }}>{error}</div>
             )}
             {saved && !error && (
-                <div role="status" style={{ fontSize: 12, color: 'var(--status-available)', marginTop: 4 }}>Attribution enregistrée</div>
+                <div role="status" style={{ fontSize: 12, color: 'var(--succes-texte)', marginTop: 4 }}>Attribution enregistrée</div>
             )}
             {!compact && !error && !saved && (
-                <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 4 }}>
+                <div style={{ fontSize: 12, color: 'var(--gris)', marginTop: 4 }}>
                     L&apos;UL attributaire gère le véhicule au quotidien ; il reste un véhicule de la DT. Enregistré dès le choix.
                 </div>
             )}

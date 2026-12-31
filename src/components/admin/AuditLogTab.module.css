@@ -12,9 +12,8 @@
 }
 
 .filterLabel {
-    font-size: 13px;
-    font-weight: 600;
-    color: var(--text-secondary);
+    font-size: 14px;
+    font-weight: 500;
 }
 
 .filterSelect {
@@ -23,50 +22,46 @@
 }
 
 .help {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    margin: 0;
-    font-size: 12px;
-    color: var(--text-muted);
-}
-
-.error {
-    padding: 10px 12px;
-    border: 1px solid var(--error-border);
-    border-radius: var(--radius-md);
-    background: var(--error-bg);
-    color: var(--error-text);
-    font-size: 13px;
+    font-size: 14px;
+    line-height: 20px;
+    color: var(--gris);
 }
 
 .tableWrapper {
     overflow-x: auto;
-    border: 1px solid var(--border-primary);
+    border: 1px solid var(--trait);
     border-radius: var(--radius-md);
-    background: var(--bg-card);
+    background: var(--fond);
 }
 
 .table {
+    /* En dessous, le tableau défile : les adresses ne se coupent plus en morceaux. */
+    min-width: 800px;
     width: 100%;
     border-collapse: collapse;
-    font-size: 13px;
-    color: var(--text-primary);
+    font-size: 14px;
+    line-height: 20px;
+    color: var(--encre);
 }
 
 .table th {
     text-align: left;
-    padding: 10px 12px;
-    font-weight: 600;
-    color: var(--text-secondary);
-    background: var(--bg-secondary);
-    border-bottom: 1px solid var(--border-primary);
+    padding: 8px 12px;
+    font-family: var(--police-section);
+    font-size: 13px;
+    line-height: 18px;
+    font-weight: 400;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    color: var(--encre);
+    background: var(--fond-sourd);
+    border-bottom: 1px solid var(--trait);
     white-space: nowrap;
 }
 
 .table td {
     padding: 10px 12px;
-    border-bottom: 1px solid var(--border-primary);
+    border-bottom: 1px solid var(--trait);
     vertical-align: top;
 }
 
@@ -74,13 +69,9 @@
     border-bottom: none;
 }
 
-.failedRow {
-    background: var(--error-bg);
-}
-
 .date {
     white-space: nowrap;
-    color: var(--text-secondary);
+    color: var(--gris);
 }
 
 .actor {
@@ -89,57 +80,26 @@
 
 .meta {
     font-size: 12px;
-    color: var(--text-secondary);
+    color: var(--gris);
     overflow-wrap: anywhere;
 }
 
-.resource {
-    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-    font-size: 12px;
-    overflow-wrap: anywhere;
-}
-
-.status {
-    display: inline-block;
-    padding: 2px 8px;
-    border-radius: var(--radius-sm);
-    font-size: 12px;
-    font-weight: 600;
+.table .meta {
     white-space: nowrap;
 }
 
-.statusOk {
-    background: var(--status-available-bg);
-    color: var(--status-available);
-}
-
-.statusFailed {
-    background: var(--error-bg);
-    color: var(--error-text);
-    border: 1px solid var(--error-border);
+.resource {
+    font-family: var(--police-plaque);
+    font-size: 12px;
+    overflow-wrap: anywhere;
 }
 
 .empty {
     text-align: center;
-    color: var(--text-muted);
+    color: var(--gris);
     padding: 24px 12px;
 }
 
 .refresh {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
     margin-left: auto;
-}
-
-.mcpBadge {
-    display: inline-block;
-    padding: 1px 6px;
-    border-radius: var(--radius-sm);
-    background: var(--bg-secondary);
-    border: 1px solid var(--border-primary);
-    color: var(--text-primary);
-    font-size: 11px;
-    font-weight: 700;
-    letter-spacing: 0.03em;
 }

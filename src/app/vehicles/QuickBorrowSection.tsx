@@ -87,7 +87,7 @@ export default function QuickBorrowSection({
     }
 
     return (
-        <div className={styles.section}>
+        <div>
             <QuickBorrowCta
                 state={ctaState.state}
                 message={ctaState.message}

@@ -50,11 +50,11 @@ export default function Step3Supplies({ supplies, onSupplyChange }: Step3Props) 
                             aria-expanded={isOpen}
                         >
                             <span className={styles.accordionTitle}>
-                                {isOpen ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
+                                {isOpen ? <ChevronDown size={16} aria-hidden="true" /> : <ChevronRight size={16} aria-hidden="true" />}
                                 {def.label}
                             </span>
                             {total > 0 && (
-                                <span className={styles.accordionBadge}>{total} unité{total > 1 ? 's' : ''}</span>
+                                <span className={`vehicle-type-badge ${styles.accordionCount}`}>{total} unité{total > 1 ? 's' : ''}</span>
                             )}
                         </button>
 

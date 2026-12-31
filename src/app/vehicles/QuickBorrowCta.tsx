@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { KeyRound } from 'lucide-react';
 import type { BorrowCtaState } from '@/lib/vehicleBorrowEligibility';
 import styles from './QuickBorrow.module.css';
 
@@ -35,9 +36,10 @@ export default function QuickBorrowCta({ state, message, eligibleCount, onOpen }
                 disabled={disabled}
                 aria-label="Emprunter un véhicule"
             >
+                <KeyRound size={18} aria-hidden="true" />
                 {state === 'LOADING'
-                    ? '🚗 Emprunter…'
-                    : `🚗 Emprunter (${eligibleCount} dispo)`}
+                    ? 'Emprunter…'
+                    : `Emprunter (${eligibleCount} dispo)`}
             </button>
 
             {state === 'NONE_ELIGIBLE' && (

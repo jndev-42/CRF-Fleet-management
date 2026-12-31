@@ -1,7 +1,7 @@
 /**
  * Client de fetch Renault Connect (Gigya → Kamereon).
  *
- * ⚠️ **Ce module ne connaît pas le domaine.** Il ne lit ni `Vehicle`, ni
+ * ATTENTION : **Ce module ne connaît pas le domaine.** Il ne lit ni `Vehicle`, ni
  * `VehicleConnection`, ni `BrandCredential`, et n'écrit **aucun statut** : sa
  * seule écriture est le cache de session, explicitement non fatale. La
  * résolution du contexte de connexion et l'écriture de `status`/`lastError`
@@ -10,12 +10,12 @@
  * sept routes dont un cron — contraire au contrat « errors are non-fatal in
  * most contexts » documenté dans `src/lib/CLAUDE.md`.
  *
- * ⚠️ **Aucun compte n'est lu dans l'environnement.** Les identifiants arrivent
+ * ATTENTION : **Aucun compte n'est lu dans l'environnement.** Les identifiants arrivent
  * par `ConnectionContext`, porté par la donnée. Seule `GIGYA_API_KEY` reste en
  * variable d'environnement : c'est une constante de configuration marque à
  * valeur publique, pas un secret par compte.
  *
- * ⚠️ Aucun log de ce module ne contient `password`, `login_token` ni `idToken`.
+ * ATTENTION : Aucun log de ce module ne contient `password`, `login_token` ni `idToken`.
  */
 import { GigyaApi, KamereonApi } from '@remscodes/renault-api';
 import { db } from '@/lib/db';

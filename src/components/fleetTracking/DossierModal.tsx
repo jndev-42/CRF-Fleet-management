@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, type FormEvent } from 'react';
-import { Pin, PinOff } from 'lucide-react';
+import { Pin, PinOff, X } from 'lucide-react';
 import { MAX_DOSSIER_DESCRIPTION, MAX_DOSSIER_TITLE, type FleetDossier } from '@/lib/fleetTracking/dossiers';
 import type { LinkTarget } from '@/lib/fleetTracking/tasks';
 import VehicleChecklist from './VehicleChecklist';
@@ -9,6 +9,7 @@ import { DOSSIERS_URL } from './useFleetDossiers';
 import { readError } from './useFleetContacts';
 import { useUlVehicles } from './useFleetTasks';
 import { useModalFocus } from './useModalFocus';
+import ErrorAlert from './ErrorAlert';
 import styles from './tasks.module.css';
 
 interface Props {
@@ -79,7 +80,7 @@ export default function DossierModal({ dossier, vehicles: provided, initialVehic
             <div ref={dialogRef} className={`modal ${styles.modal}`} role="dialog" aria-modal="true" aria-labelledby="dossier-modal-title" onClick={e => e.stopPropagation()}>
                 <div className="modal-header">
                     <h2 id="dossier-modal-title" className="modal-title">{dossier ? 'Modifier le dossier' : 'Nouveau dossier'}</h2>
-                    <button type="button" className="modal-close" onClick={requestClose} disabled={saving} aria-label="Fermer la modale">✕</button>
+                    <button type="button" className="modal-close" onClick={requestClose} disabled={saving} aria-label="Fermer la modale"><X size={20} aria-hidden="true" /></button>
                 </div>
                 <form onSubmit={e => void handleSubmit(e)} noValidate>
                     <div className="modal-body">
@@ -99,7 +100,7 @@ export default function DossierModal({ dossier, vehicles: provided, initialVehic
                             <textarea id="dossier-description" className="form-input" rows={4} value={description}
                                 maxLength={MAX_DOSSIER_DESCRIPTION} onChange={e => setDescription(e.target.value)} />
                         </div>
-                        {error && <p role="alert" className={styles.error}>{error}</p>}
+                        {error && <ErrorAlert>{error}</ErrorAlert>}
                     </div>
                     <div className="modal-footer">
                         <button type="button" className="btn btn-secondary" onClick={requestClose} disabled={saving}>Annuler</button>

@@ -18,10 +18,10 @@ interface Props {
 /** Carte « Prochaines actions » : les premières tâches non terminées, dans l'ordre de priorité. */
 export default function NextActions({ tasks, total, today, onComplete, onEdit, onShowAll }: Props) {
     return (
-        <section className={`card ${styles.panel}`} aria-labelledby="overview-next-actions">
+        <section className={`detail-card ${styles.panel}`} aria-labelledby="overview-next-actions">
             <div className={styles.panelHead}>
                 <h3 id="overview-next-actions" className={styles.panelTitle}>Prochaines actions</h3>
-                {total > 0 && <span className={`${taskStyles.pill} ${styles.pillInfo}`}>{total} à suivre</span>}
+                {total > 0 && <span className="vehicle-type-badge">{total} à suivre</span>}
             </div>
             {tasks.length === 0 ? (
                 <p className={`${taskStyles.dim} ${styles.emptyLine}`}>Aucune action à suivre pour l’instant.</p>

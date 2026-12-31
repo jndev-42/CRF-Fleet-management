@@ -1,5 +1,7 @@
 import { useState, type ReactNode } from 'react';
+import { Camera, CameraOff, Check, CircleCheck, Hourglass, Route, X } from 'lucide-react';
 import PhotoViewer from '@/components/PhotoViewer';
+import StatusBadge from '@/components/ui/StatusBadge';
 import type { LogbookTripDetail, LogbookTripSide } from '@/lib/logbook/types';
 import { desinfLabel, duration, longDay, number, plural, shortDay, time } from './format';
 import { LinkedIncident } from './IncidentDetail';
@@ -10,7 +12,7 @@ const PROBLEM = 'Problème signalé';
 function Section({ title, children }: { title: string; children: ReactNode }) {
     return (
         <section className={styles.section}>
-            <h3 className="trip-detail-label">{title}</h3>
+            <h3 className="detail-card-title">{title}</h3>
             {children}
         </section>
     );
@@ -22,7 +24,7 @@ export default function TripDetail({ trip }: { trip: LogbookTripDetail }) {
     const ongoing = !trip.in.at;
     const mission = [trip.missionType, trip.missionName].filter(Boolean).join(', ') || '—';
     const facts = [mission, duration(trip.out.at, trip.in.at), trip.distanceKm !== null ? `${number(trip.distanceKm)} km` : null];
-    const pending = trip.pendingValidation && <span className={styles.sub}>⏳ Vérification…</span>;
+    const pending = trip.pendingValidation && <span className={styles.sub}><Hourglass className="icone-texte" aria-hidden="true" />Vérification…</span>;
     const percent = (v: number | null) => (v === null ? '—' : `${v} %`);
     const condition = (side: LogbookTripSide) =>
         side.condition === PROBLEM ? <span className={styles.problem}>{PROBLEM}</span> : side.condition ?? '—';
@@ -41,7 +43,7 @@ export default function TripDetail({ trip }: { trip: LogbookTripDetail }) {
         <>
             <div className={styles.detailHead}>
                 <h2 className={styles.detailTitle}>{longDay(trip.out.at)}</h2>
-                <span className={`status-badge ${ongoing ? 'inuse' : 'available'}`}>{ongoing ? 'En cours' : 'Terminé'}</span>
+                <StatusBadge tone={ongoing ? 'attente' : 'succes'} icon={ongoing ? Route : CircleCheck}>{ongoing ? 'En cours' : 'Terminé'}</StatusBadge>
             </div>
             <p className={styles.summary}>
                 {facts.filter(Boolean).join(' · ')}<br />
@@ -89,10 +91,10 @@ export default function TripDetail({ trip }: { trip: LogbookTripDetail }) {
 
             {(trip.photosRef || trip.parkingPhoto || trip.out.withoutPhoto || trip.in.withoutPhoto) && (
                 <Section title="Photos">
-                    {trip.out.withoutPhoto && <p>📷 Départ sans photo</p>}
-                    {trip.in.withoutPhoto && <p>📷 Retour sans photo</p>}
+                    {trip.out.withoutPhoto && <p><CameraOff className="icone-texte" aria-hidden="true" />Départ sans photo</p>}
+                    {trip.in.withoutPhoto && <p><CameraOff className="icone-texte" aria-hidden="true" />Retour sans photo</p>}
                     {trip.photosRef && (
-                        <button type="button" className={`btn btn-secondary ${styles.action}`} onClick={() => setShowPhotos(true)}>Voir les photos</button>
+                        <button type="button" className={`btn btn-secondary btn-sm ${styles.action}`} onClick={() => setShowPhotos(true)}><Camera size={16} aria-hidden="true" />Voir les photos</button>
                     )}
                     {trip.parkingPhoto && (
                         // eslint-disable-next-line @next/next/no-img-element -- ancienne photo en data URL, non optimisable par next/image
@@ -119,7 +121,8 @@ function ChecklistSection({ trip }: { trip: LogbookTripDetail }) {
                 <ul className={styles.checklist}>
                     {ordered.map(p => (
                         <li key={`${p.side}-${p.id}`} className={p.checked ? undefined : styles.problem}>
-                            <span aria-hidden="true">{p.checked ? '✓' : '✗'}</span> {p.side} : {p.label}
+                            {p.checked ? <Check className="icone-texte" aria-hidden="true" /> : <X className="icone-texte" aria-hidden="true" />}
+                            {p.side} : {p.label}
                             <span className={styles.srOnly}>{p.checked ? ' (coché)' : ' (non coché)'}</span>
                         </li>
                     ))}

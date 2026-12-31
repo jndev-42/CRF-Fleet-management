@@ -11,6 +11,7 @@ import DossierModal from './DossierModal';
 import DossierTasks from './DossierTasks';
 import TaskAttachments from './TaskAttachments';
 import { DOSSIERS_URL, useDossierDetail } from './useFleetDossiers';
+import ErrorAlert from './ErrorAlert';
 import styles from './dossiers.module.css';
 import taskStyles from './tasks.module.css';
 
@@ -40,7 +41,7 @@ export default function DossierDetail({ dossierId, vehicles, assignees, onBack, 
     );
 
     if (load.state === 'loading') return <div>{back}<p role="status" className={taskStyles.dim}>Chargement du dossier…</p></div>;
-    if (load.state === 'error') return <div>{back}<p role="alert" className={taskStyles.error}>{load.message}</p></div>;
+    if (load.state === 'error') return <div>{back}<ErrorAlert>{load.message}</ErrorAlert></div>;
 
     const dossier = load.dossier;
     const replace = (next: FleetDossierDetail) => {

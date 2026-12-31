@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { Link2Off } from 'lucide-react';
 import { mailCategoryLabel } from '@/lib/mail/categories';
 import { verifyUnsubscribeToken } from '@/lib/mail/unsubscribe';
 import UnsubscribeForm from './UnsubscribeForm';
@@ -19,18 +20,21 @@ export default async function UnsubscribePage({ searchParams }: { searchParams: 
     const claims = verifyUnsubscribeToken(token);
 
     return (
-        <div className="page-container" style={{ maxWidth: 520, margin: '0 auto', padding: '24px 16px' }}>
-            <h1 className="page-title" style={{ marginBottom: 20 }}>Ne plus recevoir de mails</h1>
-            <div className="detail-card" style={{ padding: 20 }}>
-                {claims && typeof token === 'string' ? (
+        <div className="page-container" style={{ maxWidth: 520, margin: '0 auto' }}>
+            <h1 className="page-title" style={{ marginBottom: 16 }}>Ne plus recevoir de mails</h1>
+            {claims && typeof token === 'string' ? (
+                <div className="detail-card">
                     <UnsubscribeForm token={token} categoryLabel={mailCategoryLabel(claims.category)} />
-                ) : (
-                    <p role="alert" style={{ margin: 0, lineHeight: 1.6 }}>
+                </div>
+            ) : (
+                <div role="alert" className="alerte attention">
+                    <Link2Off size={18} aria-hidden="true" />
+                    <p>
                         Ce lien n’est pas valable : il est incomplet ou trop ancien. Vous pouvez régler vos mails dans
                         Martine : ouvrez la cloche, puis « Réglages des mails ».
                     </p>
-                )}
-            </div>
+                </div>
+            )}
         </div>
     );
 }

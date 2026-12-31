@@ -4,6 +4,7 @@ import { Suspense, useRef, useState } from 'react';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { useSession } from 'next-auth/react';
+import { CircleX, Info } from 'lucide-react';
 import { canManageVehicles, hasDTRole, isDriverRole, isSuperAdmin } from '@/lib/roles';
 import { driverOnlyRoles } from '@/lib/dt/driverRoles';
 
@@ -141,7 +142,7 @@ function VehicleDetailPageContent() {
     if (!vehicle) {
         return (
             <div className="empty-state">
-                <div className="empty-state-icon">❌</div>
+                <div className="empty-state-icon"><CircleX size={32} aria-hidden="true" /></div>
                 <div className="empty-state-title">Véhicule non trouvé</div>
                 <Link href="/" className="btn btn-primary" style={{ marginTop: 16 }}>
                     Retour au dashboard
@@ -191,23 +192,11 @@ function VehicleDetailPageContent() {
             </Link>
 
             {isDtView && (
-                <div style={{
-                    padding: '12px 16px',
-                    marginBottom: 20,
-                    background: 'rgba(139, 92, 246, 0.12)',
-                    border: '1px solid rgba(139, 92, 246, 0.3)',
-                    borderRadius: 'var(--radius-md)',
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: 12,
-                    color: 'var(--text-primary)',
-                }}>
-                    <span style={{ fontSize: 22 }}>ℹ️</span>
+                <div className="alerte info" style={{ marginBottom: 24 }}>
+                    <Info size={20} aria-hidden="true" />
                     <div>
-                        <strong style={{ display: 'block', fontSize: 14 }}>Mode Vue globale (Lecture seule)</strong>
-                        <span style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
-                            Vous consultez ce véhicule en mode lecture seule dans le cadre de la vue globale. Les actions d&apos;emprunt, restitution et modifications sont désactivées.
-                        </span>
+                        <strong style={{ display: 'block' }}>Mode Vue globale (Lecture seule)</strong>
+                        Vous consultez ce véhicule en mode lecture seule dans le cadre de la vue globale. Les actions d&apos;emprunt, restitution et modifications sont désactivées.
                     </div>
                 </div>
             )}

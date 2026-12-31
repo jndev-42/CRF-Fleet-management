@@ -1,5 +1,6 @@
 'use client';
 
+import { TriangleAlert } from 'lucide-react';
 import type { MissionFormData } from '../MissionWizard';
 import styles from '../MissionWizard.module.css';
 import SignedReportPhotoPanel from './SignedReportPhotoPanel';
@@ -64,7 +65,10 @@ export default function Step7SignedReport({
                 />
             )}
             {mode === 'NONE' && (
-                <div className={styles.warningBox} role="alert">{NO_REPORT_WARNING}</div>
+                <div className="alerte attention" role="alert">
+                    <TriangleAlert size={18} aria-hidden="true" />
+                    <span>{NO_REPORT_WARNING}</span>
+                </div>
             )}
         </div>
     );

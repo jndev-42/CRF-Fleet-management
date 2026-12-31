@@ -1,0 +1,102 @@
+.entete {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 16px;
+}
+
+.entete p {
+    margin-top: 4px;
+}
+
+.vide {
+    margin-bottom: 16px;
+}
+
+.liste,
+.carte,
+.formulaire {
+    display: grid;
+    gap: 12px;
+}
+
+.formulaire {
+    gap: 16px;
+}
+
+.badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 8px;
+}
+
+.titre {
+    font-weight: 600;
+}
+
+.message {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.lien {
+    margin-top: 4px;
+    overflow-wrap: anywhere;
+}
+
+.lien a {
+    color: var(--encre);
+}
+
+.pied {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 16px;
+}
+
+.auteur {
+    font-size: 12px;
+    line-height: 18px;
+    color: var(--gris);
+}
+
+.actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.deux {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+    gap: 16px;
+}
+
+.portee {
+    display: grid;
+    gap: 8px;
+    padding: 4px 12px 12px;
+    border: 1px solid var(--trait);
+    border-radius: var(--radius-md);
+}
+
+.case {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+    font-size: 15px;
+    line-height: 20px;
+    cursor: pointer;
+}
+
+.case input {
+    width: 18px;
+    height: 18px;
+    flex: none;
+    accent-color: var(--encre);
+}

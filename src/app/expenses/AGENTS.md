@@ -56,6 +56,6 @@ Errors use `alert()` for action failures and `console.error` for fetch failures 
 - `@/components/expenses/ExpenseForm` — create/edit form (owns `POST`/`PUT`)
 - `@/components/expenses/ElectronicSignatureModal` — validator signature capture, exports `SignatureData`
 - `GET /api/expenses?scope=my|ul&includeProcessed=`, `PATCH /api/expenses/{id}`, `DELETE /api/expenses/{id}`, `GET /api/expenses/{id}/pdf`
-- Global CSS: `expenses-container`, `expenses-grid`, `expense-scope-tabs`, `expense-scope-btn`, `modal-overlay`, `modal`
+- Styles: `expenses.module.css`, plus the global classes `tab-btn`, `modal-overlay`, `modal`
 
 <!-- MANUAL: Any manually added notes below this line are preserved on regeneration -->

@@ -1,15 +1,22 @@
 import React from 'react';
+import { Camera, CameraOff, CircleCheck, Hourglass, Pencil, Route, Siren, Trash2 } from 'lucide-react';
+import StatusBadge from '@/components/ui/StatusBadge';
 import { Trip, Vehicle } from '@/app/vehicles/[id]/types';
 import { formatDate } from '@/app/vehicles/[id]/utils';
 import { canManageVehicles } from '@/lib/roles';
 import { isR2Ref } from '@/lib/media/refs';
-import { displayDesinfType, NO_DESINF } from '@/lib/desinfOnReturn';
+import { displayDesinfType, desinfTypeLabel, NO_DESINF } from '@/lib/desinfOnReturn';
+import { desinfBadge } from './desinfBadge';
+import styles from './TripItem.module.css';
 
-/** Badge et couleur du type de désinfection d'un trajet. */
-function desinfStyle(type: string): { color: string; background: string; badge: string; label: string } {
-    if (type === NO_DESINF) return { color: 'var(--text-secondary)', background: 'var(--bg-secondary)', badge: '🚫 Pas de désinf.', label: '🚫 Pas de désinf.' };
-    if (type === 'complète') return { color: 'var(--status-available)', background: 'rgba(16, 185, 129, 0.12)', badge: '✨ Désinf. complète', label: '✨ Complète' };
-    return { color: '#3B82F6', background: 'rgba(59, 130, 246, 0.1)', badge: '🧼 Désinf. simple', label: '🧼 Simple' };
+/** Relevé Renault pas encore confirmé. */
+function PendingValidation() {
+    return (
+        <span title="Validation des données auprès de Renault en cours..." className={styles.pending}>
+            <Hourglass size={12} aria-hidden="true" />
+            Vérification...
+        </span>
+    );
 }
 
 interface TripItemProps {
@@ -26,78 +33,51 @@ interface TripItemProps {
  */
 export default function TripItem({ trip, vehicle, userRoles, onDelete, onViewPhotos, onEditCheckOut }: TripItemProps) {
     const isAdmin = canManageVehicles(userRoles);
-    // Trajet rendu seulement : mission « Désinfection » affichée « complète » ; « aucune » = retour sans désinfection.
+    // Trajet rendu seulement : mission « Désinfection » affichée « trimestrielle » ; « aucune » = retour sans désinfection.
     const desinfType = trip.checkInAt ? displayDesinfType(trip.missionType, trip.desinfType) : null;
-    const desinf = desinfType ? desinfStyle(desinfType) : null;
+    const desinf = desinfType ? { ...desinfBadge(desinfType), label: desinfTypeLabel(desinfType) } : null;
     return (
         <div className={`trip-item ${!trip.checkInAt ? 'active' : ''}`}>
-            <div className="trip-header">
-                <div>
-                    <span className="trip-driver">🧑‍✈️ {trip.driverName} {trip.secondDriverName ? ` & ${trip.secondDriverName}` : ''}</span>
-                    <span style={{ marginLeft: 12, fontSize: 13, color: 'var(--text-secondary)' }}>
-                        {trip.missionType}{trip.missionName ? ` — ${trip.missionName}` : ''}
-                    </span>
-                    {trip.missionLeadName && (
-                        <span style={{ marginLeft: 12, fontSize: 13, color: 'var(--text-secondary)' }}>
-                            Responsable : {trip.missionLeadName}
-                        </span>
-                    )}
-                    {trip.photosSkipped && (
-                        <span style={{ marginLeft: 12, fontSize: 13, color: 'var(--text-secondary)' }}>
-                            📷 Départ sans photo
-                        </span>
-                    )}
-                    {trip.photosSkippedIn && (
-                        <span style={{ marginLeft: 12, fontSize: 13, color: 'var(--text-secondary)' }}>
-                            📷 Retour sans photo
-                        </span>
-                    )}
-                    {desinf && (
-                        <span style={{
-                            marginLeft: 10,
-                            fontSize: 12,
-                            fontWeight: 600,
-                            padding: '2px 8px',
-                            borderRadius: 99,
-                            background: desinf.background,
-                            color: desinf.color,
-                        }}>
-                            {desinf.badge}
-                        </span>
-                    )}
+            <div className={styles.head}>
+                <div className={styles.identity}>
+                    <div className={styles.driver}>{[trip.driverName, trip.secondDriverName].filter(Boolean).join(' & ')}</div>
+                    <div className={styles.mission}>{trip.missionType}{trip.missionName ? ` — ${trip.missionName}` : ''}</div>
+                    {trip.missionLeadName && <div className={styles.lead}>Responsable : {trip.missionLeadName}</div>}
                 </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                    <span className={`status-badge ${trip.checkInAt ? 'available' : 'inuse'}`}>
-                        {trip.checkInAt ? 'Terminé' : 'En cours'}
-                    </span>
-                    {!trip.checkInAt && isAdmin && onEditCheckOut && (
+                {isAdmin && (
+                    <div className={styles.actions}>
+                        {!trip.checkInAt && onEditCheckOut && (
+                            <button
+                                className="icon-btn"
+                                title="Modifier les informations de la prise du véhicule"
+                                aria-label="Modifier les informations de la prise du véhicule"
+                                onClick={() => onEditCheckOut(trip)}
+                            >
+                                <Pencil size={18} aria-hidden="true" />
+                            </button>
+                        )}
                         <button
-                            title="Modifier les informations de la prise du véhicule"
-                            style={{
-                                background: 'none', border: 'none', cursor: 'pointer', fontSize: 14,
-                                padding: '4px', opacity: 0.8
-                            }}
-                            onClick={() => onEditCheckOut(trip)}
-                        >
-                            ✏️
-                        </button>
-                    )}
-                    {isAdmin && (
-                        <button
+                            className="icon-btn"
                             title="Supprimer cette sortie"
-                            style={{
-                                background: 'none', border: 'none', cursor: 'pointer', fontSize: 14,
-                                padding: '4px', opacity: 0.6
-                            }}
+                            aria-label="Supprimer cette sortie"
                             onClick={() => onDelete(trip.id)}
                         >
-                            🗑️
+                            <Trash2 size={18} aria-hidden="true" />
                         </button>
-                    )}
-                </div>
+                    </div>
+                )}
             </div>
 
-            <div className="trip-details">
+            <div className={styles.badges}>
+                <StatusBadge tone={trip.checkInAt ? 'succes' : 'attente'} icon={trip.checkInAt ? CircleCheck : Route}>
+                    {trip.checkInAt ? 'Terminé' : 'En cours'}
+                </StatusBadge>
+                {desinf && <StatusBadge tone={desinf.tone} icon={desinf.icon}>{desinfType === NO_DESINF ? desinf.label : `Désinf. : ${desinf.label}`}</StatusBadge>}
+                {trip.photosSkipped && <StatusBadge tone="neutre" icon={CameraOff}>Départ sans photo</StatusBadge>}
+                {trip.photosSkippedIn && <StatusBadge tone="neutre" icon={CameraOff}>Retour sans photo</StatusBadge>}
+            </div>
+
+            <div className={styles.facts}>
                 <div className="trip-detail-item">
                     <span className="trip-detail-label">Départ</span>
                     <span className="trip-detail-value">{formatDate(trip.checkOutAt)}</span>
@@ -118,14 +98,7 @@ export default function TripItem({ trip, vehicle, userRoles, onDelete, onViewPho
                         {trip.mileageIn ? (
                             <>
                                 {trip.mileageIn.toLocaleString('fr-FR')} km
-                                {trip.renaultDataValidated === 0 && trip.checkInAt && (
-                                    <span
-                                        title="Validation des données auprès de Renault en cours..."
-                                        style={{ marginLeft: 6, fontSize: 11, color: 'var(--text-secondary)' }}
-                                    >
-                                        ⏳ Vérification...
-                                    </span>
-                                )}
+                                {trip.renaultDataValidated === 0 && trip.checkInAt && <PendingValidation />}
                             </>
                         ) : '—'}
                     </span>
@@ -140,14 +113,7 @@ export default function TripItem({ trip, vehicle, userRoles, onDelete, onViewPho
                         {trip.fuelIn !== null ? (
                             <>
                                 {trip.fuelIn}%
-                                {trip.renaultDataValidated === 0 && trip.checkInAt && (
-                                    <span
-                                        title="Validation des données auprès de Renault en cours..."
-                                        style={{ marginLeft: 6, fontSize: 11, color: 'var(--text-secondary)' }}
-                                    >
-                                        ⏳ Vérification...
-                                    </span>
-                                )}
+                                {trip.renaultDataValidated === 0 && trip.checkInAt && <PendingValidation />}
                             </>
                         ) : '—'}
                     </span>
@@ -172,13 +138,7 @@ export default function TripItem({ trip, vehicle, userRoles, onDelete, onViewPho
                     <div className="trip-detail-item">
                         <span className="trip-detail-label">Désinfection</span>
                         <span className="trip-detail-value">
-                            {desinf ? (
-                                <span style={{ fontWeight: 600, color: desinf.color }}>
-                                    {desinf.label}
-                                </span>
-                            ) : (
-                                'Effectuée'
-                            )}
+                            <span>{desinf ? desinf.label : 'Effectuée'}</span>
                             {trip.desinfLotNumber ? ` (Lot ${trip.desinfLotNumber})` : ''}
                         </span>
                     </div>
@@ -187,64 +147,33 @@ export default function TripItem({ trip, vehicle, userRoles, onDelete, onViewPho
 
 
             {trip.incident && (
-                <div
-                    style={{
-                        marginTop: 12,
-                        padding: '10px 14px',
-                        background: 'var(--status-maintenance-bg)',
-                        borderRadius: 'var(--radius-sm)',
-                        border: '1px solid rgba(239, 68, 68, 0.3)',
-                        fontSize: 13,
-                        color: 'var(--status-maintenance)',
-                    }}
-                >
-                    ⚠️ <strong>Incident :</strong> {trip.incident}
+                <div className={`alerte danger ${styles.incident}`}>
+                    <Siren size={18} aria-hidden="true" />
+                    <div><strong>Incident :</strong> {trip.incident}</div>
                 </div>
             )}
 
             {(trip.commentsOut || trip.commentsIn) && (
-                <div
-                    style={{
-                        marginTop: 12,
-                        paddingTop: 12,
-                        borderTop: '1px solid var(--border-primary)',
-                        fontSize: 13,
-                        color: 'var(--text-secondary)',
-                    }}
-                >
-                    {trip.commentsOut && <div>📝 <strong>Avant :</strong> {trip.commentsOut}</div>}
-                    {trip.commentsIn && <div style={{ marginTop: 4 }}>📝 <strong>Après :</strong> {trip.commentsIn}</div>}
+                <div className={styles.comments}>
+                    {trip.commentsOut && <div><strong>Avant :</strong> {trip.commentsOut}</div>}
+                    {trip.commentsIn && <div><strong>Après :</strong> {trip.commentsIn}</div>}
                 </div>
             )}
 
             {trip.parkingPhoto && (
-                <div style={{ marginTop: 12 }}>
-                    {/* eslint-disable-next-line @next/next/no-img-element -- legacy data URL from upload;
-                        not a static asset, cannot be optimized by next/image */}
-                    <img
-                        src={trip.parkingPhoto}
-                        alt="Photo stationnement"
-                        style={{
-                            maxWidth: '100%',
-                            maxHeight: 200,
-                            borderRadius: 'var(--radius-sm)',
-                            border: '1px solid var(--border-primary)',
-                        }}
-                    />
-                </div>
+                // eslint-disable-next-line @next/next/no-img-element -- legacy data URL from upload; not a static asset, cannot be optimized by next/image
+                <img src={trip.parkingPhoto} alt="Photo stationnement" className={styles.photo} />
             )}
 
             {/* Référence non R2 (id Drive résiduel) : aucune photo. */}
             {isR2Ref(trip.driveFolderId) && (
-                <div style={{ marginTop: 12 }}>
-                    <button
-                        className="btn btn-secondary"
-                        style={{ fontSize: 13, padding: '6px 12px' }}
-                        onClick={() => onViewPhotos(trip.driveFolderId as string)}
-                    >
-                        📸 Voir les photos
-                    </button>
-                </div>
+                <button
+                    className={`btn btn-secondary btn-sm ${styles.photosBtn}`}
+                    onClick={() => onViewPhotos(trip.driveFolderId as string)}
+                >
+                    <Camera size={16} aria-hidden="true" />
+                    Voir les photos
+                </button>
             )}
         </div>
     );

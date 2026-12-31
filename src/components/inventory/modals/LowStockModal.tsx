@@ -1,9 +1,10 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Truck } from 'lucide-react';
+import { ChevronRight, CircleCheck, Package, TriangleAlert, Truck, X } from 'lucide-react';
+import StatusBadge from '@/components/ui/StatusBadge';
 import { useEscapeKey } from '@/lib/hooks/useEscapeKey';
-import styles from './LowStockModal.module.css';
+import styles from './modals.module.css';
 
 interface LowStockItem {
     id: string;
@@ -70,26 +71,25 @@ export default function LowStockModal({ stockId, canManage = false, onClose, onO
 
     const deficit = (item: LowStockItem) => item.minStock - item.quantity;
 
-    const deficitColor = (item: LowStockItem) => {
-        const ratio = item.quantity / item.minStock;
-        if (ratio <= 0) return 'var(--status-maintenance)';      // rouge — stock vide
-        if (ratio < 0.5) return 'var(--status-inuse)';     // orange — moins de 50 %
-        return '#854d0e';                       // brun foncé — entre 50 % et 100 %
-    };
+    /** Stock vide : danger. Entamé mais sous le seuil : attention. */
+    const deficitTone = (item: LowStockItem) => (item.quantity <= 0 ? 'danger' : 'attention');
 
     return (
-        <div className={`modal-overlay ${styles.overlay}`} onClick={onClose}>
-            <div className={`modal ${styles.modal}`} onClick={e => e.stopPropagation()}>
+        <div className="modal-overlay" onClick={onClose}>
+            <div className={`modal ${styles.wide}`} onClick={e => e.stopPropagation()}>
                 <div className="modal-header">
-                    <h2 className="modal-title">📦 Stock faible</h2>
-                    <button className="modal-close" onClick={onClose}>✕</button>
+                    <h2 className="modal-title"><Package size={18} aria-hidden="true" />
+                        <span>Stock faible</span></h2>
+                    <button type="button" className="modal-close" onClick={onClose} aria-label="Fermer la fenêtre">
+                        <X size={20} aria-hidden="true" />
+                    </button>
                 </div>
                 <div className="modal-body">
                     {loading ? (
                         <p>Chargement...</p>
                     ) : items.length === 0 ? (
-                        <div className={styles.emptyState}>
-                            <div className={styles.emptyIcon}>✅</div>
+                        <div className="empty-state">
+                            <div className="empty-state-icon"><CircleCheck size={32} aria-hidden="true" /></div>
                             <p>Tous les stocks sont au-dessus du seuil minimum.</p>
                         </div>
                     ) : (
@@ -98,17 +98,22 @@ export default function LowStockModal({ stockId, canManage = false, onClose, onO
                                 {items.length} article{items.length > 1 ? 's' : ''} en dessous du stock minimum.
                                 Cliquez sur une ligne pour voir les lots.
                             </p>
-                            {error && <p className={styles.error} role="alert">{error}</p>}
+                            {error && (
+                                <div className={`alerte danger ${styles.message}`} role="alert">
+                                    <TriangleAlert size={18} aria-hidden="true" />
+                                    <div>{error}</div>
+                                </div>
+                            )}
                             <div className={styles.tableWrapper}>
                                 <table className={styles.table}>
                                     <thead>
-                                        <tr className={styles.headRow}>
-                                            <th className={styles.headCell}>Article</th>
-                                            <th className={styles.headCell}>Catégorie</th>
-                                            <th className={styles.headCellCenter}>Stock actuel</th>
-                                            <th className={styles.headCellCenter}>Minimum</th>
-                                            <th className={styles.headCellCenter}>Déficit</th>
-                                            <th className={styles.headCellCenter}>Commande</th>
+                                        <tr>
+                                            <th>Article</th>
+                                            <th>Catégorie</th>
+                                            <th className={styles.number}>Stock actuel</th>
+                                            <th className={styles.number}>Minimum</th>
+                                            <th className={styles.number}>Déficit</th>
+                                            <th>Commande</th>
                                         </tr>
                                     </thead>
                                     <tbody>
@@ -119,26 +124,24 @@ export default function LowStockModal({ stockId, canManage = false, onClose, onO
                                                     onClose();
                                                     onOpenBatches(item.id, item.name);
                                                 }}
-                                                className={styles.row}
-                                                onMouseEnter={e => (e.currentTarget.style.background = 'var(--bg-hover, rgba(0,0,0,0.04))')}
-                                                onMouseLeave={e => (e.currentTarget.style.background = '')}
+                                                className={styles.clickable}
                                                 title={`Voir les lots de « ${item.name} »`}
                                             >
-                                                <td className={styles.nameCell}>
+                                                <td className={styles.name}>
                                                     {item.name}
-                                                    <span className={styles.arrow}>→</span>
+                                                    <ChevronRight size={16} aria-hidden="true" />
                                                 </td>
-                                                <td className={styles.categoryCell}>
+                                                <td data-label="Catégorie" className={styles.muted}>
                                                     {item.category || '—'}
                                                 </td>
-                                                <td className={styles.quantityCell} style={{ color: deficitColor(item) }}>
+                                                <td data-label="Stock actuel" className={styles.number} style={{ color: `var(--${deficitTone(item)}-texte)` }}>
                                                     {item.quantity}
                                                 </td>
-                                                <td className={styles.minStockCell}>
+                                                <td data-label="Minimum" className={styles.number}>
                                                     {item.minStock}
                                                 </td>
-                                                <td className={styles.deficitCell}>
-                                                    <span className={styles.deficitBadge} style={{ background: deficitColor(item) }}>
+                                                <td data-label="Déficit" className={styles.number}>
+                                                    <span className={`status-badge ${deficitTone(item)}`}>
                                                         -{deficit(item)}
                                                     </span>
                                                 </td>
@@ -147,18 +150,15 @@ export default function LowStockModal({ stockId, canManage = false, onClose, onO
                                                         <button
                                                             type="button"
                                                             aria-pressed={!!item.orderedAt}
-                                                            className={item.orderedAt ? `${styles.orderBtn} ${styles.orderBtnActive}` : styles.orderBtn}
+                                                            className={`btn btn-sm ${item.orderedAt ? 'btn-success' : 'btn-secondary'}`}
                                                             onClick={e => { e.stopPropagation(); toggleOrdered(item); }}
                                                             title={item.orderedAt ? 'Retirer le repère « commandé »' : 'Marquer comme commandé'}
                                                         >
-                                                            <Truck size={14} />
+                                                            <Truck size={16} aria-hidden="true" />
                                                             {item.orderedAt ? `Commandé le ${formatOrderedDay(item.orderedAt)}` : 'Marquer commandé'}
                                                         </button>
                                                     ) : item.orderedAt ? (
-                                                        <span className={`${styles.orderBtn} ${styles.orderBtnActive} ${styles.orderBadge}`}>
-                                                            <Truck size={14} />
-                                                            Commandé le {formatOrderedDay(item.orderedAt)}
-                                                        </span>
+                                                        <StatusBadge tone="succes" icon={Truck}>{`Commandé le ${formatOrderedDay(item.orderedAt)}`}</StatusBadge>
                                                     ) : null}
                                                 </td>
                                             </tr>

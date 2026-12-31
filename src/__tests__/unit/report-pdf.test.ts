@@ -6,6 +6,7 @@ import { describe, it, expect } from 'vitest';
 import path from 'path';
 import { pathToFileURL } from 'url';
 import { PDFDocument } from 'pdf-lib';
+import { contentStreams } from '@/lib/pdf/content-stream';
 import { fillMissionReportPdf, formatSignatureDate, type MissionReportPdfData } from '@/lib/missions/report-pdf';
 
 /** PNG 1x1 valide (data URL), comme en produit une signature dessinée. */
@@ -65,6 +66,12 @@ describe('fillMissionReportPdf', () => {
         const { width, height } = doc.getPage(0).getSize();
         expect(Math.round(width)).toBe(596);
         expect(Math.round(height)).toBe(842);
+    });
+
+    it("garde la couleur de texte d'origine : la charte de l'interface ne s'applique pas aux PDF", async () => {
+        const doc = await PDFDocument.load(await fillMissionReportPdf(DATA, SIGNATURES));
+        const streams = contentStreams(Buffer.from(await doc.save({ useObjectStreams: false })));
+        expect(streams).toMatch(/0\.06 0\.09 0\.16 rg/);
     });
 
     it('reporte les textes du compte rendu et les compteurs dans le modèle', async () => {

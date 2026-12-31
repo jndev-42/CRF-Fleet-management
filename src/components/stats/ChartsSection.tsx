@@ -7,17 +7,13 @@ import {
   YAxis,
   Tooltip,
   ResponsiveContainer,
-  PieChart,
-  Pie,
-  Cell,
-  Legend,
   CartesianGrid,
   Area,
   AreaChart,
 } from 'recharts';
 import { StatsData } from './types';
-
-const PIE_COLORS = ['#E30613', '#F59E0B', '#22C55E', '#3B82F6', '#8B5CF6'];
+import DonutChart from './DonutChart';
+import { SERIES_COLOR, AXIS_LINE, AXIS_TICK, HOVER_FILL, TOOLTIP_STYLE, TOOLTIP_TEXT } from './colors';
 
 interface ChartsSectionProps {
   byDriver: StatsData['byDriver'];
@@ -52,36 +48,33 @@ export default function ChartsSection({ byDriver, kmOverTime, byMissionType }: C
     <div className="charts-grid">
       {/* Bar Chart: emprunts par chauffeur */}
       <div className="chart-card">
-        <div className="chart-title">Emprunts par chauffeur</div>
+        <h2 className="chart-title">Emprunts par chauffeur</h2>
         <div className="chart-sub">Nombre de sorties sur la période</div>
         {barData.length === 0 ? (
           <div className="chart-empty">Aucune donnée</div>
         ) : (
           <ResponsiveContainer width="100%" height={220}>
-            <BarChart data={barData} margin={{ top: 4, right: 8, left: -20, bottom: 0 }}>
+            <BarChart data={barData} margin={{ top: 4, right: 8, left: 0, bottom: 0 }}>
+              <CartesianGrid vertical={false} stroke="var(--trait)" />
               <XAxis
                 dataKey="name"
-                tick={{ fill: 'var(--text-muted)', fontSize: 11 }}
-                axisLine={false}
+                tick={AXIS_TICK}
+                axisLine={AXIS_LINE}
                 tickLine={false}
               />
               <YAxis
-                tick={{ fill: 'var(--text-muted)', fontSize: 11 }}
+                width={44}
+                tick={AXIS_TICK}
                 axisLine={false}
                 tickLine={false}
                 allowDecimals={false}
               />
               <Tooltip
-                contentStyle={{
-                  background: 'var(--bg-secondary)',
-                  border: '1px solid var(--border-primary)',
-                  borderRadius: 8,
-                  color: 'var(--text-primary)',
-                  fontSize: 12,
-                }}
-                cursor={{ fill: 'rgba(255,255,255,0.04)' }}
+                contentStyle={TOOLTIP_STYLE}
+                itemStyle={TOOLTIP_TEXT}
+                cursor={HOVER_FILL}
               />
-              <Bar dataKey="Emprunts" fill="var(--crf-red)" radius={[4, 4, 0, 0]} />
+              <Bar dataKey="Emprunts" fill={SERIES_COLOR} radius={[4, 4, 0, 0]} maxBarSize={48} />
             </BarChart>
           </ResponsiveContainer>
         )}
@@ -89,92 +82,52 @@ export default function ChartsSection({ byDriver, kmOverTime, byMissionType }: C
 
       {/* Pie Chart: répartition par type de mission */}
       <div className="chart-card">
-        <div className="chart-title">Répartition par type de mission</div>
+        <h2 className="chart-title">Répartition par type de mission</h2>
         <div className="chart-sub">Toutes sorties confondues</div>
         {pieData.length === 0 ? (
           <div className="chart-empty">Aucune donnée</div>
         ) : (
-          <ResponsiveContainer width="100%" height={220}>
-            <PieChart>
-              <Pie
-                data={pieData}
-                dataKey="value"
-                nameKey="name"
-                cx="50%"
-                cy="45%"
-                innerRadius={50}
-                outerRadius={80}
-                paddingAngle={2}
-              >
-                {pieData.map((_, idx) => (
-                  <Cell key={idx} fill={PIE_COLORS[idx % PIE_COLORS.length]} />
-                ))}
-              </Pie>
-              <Tooltip
-                contentStyle={{
-                  background: 'var(--bg-secondary)',
-                  border: '1px solid var(--border-primary)',
-                  borderRadius: 8,
-                  color: 'var(--text-primary)',
-                  fontSize: 12,
-                }}
-              />
-              <Legend
-                iconType="circle"
-                iconSize={8}
-                wrapperStyle={{ fontSize: 11, color: 'var(--text-secondary)', paddingTop: 4 }}
-              />
-            </PieChart>
-          </ResponsiveContainer>
+          <DonutChart data={pieData} legendValue={(value) => value.toLocaleString('fr-FR')} />
         )}
       </div>
 
       {/* Line Chart: km par semaine — full width */}
       <div className="chart-card chart-card-full">
-        <div className="chart-title">Kilomètres parcourus par semaine</div>
+        <h2 className="chart-title">Kilomètres parcourus par semaine</h2>
         <div className="chart-sub">Évolution sur la période sélectionnée</div>
         {lineData.length === 0 ? (
           <div className="chart-empty">Aucune donnée</div>
         ) : (
           <ResponsiveContainer width="100%" height={180}>
-            <AreaChart data={lineData} margin={{ top: 4, right: 8, left: -20, bottom: 0 }}>
-              <defs>
-                <linearGradient id="kmGradient" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="var(--crf-red)" stopOpacity={0.25} />
-                  <stop offset="100%" stopColor="var(--crf-red)" stopOpacity={0} />
-                </linearGradient>
-              </defs>
-              <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.04)" />
+            <AreaChart data={lineData} margin={{ top: 4, right: 8, left: 0, bottom: 0 }}>
+              <CartesianGrid vertical={false} stroke="var(--trait)" />
               <XAxis
                 dataKey="week"
-                tick={{ fill: 'var(--text-muted)', fontSize: 11 }}
-                axisLine={false}
+                tick={AXIS_TICK}
+                axisLine={AXIS_LINE}
                 tickLine={false}
               />
               <YAxis
-                tick={{ fill: 'var(--text-muted)', fontSize: 11 }}
+                width={44}
+                tick={AXIS_TICK}
                 axisLine={false}
                 tickLine={false}
                 allowDecimals={false}
               />
               <Tooltip
-                contentStyle={{
-                  background: 'var(--bg-secondary)',
-                  border: '1px solid var(--border-primary)',
-                  borderRadius: 8,
-                  color: 'var(--text-primary)',
-                  fontSize: 12,
-                }}
-                cursor={{ stroke: 'var(--border-hover)' }}
+                contentStyle={TOOLTIP_STYLE}
+                itemStyle={TOOLTIP_TEXT}
+                cursor={{ stroke: 'var(--trait-fort)' }}
               />
               <Area
                 type="monotone"
                 dataKey="Km"
-                stroke="var(--crf-red)"
-                strokeWidth={2.5}
-                fill="url(#kmGradient)"
+                stroke={SERIES_COLOR}
+                strokeWidth={2}
+                fill={SERIES_COLOR}
+                fillOpacity={0.2}
                 dot={false}
-                activeDot={{ r: 4, fill: 'var(--crf-red)' }}
+                activeDot={{ r: 4, fill: SERIES_COLOR, stroke: 'var(--fond)' }}
               />
             </AreaChart>
           </ResponsiveContainer>

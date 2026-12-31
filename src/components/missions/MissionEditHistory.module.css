@@ -4,52 +4,43 @@
     padding: 0;
     display: flex;
     flex-direction: column;
-    gap: 1rem;
-}
-
-.entry {
-    padding: 1rem 1.25rem;
+    gap: 12px;
 }
 
 .header {
     display: flex;
     flex-wrap: wrap;
     align-items: baseline;
-    gap: 0.5rem 0.75rem;
-    margin: 0 0 0.75rem;
-    font-size: 0.9rem;
-    color: var(--text-primary);
+    gap: 4px 12px;
+    margin: 0 0 12px;
+    font-size: 15px;
+}
+
+.header strong {
+    font-weight: 600;
 }
 
 .date {
-    font-size: 0.8rem;
-    color: var(--text-secondary);
+    font-size: 13px;
+    color: var(--gris);
 }
 
 .changes {
     margin: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 0.5rem;
-    font-size: 0.85rem;
+    font-size: 14px;
+    line-height: 20px;
 }
 
 .change {
     display: grid;
     grid-template-columns: minmax(10rem, 14rem) 1fr;
-    gap: 0.25rem 1rem;
-    padding-bottom: 0.5rem;
-    border-bottom: 1px solid var(--border-primary);
-}
-
-.change:last-child {
-    border-bottom: none;
-    padding-bottom: 0;
+    gap: 4px 16px;
+    padding: 8px 0;
+    border-top: 1px solid var(--trait);
 }
 
 .change dt {
-    color: var(--text-secondary);
-    font-weight: 500;
+    color: var(--gris);
 }
 
 .change dd {
@@ -57,31 +48,30 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 0.4rem;
-    word-break: break-word;
+    gap: 6px;
+    overflow-wrap: anywhere;
 }
 
 .oldValue {
-    color: var(--text-secondary);
+    color: var(--gris);
     text-decoration: line-through;
     white-space: pre-wrap;
 }
 
 .newValue {
-    color: var(--text-primary);
     font-weight: 600;
     white-space: pre-wrap;
 }
 
 .arrow {
-    color: var(--text-secondary);
+    color: var(--gris);
     flex-shrink: 0;
 }
 
 .empty {
     margin: 0;
-    font-size: 0.85rem;
-    color: var(--text-secondary);
+    font-size: 14px;
+    color: var(--gris);
 }
 
 @media (max-width: 600px) {

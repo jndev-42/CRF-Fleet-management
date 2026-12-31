@@ -1,9 +1,10 @@
 'use client';
 
-import { Pin } from 'lucide-react';
+import { Flag, Pin } from 'lucide-react';
 import { visibleVehicles } from '@/lib/fleetTracking/dossiers';
 import type { FleetOverview, PriorityItem } from '@/lib/fleetTracking/overview';
 import { dueTone, formatDueDate, type FleetTask } from '@/lib/fleetTracking/tasks';
+import StatusBadge from '@/components/ui/StatusBadge';
 import styles from './overview.module.css';
 import taskStyles from './tasks.module.css';
 
@@ -26,7 +27,7 @@ function Item({ item, today, onOpenTask, onOpenDossier }: { item: PriorityItem }
             <li className={styles.prioItem}>
                 <div className={styles.prioTitle}>Dossier « {d.title} »</div>
                 <div className={taskStyles.pills}>
-                    {visibleVehicles(d).map(v => <span key={v.id} className={taskStyles.pill}>{v.name}</span>)}
+                    {visibleVehicles(d).map(v => <span key={v.id} className="vehicle-type-badge">{v.name}</span>)}
                     {d.missingItemCount > 0 && (
                         <span className={taskStyles.dim}>
                             {d.missingItemCount} pièce{d.missingItemCount > 1 ? 's' : ''} à récupérer
@@ -48,11 +49,11 @@ function Item({ item, today, onOpenTask, onOpenDossier }: { item: PriorityItem }
         <li className={styles.prioItem}>
             <div className={styles.prioTitle}>
                 {t.title}
-                {t.pinned && <Pin size={14} className={taskStyles.pinIcon} aria-label="Épinglée" />}
+                {t.pinned && <Pin size={16} className={taskStyles.pinIcon} aria-label="Épinglée" />}
             </div>
             <div className={taskStyles.pills}>
-                {vehicleNames(t).map(name => <span key={name} className={taskStyles.pill}>{name}</span>)}
-                {t.priority === 'HIGH' && <span className={`${taskStyles.pill} ${taskStyles.pillHigh}`}>Prioritaire</span>}
+                {vehicleNames(t).map(name => <span key={name} className="vehicle-type-badge">{name}</span>)}
+                {t.priority === 'HIGH' && <StatusBadge tone="attention" icon={Flag}>Prioritaire</StatusBadge>}
                 <span className={`${taskStyles.due}${tone ? ` ${taskStyles[`due_${tone}`]}` : ''}`}>
                     {t.dueDate ? `Échéance ${formatDueDate(t.dueDate)}` : 'Date à fixer'}
                 </span>
@@ -75,13 +76,13 @@ export default function PriorityPanel({ priority, today, onOpenTask, onOpenDossi
     if (items.length === 0) return null;
     const pinnedCount = priority.pinned.length;
     return (
-        <section className={`card ${styles.panel} ${styles.prio}`} aria-labelledby="overview-priority">
+        <section className={`detail-card ${styles.panel}`} aria-labelledby="overview-priority">
             <div className={styles.panelHead}>
                 <h3 id="overview-priority" className={styles.panelTitle}>
-                    <Pin size={16} aria-hidden="true" /> À confirmer en priorité
+                    <Pin size={18} aria-hidden="true" /> À confirmer en priorité
                 </h3>
                 {pinnedCount > 0 && (
-                    <span className={`${taskStyles.pill} ${taskStyles.pillHigh}`}>
+                    <span className="vehicle-type-badge">
                         {pinnedCount} épinglé{pinnedCount > 1 ? 's' : ''}
                     </span>
                 )}

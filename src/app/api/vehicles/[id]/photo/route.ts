@@ -5,7 +5,7 @@
  *   GET    — lecture — même UL, ou chauffeur ou rôle DT sur une UL de sa DT (vignettes de la Vue globale)
  *   DELETE — retrait — gestionnaire de l'UL
  *
- * ⚠️ `[id]` est le NOM du véhicule, comme pour `/api/vehicles/[id]`.
+ * ATTENTION : `[id]` est le NOM du véhicule, comme pour `/api/vehicles/[id]`.
  *
  * Le binaire vit dans R2 (`vehicle-photos/{UL}/{nom du véhicule}/…`), jamais en base. Les clés sont
  * versionnées : un remplacement écrit un nouvel objet, bascule la base, puis

@@ -15,13 +15,13 @@
   color: var(--text-primary);
   border: 1px solid var(--border-primary);
   border-radius: var(--radius-md);
-  box-shadow: var(--shadow-lg);
+  box-shadow: var(--ombre);
   font-size: 14px;
 }
 
 .icon {
   flex-shrink: 0;
-  color: var(--crf-red);
+  color: var(--encre);
 }
 
 .text {
@@ -38,5 +38,5 @@
   flex-basis: 100%;
   margin: 0;
   font-size: 13px;
-  color: var(--crf-red);
+  color: var(--danger-texte);
 }

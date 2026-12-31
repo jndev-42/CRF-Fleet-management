@@ -56,7 +56,7 @@ export default function ChecklistItems({ vehicleId, qrToken, type, responses, on
 
     return (
         <div style={{ marginTop: 24, marginBottom: 8 }}>
-            <h4 style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-secondary)', marginBottom: 12, textTransform: 'uppercase', letterSpacing: 0.5 }}>
+            <h4 className="etiquette" style={{ marginBottom: 12 }}>
                 Vérifications supplémentaires
             </h4>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
@@ -68,10 +68,11 @@ export default function ChecklistItems({ vehicleId, qrToken, type, responses, on
                             alignItems: 'center',
                             gap: 12,
                             cursor: 'pointer',
+                            minHeight: 44,
                             padding: '10px 14px',
-                            background: 'var(--bg-card)',
+                            background: 'var(--fond)',
                             borderRadius: 'var(--radius-sm)',
-                            border: `1px solid ${responses[item.id] && item.required ? 'rgba(34, 197, 94, 0.4)' : 'var(--border-primary)'}`
+                            border: `1px solid ${responses[item.id] ? 'var(--encre)' : 'var(--trait-fort)'}`
                         }}
                     >
                         <input
@@ -79,11 +80,11 @@ export default function ChecklistItems({ vehicleId, qrToken, type, responses, on
                             checked={responses[item.id] || false}
                             onChange={(e) => onChange({ ...responses, [item.id]: e.target.checked })}
                             required={item.required}
-                            style={{ width: 18, height: 18, accentColor: 'var(--crf-red)' }}
+                            style={{ width: 18, height: 18, flexShrink: 0, accentColor: 'var(--encre)' }}
                         />
                         <span style={{ fontSize: 14, fontWeight: 500, flex: 1 }}>
                             {item.label}
-                            {item.required && <span style={{ color: 'var(--status-maintenance)', marginLeft: 4 }}>*</span>}
+                            {item.required && <span style={{ color: 'var(--danger-texte)', marginLeft: 4 }}>*</span>}
                         </span>
                     </label>
                 ))}

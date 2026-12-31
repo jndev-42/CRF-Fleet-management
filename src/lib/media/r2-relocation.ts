@@ -166,7 +166,7 @@ export async function readRelocationRows(db: RelocationDb): Promise<RelocationRo
         });
     }
 
-    // ⚠️ Jamais de `SELECT *` sur les notes (signatures base64 volumineuses).
+    // ATTENTION : Jamais de `SELECT *` sur les notes (signatures base64 volumineuses).
     const drafts = await db.execute(`
         SELECT er.id, er.ulId, ul.slug, er.pendingReceiptKeys AS ref
         FROM "ExpenseReport" er LEFT JOIN "UniteLocale" ul ON ul.id = er.ulId
@@ -459,7 +459,7 @@ export async function runR2Relocation(opts: {
             case 'moved': {
                 stats[result.status]++;
                 stats.deleted += apply ? result.deleted.length : 0;
-                log.info(`  ${apply ? '✓' : '→'} ${label}${result.guideRepointed ? ' (+ guide du véhicule)' : ''}`);
+                log.info(`  ${apply ? 'OK' : '→'} ${label}${result.guideRepointed ? ' (+ guide du véhicule)' : ''}`);
                 for (const m of result.moves) log.info(`      ${m.from} → ${m.to}`);
                 for (const d of result.deleted) log.info(`      ${apply ? 'supprimé' : 'à supprimer si plus référencée'} : ${d}`);
                 for (const w of result.warnings) log.warn(`      ! ${w}`);
@@ -486,7 +486,7 @@ export async function runR2Relocation(opts: {
             case 'error':
                 stats.failed++;
                 failures.push(`${label} : ${result.reason}`);
-                log.error(`  ✗ ${label} : ${result.reason}`);
+                log.error(`  ÉCHEC ${label} : ${result.reason}`);
                 break;
         }
     }

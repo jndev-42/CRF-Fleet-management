@@ -1,5 +1,6 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import Link from 'next/link';
+import { ClipboardList } from 'lucide-react';
 import Pagination from '@/components/Pagination';
 import type { LogbookResponse } from '@/lib/logbook/types';
 import { plural } from './format';
@@ -62,8 +63,8 @@ export default function Logbook({ vehicleRef, skeleton, notFound }: Props) {
                     ← {vehicle ? `Retour à la fiche ${vehicle.name}` : 'Retour aux véhicules'}
                 </Link>
                 <div className={styles.head}>
-                    <h1 className="page-title">Carnet de bord{vehicle && ` · ${vehicle.name}`}</h1>
-                    <p className={styles.summary}>{[vehicle?.type, vehicle?.plate, vehicle?.ulName].filter(Boolean).join(' · ')}</p>
+                    <h1 className="page-title">{`Carnet de bord${vehicle ? ` · ${vehicle.name}` : ''}`}</h1>
+                    <p className="page-description">{[vehicle?.type, vehicle?.plate, vehicle?.ulName].filter(Boolean).join(' · ')}</p>
                 </div>
                 <LogbookFilters view={view} refine={refine} />
             </div>
@@ -85,7 +86,7 @@ export default function Logbook({ vehicleRef, skeleton, notFound }: Props) {
                             </div>
                         </>
                     ) : data.empty ? (
-                        <div className="empty-state"><div className="empty-state-title">Aucune sortie enregistrée pour ce véhicule.</div></div>
+                        <div className="empty-state"><div className="empty-state-icon"><ClipboardList size={32} aria-hidden="true" /></div><div className="empty-state-title">Aucune sortie enregistrée pour ce véhicule.</div></div>
                     ) : (
                         <div className="empty-state">
                             <div className="empty-state-title">Rien sur cette période.</div>

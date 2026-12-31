@@ -1,5 +1,6 @@
 'use client';
 
+import { CircleCheck } from 'lucide-react';
 import type { DashboardVehicle } from './types';
 import styles from './QuickBorrow.module.css';
 
@@ -20,8 +21,8 @@ interface QuickReturnCtaProps {
 export default function QuickReturnCta({ vehicles, pending, onOpen }: QuickReturnCtaProps) {
     const isSingle = vehicles.length === 1;
     const label = isSingle
-        ? `↩️ Rendre ${vehicles[0].name}`
-        : `↩️ Rendre un véhicule (${vehicles.length})`;
+        ? `Rendre ${vehicles[0].name}`
+        : `Rendre un véhicule (${vehicles.length})`;
     const ariaLabel = isSingle
         ? `Rendre le véhicule ${vehicles[0].name}`
         : `Rendre un véhicule (${vehicles.length} en cours d'emprunt)`;
@@ -34,6 +35,7 @@ export default function QuickReturnCta({ vehicles, pending, onOpen }: QuickRetur
             disabled={pending}
             aria-label={ariaLabel}
         >
+            <CircleCheck size={18} aria-hidden="true" />
             {label}
         </button>
     );

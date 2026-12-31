@@ -70,7 +70,7 @@ export default function QuickReservationSection({
     }
 
     return (
-        <div className={styles.section}>
+        <div>
             <QuickReservationCta
                 state={ctaState.state}
                 message={ctaState.message}
@@ -91,7 +91,7 @@ export default function QuickReservationSection({
                     pendingVehicleId={null}
                     onSelect={handleSelect}
                     onClose={() => setPickerOpen(false)}
-                    title="📅 Choisir un véhicule à réserver"
+                    title="Choisir un véhicule à réserver"
                     emptyLabel="Aucun véhicule réservable pour le moment."
                 />
             )}

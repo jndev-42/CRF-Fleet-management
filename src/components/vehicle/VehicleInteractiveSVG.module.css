@@ -1,0 +1,81 @@
+.title {
+    margin-bottom: 8px;
+    font-size: 14px;
+    line-height: 20px;
+    font-weight: 500;
+}
+
+.diagram {
+    display: block;
+    width: 100%;
+    max-width: 300px;
+    height: auto;
+    margin: 0 auto;
+    padding: 12px;
+    background: var(--fond-sourd);
+    border: 1px solid var(--trait);
+    border-radius: var(--radius-md);
+}
+
+.zone {
+    fill: var(--fond);
+    stroke: var(--trait-fort);
+    stroke-width: 1;
+    stroke-linejoin: round;
+    cursor: pointer;
+    transition: fill var(--transition-fast);
+}
+
+.wheel {
+    fill: var(--puce);
+}
+
+.zone:hover {
+    stroke: var(--encre);
+}
+
+.zoneSelected {
+    fill: var(--danger-texte);
+    stroke: var(--encre);
+}
+
+.labels {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 12px;
+}
+
+.label {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    min-height: 36px;
+    padding: 4px 10px;
+    border: 1px solid var(--trait-fort);
+    border-radius: var(--radius-sm);
+    background: var(--fond);
+    color: var(--encre);
+    font-family: inherit;
+    font-size: 13px;
+    line-height: 18px;
+    cursor: pointer;
+}
+
+.label:hover {
+    background: var(--fond-page);
+}
+
+.labelSelected,
+.labelSelected:hover {
+    background: var(--danger-fond);
+    border-color: var(--danger-texte);
+    color: var(--danger-texte);
+    font-weight: 500;
+}
+
+@media (pointer: coarse) {
+    .label {
+        min-height: 44px;
+    }
+}

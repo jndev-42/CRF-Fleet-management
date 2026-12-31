@@ -1,8 +1,9 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import { Copy, Package, Pencil, Plus, TriangleAlert, X } from 'lucide-react';
 import { useEscapeKey } from '@/lib/hooks/useEscapeKey';
-import styles from './StockModal.module.css';
+import styles from './modals.module.css';
 
 interface StockModalProps {
     isOpen: boolean;
@@ -60,21 +61,24 @@ export default function StockModal({ isOpen, mode, initialName = '', sourceStock
     };
 
     return (
-        <div className={`modal-overlay ${styles.overlay}`} onClick={onClose}>
-            <div className={`modal ${styles.modal}`} onClick={e => e.stopPropagation()}>
+        <div className="modal-overlay" onClick={onClose}>
+            <div className={`modal ${styles.narrow}`} onClick={e => e.stopPropagation()}>
                 <div className="modal-header">
                     <h2 className="modal-title">
-                        {mode === 'create' && '➕ Créer un nouveau stock'}
-                        {mode === 'rename' && '✏️ Renommer le stock'}
-                        {mode === 'duplicate' && '⧉ Dupliquer le stock'}
+                        {mode === 'create' && <><Plus size={18} aria-hidden="true" /><span>Créer un nouveau stock</span></>}
+                        {mode === 'rename' && <><Pencil size={18} aria-hidden="true" /><span>Renommer le stock</span></>}
+                        {mode === 'duplicate' && <><Copy size={18} aria-hidden="true" /><span>Dupliquer le stock</span></>}
                     </h2>
-                    <button className="modal-close" onClick={onClose}>✕</button>
+                    <button type="button" className="modal-close" onClick={onClose} aria-label="Fermer la fenêtre">
+                        <X size={20} aria-hidden="true" />
+                    </button>
                 </div>
                 <form onSubmit={handleSubmit}>
                     <div className="modal-body">
                         {error && (
-                            <div className={styles.errorBox} role="alert">
-                                {error}
+                            <div className={`alerte danger ${styles.message}`} role="alert">
+                                <TriangleAlert size={18} aria-hidden="true" />
+                                <div>{error}</div>
                             </div>
                         )}
 
@@ -82,7 +86,8 @@ export default function StockModal({ isOpen, mode, initialName = '', sourceStock
                             <div className="form-group">
                                 <label className="form-label">Stock source</label>
                                 <div className={styles.sourceStock}>
-                                    📦 {sourceStockName}
+                                    <Package size={18} aria-hidden="true" />
+                                    <span>{sourceStockName}</span>
                                 </div>
                             </div>
                         )}
@@ -101,12 +106,11 @@ export default function StockModal({ isOpen, mode, initialName = '', sourceStock
 
                         {mode === 'duplicate' && (
                             <div className="form-group">
-                                <label className={styles.checkboxLabel}>
+                                <label className={styles.checkbox}>
                                     <input
                                         type="checkbox"
                                         checked={copyStock}
                                         onChange={e => setCopyStock(e.target.checked)}
-                                        className={styles.checkboxInput}
                                     />
                                     <span>
                                         Copier le stock actuel (quantités + dates de péremption)
@@ -119,7 +123,7 @@ export default function StockModal({ isOpen, mode, initialName = '', sourceStock
                             </div>
                         )}
                     </div>
-                    <div className={`modal-footer ${styles.footer}`}>
+                    <div className="modal-footer">
                         <button type="button" className="btn btn-secondary" onClick={onClose} disabled={submitting}>
                             Annuler
                         </button>

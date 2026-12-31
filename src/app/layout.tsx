@@ -1,44 +1,11 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, Anton, Creepster, Playfair_Display } from 'next/font/google';
+import { Poppins, Anton, Ultra } from 'next/font/google';
 import Link from 'next/link';
 import "./globals.css";
+import "@/styles/seasons/base.css";
 import "@/styles/seasons/vendanges-montmartre.css";
 import "@/styles/seasons/halloween.css";
 import "@/styles/seasons/noel.css";
-
-const inter = Inter({
-  subsets: ['latin'],
-  weight: ['300', '400', '500', '600', '700', '800'],
-  display: 'swap',
-  variable: '--font-inter',
-});
-// Typo condensée (affiche sérigraphiée) du thème saisonnier « Fête des vendanges de Montmartre » :
-// exposée en variable CSS, utilisée uniquement sous `html[data-season="vendanges-montmartre"]`.
-const anton = Anton({
-  subsets: ['latin'],
-  weight: '400',
-  display: 'swap',
-  preload: false,
-  variable: '--font-season-vendanges',
-});
-// Typo ludique du thème saisonnier « Halloween » : exposée en variable CSS,
-// utilisée uniquement sous `html[data-season="halloween"]`.
-const creepster = Creepster({
-  subsets: ['latin'],
-  weight: '400',
-  display: 'swap',
-  preload: false,
-  variable: '--font-season-halloween',
-});
-// Typo de titre à empattements du thème saisonnier « Noël » (encombrement voisin d'Inter en gras) :
-// exposée en variable CSS, utilisée uniquement sous `html[data-season="noel"]`.
-const playfair = Playfair_Display({
-  subsets: ['latin'],
-  weight: ['700', '800'],
-  display: 'swap',
-  preload: false,
-  variable: '--font-season-noel',
-});
 import { auth } from "@/auth";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import { SessionProvider } from "next-auth/react";
@@ -60,14 +27,25 @@ import { DemoProvider } from "@/lib/contexts/DemoContext";
 import { ULProvider } from "@/lib/contexts/ULContext";
 import { SeasonalThemeProvider } from "@/lib/contexts/SeasonalThemeContext";
 
+// Les trois polices de la charte, hébergées avec l'appli par next/font :
+// Poppins pour le texte, Ultra pour les titres d'écran, Anton pour les intertitres et les chiffres.
+const poppins = Poppins({
+  subsets: ['latin'],
+  weight: ['400', '500', '600'],
+  display: 'swap',
+  variable: '--font-poppins',
+});
+const ultra = Ultra({ subsets: ['latin'], weight: '400', display: 'swap', variable: '--font-ultra' });
+const anton = Anton({ subsets: ['latin'], weight: '400', display: 'swap', variable: '--font-anton' });
+
 export const metadata: Metadata = {
   title: "Martine | Croix-Rouge Paris 18",
   description: "Martine - Application de compte rendus véhicules et missions pour la Croix-Rouge Française, Unité Locale de Paris 18.",
   manifest: "/manifest.json",
   icons: {
-    icon: "/crf-logo.svg",
-    shortcut: "/crf-logo.svg",
-    apple: "/crf-logo.svg",
+    icon: { url: "/icons/martine-onglet.svg", type: "image/svg+xml" },
+    // PNG à fond plein : iOS n'accepte pas le SVG et arrondit lui-même les coins.
+    apple: { url: "/icons/martine-apple-180.png", sizes: "180x180" },
   },
   appleWebApp: {
     capable: true,
@@ -77,7 +55,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#c70000",
+  themeColor: "#19191c",
 };
 
 export default async function RootLayout({
@@ -97,7 +75,7 @@ export default async function RootLayout({
     // `className="… dark"` : React signalait l'écart à chaque page. L'attribut
     // ne masque que cet élément-ci, pas ses descendants — un vrai décalage
     // d'hydratation dans l'arbre reste donc signalé.
-    <html lang="fr" className={`${inter.variable} ${anton.variable} ${creepster.variable} ${playfair.variable}`} data-scroll-behavior="smooth" suppressHydrationWarning>
+    <html lang="fr" className={`${poppins.variable} ${ultra.variable} ${anton.variable}`} data-scroll-behavior="smooth" suppressHydrationWarning>
       <body suppressHydrationWarning>
         <DemoProvider>
           <DemoBanner />
@@ -131,7 +109,7 @@ export default async function RootLayout({
                   }}>
                     <div>
                       © 2026 - Jean-Noël DURAND pour le compte de la Croix Rouge (unité locale de Paris 18). Tous droits réservés.
-                      {" • "}
+                      {" - "}
                       <Link href="/mentions-legales" style={{ color: 'var(--text-secondary)', textDecoration: 'underline' }}>
                         Mentions Légales
                       </Link>

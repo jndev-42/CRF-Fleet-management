@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { CircleCheck, Minus, Plus, TriangleAlert, X } from 'lucide-react';
 import type { UniformItemView } from '@/lib/uniforms/catalog';
 import { notifyUniformsChanged } from './events';
 import styles from './uniforms.module.css';
@@ -84,15 +85,21 @@ export default function UniformCatalog({ items, submitUrl, onSubmitted }: Props)
     return (
         <div className={styles.section}>
             {error && (
-                <div className={styles.errorBox} role="alert">
+                <div className={`alerte danger ${styles.message}`} role="alert">
+                    <TriangleAlert size={18} aria-hidden="true" />
                     <span className={styles.errorText}>{error}</span>
-                    <button type="button" className={styles.dismiss} onClick={() => setError(null)} aria-label="Masquer le message d'erreur">✕</button>
+                    <button type="button" className={`icon-btn ${styles.dismiss}`} onClick={() => setError(null)} aria-label="Masquer le message d'erreur"><X size={20} aria-hidden="true" /></button>
                 </div>
             )}
-            {success && <div className={styles.successBox} role="status">{success}</div>}
+            {success && (
+                <div className="alerte succes" role="status">
+                    <CircleCheck size={18} aria-hidden="true" />
+                    <div>{success}</div>
+                </div>
+            )}
 
             {borrowable.length === 0 ? (
-                <div className={styles.emptyState}>Aucun article d&apos;uniforme disponible pour cette unité locale.</div>
+                <div className="empty-state">Aucun article d&apos;uniforme disponible pour cette unité locale.</div>
             ) : borrowable.map(item => (
                 <div key={item.id} className={styles.itemCard}>
                     <h3 className={styles.itemName}>{item.name}</h3>
@@ -112,7 +119,7 @@ export default function UniformCatalog({ items, submitUrl, onSubmitted }: Props)
                                         disabled={inCart === 0}
                                         aria-label={`Retirer un ${item.name} ${size.label} du panier`}
                                     >
-                                        −
+                                        <Minus size={18} aria-hidden="true" />
                                     </button>
                                     <span className={styles.stepperValue} aria-label={`${item.name} ${size.label} dans le panier`}>{inCart}</span>
                                     <button
@@ -122,7 +129,7 @@ export default function UniformCatalog({ items, submitUrl, onSubmitted }: Props)
                                         disabled={inCart >= size.available}
                                         aria-label={`Ajouter un ${item.name} ${size.label} au panier`}
                                     >
-                                        +
+                                        <Plus size={18} aria-hidden="true" />
                                     </button>
                                 </div>
                             </div>
@@ -140,19 +147,18 @@ export default function UniformCatalog({ items, submitUrl, onSubmitted }: Props)
                                 <span className={styles.cartLabel}>{line.label} × {line.quantity}</span>
                                 <button
                                     type="button"
-                                    className={styles.dismiss}
+                                    className={`icon-btn ${styles.dismiss}`}
                                     onClick={() => setQuantity(line.sizeId, 0)}
                                     aria-label={`Retirer ${line.label} du panier`}
                                 >
-                                    ✕
+                                    <X size={18} aria-hidden="true" />
                                 </button>
                             </li>
                         ))}
                     </ul>
                     <button
                         type="button"
-                        className="btn btn-primary"
-                        style={{ width: '100%' }}
+                        className={`btn btn-primary btn-lg ${styles.fullWidth}`}
                         onClick={submit}
                         disabled={submitting}
                     >

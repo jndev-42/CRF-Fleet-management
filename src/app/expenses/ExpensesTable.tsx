@@ -1,8 +1,11 @@
 import { useMemo, useState } from 'react';
-import { FileText, Trash, Check, Eye, X, Send, Edit, DollarSign, ArrowUp, ArrowDown, ArrowUpDown, Download } from 'lucide-react';
+import { ArrowDown, ArrowUp, ArrowUpDown, Check, Download, Euro, Eye, Pencil, ReceiptEuro, Send, Trash2, X } from 'lucide-react';
 import { formatDate, getStatusBadge, signingActionFor, validateLabel } from './utils';
 import type { ExpenseReport } from './types';
 import Pagination from '@/components/Pagination';
+import styles from './expenses.module.css';
+import { formatEuros } from '@/lib/utils/formatDecimal';
+import EmailText from '@/components/ui/EmailText';
 
 type SortField = 'userName' | 'date' | 'imputation' | 'description' | 'total' | 'requestRefund' | 'status';
 type SortOrder = 'asc' | 'desc';
@@ -109,53 +112,33 @@ export default function ExpensesTable({
 
     const renderSortHeader = (label: string, field: SortField) => {
         const isActive = sortField === field;
+        const Icon = !isActive ? ArrowUpDown : sortOrder === 'asc' ? ArrowUp : ArrowDown;
         return (
-            <th
-                onClick={() => handleSort(field)}
-                style={{
-                    padding: '12px 16px',
-                    cursor: 'pointer',
-                    userSelect: 'none',
-                    whiteSpace: 'nowrap'
-                }}
-            >
-                <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
-                    <span>{label}</span>
-                    {isActive ? (
-                        sortOrder === 'asc' ? <ArrowUp size={14} color="var(--crf-red)" /> : <ArrowDown size={14} color="var(--crf-red)" />
-                    ) : (
-                        <ArrowUpDown size={13} style={{ opacity: 0.4 }} />
-                    )}
-                </div>
+            <th scope="col" aria-sort={isActive ? (sortOrder === 'asc' ? 'ascending' : 'descending') : undefined}>
+                <button type="button" className={styles.sort} onClick={() => handleSort(field)}>
+                    {label}
+                    <Icon size={14} aria-hidden="true" />
+                </button>
             </th>
         );
     };
 
     return (
-        <div style={{
-            background: 'var(--bg-primary)',
-            borderRadius: 'var(--radius-lg)',
-            border: '1px solid var(--border-primary)',
-            overflow: 'hidden',
-            width: '100%',
-            boxSizing: 'border-box',
-            opacity: tableLoading ? 0.6 : 1,
-            transition: 'opacity 0.2s'
-        }}>
+        <div className={styles.list} data-loading={tableLoading}>
             {reports.length === 0 ? (
-                <div style={{ padding: '40px 16px', textAlign: 'center', color: 'var(--text-secondary)' }}>
-                    <FileText size={48} style={{ margin: '0 auto 12px auto', opacity: 0.5 }} />
-                    <p style={{ fontWeight: 600, margin: '0 0 4px 0' }}>Aucune note de frais</p>
-                    <p style={{ fontSize: '0.8125rem', margin: 0 }}>
+                <div className="empty-state">
+                    <div className="empty-state-icon"><ReceiptEuro size={32} aria-hidden="true" /></div>
+                    <p className="empty-state-title">Aucune note de frais</p>
+                    <p className="page-description">
                         {"Vous n'avez pas encore de note de frais dans cette liste."}
                     </p>
                 </div>
             ) : (
                 <>
-                    <div style={{ overflowX: 'auto' }}>
-                        <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '0.875rem' }}>
+                    <div className={styles.scroll}>
+                        <table className={styles.table}>
                             <thead>
-                                <tr style={{ borderBottom: '1px solid var(--border-primary)', background: 'var(--bg-secondary)', color: 'var(--text-secondary)', fontWeight: 600 }}>
+                                <tr>
                                     {(isManager || isTresorier) && renderSortHeader('Collaborateur', 'userName')}
                                     {renderSortHeader('Date', 'date')}
                                     {renderSortHeader('Imputation', 'imputation')}
@@ -163,136 +146,141 @@ export default function ExpensesTable({
                                     {renderSortHeader('Total', 'total')}
                                     {renderSortHeader('Remboursement', 'requestRefund')}
                                     {renderSortHeader('Statut', 'status')}
-                                    <th style={{ padding: '12px 16px', textAlign: 'right' }}>Actions</th>
+                                    <th scope="col" className={styles.actionsHead}>Actions</th>
                                 </tr>
                             </thead>
                             <tbody>
                                 {paginatedReports.map((report) => {
                                     const signing = signingActionFor(report, userRoles, currentUserId);
+                                    const busy = actionLoading === report.id;
                                     return (
-                                    <tr
-                                        key={report.id}
-                                        style={{
-                                            borderBottom: '1px solid var(--border-primary)',
-                                            background: selectedReportId === report.id ? 'var(--bg-secondary)' : 'transparent',
-                                            cursor: 'pointer'
-                                        }}
-                                        onClick={() => onSelectReport(report)}
-                                    >
-                                        {(isManager || isTresorier) && (
-                                            <td style={{ padding: '16px' }}>
-                                                <div style={{ fontWeight: 600, color: 'var(--text-primary)' }}>{report.userName}</div>
-                                                <div style={{ fontSize: '0.75rem', color: 'var(--text-tertiary)' }}>{report.userEmail}</div>
+                                        <tr
+                                            key={report.id}
+                                            className={styles.row}
+                                            data-selected={selectedReportId === report.id}
+                                            onClick={() => onSelectReport(report)}
+                                        >
+                                            {(isManager || isTresorier) && (
+                                                <td className={styles.cellAuthor}>
+                                                    <div className={styles.strong}>{report.userName}</div>
+                                                    <div className={styles.sub}><EmailText email={report.userEmail} /></div>
+                                                </td>
+                                            )}
+                                            <td className={styles.date}>
+                                                {formatDate(report.submittedAt || report.createdAt)}
                                             </td>
-                                        )}
-                                        <td style={{ padding: '16px', whiteSpace: 'nowrap', color: 'var(--text-secondary)' }}>
-                                            {formatDate(report.submittedAt || report.createdAt)}
-                                        </td>
-                                        <td style={{ padding: '16px', color: 'var(--text-primary)', fontWeight: 600 }}>
-                                            {report.imputation === 'Autre' ? (report.customImputation || 'Autre') : report.imputation}
-                                        </td>
-                                        <td style={{ padding: '16px', color: 'var(--text-primary)' }}>
-                                            {(report.items || []).map(item => item.label).join(', ')}
-                                        </td>
-                                        <td style={{ padding: '16px', fontWeight: 700, color: 'var(--text-primary)' }}>
-                                            {(report.total ?? 0).toFixed(2)} €
-                                        </td>
-                                        <td style={{ padding: '16px', color: 'var(--text-secondary)' }}>
-                                            {report.requestRefund ? 'Demandé' : 'Non demandé'}
-                                        </td>
-                                        <td style={{ padding: '16px', whiteSpace: 'nowrap' }}>
-                                            {getStatusBadge(report.status)}
-                                        </td>
-                                        <td style={{ padding: '16px', textAlign: 'right' }} onClick={e => e.stopPropagation()}>
-                                            <div style={{ display: 'flex', gap: '6px', justifyContent: 'flex-end' }}>
-                                                <button
-                                                    onClick={() => onSelectReport(report)}
-                                                    className="btn btn-secondary"
-                                                    style={{ padding: '6px 10px' }}
-                                                    title="Voir les détails"
-                                                >
-                                                    <Eye size={14} />
-                                                </button>
-                                                {report.status !== 'brouillon' && (
-                                                    <a
-                                                        href={`/api/expenses/${report.id}/pdf`}
-                                                        target="_blank"
-                                                        rel="noopener noreferrer"
-                                                        className="btn btn-secondary"
-                                                        style={{ padding: '6px 10px', display: 'inline-flex', alignItems: 'center' }}
-                                                        title="Télécharger le PDF officiel"
-                                                        onClick={(e) => e.stopPropagation()}
-                                                    >
-                                                        <Download size={14} />
-                                                    </a>
-                                                )}
-                                                {report.status === 'brouillon' && report.userId === currentUserId && (
-                                                    <>
-                                                        <button
-                                                            onClick={() => onEditDraft(report)}
-                                                            className="btn btn-secondary"
-                                                            style={{ padding: '6px 10px' }}
-                                                            disabled={actionLoading === report.id}
-                                                            title="Modifier le brouillon"
-                                                        >
-                                                            <Edit size={14} />
-                                                        </button>
-                                                        <button
-                                                            onClick={() => onSubmitDraft(report.id)}
-                                                            className="btn btn-primary"
-                                                            style={{ padding: '6px 10px', background: 'var(--status-inuse)', borderColor: 'var(--status-inuse)' }}
-                                                            disabled={actionLoading === report.id}
-                                                            title="Soumettre la note de frais"
-                                                        >
-                                                            <Send size={14} />
-                                                        </button>
-                                                        <button
-                                                            onClick={() => onDelete(report.id)}
-                                                            className="btn btn-danger"
-                                                            style={{ padding: '6px 10px' }}
-                                                            disabled={actionLoading === report.id}
-                                                            title="Supprimer"
-                                                        >
-                                                            <Trash size={14} />
-                                                        </button>
-                                                    </>
-                                                )}
-                                                {signing && (
-                                                    <>
-                                                        <button
-                                                            onClick={() => onOpenValidate(report)}
-                                                            className="btn btn-primary"
-                                                            style={{ padding: '6px 10px', background: 'var(--status-available)', borderColor: 'var(--status-available)' }}
-                                                            disabled={actionLoading === report.id}
-                                                            title={validateLabel(signing)}
-                                                        >
-                                                            <Check size={14} />
-                                                        </button>
-                                                        <button
-                                                            onClick={() => onReject(report.id)}
-                                                            className="btn btn-danger"
-                                                            style={{ padding: '6px 10px' }}
-                                                            disabled={actionLoading === report.id}
-                                                            title="Refuser"
-                                                        >
-                                                            <X size={14} />
-                                                        </button>
-                                                    </>
-                                                )}
-                                                {report.status === 'en_attente_paiement' && canPay && (
+                                            <td>
+                                                {report.imputation === 'Autre' ? (report.customImputation || 'Autre') : report.imputation}
+                                            </td>
+                                            <td className={styles.cellDescription}>
+                                                {(report.items || []).map(item => item.label).join(', ')}
+                                            </td>
+                                            <td className={styles.cellAmount}>
+                                                <span className={styles.amount}>{formatEuros(report.total ?? 0)}</span>
+                                            </td>
+                                            <td className={`${styles.quiet} ${styles.cellRefund}`}>
+                                                {report.requestRefund ? 'Demandé' : 'Non demandé'}
+                                            </td>
+                                            <td className={styles.cellStatus}>
+                                                {getStatusBadge(report.status)}
+                                            </td>
+                                            <td className={styles.cellActions} onClick={e => e.stopPropagation()}>
+                                                <div className={styles.actions}>
                                                     <button
-                                                        onClick={() => onPay(report.id)}
-                                                        className="btn btn-primary"
-                                                        style={{ padding: '6px 10px', background: '#3b82f6', borderColor: '#3b82f6' }}
-                                                        disabled={actionLoading === report.id}
-                                                        title="Indiquer comme payée"
+                                                        type="button"
+                                                        onClick={() => onSelectReport(report)}
+                                                        className="btn btn-secondary"
+                                                        title="Voir les détails"
+                                                        aria-label="Voir les détails"
                                                     >
-                                                        <DollarSign size={14} />
+                                                        <Eye size={20} aria-hidden="true" />
                                                     </button>
-                                                )}
-                                            </div>
-                                        </td>
-                                    </tr>
+                                                    {report.status !== 'brouillon' && (
+                                                        <a
+                                                            href={`/api/expenses/${report.id}/pdf`}
+                                                            target="_blank"
+                                                            rel="noopener noreferrer"
+                                                            className="btn btn-secondary"
+                                                            title="Télécharger le PDF officiel"
+                                                            aria-label="Télécharger le PDF officiel"
+                                                            onClick={(e) => e.stopPropagation()}
+                                                        >
+                                                            <Download size={20} aria-hidden="true" />
+                                                        </a>
+                                                    )}
+                                                    {report.status === 'brouillon' && report.userId === currentUserId && (
+                                                        <>
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => onEditDraft(report)}
+                                                                className="btn btn-secondary"
+                                                                disabled={busy}
+                                                                title="Modifier le brouillon"
+                                                                aria-label="Modifier le brouillon"
+                                                            >
+                                                                <Pencil size={20} aria-hidden="true" />
+                                                            </button>
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => onSubmitDraft(report.id)}
+                                                                className="btn btn-secondary"
+                                                                disabled={busy}
+                                                                title="Soumettre la note de frais"
+                                                                aria-label="Soumettre la note de frais"
+                                                            >
+                                                                <Send size={20} aria-hidden="true" />
+                                                            </button>
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => onDelete(report.id)}
+                                                                className="btn btn-danger"
+                                                                disabled={busy}
+                                                                title="Supprimer"
+                                                                aria-label="Supprimer"
+                                                            >
+                                                                <Trash2 size={20} aria-hidden="true" />
+                                                            </button>
+                                                        </>
+                                                    )}
+                                                    {signing && (
+                                                        <>
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => onOpenValidate(report)}
+                                                                className="btn btn-success"
+                                                                disabled={busy}
+                                                                title={validateLabel(signing)}
+                                                                aria-label={validateLabel(signing)}
+                                                            >
+                                                                <Check size={20} aria-hidden="true" />
+                                                            </button>
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => onReject(report.id)}
+                                                                className="btn btn-danger"
+                                                                disabled={busy}
+                                                                title="Refuser"
+                                                                aria-label="Refuser"
+                                                            >
+                                                                <X size={20} aria-hidden="true" />
+                                                            </button>
+                                                        </>
+                                                    )}
+                                                    {report.status === 'en_attente_paiement' && canPay && (
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => onPay(report.id)}
+                                                            className="btn btn-success"
+                                                            disabled={busy}
+                                                            title="Indiquer comme payée"
+                                                            aria-label="Indiquer comme payée"
+                                                        >
+                                                            <Euro size={20} aria-hidden="true" />
+                                                        </button>
+                                                    )}
+                                                </div>
+                                            </td>
+                                        </tr>
                                     );
                                 })}
                             </tbody>
@@ -300,7 +288,7 @@ export default function ExpensesTable({
                     </div>
 
                     {sortedReports.length > 0 && (
-                        <div style={{ padding: '12px 16px', borderTop: '1px solid var(--border-primary)', background: 'var(--bg-secondary)' }}>
+                        <div className={styles.footer}>
                             <Pagination
                                 label="Pagination des notes de frais"
                                 page={page}
@@ -308,11 +296,10 @@ export default function ExpensesTable({
                                 onChange={setPage}
                                 summary={`Affichage de ${Math.min((page - 1) * pageSize + 1, sortedReports.length)} à ${Math.min(page * pageSize, sortedReports.length)} sur ${sortedReports.length} notes`}
                             >
-                                <label style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                                <label className={styles.pageSize}>
                                     Afficher :
                                     <select
                                         className="form-select"
-                                        style={{ width: 'auto', padding: '4px 8px', fontSize: '0.8125rem' }}
                                         value={pageSize}
                                         onChange={(e) => {
                                             setPageSize(Number(e.target.value));

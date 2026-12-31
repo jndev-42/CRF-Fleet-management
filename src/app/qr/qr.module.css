@@ -1,0 +1,190 @@
+/* Cadre des pages QR, pensées pour le téléphone. */
+
+.page {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding-bottom: 48px;
+    background: var(--fond-page);
+}
+
+.label {
+    width: 100%;
+    margin: 0 0 12px;
+    padding: 0 16px;
+    text-align: center;
+    font-size: 13px;
+    line-height: 18px;
+    color: var(--gris);
+}
+
+.container {
+    width: 100%;
+    max-width: 472px;
+    padding: 0 16px;
+}
+
+.wide {
+    max-width: 672px;
+}
+
+.loading {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+    padding: 48px 0;
+    color: var(--gris);
+}
+
+.notice {
+    margin-bottom: 16px;
+}
+
+/* ── Fin de parcours et accès refusé ──────────────────────────────────────── */
+
+.outcome {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    padding: 32px 20px;
+    text-align: center;
+    background: var(--succes-fond);
+    color: var(--succes-texte);
+    border: 1px solid currentColor;
+    border-radius: var(--radius-md);
+}
+
+.outcomeError {
+    background: var(--danger-fond);
+    color: var(--danger-texte);
+}
+
+.outcomeTitle {
+    font-family: var(--police-titre);
+    font-size: 24px;
+    line-height: 30px;
+    font-weight: 400;
+    color: var(--encre);
+    overflow-wrap: anywhere;
+}
+
+.outcomeText {
+    margin-bottom: 8px;
+    font-size: 15px;
+    line-height: 22px;
+    color: var(--encre);
+}
+
+/* ── Fiche du véhicule ────────────────────────────────────────────────────── */
+
+.vehicle {
+    margin-bottom: 16px;
+}
+
+.vehicleHead {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 8px;
+}
+
+.chips {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 16px;
+}
+
+.figures {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    padding-top: 12px;
+    border-top: 1px solid var(--trait);
+}
+
+.figure {
+    font-family: var(--police-section);
+    font-size: 24px;
+    line-height: 30px;
+    font-weight: 400;
+}
+
+.parking {
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid var(--trait);
+    font-size: 14px;
+    line-height: 20px;
+    color: var(--gris);
+}
+
+.parking strong {
+    font-weight: 600;
+    color: var(--encre);
+}
+
+.trip {
+    margin-bottom: 16px;
+}
+
+.tripTitle {
+    font-weight: 600;
+}
+
+/* ── Actions et formulaires ───────────────────────────────────────────────── */
+
+.actions {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.actions :global(.btn) {
+    width: 100%;
+}
+
+.form {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.formTitle {
+    margin-bottom: 16px;
+}
+
+.group {
+    display: grid;
+    gap: 16px;
+    min-width: 0;
+    padding: 16px;
+    background: var(--fond);
+    border: 1px solid var(--trait);
+    border-radius: var(--radius-md);
+}
+
+.groupTitle {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-family: var(--police-section);
+    font-size: 16px;
+    line-height: 22px;
+    font-weight: 400;
+}
+
+.fieldError {
+    margin-top: 6px;
+    font-size: 13px;
+    line-height: 18px;
+    color: var(--danger-texte);
+}
+
+.back {
+    margin-bottom: 16px;
+}

@@ -65,7 +65,7 @@ describe('getReturnEligibility — divergence assumée avec la fiche véhicule',
     // fiche répond « ai-je le droit de faire ce check-in ? », la CTA « ai-je emprunté ce
     // véhicule ? ». Sans cette règle stricte, un ADMIN verrait toute la flotte en mission
     // proposée au retour depuis son tableau de bord.
-    it('🔴 un ADMIN ne peut PAS rendre depuis le dashboard le trajet d\'un tiers (pas de bypass, contrairement à la fiche véhicule)', () => {
+    it('un ADMIN ne peut PAS rendre depuis le dashboard le trajet d\'un tiers (pas de bypass, contrairement à la fiche véhicule)', () => {
         const res = getReturnEligibility({
             vehicleStatus: 'IN_USE',
             activeTrip: { driverEmail: OTHER, secondDriverEmail: null },

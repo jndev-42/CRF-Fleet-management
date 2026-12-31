@@ -1,7 +1,9 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
+import { CircleX, Trash2, Wrench, X } from 'lucide-react';
 import type { Vehicle, MaintenanceRecord } from '@/app/vehicles/[id]/types';
+import styles from './modals.module.css';
 import { useEscapeKey } from '@/lib/hooks/useEscapeKey';
 import Pagination from '@/components/Pagination';
 
@@ -146,26 +148,25 @@ export default function MaintenanceHistoryModal({
             >
                 <div className="modal-header">
                     <h2 id="modal-maintenance-title" className="modal-title">
-                        Entretien — {vehicle.name}
+                        {`Entretien — ${vehicle.name}`}
                     </h2>
                     <button className="modal-close" onClick={onClose} aria-label="Fermer la modale">
-                        ✕
+                        <X size={20} aria-hidden="true" />
                     </button>
                 </div>
 
-                <div className="modal-body">
+                <div className={`modal-body ${styles.corps}`}>
                     {isAdmin && (
-                        <div style={{ marginBottom: 16 }}>
+                        <div className={styles.message}>
                             {!showForm ? (
                                 <button
                                     className="btn btn-primary"
-                                    style={{ fontSize: 13, padding: '6px 14px' }}
                                     onClick={() => setShowForm(true)}
                                 >
                                     + Ajouter
                                 </button>
                             ) : (
-                                <form onSubmit={handleSubmit} style={{ background: 'var(--bg-secondary)', borderRadius: 'var(--radius-sm)', padding: 16, border: '1px solid var(--border-primary)' }}>
+                                <form onSubmit={handleSubmit} className={styles.encart}>
                                     <div className="form-row">
                                         <div className="form-group">
                                             <label className="form-label">Date *</label>
@@ -204,11 +205,11 @@ export default function MaintenanceHistoryModal({
                                             />
                                         </div>
                                     )}
-                                    <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>
-                                        <button type="submit" className="btn btn-primary" style={{ fontSize: 13, padding: '6px 14px' }} disabled={submitting}>
+                                    <div className={styles.encartActions}>
+                                        <button type="submit" className="btn btn-primary" disabled={submitting}>
                                             {submitting ? 'Enregistrement...' : 'Valider'}
                                         </button>
-                                        <button type="button" className="btn btn-secondary" style={{ fontSize: 13, padding: '6px 14px' }} onClick={() => { setShowForm(false); setForm(defaultForm); }}>
+                                        <button type="button" className="btn btn-secondary" onClick={() => { setShowForm(false); setForm(defaultForm); }}>
                                             Annuler
                                         </button>
                                     </div>
@@ -218,58 +219,54 @@ export default function MaintenanceHistoryModal({
                     )}
 
                     {loading && (
-                        <div style={{ textAlign: 'center', color: 'var(--text-secondary)', padding: 32 }}>
+                        <div className={styles.chargement}>
                             Chargement...
                         </div>
                     )}
 
                     {!loading && error && (
-                        <div style={{ color: 'var(--error-text)', padding: 16 }}>{error}</div>
+                        <div className="alerte danger">
+                            <CircleX size={18} aria-hidden="true" />
+                            <span>{error}</span>
+                        </div>
                     )}
 
                     {!loading && !error && total === 0 && (
-                        <div className="empty-state" style={{ padding: '32px 0' }}>
-                            <div className="empty-state-icon">🔧</div>
+                        <div className="empty-state">
+                            <div className="empty-state-icon"><Wrench size={32} aria-hidden="true" /></div>
                             <div className="empty-state-title">Aucun enregistrement</div>
                         </div>
                     )}
 
                     {!loading && !error && records.length > 0 && (
                         <>
-                            <div style={{ overflowX: 'auto' }}>
-                                <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 14 }}>
+                            <div className={styles.tableauCadre}>
+                                <table className={styles.tableau}>
                                     <thead>
-                                        <tr style={{ borderBottom: '1px solid var(--border-primary)', color: 'var(--text-secondary)', fontSize: 12 }}>
-                                            <th style={{ textAlign: 'left', padding: '8px 12px', fontWeight: 600 }}>Date</th>
-                                            <th style={{ textAlign: 'left', padding: '8px 12px', fontWeight: 600 }}>Type</th>
-                                            <th style={{ textAlign: 'left', padding: '8px 12px', fontWeight: 600 }}>Kilométrage</th>
-                                            {isAdmin && <th style={{ textAlign: 'right', padding: '8px 12px', fontWeight: 600 }}>Actions</th>}
+                                        <tr>
+                                            <th>Date</th>
+                                            <th>Type</th>
+                                            <th>Kilométrage</th>
+                                            {isAdmin && <th className={styles.aDroite}>Actions</th>}
                                         </tr>
                                     </thead>
                                     <tbody>
-                                        {records.map((r, i) => (
-                                            <tr
-                                                key={r.id}
-                                                style={{
-                                                    borderBottom: i < records.length - 1 ? '1px solid var(--border-primary)' : 'none',
-                                                    background: i % 2 === 0 ? 'transparent' : 'var(--bg-secondary)',
-                                                }}
-                                            >
-                                                <td style={{ padding: '10px 12px' }}>{formatDate(r.date)}</td>
-                                                <td style={{ padding: '10px 12px' }}>{TYPE_LABELS[r.type] ?? r.type}</td>
-                                                <td style={{ padding: '10px 12px', color: 'var(--text-secondary)' }}>
+                                        {records.map(r => (
+                                            <tr key={r.id}>
+                                                <td data-label="Date">{formatDate(r.date)}</td>
+                                                <td data-label="Type">{TYPE_LABELS[r.type] ?? r.type}</td>
+                                                <td data-label="Kilométrage" className={styles.sourd}>
                                                     {r.mileage !== null ? `${r.mileage.toLocaleString('fr-FR')} km` : '—'}
                                                 </td>
                                                 {isAdmin && (
-                                                    <td style={{ padding: '10px 12px', textAlign: 'right' }}>
+                                                    <td className={styles.aDroite}>
                                                         <button
-                                                            className="btn btn-secondary"
-                                                            style={{ fontSize: 12, padding: '3px 8px', color: 'var(--error-text)', borderColor: 'rgba(239,68,68,0.3)' }}
+                                                            className={`icon-btn ${styles.supprimer}`}
                                                             onClick={() => handleDelete(r.id)}
                                                             disabled={deleting === r.id}
                                                             aria-label="Supprimer cet enregistrement"
                                                         >
-                                                            {deleting === r.id ? '...' : '🗑️'}
+                                                            {deleting === r.id ? '...' : <Trash2 size={20} aria-hidden="true" />}
                                                         </button>
                                                     </td>
                                                 )}
@@ -280,7 +277,7 @@ export default function MaintenanceHistoryModal({
                             </div>
 
                             {totalPages > 1 && (
-                                <div style={{ marginTop: 16 }}>
+                                <div className={styles.section}>
                                     <Pagination label="Pagination de l'historique" page={page} totalPages={totalPages} onChange={fetchRecords} />
                                 </div>
                             )}

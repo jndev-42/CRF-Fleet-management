@@ -23,6 +23,8 @@ import LinkPicker from './LinkPicker';
 import TaskAttachments from './TaskAttachments';
 import { TASKS_URL } from './useFleetTasks';
 import { readError } from './useFleetContacts';
+import ErrorAlert from './ErrorAlert';
+import TaskStatusIcon from './TaskStatusIcon';
 import styles from './tasks.module.css';
 
 /** Valeurs initiales d'une création (depuis un dossier). */
@@ -148,7 +150,7 @@ export default function TaskForm({ task, initialStatus, assignees, defaults, cur
                             <button key={s} type="button" role="radio" aria-checked={status === s}
                                 className={`${styles.stateButton} ${styles[`state_${s}`]}${status === s ? ` ${styles.stateButtonOn}` : ''}`}
                                 onClick={() => setStatus(s)}>
-                                <span className={styles.dot} aria-hidden="true" /> {TASK_STATUS_LABELS[s]}
+                                <TaskStatusIcon status={s} /> {TASK_STATUS_LABELS[s]}
                             </button>
                         ))}
                     </div>
@@ -181,11 +183,11 @@ export default function TaskForm({ task, initialStatus, assignees, defaults, cur
                         ? <TaskAttachments taskId={task.id} attachments={attachments} onChange={setAttachments} />
                         : <p className={styles.hint}>Les pièces jointes s&apos;ajoutent une fois la tâche créée.</p>}
                 </div>
-                {error && <p role="alert" className={styles.error}>{error}</p>}
+                {error && <ErrorAlert>{error}</ErrorAlert>}
             </div>
             <div className="modal-footer">
                 {task && (
-                    <button type="button" className={`btn btn-secondary ${styles.danger}`} onClick={handleDelete} disabled={saving}>Supprimer</button>
+                    <button type="button" className={`btn btn-danger ${styles.pushStart}`} onClick={handleDelete} disabled={saving}>Supprimer</button>
                 )}
                 <button type="button" className="btn btn-secondary" onClick={onCancel} disabled={saving}>Annuler</button>
                 <button type="submit" className="btn btn-primary" disabled={saving}>{saving ? 'Enregistrement…' : 'Enregistrer'}</button>

@@ -41,7 +41,7 @@ export default function DossierLinks({ dossier }: Props) {
                                 <Car size={20} aria-hidden="true" />
                                 <div>
                                     <div className={styles.itemLabel}>{v.name}</div>
-                                    {v.plate && <div className={styles.rowMeta}>{v.plate}</div>}
+                                    {v.plate && <div className={`${styles.rowMeta} ${styles.plate}`}>{v.plate}</div>}
                                 </div>
                             </div>
                             {!v.missing && (

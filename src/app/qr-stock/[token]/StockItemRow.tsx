@@ -1,5 +1,7 @@
 'use client';
 
+import { Minus, Plus, TriangleAlert } from 'lucide-react';
+import StatusBadge from '@/components/ui/StatusBadge';
 import type { QRStockItem } from './types';
 import styles from './page.module.css';
 
@@ -28,6 +30,9 @@ export default function StockItemRow({ item, pending, onRemove, onAdd }: Props) 
             <div className={styles.itemInfo}>
                 <div className={styles.itemName}>{item.name}</div>
                 {item.category && <div className={styles.itemMeta}>{item.category}</div>}
+                {isLow && (
+                    <StatusBadge tone="attention" icon={TriangleAlert} className={styles.lowBadge}>Stock faible</StatusBadge>
+                )}
             </div>
 
             {/* `data-testid` : la spec E2E doit lire CETTE valeur, et non le premier
@@ -57,7 +62,7 @@ export default function StockItemRow({ item, pending, onRemove, onAdd }: Props) 
                     title={isEmpty ? 'Stock à zéro : rien à retirer' : undefined}
                     aria-label={`Retirer une unité de ${item.name}`}
                 >
-                    −
+                    <Minus size={20} aria-hidden="true" />
                 </button>
                 {/*
                   Le « + » reste ACTIF à quantité nulle : un article épuisé est
@@ -69,7 +74,7 @@ export default function StockItemRow({ item, pending, onRemove, onAdd }: Props) 
                     onClick={() => onAdd(item)}
                     aria-label={`Ajouter une unité de ${item.name}`}
                 >
-                    +
+                    <Plus size={20} aria-hidden="true" />
                 </button>
             </div>
         </div>

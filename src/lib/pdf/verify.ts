@@ -5,7 +5,7 @@
  * exportée par l'écosystème. La chaîne est donc écrite ici :
  *   extraction du DER → recalcul du condensat sur le /ByteRange → comparaison
  *
- * ⚠️ CE MODULE EST UN PROXY DE RÉGRESSION, PAS L'ORACLE. Un vérificateur que nous
+ * ATTENTION : CE MODULE EST UN PROXY DE RÉGRESSION, PAS L'ORACLE. Un vérificateur que nous
  * écrivons nous-mêmes ne peut pas se valider lui-même : s'il oubliait de recalculer
  * le condensat, il renverrait « valide » sur un document altéré. L'oracle de la
  * détection d'altération est Adobe Acrobat Reader ; ce module doit rester calibré
@@ -71,7 +71,7 @@ function allMatches(s: string, re: RegExp): RegExpExecArray[] {
 /**
  * Longueur réelle du DER d'après son en-tête ASN.1.
  *
- * ⚠️ NE PAS retirer les zéros finaux caractère par caractère : `/Contents` est
+ * ATTENTION : NE PAS retirer les zéros finaux caractère par caractère : `/Contents` est
  * bourré de zéros jusqu'à `signatureLength`, mais un DER légitime peut lui-même
  * se terminer par 0x00. Un strip naïf tronque alors la structure et produit un
  * faux « non exploitable » — défaut constaté puis corrigé au spike.
@@ -114,7 +114,7 @@ function extractSignatures(buf: Buffer): { der: Buffer; byteRange: number[]; dic
 /**
  * Nombre réel de pages.
  *
- * ⚠️ NE PAS compter les `/Type /Page` : chaque incremental update RÉ-ÉMET l'objet
+ * ATTENTION : NE PAS compter les `/Type /Page` : chaque incremental update RÉ-ÉMET l'objet
  * page, donc le compte gonfle à chaque scellement (un document mono-page scellé
  * 3 fois en afficherait 4). On lit le `/Count` du nœud `/Pages` le plus récent.
  */

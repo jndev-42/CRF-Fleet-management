@@ -1,0 +1,121 @@
+.selecteur {
+    display: grid;
+    gap: 12px;
+}
+
+.entete {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px 12px;
+}
+
+.entete label {
+    margin: 0;
+}
+
+.taille {
+    font-size: 12px;
+    line-height: 18px;
+    color: var(--gris);
+}
+
+.tailleDepassee {
+    font-weight: 600;
+    color: var(--danger-texte);
+}
+
+.choix {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
+    gap: 8px;
+}
+
+.choix button {
+    justify-content: center;
+}
+
+.aide {
+    margin-top: -4px;
+    font-size: 12px;
+    line-height: 18px;
+    color: var(--gris);
+}
+
+.erreur {
+    align-items: center;
+}
+
+.erreur .fermer {
+    margin: -12px -12px -12px 0;
+    color: inherit;
+}
+
+.apercus {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.apercu {
+    position: relative;
+    width: 88px;
+    height: 88px;
+    overflow: hidden;
+    border: 1px solid var(--trait);
+    border-radius: var(--radius-sm);
+    background: var(--fond-sourd);
+}
+
+.apercu img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.fichier {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 4px;
+    height: 100%;
+    padding: 6px;
+    color: var(--gris);
+}
+
+.fichier span {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 12px;
+    line-height: 18px;
+    color: var(--encre);
+}
+
+/* La zone tactile (44 px) déborde la pastille visible. */
+.retirer {
+    position: absolute;
+    top: 0;
+    right: 0;
+    display: flex;
+    align-items: flex-start;
+    justify-content: flex-end;
+    width: 44px;
+    height: 44px;
+    padding: 4px;
+    border: 0;
+    background: none;
+    color: var(--encre);
+    cursor: pointer;
+}
+
+.retirer svg {
+    box-sizing: content-box;
+    padding: 4px;
+    border: 1px solid var(--trait-fort);
+    border-radius: 50%;
+    background: var(--fond);
+}

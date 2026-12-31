@@ -1,6 +1,8 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import { Info, UserPlus, X } from 'lucide-react';
+import RoleChips from '../RoleChips';
 import type { ULEntry } from '../types';
 import { useEscapeKey } from '@/lib/hooks/useEscapeKey';
 
@@ -57,8 +59,8 @@ export default function AddUserModal({
         <div className="modal-overlay" onClick={onClose}>
             <div className="modal" onClick={e => e.stopPropagation()}>
                 <div className="modal-header">
-                    <h2 className="modal-title">➕ Ajouter un utilisateur</h2>
-                    <button className="modal-close" onClick={onClose}>✕</button>
+                    <h2 className="modal-title"><UserPlus size={18} aria-hidden="true" />Ajouter un utilisateur</h2>
+                    <button type="button" className="modal-close" onClick={onClose} aria-label="Fermer"><X size={20} aria-hidden="true" /></button>
                 </div>
                 <form onSubmit={handleSubmit}>
                     <div className="modal-body">
@@ -88,19 +90,9 @@ export default function AddUserModal({
                         <div className="form-group">
                             <label className="form-label">Unité Locale principale</label>
                             <select
-                                className="form-input"
+                                className="form-select"
                                 value={form.ulId}
                                 onChange={e => setForm({ ...form, ulId: e.target.value })}
-                                style={{
-                                    width: '100%',
-                                    padding: '8px 12px',
-                                    borderRadius: 'var(--radius-md)',
-                                    border: '1px solid var(--border-primary)',
-                                    background: 'var(--bg-secondary)',
-                                    color: 'var(--text-primary)',
-                                    outline: 'none',
-                                    fontSize: '14px',
-                                }}
                             >
                                 <option value="">— default —</option>
                                 {availableULs.map(ul => (
@@ -112,37 +104,10 @@ export default function AddUserModal({
                         </div>
                         <div className="form-group">
                             <label className="form-label">Rôles initiaux (optionnel)</label>
-                            <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginTop: '8px' }}>
-                                {availableRoles.map(role => {
-                                    const active = selectedRoles.includes(role);
-                                    return (
-                                        <label key={role} style={{
-                                            display: 'flex',
-                                            alignItems: 'center',
-                                            gap: '6px',
-                                            background: active ? 'rgba(59, 130, 246, 0.15)' : 'rgba(255,255,255,0.05)',
-                                            border: `1px solid ${active ? '#3B82F6' : 'var(--border-primary)'}`,
-                                            borderRadius: '100px',
-                                            padding: '4px 10px',
-                                            fontSize: '13px',
-                                            cursor: 'pointer',
-                                            color: active ? '#60A5FA' : 'var(--text-secondary)',
-                                            transition: 'all 0.2s',
-                                            userSelect: 'none'
-                                        }}>
-                                            <input
-                                                type="checkbox"
-                                                checked={active}
-                                                onChange={() => toggleRole(role)}
-                                                style={{ display: 'none' }}
-                                            />
-                                            {role}
-                                        </label>
-                                    );
-                                })}
-                            </div>
-                            <p style={{ fontSize: '12px', color: 'var(--text-tertiary)', marginTop: '8px' }}>
-                                ℹ️ Les rôles peuvent être modifiés après la création.
+                            <RoleChips roles={availableRoles} selected={selectedRoles} onToggle={toggleRole} />
+                            <p className="form-hint">
+                                <Info className="icone-texte" aria-hidden="true" />
+                                Les rôles peuvent être modifiés après la création.
                             </p>
                         </div>
                     </div>
@@ -151,7 +116,7 @@ export default function AddUserModal({
                             Annuler
                         </button>
                         <button type="submit" className="btn btn-primary" disabled={submitting}>
-                            {submitting ? 'Création...' : '✅ Créer l\'utilisateur'}
+                            {submitting ? 'Création...' : 'Créer l\'utilisateur'}
                         </button>
                     </div>
                 </form>

@@ -2,49 +2,29 @@
     display: flex;
     flex-direction: column;
     gap: 8px;
-    padding: 12px;
-    border: 1px solid var(--border-primary);
+    padding: 16px;
+    border: 1px solid var(--trait);
     border-radius: var(--radius-md);
-    background: var(--bg-card);
-}
-
-.title {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    margin: 0;
-    font-size: 14px;
-    font-weight: 600;
-    color: var(--text-primary);
+    background: var(--fond);
 }
 
 .today {
     margin: 0;
     font-size: 14px;
-    color: var(--text-primary);
+    color: var(--encre);
 }
 
 .hint {
     margin: 0;
     font-size: 12px;
-    color: var(--text-secondary);
-}
-
-.error {
-    margin: 0;
-    padding: 10px 12px;
-    border: 1px solid var(--error-border);
-    border-radius: var(--radius-md);
-    background: var(--error-bg);
-    color: var(--error-text);
-    font-size: 13px;
+    color: var(--gris);
 }
 
 /* Environ six jours visibles : le journal reste à portée sur téléphone. */
 .scroll {
     max-height: 220px;
     overflow: auto;
-    border: 1px solid var(--border-primary);
+    border: 1px solid var(--trait);
     border-radius: var(--radius-sm);
 }
 
@@ -52,7 +32,7 @@
     width: 100%;
     border-collapse: collapse;
     font-size: 13px;
-    color: var(--text-primary);
+    color: var(--encre);
 }
 
 .table th,
@@ -65,9 +45,14 @@
 .table thead th {
     position: sticky;
     top: 0;
-    font-weight: 600;
-    color: var(--text-secondary);
-    background: var(--bg-secondary);
+    font-family: var(--police-section);
+    font-size: 13px;
+    line-height: 18px;
+    font-weight: 400;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    color: var(--encre);
+    background: var(--fond-sourd);
 }
 
 .table tbody th {
@@ -75,7 +60,7 @@
 }
 
 .table tbody tr + tr > * {
-    border-top: 1px solid var(--border-primary);
+    border-top: 1px solid var(--trait);
 }
 
 .table .number {
@@ -84,10 +69,10 @@
 }
 
 .limit {
-    color: var(--text-secondary);
+    color: var(--gris);
 }
 
 .table .refused {
     font-weight: 600;
-    color: var(--error-text);
+    color: var(--danger-texte);
 }

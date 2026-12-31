@@ -119,7 +119,7 @@ describe('Carnet de bord', () => {
     render(<LogbookPage />);
     expect(await screen.findByText('Checklist · 1 point non coché')).toBeTruthy();
     expect(screen.getAllByRole('listitem').map(li => li.textContent)).toEqual([
-      '✗ Départ : Gilets (non coché)', '✓ Départ : Oxygène (coché)',
+      'Départ : Gilets (non coché)', 'Départ : Oxygène (coché)',
     ]);
     fireEvent.click(rows()[1]);
     expect(await screen.findByText('Pas de checklist enregistrée')).toBeTruthy();
@@ -136,10 +136,10 @@ describe('Carnet de bord', () => {
     fireEvent.click(rows()[1]);
     expect(await screen.findByText('Simple · lot 24-118 · par Thomas B.')).toBeTruthy();
     expect(screen.getByText('Départ : RAS')).toBeTruthy();
-    expect(screen.getByText('📷 Départ sans photo')).toBeTruthy();
+    expect(screen.getByText('Départ sans photo')).toBeTruthy();
     expect(screen.getByText(/Pare-chocs/)).toBeTruthy();
     expect(screen.getByText('DSA vérifié')).toBeTruthy();
-    expect(screen.getAllByText('⏳ Vérification…')).toHaveLength(2);
+    expect(screen.getAllByText('Vérification…')).toHaveLength(2);
     fireEvent.click(screen.getByRole('button', { name: 'Voir les photos' }));
     expect(screen.getByText('visionneuse')).toBeTruthy();
   });
@@ -188,7 +188,8 @@ describe('Carnet de bord', () => {
     render(<LogbookPage />);
     await screen.findByText(/Mission t2/);
     expect(screen.getByText('22 sorties · 2 incidents')).toBeTruthy();
-    expect(rows()[2].textContent).toContain('↳ Accident · 12 déc. 2026 à 16:30 · pendant cette sortie');
+    expect(rows()[2].textContent).toContain('Accident · 12 déc. 2026 à 16:30 · pendant cette sortie');
+    expect(rows()[2].querySelector('.lucide-corner-down-right')).toBeTruthy();
     expect(rows()[3].textContent).toContain('Brouillon');
     fireEvent.click(rows()[2]);
     await screen.findByText(/Mission t1/);

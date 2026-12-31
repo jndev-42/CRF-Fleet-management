@@ -57,8 +57,8 @@ describe('BannersTab', () => {
         render(<BannersTab showToast={vi.fn()} />);
         expect(await screen.findByText('Info importante')).toBeTruthy();
         expect(screen.getByText('Réunion vendredi à 19h.')).toBeTruthy();
-        expect(screen.getByText('🌐 Commun (Toutes ULs)')).toBeTruthy();
-        expect(screen.getByText('● Actif')).toBeTruthy();
+        expect(screen.getByText('Commun (Toutes ULs)')).toBeTruthy();
+        expect(screen.getByText('Actif')).toBeTruthy();
     });
 
     it('ouvre la modale de création avec les champs vides', async () => {
@@ -66,7 +66,7 @@ describe('BannersTab', () => {
         render(<BannersTab showToast={vi.fn()} />);
         await screen.findByText('Info importante');
 
-        fireEvent.click(screen.getByRole('button', { name: '➕ Nouveau bandeau' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Nouveau bandeau' }));
 
         expect(screen.getByText('Créer un nouveau bandeau')).toBeTruthy();
         expect(screen.getByPlaceholderText("Ex: Réunion d'équipe d'urgence ce vendredi à 19h au local.")).toHaveProperty('value', '');
@@ -85,7 +85,7 @@ describe('BannersTab', () => {
         render(<BannersTab showToast={showToast} />);
         await screen.findByText('Info importante');
 
-        fireEvent.click(screen.getByRole('button', { name: '➕ Nouveau bandeau' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Nouveau bandeau' }));
         fireEvent.change(screen.getByPlaceholderText("Ex: Réunion d'équipe d'urgence ce vendredi à 19h au local."), {
             target: { value: 'Nouveau message' },
         });
@@ -106,7 +106,7 @@ describe('BannersTab', () => {
         render(<BannersTab showToast={vi.fn()} />);
         await screen.findByText('Info importante');
 
-        fireEvent.click(screen.getByRole('button', { name: '➕ Nouveau bandeau' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Nouveau bandeau' }));
         fireEvent.click(screen.getByRole('button', { name: 'Créer' }));
 
         const postCall = fetchMock.mock.calls.find(c => (c[1] as RequestInit)?.method === 'POST');
@@ -165,7 +165,7 @@ describe('BannersTab', () => {
         expect(screen.queryByText('Info importante')).toBeNull();
     });
 
-    it('applique la variable de thème correspondante au badge selon le type de bandeau', async () => {
+    it('donne au badge le ton correspondant selon le type de bandeau', async () => {
         const banners: Banner[] = [
             { ...baseBanner, id: 'b-warning', type: 'warning' },
             { ...baseBanner, id: 'b-danger', type: 'danger' },
@@ -174,9 +174,9 @@ describe('BannersTab', () => {
         mockFetch(async () => new Response(JSON.stringify({ banners }), { status: 200 }));
         render(<BannersTab showToast={vi.fn()} />);
 
-        expect((await screen.findByText('Avertissement')).getAttribute('style')).toContain('var(--status-inuse)');
-        expect(screen.getByText('Urgent / Danger').getAttribute('style')).toContain('var(--status-maintenance)');
-        expect(screen.getByText('Succès').getAttribute('style')).toContain('var(--status-available)');
+        expect((await screen.findByText('Avertissement')).closest('.status-badge')?.classList.contains('attention')).toBe(true);
+        expect(screen.getByText('Urgent / Danger').closest('.status-badge')?.classList.contains('danger')).toBe(true);
+        expect(screen.getByText('Succès').closest('.status-badge')?.classList.contains('succes')).toBe(true);
     });
 
     it('ne charge pas la liste des UL pour un non-SUPER_ADMIN', async () => {

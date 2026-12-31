@@ -3,6 +3,10 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { usePathname } from 'next/navigation';
+import {
+    Bell, Car, ChartColumn, CircleCheck, CircleQuestionMark, ClipboardList, Euro, Fuel, KeyRound, Package,
+    PartyPopper, Rocket, Search, Settings, Shirt, TrendingUp, UserRound, Users, type LucideIcon,
+} from 'lucide-react';
 import { useMenuSettings } from '@/lib/contexts/MenuSettingsContext';
 import { canSeeInventoryMenu, canSeeMenu, canSeeMissionsMenu, canSeeUniformsMenu, type MenuVisibility } from '@/lib/menuVisibility';
 import type { UlOptionalFeature } from '@/lib/ul-features';
@@ -19,8 +23,8 @@ interface TourStep {
     title: string;
     /** Body content (React nodes — no dangerouslySetInnerHTML) */
     body: React.ReactNode;
-    /** Emoji icon displayed in the card header */
-    icon: string;
+    /** Lucide icon displayed in the card header */
+    icon: LucideIcon;
     /** Preferred tooltip position relative to the target */
     position?: 'top' | 'bottom';
 }
@@ -29,36 +33,36 @@ const TOUR_STEPS: TourStep[] = [
     // ── PART 1: Dashboard ──
     {
         target: null,
-        title: 'Bienvenue ! 👋',
+        title: 'Bienvenue !',
         body: "Ce petit guide va vous montrer comment utiliser Martine. C'est parti !",
-        icon: '🚀',
+        icon: Rocket,
     },
     {
         target: '[data-tour="stats"]',
         title: 'Résumé de la flotte',
-        body: "Cette ligne de compteurs affiche un résumé en temps réel : nombre total de véhicules, disponibles, en mission et en maintenance.",
-        icon: '📊',
+        body: "Ces compteurs résument la flotte en temps réel : nombre total de véhicules, disponibles, en mission et en maintenance.",
+        icon: ChartColumn,
         position: 'bottom',
     },
     {
         target: '[data-tour="filters"]',
         title: 'Filtrer les véhicules',
-        body: "Utilisez ces boutons pour filtrer rapidement les véhicules par statut : disponibles, en mission ou en maintenance.",
-        icon: '🔍',
+        body: "Choisissez un statut pour n'afficher que ses véhicules : disponibles, en mission ou en maintenance. Choisissez « Tous » pour les revoir tous.",
+        icon: Search,
         position: 'bottom',
     },
     {
         target: '[data-tour="vehicle-card"]',
         title: 'Carte véhicule',
-        body: <>Chaque carte représente un véhicule. Vous y voyez son nom, immatriculation, statut et kilométrage. <strong>Cliquez dessus</strong> pour accéder à sa fiche détaillée.</>,
-        icon: '🚗',
+        body: <>Chaque carte représente un véhicule. Vous y voyez son nom, immatriculation, kilométrage et statut, toujours écrit avec son icône (Disponible, En mission, Maintenance). <strong>Cliquez dessus</strong> pour accéder à sa fiche détaillée ; les actions secondaires y sont rangées sous <em>&ldquo;Plus d&apos;actions&rdquo;</em>.</>,
+        icon: Car,
         position: 'bottom',
     },
     {
         target: '[data-tour="fuel-bar"]',
         title: 'Jauge carburant / batterie',
         body: <>La jauge indique le niveau de carburant ou de batterie. Pour les véhicules connectés (Renault), les données remontent <strong>en temps réel</strong> avec l&apos;autonomie restante.</>,
-        icon: '⛽',
+        icon: Fuel,
         position: 'top',
     },
 
@@ -67,7 +71,7 @@ const TOUR_STEPS: TourStep[] = [
         target: '[data-tour="nav-vehicles"]',
         title: 'Page Véhicules',
         body: <>Le menu <strong>Véhicules</strong> donne accès à la liste complète de la flotte avec filtres, kilométrage et statut de chaque véhicule.</>,
-        icon: '🚗',
+        icon: Car,
         position: 'bottom',
     },
 
@@ -76,14 +80,14 @@ const TOUR_STEPS: TourStep[] = [
         target: null,
         title: 'Emprunter & Rendre un véhicule',
         body: "Voyons maintenant comment fonctionne le processus d'emprunt et de retour d'un véhicule. C'est la fonctionnalité principale de l'application !",
-        icon: '🔑',
+        icon: KeyRound,
     },
     {
         target: null,
         title: 'Prendre un véhicule (Check-out)',
         body: (
             <>
-                Depuis la page Véhicules (<em>&ldquo;🚗 Emprunter&rdquo;</em>), la fiche d&apos;un véhicule <strong>disponible</strong> (<em>&ldquo;🚗 Prendre le véhicule&rdquo;</em>) ou le <strong>QR code</strong> collé sur le véhicule. Un formulaire vous demandera :<br /><br />
+                Depuis la page Véhicules (<em>&ldquo;Emprunter&rdquo;</em>), la fiche d&apos;un véhicule <strong>disponible</strong> (<em>&ldquo;Prendre le véhicule&rdquo;</em>) ou le <strong>QR code</strong> collé sur le véhicule. Un formulaire vous demandera :<br /><br />
                 • <strong>Type de mission</strong> (DPS, PAPS, Maraude, etc.)<br />
                 • <strong>État et propreté</strong> au départ<br />
                 • <strong>Vérifications</strong> propres au véhicule (DSA s&apos;il en est équipé…)<br />
@@ -91,7 +95,7 @@ const TOUR_STEPS: TourStep[] = [
                 Votre identité est automatiquement remplie via votre compte Google.
             </>
         ),
-        icon: '🚗',
+        icon: Car,
     },
     {
         target: null,
@@ -100,18 +104,18 @@ const TOUR_STEPS: TourStep[] = [
             <>
                 Vous pouvez ajouter un <strong>2ème conducteur</strong> de deux façons :<br /><br />
                 • <strong>Au moment du départ</strong> : dans le formulaire de check-out, un champ optionnel permet de le sélectionner<br />
-                • <strong>Pendant la mission</strong> : depuis la fiche véhicule, le bouton <em>&ldquo;➕ Ajouter 2nd cond.&rdquo;</em> apparaît tant qu&apos;aucun 2ème conducteur n&apos;est assigné<br /><br />
+                • <strong>Pendant la mission</strong> : depuis la fiche véhicule, le bouton <em>&ldquo;Ajouter 2nd cond.&rdquo;</em> apparaît tant qu&apos;aucun 2ème conducteur n&apos;est assigné<br /><br />
                 Le 2ème conducteur pourra <strong>lui aussi rendre le véhicule</strong> à la fin de la mission.
             </>
         ),
-        icon: '👥',
+        icon: Users,
     },
     {
         target: null,
         title: 'Rendre un véhicule (Check-in)',
         body: (
             <>
-                Quand la mission est terminée, cliquez sur <em>&ldquo;✅ Rendre le véhicule&rdquo;</em>. Le formulaire demande :<br /><br />
+                Quand la mission est terminée, cliquez sur <em>&ldquo;Rendre le véhicule&rdquo;</em>. Le formulaire demande :<br /><br />
                 • <strong>Kilométrage</strong> et <strong>niveau de carburant</strong> actuels (sauf véhicules connectés)<br />
                 • <strong>Place de stationnement</strong> où vous garez le véhicule<br />
                 • <strong>État, propreté</strong> et vérifications propres au véhicule<br />
@@ -120,7 +124,7 @@ const TOUR_STEPS: TourStep[] = [
                 <strong>Qui peut rendre ?</strong> Le conducteur principal, le 2ème conducteur, un responsable véhicule ou un administrateur.
             </>
         ),
-        icon: '✅',
+        icon: CircleCheck,
     },
 
     // ── PART 4: Notes de frais (menu visible) ──
@@ -128,7 +132,7 @@ const TOUR_STEPS: TourStep[] = [
         target: '[data-tour="nav-expenses"]',
         title: 'Notes de frais',
         body: <>Le menu <strong>Frais</strong> permet de saisir une dépense, joindre ses justificatifs, signer la note et suivre sa validation jusqu&apos;au remboursement.</>,
-        icon: '💶',
+        icon: Euro,
         position: 'bottom',
     },
 
@@ -137,7 +141,7 @@ const TOUR_STEPS: TourStep[] = [
         target: '[data-tour="nav-stats"]',
         title: 'Page Statistiques',
         body: <>Le menu <strong>Statistiques</strong> vous donne une vue analytique des emprunts : KPIs, graphiques par conducteur / véhicule / type de mission, et export CSV ou PDF.</>,
-        icon: '📈',
+        icon: TrendingUp,
         position: 'bottom',
     },
 
@@ -146,7 +150,7 @@ const TOUR_STEPS: TourStep[] = [
         target: '[data-tour="nav-missions"]',
         title: 'Comptes rendus de mission',
         body: <>Le menu <strong>Missions</strong> permet de saisir et consulter les comptes rendus opérationnels (DPS, PAPS, Réseaux) : interventions, équipage, matériel utilisé, incidents, rapport signé…</>,
-        icon: '📋',
+        icon: ClipboardList,
         position: 'bottom',
     },
 
@@ -162,7 +166,7 @@ const TOUR_STEPS: TourStep[] = [
                 • Historique des mouvements et gestion des lots
             </>
         ),
-        icon: '📦',
+        icon: Package,
         position: 'bottom',
     },
 
@@ -171,7 +175,7 @@ const TOUR_STEPS: TourStep[] = [
         target: '[data-tour="nav-inventory"]',
         title: 'Uniformes',
         body: <>Le menu <strong>Inventaire › Uniforme</strong> permet d&apos;emprunter une pièce par taille, de la rendre propre ou sale, et de marquer les pièces lavées.</>,
-        icon: '👕',
+        icon: Shirt,
         position: 'bottom',
     },
 
@@ -180,7 +184,7 @@ const TOUR_STEPS: TourStep[] = [
         target: '[data-tour="nav-admin"]',
         title: 'Page Administration',
         body: <>Le menu <strong>Administration</strong> regroupe les utilisateurs, la <strong>validation des papiers</strong> des chauffeurs et les réglages ouverts à votre rôle.</>,
-        icon: '⚙️',
+        icon: Settings,
         position: 'bottom',
     },
     {
@@ -194,13 +198,13 @@ const TOUR_STEPS: TourStep[] = [
                 • <strong>Valider les papiers</strong> des chauffeurs (permis, etc.)
             </>
         ),
-        icon: '👤',
+        icon: UserRound,
     },
     {
         target: '[data-tour="notifications"]',
         title: 'Notifications',
-        body: "La cloche rassemble ce qui vous concerne : réservations, notes de frais, incidents, échéances… Un badge rouge apparaît quand vous avez des notifications non lues.",
-        icon: '🔔',
+        body: "La cloche rassemble ce qui vous concerne : réservations, notes de frais, incidents, échéances… Une pastille apparaît quand vous avez des notifications non lues.",
+        icon: Bell,
         position: 'bottom',
     },
 
@@ -209,7 +213,7 @@ const TOUR_STEPS: TourStep[] = [
         target: '[data-tour="aide"]',
         title: "Page d'aide",
         body: <>Cette page centralise toutes les informations pratiques. Vous pouvez aussi y <strong>relancer ce tutoriel</strong> à tout moment.</>,
-        icon: '❓',
+        icon: CircleQuestionMark,
         position: 'bottom',
     },
     {
@@ -218,21 +222,21 @@ const TOUR_STEPS: TourStep[] = [
         body: (
             <>
                 La page Aide contient toutes les informations essentielles :<br /><br />
-                • <strong>🛡️ Assurance</strong> : numéro de police AXA XL Insurance<br />
-                • <strong>🆘 Assistance</strong> : numéros AXA Assistance (France et étranger)<br />
-                • <strong>📍 Contacts opérationnels</strong> : DLUS, DLUSA, MOT, Onyx (cadre de permanence), Vigie, astreintes, COT, PCM…<br /><br />
-                Un bouton <em>&ldquo;📞 Enregistrer les contacts (VCard)&rdquo;</em> permet d&apos;<strong>enregistrer tous ces numéros dans votre téléphone</strong> en un clic.
+                • <strong>Assurance</strong> : numéro de police AXA XL Insurance<br />
+                • <strong>Assistance</strong> : numéros AXA Assistance (France et étranger)<br />
+                • <strong>Contacts opérationnels</strong> : DLUS, DLUSA, MOT, Onyx (cadre de permanence), Vigie, astreintes, COT, PCM…<br /><br />
+                Un bouton <em>&ldquo;Enregistrer les contacts (VCard)&rdquo;</em> permet d&apos;<strong>enregistrer tous ces numéros dans votre téléphone</strong> en un clic.
             </>
         ),
-        icon: '📋',
+        icon: ClipboardList,
     },
 
     // ── Fin (tous) ──
     {
         target: null,
-        title: 'Vous êtes prêt ! 🎉',
-        body: <>Vous savez maintenant utiliser l&apos;application. N&apos;hésitez pas à consulter la page <strong>Aide</strong> pour retrouver les contacts utiles ou relancer ce tutoriel.<br /><br />Bonne route ! 🚗</>,
-        icon: '🎉',
+        title: 'Vous êtes prêt !',
+        body: <>Vous savez maintenant utiliser l&apos;application. N&apos;hésitez pas à consulter la page <strong>Aide</strong> pour retrouver les contacts utiles ou relancer ce tutoriel.<br /><br />Bonne route !</>,
+        icon: PartyPopper,
     },
 ];
 
@@ -252,7 +256,7 @@ function isElementVisible(el: Element): boolean {
     return true;
 }
 
-/** Programmatically open the mobile burger menu */
+/** Programmatically open the burger menu (collapsed below 1180px, see globals.css) */
 function openBurgerMenu() {
     const nav = document.querySelector('.header-nav');
     const overlay = document.querySelector('.nav-overlay');
@@ -262,7 +266,7 @@ function openBurgerMenu() {
     }
 }
 
-/** Programmatically close the mobile burger menu */
+/** Programmatically close the burger menu */
 function closeBurgerMenu() {
     const nav = document.querySelector('.header-nav');
     const overlay = document.querySelector('.nav-overlay');
@@ -515,6 +519,7 @@ export default function GuidedTour({ roles = [] }: { roles?: string[] }) {
     if (!isActive) return null;
 
     const currentStep = activeSteps[step];
+    const StepIcon = currentStep.icon;
     const isInfoCard = !currentStep.target || targetHidden;
     const isLastStep = step === activeSteps.length - 1;
     const isFirstStep = step === 0;
@@ -556,7 +561,7 @@ export default function GuidedTour({ roles = [] }: { roles?: string[] }) {
             {/* Info card (centered, no spotlight) */}
             {isInfoCard && (
                 <div className="tour-info-card" key={step}>
-                    <div className="tour-info-icon">{currentStep.icon}</div>
+                    <div className="tour-info-icon"><StepIcon size={32} aria-hidden="true" /></div>
                     <h3 className="tour-info-title">{currentStep.title}</h3>
                     <div className="tour-info-body">
                         {currentStep.body}
@@ -581,7 +586,7 @@ export default function GuidedTour({ roles = [] }: { roles?: string[] }) {
                                 </button>
                             )}
                             <button className="tour-btn tour-btn-next" onClick={next}>
-                                {isLastStep ? "C'est parti ! 🚀" : 'Suivant →'}
+                                {isLastStep ? "C'est parti !" : 'Suivant →'}
                             </button>
                         </div>
                     </div>
@@ -597,7 +602,7 @@ export default function GuidedTour({ roles = [] }: { roles?: string[] }) {
                     key={step}
                 >
                     <div className="tour-tooltip-header">
-                        <span className="tour-tooltip-icon">{currentStep.icon}</span>
+                        <span className="tour-tooltip-icon"><StepIcon size={20} aria-hidden="true" /></span>
                         <span className="tour-tooltip-title">{currentStep.title}</span>
                     </div>
                     <div className="tour-tooltip-body">

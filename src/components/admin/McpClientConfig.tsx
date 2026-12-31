@@ -1,6 +1,7 @@
 'use client';
 
 import { useSyncExternalStore } from 'react';
+import { TriangleAlert } from 'lucide-react';
 import styles from './McpTokensTab.module.css';
 
 const noop = () => () => {};
@@ -75,7 +76,10 @@ export default function McpClientConfig() {
             <p className={styles.meta}>
                 Les clients qui n&apos;envoient pas d&apos;en-tête Accept, ou qui ne lisent pas le flux SSE, reçoivent une réponse JSON simple.
             </p>
-            <p className={styles.warning}>Ne versionnez jamais le jeton : gardez-le hors de tout fichier commité.</p>
+            <div className="alerte attention">
+                <TriangleAlert size={18} aria-hidden="true" />
+                <span>Ne versionnez jamais le jeton : gardez-le hors de tout fichier commité.</span>
+            </div>
         </div>
     );
 }

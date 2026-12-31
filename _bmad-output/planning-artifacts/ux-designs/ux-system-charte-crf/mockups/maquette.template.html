@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Martine, maquette charte Croix-Rouge</title>
+<style>
+/*FONTS*/
+:root{
+  --rouge:#e30613;--rouge-fonce:#b8000f;--rouge-clair:#fde7ea;--sur-rouge:#fff;--rouge-texte:#a3000f;
+  --encre:#000;--gris:#5f6368;--fond:#fff;--fond-page:#f4f4f6;--fond-sourd:#fafafa;--puce:#e8eaed;
+  --trait:#e3e3e6;--trait-fort:#85858e;--focus:#000;
+  --m-ciel:#44bdee;--m-violet:#9595e4;--m-lilas:#c8beff;--m-jaune:#ffeb00;--encre-marqueur:#000;
+  --info-fond:#e3f5fd;--info-texte:#075a85;--attention-fond:#fff0d1;--attention-texte:#704400;
+  --attente-fond:#eeebff;--attente-texte:#4a3fa8;--succes-fond:#e2f3e6;--succes-texte:#14672c;
+  --danger-fond:#fde7ea;--danger-texte:#a3000f;--neutre-fond:#ececef;--neutre-texte:#4a4d52;
+  --ombre:0 8px 30px rgba(0,0,0,.12);
+  --sans:Poppins,system-ui,-apple-system,"Segoe UI",sans-serif;--titre:Ultra,Georgia,serif;--inter:Anton,Impact,"Arial Narrow",sans-serif;--mono:ui-monospace,Menlo,Consolas,monospace;
+  color-scheme:light;
+}
+:root.dark{
+  --rouge-fonce:#c40511;--rouge-clair:#431318;--rouge-texte:#ff7a80;
+  --encre:#f6f5f2;--gris:#a8abb2;--fond:#19191c;--fond-page:#0f0f11;--fond-sourd:#232327;--puce:#2c2c31;
+  --trait:#303036;--trait-fort:#7d7d88;--focus:#fff;
+  --m-ciel:#0a5f82;--m-violet:#4f4a9c;--m-lilas:#473f86;--encre-marqueur:#f6f5f2;
+  --info-fond:#0c2f42;--info-texte:#8fd6f7;--attention-fond:#3b2a08;--attention-texte:#ffc96b;
+  --attente-fond:#2a2553;--attente-texte:#c6bcff;--succes-fond:#12331d;--succes-texte:#85dc9c;
+  --danger-fond:#431318;--danger-texte:#ff9aa0;--neutre-fond:#2c2c31;--neutre-texte:#c2c4ca;
+  --ombre:0 8px 30px rgba(0,0,0,.6);
+  color-scheme:dark;
+}
+/* Thèmes saisonniers : fond de page, couleur du marqueur, décor. Rien d'autre. */
+:root[data-saison]{--m-violet:var(--m-ciel);--m-lilas:var(--m-ciel)}
+:root[data-saison=noel]{--m-ciel:#a9d8b0;--fond-page:#fbf8ef;--filet:#c9a227;--guirlande:url("/*IMG:noel/garland-lit.svg*/");--g:url("/*IMG:noel/scene-left.svg*/");--d:url("/*IMG:noel/scene-right.svg*/");--neige:url("/*IMG:noel/snow.svg*/")}
+:root.dark[data-saison=noel]{--m-ciel:#1f5c3a;--fond-page:#0b1610;--filet:#e2bf5a;--guirlande:url("/*IMG:noel/garland-lit-d.svg*/");--neige:url("/*IMG:noel/snow-d.svg*/")}
+:root[data-saison=halloween]{--m-ciel:#ffa14d;--fond-page:#fdf7f0;--filet:#2a1245;--guirlande:url("/*IMG:halloween/garland.svg*/");--g:url("/*IMG:halloween/scene-left.svg*/");--d:url("/*IMG:halloween/scene-right.svg*/")}
+:root.dark[data-saison=halloween]{--m-ciel:#7a3a08;--fond-page:#0f0a1a;--filet:#ff7a1a;--guirlande:url("/*IMG:halloween/garland-d.svg*/");--g:url("/*IMG:halloween/scene-left-d.svg*/");--d:url("/*IMG:halloween/scene-right-d.svg*/")}
+:root[data-saison=vendanges]{--m-ciel:#ffc72c;--fond-page:#fdfbf4;--filet:#111;--guirlande:url("/*IMG:vendanges/vine-branch.svg*/");--g:url("/*IMG:vendanges/scene-left.svg*/");--d:url("/*IMG:vendanges/scene-right.svg*/")}
+:root.dark[data-saison=vendanges]{--m-ciel:#6d2f7a;--fond-page:#0e0b12;--filet:#ffc72c;--guirlande:url("/*IMG:vendanges/vine-branch-d.svg*/");--g:url("/*IMG:vendanges/scene-left-d.svg*/");--d:url("/*IMG:vendanges/scene-right-d.svg*/")}
+[data-saison] .entete{border-bottom-color:var(--filet)}
+[data-saison] .entete::after{content:"";position:absolute;inset:auto 0 auto 0;top:calc(100% - 3px);height:26px;background:var(--guirlande) repeat-x 0 0/auto 26px;pointer-events:none}
+.decor{display:none;position:fixed;bottom:0;width:clamp(120px,calc((100vw - 1152px)/2 + 40px),220px);aspect-ratio:220/480;z-index:-1;background:no-repeat 0 0/100% 100%;pointer-events:none}
+.decor.g{left:0;background-image:var(--g)}.decor.d{right:0;bottom:90px;background-image:var(--d)}
+@media(min-width:1280px){[data-saison] .decor{display:block}}
+.neige{display:none;position:fixed;inset:-480px 0 0;z-index:-1;background:var(--neige) 0 0/480px;opacity:.7;pointer-events:none}
+@media(prefers-reduced-motion:no-preference){[data-saison=noel] .neige{display:block;animation:neige 40s linear infinite}}
+@keyframes neige{to{transform:translateY(480px)}}
+
+*,*::before,*::after{box-sizing:border-box}
+html{background:var(--fond-page)}
+body{margin:0;color:var(--encre);font:400 16px/24px var(--sans);-webkit-font-smoothing:antialiased}
+h1,h2,h3,p,ul,dl,dd{margin:0;padding:0}ul{list-style:none}
+button,select,input,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.i{width:1.25em;height:1.25em;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+
+/* Barre de la maquette, hors produit */
+.barre{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;padding:8px 16px;background:#26262b;color:#fff;font-size:13px;line-height:18px}
+.barre label{display:flex;align-items:center;gap:6px}.barre select{min-height:32px;padding:0 8px;border:1px solid #85858e;border-radius:6px;background:#19191c;color:#fff}
+.barre :focus-visible{outline-color:#fff}
+
+.entete{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:16px;min-height:56px;padding:0 16px;background:var(--fond);border-bottom:1px solid var(--trait)}
+.marque{display:flex;align-items:center;gap:12px;color:inherit;text-decoration:none;background:none;border:0;padding:0;cursor:pointer}
+.logo{display:block;border-radius:4px;background:#fff}.logo img{display:block;height:28px;width:auto}
+.dark .logo{padding:4px 6px}
+.nom{font:400 20px/24px var(--titre)}
+.nav{display:flex;gap:4px}.nav button{min-height:36px;padding:0 8px;border:0;border-radius:8px;background:none;font-size:13px;font-weight:500;color:var(--gris);white-space:nowrap;cursor:pointer}
+.nav button:hover,.nav [aria-current]{background:var(--fond-page);color:var(--encre)}
+.outils{margin-left:auto;display:flex;align-items:center;gap:4px}
+.ul{min-height:36px;max-width:190px;padding:0 8px;border:1px solid var(--trait-fort);border-radius:8px;background:var(--fond);font-size:13px}
+.carre{position:relative;display:inline-grid;place-items:center;width:44px;height:44px;border:0;border-radius:8px;background:none;cursor:pointer}.carre:hover{background:var(--fond-page)}
+.pastille{position:absolute;top:4px;right:2px;min-width:18px;padding:0 5px;border-radius:99px;background:var(--encre);color:var(--fond);font-size:11px;line-height:18px;font-weight:600}
+.burger{display:none}
+
+main{max-width:1120px;margin:0 auto;padding:32px 16px 64px;display:grid;gap:24px}
+.ecran{display:none}.ecran.on{display:grid;gap:24px;min-width:0}
+.tete{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start;justify-content:space-between}
+h1{font:400 26px/32px var(--titre);margin-left:.35em}
+.trait{position:relative;isolation:isolate;display:inline-block;color:var(--encre)}
+.trait::before{content:"";position:absolute;z-index:-1;top:.08em;bottom:.02em;left:-.35em;width:82%;background:var(--m-ciel);transform:rotate(-.6deg);border-radius:.55em .85em .7em .5em}
+.dt .trait::before{background:var(--m-violet)}
+h2{font:400 20px/26px var(--inter)}h2 span{display:inline-block;padding:0 12px 2px 8px;border-radius:.5em .9em .7em .45em;background:var(--m-ciel);color:var(--encre-marqueur)}
+.dt h2 span{background:var(--m-lilas);border-radius:0;padding:1px 4px}
+.sous{margin-top:4px;color:var(--gris);font-size:14px;line-height:20px}
+.etiquette{font:400 13px/18px var(--inter);letter-spacing:.02em;text-transform:uppercase}
+.legende{font-size:12px;line-height:18px;color:var(--gris)}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:8px 16px;border:1px solid var(--trait-fort);border-radius:8px;background:var(--fond);font-size:15px;line-height:20px;font-weight:500;cursor:pointer;transition:background-color .15s}
+.btn:hover{background:var(--fond-page)}
+.btn.p{border-color:transparent;background:var(--rouge);color:var(--sur-rouge)}.btn.p:hover{background:var(--rouge-fonce)}
+.btn.discret{border-color:transparent;background:none}.btn.danger{border-color:var(--danger-texte);color:var(--danger-texte)}.btn.danger:hover{background:var(--danger-fond)}
+.btn:disabled{border-color:var(--trait);background:var(--fond-sourd);color:var(--gris);cursor:not-allowed}
+.dt .btn{min-height:36px;padding:4px 12px;font-size:14px}
+.rang{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+
+.carte{min-width:0;padding:16px;border:1px solid var(--trait);border-radius:10px;background:var(--fond)}
+.badge{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:4px;font-size:12px;line-height:18px;font-weight:500;white-space:nowrap}
+.badge .i{width:1.1em;height:1.1em}
+.info{background:var(--info-fond);color:var(--info-texte)}.attention{background:var(--attention-fond);color:var(--attention-texte)}.attente{background:var(--attente-fond);color:var(--attente-texte)}
+.succes{background:var(--succes-fond);color:var(--succes-texte)}.danger-t{background:var(--danger-fond);color:var(--danger-texte)}.neutre{background:var(--neutre-fond);color:var(--neutre-texte)}
+.alerte{display:flex;gap:8px;padding:12px;border:1px solid currentColor;border-radius:10px;font-size:14px;line-height:20px}.alerte div{color:var(--encre)}.alerte strong{display:block;font-weight:600}
+
+.chiffres{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.chiffre{display:block;padding:12px 16px;border:1px solid var(--trait);border-radius:10px;background:var(--fond);text-align:left;cursor:pointer}.chiffre:hover{border-color:var(--trait-fort)}
+.chiffre[aria-pressed=true]{border-color:var(--encre);box-shadow:inset 0 0 0 1px var(--encre)}
+.chiffre b{display:block;font:400 36px/40px var(--inter)}.chiffre span{display:flex;align-items:center;gap:6px;font-size:14px;line-height:20px;color:var(--gris)}
+
+.recherche{display:flex;flex:1 1 260px;align-items:center;gap:8px;min-height:44px;padding:0 12px;border:1px solid var(--trait-fort);border-radius:8px;background:var(--fond)}.recherche input{flex:1;min-width:0;border:0;outline:0;background:none}.recherche:focus-within{outline:2px solid var(--focus);outline-offset:2px}
+.grille{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px}
+.vehicule{display:grid;gap:12px;align-content:start;text-align:left;cursor:pointer;width:100%}.vehicule:hover{border-color:var(--trait-fort)}
+.v-haut{display:grid;grid-template-columns:48px 1fr auto;gap:12px;align-items:start}
+.vignette{display:grid;place-items:center;width:48px;height:48px;border-radius:8px;background:var(--puce)}.vignette .i{width:28px;height:28px}
+.v-nom{display:block;font-size:16px;line-height:22px;font-weight:600}.plaque{font:500 13px/18px var(--mono);color:var(--gris);white-space:nowrap}
+.faits{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:14px;line-height:20px;color:var(--gris)}.faits span{display:inline-flex;align-items:center;gap:6px}
+.jauge{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:center;font-size:14px;line-height:20px}
+.jauge i{display:block;height:6px;border-radius:3px;background:var(--puce);overflow:hidden}.jauge i::before{content:"";display:block;height:100%;width:var(--n);background:var(--encre);border-radius:3px}.jauge.bas i::before{background:var(--rouge)}.jauge.bas{color:var(--rouge-texte);font-weight:500}
+
+.cols{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:24px;align-items:start}.pile{display:grid;gap:24px;min-width:0}.pile.s{gap:12px}
+.liste>*{display:flex;flex-wrap:wrap;gap:4px 12px;justify-content:space-between;align-items:center;padding:12px 0;border-top:1px solid var(--trait);font-size:14px;line-height:20px}.liste>*:first-child{border-top:0;padding-top:0}.liste>*:last-child{padding-bottom:0}
+.puce{display:inline-block;padding:2px 10px;border-radius:99px;background:var(--puce);font-size:14px;line-height:20px;white-space:nowrap}
+details.plus{position:relative}details.plus summary{list-style:none}details.plus summary::-webkit-details-marker{display:none}
+.menu{position:absolute;right:0;top:calc(100% + 4px);z-index:10;display:grid;min-width:240px;padding:4px;border:1px solid var(--trait);border-radius:10px;background:var(--fond);box-shadow:var(--ombre)}.menu button{display:flex;gap:10px;align-items:center;min-height:44px;padding:0 12px;border:0;border-radius:8px;background:none;font-size:14px;text-align:left;cursor:pointer}.menu button:hover{background:var(--fond-page)}
+
+.champ{display:grid;gap:8px}.champ label,.champ legend{font-size:14px;line-height:20px;font-weight:500}.champ input,.champ select,.champ textarea{width:100%;min-height:44px;padding:8px 12px;border:1px solid var(--trait-fort);border-radius:8px;background:var(--fond)}
+.deux{align-items:start;display:grid;grid-template-columns:1fr 1fr;gap:16px}fieldset{margin:0;padding:0;border:0;min-width:0}
+.coche{display:flex;align-items:center;gap:12px;min-height:44px;font-size:15px;cursor:pointer}.coche input{width:20px;height:20px;accent-color:var(--encre);margin:0}
+.photos{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.photos button{display:grid;place-items:center;align-content:center;gap:4px;min-height:84px;border:1px dashed var(--trait-fort);border-radius:8px;background:var(--fond-sourd);font-size:13px;cursor:pointer}.photos .fait{border-style:solid;border-color:var(--succes-texte);background:var(--succes-fond);color:var(--succes-texte)}
+.pied-form{position:sticky;bottom:0;display:flex;gap:8px;justify-content:flex-end;padding:12px 16px;border:1px solid var(--trait);border-radius:10px;background:var(--fond)}
+.etroit{max-width:680px;width:100%;margin-inline:auto}
+
+.tab{overflow-x:auto;border:1px solid var(--trait);border-radius:10px;background:var(--fond)}table{width:100%;border-collapse:collapse;font-size:14px;line-height:20px}th{padding:8px 12px;text-align:left;font:400 13px/18px var(--inter);letter-spacing:.02em;text-transform:uppercase;background:var(--fond-sourd);white-space:nowrap}td{padding:10px 12px;border-top:1px solid var(--trait);white-space:nowrap}td b{font-weight:600}
+.onglets{display:flex;gap:4px;overflow-x:auto;box-shadow:inset 0 -1px 0 var(--trait)}.onglets button{padding:8px 12px;border:0;border-bottom:3px solid transparent;background:none;font-size:14px;font-weight:600;color:var(--gris);white-space:nowrap;cursor:pointer}.onglets [aria-current]{border-color:var(--rouge);color:var(--encre)}
+
+.connexion{display:grid;gap:16px;justify-items:center;width:100%;max-width:400px;margin:48px auto;padding:32px 24px;border-radius:14px;background:var(--fond);box-shadow:var(--ombre);text-align:center}.connexion h1{font-size:36px;line-height:42px;margin:0}.connexion .logo img{height:40px}.connexion .btn{width:100%}
+.icones{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:4px 16px;font-size:14px;line-height:20px}.icones li{display:grid;grid-template-columns:28px 24px 1fr;gap:8px;align-items:center;min-height:36px}.icones .av{font-size:16px;opacity:.55;text-align:center}.icones .i{width:22px;height:22px}
+.dessinees{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}.dessinees li{display:grid;justify-items:center;gap:8px;padding:16px 8px;border:1px solid var(--trait);border-radius:10px;background:var(--fond);font-size:14px;line-height:20px;text-align:center}.dessinees .i{width:48px;height:48px;stroke-width:1.75}
+.vide{display:grid;justify-items:center;gap:8px;padding:32px 16px;text-align:center}.vide .i{width:32px;height:32px;color:var(--gris)}
+.sq{display:grid;gap:10px}.sq i{display:block;height:14px;border-radius:4px;background:var(--puce)}
+footer{padding:16px;border-top:1px solid var(--trait);text-align:center;font-size:12px;line-height:20px;color:var(--gris)}
+
+@media(max-width:900px){.nav{display:none}.nav.ouvert{display:grid;position:absolute;inset:100% 0 auto;padding:8px;background:var(--fond);border-bottom:1px solid var(--trait)}.nav.ouvert button{min-height:44px;text-align:left;font-size:15px}.burger{display:inline-grid}}
+@media(max-width:700px){.entete{gap:8px}.logo img{height:20px}.nom{font-size:16px}.ul{display:none}.outils .theme{display:none}main{padding-top:40px}h1{font-size:24px;line-height:30px}
+.chiffres{grid-template-columns:1fr 1fr}.cols,.deux{grid-template-columns:minmax(0,1fr)}.grille{grid-template-columns:minmax(0,1fr)}.photos,.dessinees{grid-template-columns:1fr 1fr}.actions,.actions>*{width:100%}.actions .btn{width:100%}.menu{left:0}.pied-form .btn{white-space:nowrap;padding-inline:12px}.pied-form .p{flex:1}}
+</style>
+</head>
+<body>
+<svg style="display:none" aria-hidden="true"><defs>/*SYMBOLES*/</defs></svg>
+<div class="barre" role="group" aria-label="Réglages de la maquette">
+  <b>Maquette</b>
+  <label>Écran <select id="ecran"><option value="connexion">Connexion</option><option value="vehicules">Véhicules</option><option value="fiche">Fiche véhicule</option><option value="prise">Prendre un véhicule</option><option value="dt">Vue DT</option><option value="icones">Icônes</option><option value="etats">États et boutons</option></select></label>
+  <label>Mode <select id="mode"><option value="clair">Clair</option><option value="sombre">Sombre</option></select></label>
+  <label>Thème <select id="saison"><option value="">Aucun</option><option value="noel">Noël</option><option value="halloween">Halloween</option><option value="vendanges">Vendanges</option></select></label>
+</div>
+<div class="neige"></div><div class="decor g"></div><div class="decor d"></div>
+
+<header class="entete">
+  <button class="marque" data-va="vehicules" aria-label="Martine, accueil"><span class="logo"><img src="/*LOGO*/" alt="Croix-Rouge française"></span><span class="nom">Martine</span></button>
+  <nav class="nav" id="nav" aria-label="Navigation principale"><button data-va="vehicules">Véhicules</button><button>Frais</button><button>Statistiques</button><button>Inventaire</button><button>Missions</button><button>Administration</button><button>Aide</button></nav>
+  <div class="outils">
+    <select class="ul" aria-label="Unité locale"><option>UL Paris 18</option><option>DT de Paris</option></select>
+    <button class="carre" aria-label="Notifications, 3 non lues">{{bell}}<span class="pastille" aria-hidden="true">3</span></button>
+    <button class="carre theme" id="bascule" aria-label="Changer de mode clair ou sombre">{{moon}}</button>
+    <button class="carre" aria-label="Se déconnecter">{{log-out}}</button>
+    <button class="carre burger" id="burger" aria-label="Ouvrir le menu" aria-expanded="false" aria-controls="nav">{{menu}}</button>
+  </div>
+</header>
+
+<main>
+<section class="ecran" id="connexion"><div class="connexion">
+  <span class="logo"><img src="/*LOGO*/" alt="Croix-Rouge française"></span>
+  <h1><span class="trait">Martine</span></h1>
+  <p class="sous">Véhicules, missions, frais et inventaire de votre unité locale.</p>
+  <button class="btn p" data-va="vehicules">Se connecter avec Google</button>
+  <p class="legende">Réservé aux comptes @croix-rouge.fr</p>
+</div></section>
+
+<section class="ecran" id="vehicules">
+  <div class="tete"><div><h1><span class="trait">Véhicules</span></h1><p class="sous">UL Paris 18, 6 véhicules</p></div><button class="btn p">{{plus}}Ajouter un véhicule</button></div>
+  <div class="alerte attention">{{id-card}}<div><strong>Vos papiers de chauffeur expirent dans 12 jours</strong>Faites-les revalider par votre responsable véhicule avant le 12/01/2027.</div></div>
+  <div class="chiffres" role="group" aria-label="Filtrer par statut">
+    <button class="chiffre" data-f="" aria-pressed="true"><b>6</b><span>{{car}}Tous</span></button>
+    <button class="chiffre" data-f="dispo" aria-pressed="false"><b>3</b><span>{{circle-check}}Disponibles</span></button>
+    <button class="chiffre" data-f="mission" aria-pressed="false"><b>2</b><span>{{route}}En mission</span></button>
+    <button class="chiffre" data-f="maint" aria-pressed="false"><b>1</b><span>{{wrench}}Maintenance</span></button>
+  </div>
+  <div class="rang"><label class="recherche">{{search}}<span class="sr">Rechercher</span><input id="q" placeholder="Nom ou plaque"></label><button class="btn">{{calendar-days}}Calendrier</button><button class="btn">{{table-2}}Tableau</button></div>
+  <div class="grille" id="grille"></div>
+  <div class="carte vide" id="aucun" hidden>{{search}}<strong>Aucun véhicule trouvé</strong><p class="sous">Modifiez la recherche ou le filtre.</p></div>
+</section>
+
+<section class="ecran" id="fiche">
+  <button class="btn discret" data-va="vehicules" style="justify-self:start;margin-left:-16px">{{arrow-left}}Véhicules</button>
+  <div class="tete">
+    <div class="pile s"><h1><span class="trait">VPSP 181</span></h1>
+      <div class="rang"><span class="puce plaque" style="color:inherit">GA-181-CR</span><span class="badge succes">{{circle-check}}Disponible</span><span class="badge neutre">{{m-vpsp}}VPSP</span></div>
+      <div class="faits"><span>{{m-dsa}}DSA à bord</span><span>{{fuel}}Diesel</span><span>{{m-boite-manuelle}}Boîte manuelle</span><span>{{circle-parking}}Place 4, rue Ordener</span></div></div>
+    <div class="rang actions"><button class="btn p" data-va="prise">{{key-round}}Prendre le véhicule</button><button class="btn">{{siren}}Déclarer un incident</button>
+      <details class="plus"><summary class="btn">{{ellipsis}}Plus d'actions</summary><div class="menu"><button>{{clipboard-list}}Historique des incidents</button><button>{{qr-code}}QR code du véhicule</button><button>{{wrench}}Mettre en maintenance</button><button>{{pencil}}Modifier le véhicule</button><button>{{list-checks}}Gérer la checklist</button></div></details></div>
+  </div>
+  <div class="cols"><div class="pile">
+    <section class="pile s"><h2><span>Réservations</span></h2><div class="carte liste">
+      <div><span><b style="font-weight:600">DPS Sacré-Cœur</b><br><span class="legende">Camille Dubois</span></span><span class="rang"><span class="puce">02/01/2027, 08:00 à 19:00</span><span class="badge succes">{{check}}Validée</span></span></div>
+      <div><span><b style="font-weight:600">Formation PSE</b><br><span class="legende">Alex Martin</span></span><span class="rang"><span class="puce">09/01/2027, 09:00 à 17:00</span><span class="badge attente">{{hourglass}}En attente</span></span></div>
+      <div><button class="btn">{{calendar-plus}}Réserver</button></div></div></section>
+    <section class="pile s"><h2><span>Dernières sorties</span></h2><div class="carte liste">
+      <div><span><b style="font-weight:600">Réseau de secours</b><br><span class="legende">Sacha Leroy, 42 km</span></span><span class="puce">29/12/2026</span></div>
+      <div><span><b style="font-weight:600">Maraude</b><br><span class="legende">Camille Dubois, 18 km</span></span><span class="puce">27/12/2026</span></div></div></section>
+  </div><div class="pile">
+    <section class="pile s"><h2><span>État</span></h2><div class="carte pile s"><div><b style="font:400 36px/40px var(--inter)">48 210</b> <span class="sous">km</span></div><div class="jauge">{{fuel}}<i style="--n:75%"></i><span>75 %</span></div></div></section>
+    <section class="pile s"><h2><span>Échéances</span></h2><div class="carte liste">
+      <div><span class="rang">{{clipboard-check}}Contrôle technique</span><span class="puce">14/06/2027</span></div>
+      <div><span class="rang">{{m-desinfection}}Désinfection</span><span class="badge attention">{{clock}}Dans 5 jours</span></div>
+      <div><span class="rang">{{wrench}}Révision</span><span class="puce">50 000 km</span></div></div></section>
+  </div></div>
+</section>
+
+<section class="ecran" id="prise"><form class="pile etroit" onsubmit="return false">
+  <div><button type="button" class="btn discret" data-va="fiche" style="margin-left:-16px">{{arrow-left}}VPSP 181</button><h1 style="margin-top:8px"><span class="trait">Prendre le véhicule</span></h1></div>
+  <section class="pile s"><h2><span>Mission</span></h2><div class="carte pile" style="gap:16px">
+    <div class="champ"><label for="a">Type de mission *</label><select id="a"><option>Poste de secours</option><option>Réseau de secours</option><option>Maraude</option></select></div>
+    <div class="deux"><div class="champ"><label for="b">Nom de la mission</label><input id="b" value="DPS Sacré-Cœur"></div><div class="champ"><label for="c">Responsable de la mission</label><input id="c" placeholder="Prénom et nom"></div></div>
+    <div class="champ"><label for="d">Deuxième conducteur</label><input id="d" placeholder="Facultatif"></div></div></section>
+  <section class="pile s"><h2><span>Vérifications</span></h2><div class="carte"><label class="coche"><input type="checkbox" checked>Papiers du véhicule présents</label><label class="coche"><input type="checkbox" checked>Gyrophare et sirène</label><label class="coche"><input type="checkbox">DSA et oxygène</label></div></section>
+  <section class="pile s"><h2><span>Photos</span></h2><div class="carte pile s"><div class="photos"><button type="button" class="fait">{{check}}Avant</button><button type="button">{{camera}}Arrière</button><button type="button">{{camera}}Gauche</button><button type="button">{{camera}}Droite</button></div><p class="legende">Votre UL demande au moins une photo avant le départ.</p></div></section>
+  <div class="pied-form"><button type="button" class="btn" data-va="fiche">Annuler</button><button class="btn p">{{key-round}}Confirmer le départ</button></div>
+</form></section>
+
+<section class="ecran dt" id="dt">
+  <div class="tete"><div><h1><span class="trait">Véhicules de la DT de Paris</span></h1><p class="sous">Du 02/01/2027 08:00 au 02/01/2027 19:00</p></div><button class="btn p">{{download}}Exporter</button></div>
+  <div class="onglets"><button aria-current="page">Disponibilités</button><button>Points d'attention</button><button>Suivi technique</button><button>Calendrier</button></div>
+  <section class="pile s"><h2><span>Disponibilités</span></h2><div class="tab"><table><thead><tr><th>Véhicule</th><th>Plaque</th><th>UL</th><th>Statut</th><th>Prochaine échéance</th></tr></thead><tbody>
+  <tr><td><b>VPSP 181</b></td><td class="plaque">GA-181-CR</td><td>Paris 18</td><td><span class="badge info">{{calendar-days}}Réservé</span></td><td>Désinfection, 05/01/2027</td></tr>
+  <tr><td><b>VPSP 753</b></td><td class="plaque">GB-753-CR</td><td>Paris 15</td><td><span class="badge succes">{{circle-check}}Disponible</span></td><td>CT, 20/03/2027</td></tr>
+  <tr><td><b>VL 121</b></td><td class="plaque">GC-121-CR</td><td>Paris 12</td><td><span class="badge neutre">{{circle-help}}Retour à confirmer</span></td><td>Révision, 60 000 km</td></tr>
+  <tr><td><b>Minibus 101</b></td><td class="plaque">GD-101-CR</td><td>Paris 10</td><td><span class="badge attente">{{route}}En mission</span></td><td>CT, 11/02/2027</td></tr>
+  <tr><td><b>VPSP 161</b></td><td class="plaque">GE-161-CR</td><td>Paris 16</td><td><span class="badge danger-t">{{wrench}}Maintenance</span></td><td>CT dépassé, 28/12/2026</td></tr></tbody></table></div></section>
+</section>
+
+<section class="ecran" id="icones">
+  <div><h1><span class="trait">Icônes</span></h1><p class="sous">Même famille que Derogator, trait de 2 px, couleur du texte.</p></div>
+  <section class="pile s"><h2><span>Dessinées pour Martine</span></h2><ul class="dessinees">/*DESSINEES*/</ul></section>
+  <section class="pile s"><h2><span>Remplacement des emojis</span></h2><ul class="carte icones">/*CORRESPONDANCES*/</ul></section>
+</section>
+
+<section class="ecran" id="etats">
+  <h1><span class="trait">États et boutons</span></h1>
+  <section class="pile s"><h2><span>Boutons</span></h2><div class="carte pile s"><div class="rang"><button class="btn p">Principal</button><button class="btn">Secondaire</button><button class="btn discret">Discret</button><button class="btn danger">{{trash-2}}Supprimer</button></div><div class="rang"><button class="btn" disabled>{{lock}}Prendre le véhicule</button><span class="legende">Réservé par Alex Martin jusqu'à 17:00.</span></div></div></section>
+  <section class="pile s"><h2><span>Messages</span></h2><div class="alerte info">{{info}}<div><strong>Lecture seule</strong>Ce véhicule appartient à une autre UL.</div></div><div class="alerte succes">{{circle-check}}<div><strong>Retour enregistré</strong>Le VPSP 181 est de nouveau disponible.</div></div><div class="alerte danger-t">{{octagon-alert}}<div><strong>Départ non enregistré</strong>Vérifiez votre connexion, puis recommencez. Votre saisie est conservée.</div></div></section>
+  <div class="deux"><section class="pile s"><h2><span>Chargement</span></h2><div class="carte sq" role="status" aria-label="Chargement"><i style="width:45%"></i><i></i><i style="width:80%"></i></div></section><section class="pile s"><h2><span>Liste vide</span></h2><div class="carte vide">{{calendar-days}}<strong>Aucune réservation</strong><button class="btn">Réserver</button></div></section></div>
+</section>
+</main>
+<footer>2026 - Jean-Noël DURAND pour le compte de la Croix-Rouge française (UL Paris 18). Tous droits réservés.</footer>
+
+<script>
+const ic=n=>`<svg class="i" aria-hidden="true"><use href="#i-${n}"/></svg>`,$=s=>document.querySelector(s),$$=s=>document.querySelectorAll(s),R=document.documentElement;
+const S={dispo:['succes','circle-check','Disponible'],mission:['attente','route','En mission'],maint:['danger-t','wrench','Maintenance']};
+const V=[['VPSP 181','GA-181-CR','m-vpsp','dispo',75,'48 210','Place 4',1],['VPSP 182','GA-182-CR','m-vpsp','mission',50,'61 904','Place 5',1,'Sacha Leroy, réseau de secours'],['VL 183','GA-183-CR','car','dispo',20,'32 118','Rue Ordener',0],['Minibus 184','GA-184-CR','bus','mission',60,'87 450','Place 1',0,'Camille Dubois, maraude'],['Utilitaire 185','GA-185-CR','truck','maint',40,'104 322','Garage',0],['Moto 186','GA-186-CR','m-quad','dispo',90,'9 870','Local',0]];
+V[5][0]='Quad 186';
+let f='',mode='clair';
+function liste(){const q=$('#q').value.toLowerCase(),l=V.filter(v=>(!f||v[3]===f)&&(v[0]+v[1]).toLowerCase().includes(q));
+$('#grille').innerHTML=l.map(v=>{const s=S[v[3]];return `<button class="carte vehicule" data-va="fiche"><span class="v-haut"><span class="vignette">${ic(v[2])}</span><span><span class="v-nom">${v[0]}</span><span class="plaque">${v[1]}</span></span><span class="badge ${s[0]}">${ic(s[1])}${s[2]}</span></span>${v[8]?`<span class="faits"><span>${ic('user-round')}${v[8]}</span></span>`:''}<span class="faits"><span>${ic('gauge')}${v[5]} km</span><span>${ic('circle-parking')}${v[6]}</span>${v[7]?`<span>${ic('m-dsa')}DSA</span>`:''}</span><span class="jauge${v[4]<25?' bas':''}">${ic(v[4]<25?'triangle-alert':'fuel')}<i style="--n:${v[4]}%"></i><span>${v[4]} %</span></span></button>`}).join('');
+$('#aucun').hidden=!!l.length;$('#grille').hidden=!l.length}
+function va(e){$$('.ecran').forEach(x=>x.classList.toggle('on',x.id===e));$('#ecran').value=e;$('.ul').selectedIndex=e==='dt'?1:0;$('.entete').hidden=false;$('.entete').style.display=e==='connexion'?'none':'';
+$$('.nav button').forEach(b=>{const on=b.dataset.va==='vehicules'&&e!=='icones'&&e!=='etats';on?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current')});$('#nav').classList.remove('ouvert');$('#burger').setAttribute('aria-expanded','false');scrollTo(0,0)}
+function theme(m){mode=m;R.classList.toggle('dark',m==='sombre');$('#mode').value=m;$('#bascule').innerHTML=ic(m==='sombre'?'sun':'moon')}
+function saison(s){s?R.dataset.saison=s:delete R.dataset.saison;$('#saison').value=s}
+$('.ul').onchange=e=>va(e.target.selectedIndex?'dt':'vehicules');
+addEventListener('click',e=>{const b=e.target.closest('[data-va]');if(b)va(b.dataset.va)});
+$('#ecran').onchange=e=>va(e.target.value);$('#mode').onchange=e=>theme(e.target.value);$('#saison').onchange=e=>saison(e.target.value);$('#bascule').onclick=()=>theme(mode==='clair'?'sombre':'clair');$('#q').oninput=liste;
+$('#burger').onclick=e=>{const o=$('#nav').classList.toggle('ouvert');e.currentTarget.setAttribute('aria-expanded',o)};
+$$('.chiffre').forEach(b=>b.onclick=()=>{f=b.dataset.f;$$('.chiffre').forEach(x=>x.setAttribute('aria-pressed',x===b));liste()});
+liste();const [h,m,s]=location.hash.slice(1).split(',');theme(m||'clair');saison(s||'');va(h||'vehicules');
+</script>
+</body></html>

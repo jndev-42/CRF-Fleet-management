@@ -43,11 +43,10 @@ function BreakdownGroup({
 
     return (
         <div className={styles.accordion}>
-            <div className={styles.accordionHeader} style={{ cursor: 'default' }}>
+            <div className={styles.accordionHeader}>
                 <span className={styles.accordionTitle}>{title}</span>
                 <span
-                    className={styles.accordionBadge}
-                    style={isComplete ? undefined : { background: 'var(--text-secondary)' }}
+                    className={`status-badge ${isComplete ? 'succes' : 'neutre'} ${styles.accordionCount}`}
                     aria-label={`${title} : ${current} sur ${total}`}
                 >
                     {current} / {total}

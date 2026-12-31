@@ -4,7 +4,7 @@ import { useEffect, useState, useCallback, useRef } from 'react';
 import { useSession } from 'next-auth/react';
 import { useRouter } from 'next/navigation';
 import dynamic from 'next/dynamic';
-import { Download, FileText, AlertCircle } from 'lucide-react';
+import { Car, ChartColumn, Download, Euro, FileText, TriangleAlert } from 'lucide-react';
 
 import { canViewStatsPage, canViewDtStats } from '@/lib/roles';
 import { canSeeMenu } from '@/lib/menuVisibility';
@@ -21,6 +21,8 @@ import FunFactor from '@/components/stats/FunFactor';
 import ExportModal from '@/components/stats/ExportModal';
 import ExportReadyModal from '@/components/stats/ExportReadyModal';
 import ExpenseStatsSection from '@/components/stats/ExpenseStatsSection';
+import { KpiGridSkeleton } from '@/components/stats/KpiGrid';
+import styles from '@/components/stats/stats.module.css';
 
 // Recharts uses browser APIs — SSR disabled
 const ChartsSection = dynamic(() => import('@/components/stats/ChartsSection'), { ssr: false });
@@ -320,69 +322,47 @@ export default function StatsPage() {
             {activeTab === 'vehicles' ? 'Analyse des emprunts véhicules' : 'Analyse des notes de frais'}
           </p>
         </div>
-        <div style={{ display: 'flex', gap: 8 }}>
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
           <button
-            className="btn btn-secondary btn-sm"
+            className="btn btn-secondary"
             onClick={() => setShowExportModal('csv')}
             disabled={exportingCsv}
           >
-            <Download size={14} />
+            <Download size={16} aria-hidden="true" />
             {exportingCsv ? 'Génération...' : 'Export CSV'}
           </button>
           <button
-            className="btn btn-primary btn-sm"
+            className="btn btn-primary"
             onClick={() => setShowExportModal('pdf')}
             disabled={exportingPdf}
           >
-            <FileText size={14} />
+            <FileText size={16} aria-hidden="true" />
             {exportingPdf ? 'Génération...' : 'Export PDF'}
           </button>
         </div>
       </div>
 
       {/* Tabs navigation bar */}
-      <div style={{ display: 'flex', gap: '8px', borderBottom: '1px solid var(--border-primary)', paddingBottom: '12px', marginBottom: '20px' }}>
+      <div className="tab-bar">
         <button
           type="button"
           onClick={() => setActiveTab('vehicles')}
-          style={{
-            padding: '8px 16px',
-            borderRadius: 'var(--radius-md)',
-            border: 'none',
-            fontSize: '0.875rem',
-            fontWeight: 600,
-            cursor: 'pointer',
-            background: activeTab === 'vehicles' ? 'var(--crf-red)' : 'var(--bg-secondary)',
-            color: activeTab === 'vehicles' ? '#ffffff' : 'var(--text-secondary)',
-            transition: 'all 0.2s ease',
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: '6px'
-          }}
+          className={`tab-btn${activeTab === 'vehicles' ? ' active' : ''}`}
+          aria-pressed={activeTab === 'vehicles'}
         >
-          🚗 Véhicules
+          <Car size={16} aria-hidden="true" />
+          Véhicules
         </button>
 
         {canViewExpensesStats && (
           <button
             type="button"
             onClick={() => setActiveTab('expenses')}
-            style={{
-              padding: '8px 16px',
-              borderRadius: 'var(--radius-md)',
-              border: 'none',
-              fontSize: '0.875rem',
-              fontWeight: 600,
-              cursor: 'pointer',
-              background: activeTab === 'expenses' ? 'var(--crf-red)' : 'var(--bg-secondary)',
-              color: activeTab === 'expenses' ? '#ffffff' : 'var(--text-secondary)',
-              transition: 'all 0.2s ease',
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '6px'
-            }}
+            className={`tab-btn${activeTab === 'expenses' ? ' active' : ''}`}
+            aria-pressed={activeTab === 'expenses'}
           >
-            💶 Frais
+            <Euro size={16} aria-hidden="true" />
+            Frais
           </button>
         )}
       </div>
@@ -397,27 +377,29 @@ export default function StatsPage() {
       ) : (
         <>
           {/* Filters bar */}
-          <div className="stats-filters-bar">
-            <span className="stats-filter-label">Période</span>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          <div className={`stats-filters-bar ${styles.filters}`}>
+            <span className="etiquette">Période</span>
+            <div className={styles.dates}>
               <input
                 type="date"
-                className="stats-date-input"
+                className="form-input"
                 value={dateFrom}
                 onChange={(e) => setDateFrom(e.target.value)}
+                aria-label="Du"
               />
-              <span className="stats-filter-sep">→</span>
+              <span>→</span>
               <input
                 type="date"
-                className="stats-date-input"
+                className="form-input"
                 value={dateTo}
                 onChange={(e) => setDateTo(e.target.value)}
+                aria-label="Au"
               />
             </div>
 
             {inDt && (
               <select
-                className="stats-date-input"
+                className="form-select"
                 value={ulFilter}
                 onChange={(e) => { setUlFilter(e.target.value); setVehicleId(''); }}
                 aria-label="Filtrer par unité locale"
@@ -430,7 +412,7 @@ export default function StatsPage() {
             )}
 
             <select
-              className="stats-date-input"
+              className="form-select"
               value={vehicleId}
               onChange={(e) => setVehicleId(e.target.value)}
               aria-label="Filtrer par véhicule"
@@ -449,7 +431,7 @@ export default function StatsPage() {
             />
 
             <select
-              className="stats-date-input"
+              className="form-select"
               value={missionType}
               onChange={(e) => setMissionType(e.target.value)}
               aria-label="Filtrer par type de mission"
@@ -461,12 +443,12 @@ export default function StatsPage() {
             </select>
 
             {rangeError ? (
-              <div className="stats-date-error">
-                <AlertCircle size={13} />
-                {rangeError}
+              <div className={`alerte danger ${styles.filterError}`}>
+                <TriangleAlert size={18} aria-hidden="true" />
+                <span>{rangeError}</span>
               </div>
             ) : (
-              <div className="stats-filter-hint">
+              <div className={styles.filterNote}>
                 Affichage limité à 2 mois • Pour des plages plus larges, utilisez l&apos;export
               </div>
             )}
@@ -475,16 +457,7 @@ export default function StatsPage() {
           {/* Loading skeleton */}
           {(loading || status === 'loading') && !rangeError && (
             <>
-              <div className="stats-skeleton-grid">
-                {Array.from({ length: 8 }).map((_, i) => (
-                  <div key={i} className="kpi-card">
-                    <div className="skel" style={{ width: 36, height: 36, borderRadius: 8 }} />
-                    <div className="skel" style={{ width: '60%', height: 10 }} />
-                    <div className="skel" style={{ width: '40%', height: 28 }} />
-                    <div className="skel" style={{ width: '70%', height: 10 }} />
-                  </div>
-                ))}
-              </div>
+              <KpiGridSkeleton count={10} columns={5} />
               <div className="charts-grid">
                 <div className="chart-card" style={{ height: 280 }}>
                   <div className="skel" style={{ height: '100%' }} />
@@ -509,9 +482,9 @@ export default function StatsPage() {
 
           {/* Error state */}
           {error && !loading && (
-            <div className="empty-state">
-              <div className="empty-state-icon">⚠️</div>
-              <div className="empty-state-title">{error}</div>
+            <div className="alerte danger" role="alert">
+              <TriangleAlert size={18} aria-hidden="true" />
+              <div>{error}</div>
             </div>
           )}
 
@@ -539,8 +512,8 @@ export default function StatsPage() {
 
           {/* Empty state when no trips in range */}
           {data && !loading && !rangeError && data.global.totalTrips === 0 && (
-            <div className="empty-state" style={{ marginTop: -16 }}>
-              <div className="empty-state-icon">📊</div>
+            <div className="empty-state">
+              <div className="empty-state-icon"><ChartColumn size={32} aria-hidden="true" /></div>
               <div className="empty-state-title">Aucune sortie sur cette période</div>
               <p>Modifiez la plage de dates pour afficher des statistiques.</p>
             </div>

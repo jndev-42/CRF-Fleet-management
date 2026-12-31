@@ -3,8 +3,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { useSession } from 'next-auth/react';
-import Image from 'next/image';
 import MissionWizard from '@/components/missions/MissionWizard';
+import { QrAccessError, QrDone, QrLoading, QrScreen } from '../../qr/QrScreen';
+import styles from '../../qr/qr.module.css';
 
 interface QRUnitLocale {
     id: string;
@@ -70,82 +71,47 @@ export default function QRUnitLocalePage() {
     }, [fetchUl]);
 
     return (
-        <div style={{
-            minHeight: '100vh',
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'center',
-            padding: '24px 16px 48px',
-            background: 'var(--bg-primary)',
-        }}>
-            <div style={{ marginBottom: 32, textAlign: 'center' }}>
-                <Image src="/crf-logo.svg" alt="Croix-Rouge française" width={56} height={56} style={{ marginBottom: 8 }} />
-                <div style={{ fontSize: 12, color: 'var(--text-muted)', letterSpacing: 1, textTransform: 'uppercase' }}>
-                    Compte rendu de mission
+        <QrScreen label="Accès QR Code" wide>
+            {loading && <QrLoading />}
+
+            {!loading && error && <QrAccessError message={error} />}
+
+            {!loading && !error && ul && done && (
+                <QrDone title="Compte rendu envoyé !">
+                    <p className={styles.outcomeText}>
+                        Merci — votre compte rendu est bien rattaché à {ul.name}.
+                    </p>
+                    <button
+                        className="btn btn-secondary"
+                        onClick={() => { setDone(false); setWizardKey(k => k + 1); }}
+                    >
+                        Nouveau rapport
+                    </button>
+                </QrDone>
+            )}
+
+            {!loading && !error && ul && !done && (
+                <div className="page-header">
+                    <h1 className="page-title">Compte rendu de mission</h1>
                 </div>
-            </div>
+            )}
 
-            <div style={{ width: '100%', maxWidth: 640 }}>
-                {loading && (
-                    <div role="status" aria-live="polite" style={{ textAlign: 'center', color: 'var(--text-secondary)', padding: 48 }}>
-                        <div style={{ fontSize: 32, marginBottom: 12 }}>⏳</div>
-                        Chargement...
-                    </div>
-                )}
-
-                {!loading && error && (
-                    <div role="alert" style={{
-                        textAlign: 'center',
-                        padding: 32,
-                        background: 'rgba(239,68,68,0.07)',
-                        border: '1px solid rgba(239,68,68,0.3)',
-                        borderRadius: 16,
-                    }}>
-                        <div style={{ fontSize: 40, marginBottom: 12 }}>❌</div>
-                        <div style={{ fontWeight: 700, fontSize: 18, marginBottom: 8 }}>Accès impossible</div>
-                        <div style={{ color: 'var(--text-secondary)', fontSize: 14 }}>{error}</div>
-                    </div>
-                )}
-
-                {!loading && !error && ul && done && (
-                    <div style={{
-                        textAlign: 'center',
-                        padding: 40,
-                        background: 'rgba(16,185,129,0.07)',
-                        border: '1px solid rgba(16,185,129,0.3)',
-                        borderRadius: 16,
-                    }}>
-                        <div style={{ fontSize: 56, marginBottom: 16 }}>✅</div>
-                        <div style={{ fontWeight: 700, fontSize: 20, marginBottom: 8 }}>Compte rendu envoyé !</div>
-                        <div style={{ color: 'var(--text-secondary)', fontSize: 14, marginBottom: 24 }}>
-                            Merci — votre compte rendu est bien rattaché à {ul.name}.
-                        </div>
-                        <button
-                            className="btn btn-secondary"
-                            onClick={() => { setDone(false); setWizardKey(k => k + 1); }}
-                        >
-                            Nouveau rapport
-                        </button>
-                    </div>
-                )}
-
-                {!loading && !error && ul && !done && (
-                    <MissionWizard
-                        key={wizardKey}
-                        currentUserId={session?.user?.id}
-                        currentUserName={session?.user?.name ?? undefined}
-                        currentUserUlName={ul.name}
-                        lockedUlId={ul.id}
-                        lockedUlName={ul.name}
-                        submitEndpoint={`/api/qr-ul/${encodeURIComponent(token)}/mission-report`}
-                        crewEndpoints={{
-                            vehicles: `/api/qr-ul/${encodeURIComponent(token)}/vehicles`,
-                            drivers: `/api/qr-ul/${encodeURIComponent(token)}/drivers`,
-                        }}
-                        onSuccess={() => setDone(true)}
-                    />
-                )}
-            </div>
-        </div>
+            {!loading && !error && ul && !done && (
+                <MissionWizard
+                    key={wizardKey}
+                    currentUserId={session?.user?.id}
+                    currentUserName={session?.user?.name ?? undefined}
+                    currentUserUlName={ul.name}
+                    lockedUlId={ul.id}
+                    lockedUlName={ul.name}
+                    submitEndpoint={`/api/qr-ul/${encodeURIComponent(token)}/mission-report`}
+                    crewEndpoints={{
+                        vehicles: `/api/qr-ul/${encodeURIComponent(token)}/vehicles`,
+                        drivers: `/api/qr-ul/${encodeURIComponent(token)}/drivers`,
+                    }}
+                    onSuccess={() => setDone(true)}
+                />
+            )}
+        </QrScreen>
     );
 }

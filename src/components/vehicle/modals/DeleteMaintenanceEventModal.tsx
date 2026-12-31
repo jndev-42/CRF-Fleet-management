@@ -1,6 +1,8 @@
 'use client';
 
 import React, { useState } from 'react';
+import { CircleX, Trash2, X } from 'lucide-react';
+import styles from './modals.module.css';
 import { useEscapeKey } from '@/lib/hooks/useEscapeKey';
 
 interface DeleteMaintenanceEventModalProps {
@@ -81,18 +83,19 @@ export default function DeleteMaintenanceEventModal({
         onClick={(e) => e.stopPropagation()}
       >
         <div className="modal-header">
-          <h2 id="delete-maintenance-title" className="modal-title" style={{ color: 'var(--status-maintenance)' }}>
-            🗑️ Supprimer la maintenance
+          <h2 id="delete-maintenance-title" className="modal-title">
+            <Trash2 size={18} aria-hidden="true" />
+            Supprimer la maintenance
           </h2>
-          <button className="modal-close" onClick={onClose} aria-label="Fermer la modale">✕</button>
+          <button className="modal-close" onClick={onClose} aria-label="Fermer la modale"><X size={20} aria-hidden="true" /></button>
         </div>
         <form onSubmit={handleDelete}>
           <div className="modal-body">
-            <p style={{ marginBottom: 16 }}>
+            <p className={styles.texte}>
               Êtes-vous sûr de vouloir supprimer la maintenance du véhicule{' '}
               <strong>{event.vehicleName}</strong> ?
             </p>
-            <p style={{ marginBottom: 16, color: 'var(--text-secondary)' }}>
+            <p className={`${styles.texte} ${styles.sourd}`}>
               Début : <strong>{formatDate(event.startDate)}</strong>
               <br />
               Fin :{' '}
@@ -101,18 +104,9 @@ export default function DeleteMaintenanceEventModal({
               Motif : <strong>{event.reason}</strong>
             </p>
             {error && (
-              <div
-                role="alert"
-                style={{
-                  padding: '0.75rem 1rem',
-                  borderRadius: 'var(--radius-md, 8px)',
-                  fontSize: '0.875rem',
-                  background: 'var(--bg-secondary)',
-                  border: '1px solid var(--status-maintenance)',
-                  color: 'var(--status-maintenance)',
-                }}
-              >
-                {error}
+              <div role="alert" className={`alerte danger ${styles.message}`}>
+                <CircleX size={18} aria-hidden="true" />
+                <span>{error}</span>
               </div>
             )}
           </div>
@@ -122,12 +116,7 @@ export default function DeleteMaintenanceEventModal({
             </button>
             <button
               type="submit"
-              className="btn btn-primary"
-              style={{
-                background: 'var(--status-maintenance)',
-                borderColor: 'var(--status-maintenance)',
-                opacity: submitting ? 0.5 : 1,
-              }}
+              className="btn btn-danger"
               disabled={submitting}
             >
               {submitting ? 'Suppression...' : 'Confirmer la suppression'}

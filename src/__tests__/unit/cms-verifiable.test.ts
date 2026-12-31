@@ -2,7 +2,7 @@
 /**
  * Vérifie que les signatures produites sont acceptées par un validateur TIERS.
  *
- * ⚠️ POURQUOI OPENSSL ET PAS `verifySignatures`. Notre vérificateur maison
+ * ATTENTION : POURQUOI OPENSSL ET PAS `verifySignatures`. Notre vérificateur maison
  * contrôle le condensat du document et la signature RSA — et il donnait « valide »
  * sur des PDF qu'Acrobat refusait. Le défaut portait sur le lien entre le
  * `SignerInfo` et le certificat embarqué, que nous ne contrôlions pas. Un

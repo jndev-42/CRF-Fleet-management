@@ -1,10 +1,10 @@
 /**
  * Connexion d'un véhicule à un compte constructeur (`POST` / `PATCH` / `DELETE`).
  *
- * ⚠️ `[id]` est l'**UUID** du véhicule, jamais son nom : cette route lie un
+ * ATTENTION : `[id]` est l'**UUID** du véhicule, jamais son nom : cette route lie un
  * secret, et `Vehicle.name` n'a aucune contrainte UNIQUE.
  *
- * ⚠️ Aucune réponse de ce fichier ne contient `password`, `passwordEncrypted`
+ * ATTENTION : Aucune réponse de ce fichier ne contient `password`, `passwordEncrypted`
  * ni `credentialId`.
  */
 import { NextResponse } from 'next/server';
@@ -287,7 +287,7 @@ async function connectVehicle(
         ? guardCrypto(() => encryptSecret(credential.password))
         : null;
 
-    // ⚠️ INVARIANT F11 — À NE JAMAIS CASSER : l'écriture du credential et celle
+    // ATTENTION : INVARIANT F11 — À NE JAMAIS CASSER : l'écriture du credential et celle
     // de la connexion restent dans UNE SEULE transaction. C'est cette propriété,
     // et elle seule, qui rend sûre la suppression d'orphelin du DELETE (« plus
     // aucune connexion sur ce credential ⇒ le credential est supprimable »).

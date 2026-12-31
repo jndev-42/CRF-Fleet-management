@@ -13,6 +13,8 @@ import {
     type TaskLink,
 } from '@/lib/fleetTracking/tasks';
 import TaskModal from './TaskModal';
+import StatusBadge from '@/components/ui/StatusBadge';
+import { TASK_STATUS_LOOK } from './statusTones';
 import styles from './dossiers.module.css';
 import taskStyles from './tasks.module.css';
 
@@ -52,9 +54,7 @@ export default function DossierTasks({ dossier, assignees, onTasksChanged }: Pro
                         <button type="button" className={styles.taskButton} onClick={() => setOpen({ taskId: t.id })}>
                             <span className={t.status === 'DONE' ? styles.taskDone : undefined}>{t.title}</span>
                         </button>
-                        <span className={`${styles.taskState} ${taskStyles[`state_${t.status}`]}`}>
-                            <span className={taskStyles.dot} aria-hidden="true" /> {TASK_STATUS_LABELS[t.status]}
-                        </span>
+                        <StatusBadge {...TASK_STATUS_LOOK[t.status]}>{TASK_STATUS_LABELS[t.status]}</StatusBadge>
                         <span className={styles.rowMeta}>
                             {[t.assignees.map(a => a.name).join(', '), formatDueDate(t.dueDate)].filter(Boolean).join(' · ')}
                         </span>

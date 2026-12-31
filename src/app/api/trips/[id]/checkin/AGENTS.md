@@ -23,7 +23,7 @@ Vehicle check-in (return) endpoint. Completes an active trip by recording mileag
   - If vehicle is connected (`isConnectedInDb(vehicle.id)`): fetches live Renault data, auto-fills mileageIn/fuelIn if not provided
   - Computes Renault data validation status: if cockpit timestamp is within 5-minute window of check-in time, marks as validated; otherwise pending
   - **Desinfection validation:** if trip.missionType === 'Désinfection', requires desinfResponsable and desinfLotNumber
-  - **Desinfection tracking:** if vehicle has desinfTracking enabled and is not VPSP, requires desinfLotNumber and desinfType
+  - **Desinfection tracking:** if `requiresDesinfOnReturn` (`desinfTracking` hors VPSP, `desinfOnReturn` for a VPSP), requires desinfType (`simple`, `complète`, `aucune`) and a non-blank desinfLotNumber unless `aucune`; otherwise desinfType is not stored (a Désinfection mission displays as « Trimestrielle », `displayDesinfType`)
   - Transaction: updates Trip (checkInAt, mileage/fuel, condition/cleanliness, incident, comments, parking photo, checklists, Renault validation status, desinfection fields), updates Vehicle status to AVAILABLE and parking spot, updates Vehicle.lastDesinfDate and nextDesinfMaxDate if Désinfection mission
   - Sends push notification if incident reported or condition problematic (non-blocking, after commit)
   - Returns updated Trip object with vehicle details

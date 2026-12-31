@@ -1,0 +1,52 @@
+.liste {
+    display: grid;
+    gap: 12px;
+}
+
+.intro {
+    margin-bottom: 4px;
+    font-size: 14px;
+    line-height: 20px;
+    color: var(--gris);
+}
+
+.menu {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px 24px;
+}
+
+.texte {
+    flex: 1 1 280px;
+}
+
+.nom {
+    font-size: 16px;
+    line-height: 22px;
+    font-weight: 600;
+}
+
+.description {
+    font-size: 14px;
+    line-height: 20px;
+    color: var(--gris);
+}
+
+.choix {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+}
+
+.choix button:disabled {
+    cursor: not-allowed;
+}
+
+@media (pointer: fine) {
+    .choix button {
+        min-height: 36px;
+        padding: 4px 12px;
+    }
+}

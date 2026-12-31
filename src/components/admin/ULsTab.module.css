@@ -1,0 +1,217 @@
+.entete {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 16px;
+}
+
+.entete p {
+    margin-top: 4px;
+}
+
+.liste {
+    display: grid;
+    gap: 12px;
+}
+
+.carte {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px 16px;
+}
+
+.infos {
+    display: grid;
+    gap: 8px;
+    flex: 1 1 280px;
+    min-width: 0;
+}
+
+.titre {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 8px;
+}
+
+.nom {
+    font-size: 16px;
+    line-height: 22px;
+    font-weight: 600;
+}
+
+.ids {
+    font-size: 12px;
+    line-height: 18px;
+    color: var(--gris);
+    overflow-wrap: anywhere;
+}
+
+.ids code {
+    font-family: var(--police-plaque);
+}
+
+/* Téléphones et places : une ligne d'icônes grises. */
+.faits {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 16px;
+    font-size: 14px;
+    line-height: 20px;
+    color: var(--gris);
+}
+
+.faits > span {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+}
+
+.tampon {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+    color: var(--gris);
+}
+
+/* Un tampon à fond transparent reste lisible en mode sombre : toujours sur du blanc. */
+.tampon img,
+.apercu img {
+    object-fit: contain;
+    background: var(--sur-rouge);
+    border: 1px solid var(--trait);
+    border-radius: var(--radius-badge);
+}
+
+.tampon img {
+    height: 32px;
+    max-width: 80px;
+}
+
+.actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+/* ===== Fenêtre ===== */
+.formulaire {
+    display: grid;
+    gap: 16px;
+}
+
+.deux {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+    gap: 16px;
+}
+
+.bloc {
+    display: grid;
+    gap: 12px;
+    padding-top: 16px;
+    border-top: 1px solid var(--trait);
+}
+
+.blocTitre {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-family: var(--police-section);
+    font-size: 16px;
+    line-height: 22px;
+    font-weight: 400;
+}
+
+.blocEntete {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.aide {
+    font-size: 14px;
+    line-height: 20px;
+    color: var(--gris);
+}
+
+.case {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+    font-size: 15px;
+    cursor: pointer;
+}
+
+.case input {
+    width: 18px;
+    height: 18px;
+    flex: none;
+    accent-color: var(--encre);
+}
+
+.caseFixe {
+    color: var(--gris);
+    cursor: not-allowed;
+}
+
+.caseFixe > :last-child {
+    margin-left: auto;
+}
+
+.apercu {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+}
+
+.apercu img {
+    max-height: 60px;
+    max-width: 140px;
+}
+
+.fichier {
+    justify-self: start;
+}
+
+.fichier input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+}
+
+.fichier:focus-within {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+}
+
+.rangee {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.rangee input {
+    flex: 1;
+    min-width: 0;
+}
+
+.vide {
+    padding: 12px;
+    border: 1px dashed var(--trait-fort);
+    border-radius: var(--radius-md);
+    font-size: 14px;
+    text-align: center;
+    color: var(--gris);
+}

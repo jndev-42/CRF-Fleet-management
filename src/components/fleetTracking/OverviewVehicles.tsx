@@ -1,8 +1,9 @@
 'use client';
 
+import { FolderOpen } from 'lucide-react';
 import type { OverviewVehicle } from '@/lib/fleetTracking/overview';
+import StatusBadge from '@/components/ui/StatusBadge';
 import styles from './overview.module.css';
-import taskStyles from './tasks.module.css';
 
 interface Props {
     vehicles: OverviewVehicle[];
@@ -20,7 +21,7 @@ function shortCode(name: string): string {
 export default function OverviewVehicles({ vehicles, onOpenVehicle }: Props) {
     const n = vehicles.length;
     return (
-        <section className={`card ${styles.panel}`} aria-labelledby="overview-vehicles">
+        <section className={`detail-card ${styles.panel}`} aria-labelledby="overview-vehicles">
             <div className={styles.panelHead}>
                 <h3 id="overview-vehicles" className={styles.panelTitle}>
                     {n === 0 ? 'Aucun véhicule' : `Les ${n} véhicule${n > 1 ? 's' : ''}`}
@@ -37,9 +38,9 @@ export default function OverviewVehicles({ vehicles, onOpenVehicle }: Props) {
                                     <b>{v.name}</b>
                                     <small>{[v.model, v.plate].filter(Boolean).join(' · ') || '—'}</small>
                                 </span>
-                                <span className={`${taskStyles.pill}${v.openDossiers > 0 ? ` ${styles.pillAlert}` : ''}`}>
-                                    {v.openDossiers} dossier{v.openDossiers > 1 ? 's' : ''}
-                                </span>
+                                <StatusBadge tone={v.openDossiers > 0 ? 'attention' : 'neutre'} icon={FolderOpen}>
+                                    {`${v.openDossiers} dossier${v.openDossiers > 1 ? 's' : ''}`}
+                                </StatusBadge>
                             </button>
                         </li>
                     ))}

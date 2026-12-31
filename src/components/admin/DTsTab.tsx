@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Building2, Pencil, Trash2, Check, X } from 'lucide-react';
+import { Landmark, Pencil, Trash2, Check, X } from 'lucide-react';
 import type { DirectionTerritoriale } from '@/lib/dt/validation';
 import styles from './DTsTab.module.css';
 
@@ -83,7 +83,8 @@ export default function DTsTab({ showToast }: DTsTabProps) {
     return (
         <div className={styles.container}>
             <p className={styles.help}>
-                <Building2 size={14} aria-hidden /> Une Direction Territoriale regroupe des Unités Locales. Rattachez chaque UL à sa DT depuis l&apos;onglet « Unités Locales ».
+                <Landmark className="icone-texte" aria-hidden="true" />
+                Une Direction Territoriale regroupe des Unités Locales. Rattachez chaque UL à sa DT depuis l&apos;onglet « Unités Locales ».
             </p>
 
             <form className={styles.createRow} onSubmit={handleCreate}>
@@ -101,7 +102,7 @@ export default function DTsTab({ showToast }: DTsTabProps) {
             {loading ? (
                 <div className="loading-container"><div className="loading-spinner" /></div>
             ) : dts.length === 0 ? (
-                <p className={styles.help}>Aucune DT pour le moment.</p>
+                <p className="empty-state">Aucune DT pour le moment.</p>
             ) : (
                 <ul className={styles.list}>
                     {dts.map(dt => (
@@ -116,17 +117,17 @@ export default function DTsTab({ showToast }: DTsTabProps) {
                                         aria-label={`Nouveau nom de ${dt.name}`}
                                     />
                                     <div className={styles.actions}>
-                                        <button type="button" className="btn btn-primary" disabled={busy || !editName.trim()} onClick={() => handleRename(dt.id)} aria-label="Valider le nom"><Check size={14} /></button>
-                                        <button type="button" className="btn btn-secondary" onClick={() => setEditingId(null)} aria-label="Annuler"><X size={14} /></button>
+                                        <button type="button" className="icon-btn" disabled={busy || !editName.trim()} onClick={() => handleRename(dt.id)} aria-label="Valider le nom"><Check size={20} aria-hidden="true" /></button>
+                                        <button type="button" className="icon-btn" onClick={() => setEditingId(null)} aria-label="Annuler"><X size={20} aria-hidden="true" /></button>
                                     </div>
                                 </>
                             ) : (
                                 <>
                                     <span className={styles.itemName}>{dt.name}</span>
-                                    <span className={styles.itemMeta}>{dt.ulCount} UL</span>
+                                    <span className="vehicle-type-badge">{dt.ulCount} UL</span>
                                     <div className={styles.actions}>
-                                        <button type="button" className="btn btn-secondary" onClick={() => { setEditingId(dt.id); setEditName(dt.name); }} aria-label={`Renommer ${dt.name}`}><Pencil size={14} /></button>
-                                        <button type="button" className="btn btn-danger" disabled={busy || dt.ulCount > 0} title={dt.ulCount > 0 ? 'Détachez d\'abord les UL rattachées à cette DT' : undefined} onClick={() => handleDelete(dt)} aria-label={`Supprimer ${dt.name}`}><Trash2 size={14} /></button>
+                                        <button type="button" className="icon-btn" onClick={() => { setEditingId(dt.id); setEditName(dt.name); }} aria-label={`Renommer ${dt.name}`}><Pencil size={20} aria-hidden="true" /></button>
+                                        <button type="button" className={`icon-btn ${styles.supprimer}`} disabled={busy || dt.ulCount > 0} title={dt.ulCount > 0 ? 'Détachez d\'abord les UL rattachées à cette DT' : undefined} onClick={() => handleDelete(dt)} aria-label={`Supprimer ${dt.name}`}><Trash2 size={20} aria-hidden="true" /></button>
                                     </div>
                                 </>
                             )}

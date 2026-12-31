@@ -2,16 +2,19 @@
     display: flex;
     flex-wrap: wrap;
     align-items: flex-end;
-    gap: 0.75rem;
-    margin-bottom: 1.25rem;
+    gap: 12px;
+    margin-bottom: 20px;
 }
 
 .filters :global(.form-group) {
+    flex: 1 1 140px;
+    max-width: 200px;
     margin-bottom: 0;
 }
 
-.searchField {
+.filters .searchField {
     flex: 1 1 240px;
+    max-width: none;
 }
 
 .searchInput {
@@ -22,18 +25,13 @@
 
 .searchInput svg {
     position: absolute;
-    left: 0.65rem;
-    color: var(--text-secondary);
+    left: 12px;
+    color: var(--gris);
     pointer-events: none;
 }
 
 .searchInput input {
-    padding-left: 2.1rem;
-    width: 100%;
-}
-
-.resetBtn {
-    align-self: flex-end;
+    padding-left: 36px;
 }
 
 .list {
@@ -42,7 +40,7 @@
     padding: 0;
     display: flex;
     flex-direction: column;
-    gap: 0.6rem;
+    gap: 8px;
 }
 
 .postCard {
@@ -51,7 +49,7 @@
     grid-template-columns: minmax(0, 1fr) auto;
     grid-template-areas: "main count" "meta count";
     align-items: center;
-    gap: 0.35rem 1rem;
+    gap: 6px 16px;
     text-align: left;
     font: inherit;
     color: inherit;
@@ -59,82 +57,71 @@
 }
 
 .postCard:hover {
-    border-color: var(--crf-red, #c0122c);
+    background: var(--fond-sourd);
+}
+
+.postCard:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
 }
 
 .postMain {
     grid-area: main;
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 0.5rem;
+    gap: 6px 8px;
     min-width: 0;
 }
 
 .postName {
+    min-width: 0;
+    font-size: 16px;
     font-weight: 600;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    overflow-wrap: anywhere;
 }
 
 .postMeta {
     grid-area: meta;
     display: flex;
     flex-wrap: wrap;
-    gap: 0.25rem 1rem;
-    font-size: 0.85rem;
-    color: var(--text-secondary);
+    gap: 4px 16px;
+    font-size: 14px;
+    color: var(--gris);
 }
 
-.postMeta span {
+.postMeta span,
+.photoCount {
     display: inline-flex;
     align-items: center;
-    gap: 0.3rem;
+    gap: 6px;
 }
 
 .photoCount {
     grid-area: count;
-    display: inline-flex;
-    align-items: center;
-    gap: 0.35rem;
-    font-size: 0.85rem;
+    font-size: 14px;
     font-weight: 600;
     white-space: nowrap;
 }
 
-.typeBadge {
-    display: inline-block;
-    padding: 0.2rem 0.55rem;
-    border-radius: 12px;
-    font-size: 0.75rem;
-    font-weight: 600;
-    background: var(--bg-secondary);
-    color: var(--text-secondary);
-    flex-shrink: 0;
-}
-
-.typePAPS {
-    background: #dcfce7;
-    color: #166534;
-}
-
-.typeDPS {
-    background: #fee2e2;
-    color: #991b1b;
-}
-
 .pagination {
     display: flex;
+    flex-wrap: wrap;
     justify-content: center;
     align-items: center;
-    gap: 0.75rem;
-    margin-top: 1.25rem;
-    font-size: 0.875rem;
-    color: var(--text-secondary);
+    gap: 12px;
+    margin-top: 20px;
+    font-size: 14px;
+    color: var(--gris);
 }
 
-.emptyState {
-    padding: 3rem 1rem;
-    text-align: center;
-    color: var(--text-secondary);
+@media (max-width: 480px) {
+    .filters :global(.form-group) {
+        max-width: none;
+    }
+
+    .postCard {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-areas: "main" "meta" "count";
+    }
 }

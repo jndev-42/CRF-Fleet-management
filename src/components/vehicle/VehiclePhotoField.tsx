@@ -22,8 +22,6 @@ interface VehiclePhotoFieldProps {
     disabled?: boolean;
 }
 
-const smallButton = { padding: '4px 12px', fontSize: 13 };
-
 /**
  * Sélecteur de la photo, partagé par les modales de création et de modification.
  * `PhotoPicker` compresse dans le navigateur, pour qu'une photo de téléphone passe
@@ -46,25 +44,25 @@ export default function VehiclePhotoField({ currentSrc, value, onChange, disable
                                 src={currentSrc}
                                 alt="Photo actuelle du véhicule"
                                 onError={() => setFailedSrc(currentSrc)}
-                                style={{ width: 80, height: 80, objectFit: 'cover', borderRadius: 6, border: '1px solid var(--border-primary)', background: 'var(--bg-secondary)' }}
+                                style={{ width: 80, height: 80, objectFit: 'cover', borderRadius: 'var(--radius-sm)', border: '1px solid var(--trait)', background: 'var(--puce)' }}
                             />
                         )}
-                        <div data-testid="photo-status" style={{ flex: '1 1 160px', fontSize: 14, color: 'var(--text-secondary)' }}>
+                        <div data-testid="photo-status" style={{ flex: '1 1 160px', fontSize: 14, color: 'var(--gris)' }}>
                             {value.kind === 'remove' && 'La photo actuelle sera retirée.'}
                             {value.kind === 'keep' && !currentSrc && 'Aucune photo.'}
                             {showCurrent && (failedSrc === currentSrc ? 'Photo actuelle illisible.' : 'Photo actuelle.')}
                         </div>
                         {showCurrent && (
-                            <button type="button" className="btn btn-secondary" style={smallButton} onClick={() => onChange({ kind: 'remove' })}>
-                                <Trash2 size={14} aria-hidden="true" /> Retirer
+                            <button type="button" className="btn btn-secondary btn-sm" onClick={() => onChange({ kind: 'remove' })}>
+                                <Trash2 size={16} aria-hidden="true" /> Retirer
                             </button>
                         )}
                     </div>
                 )}
                 {value.kind !== 'keep' && (
                     <div>
-                        <button type="button" className="btn btn-secondary" style={smallButton} onClick={() => onChange({ kind: 'keep' })}>
-                            <Undo2 size={14} aria-hidden="true" /> Annuler
+                        <button type="button" className="btn btn-secondary btn-sm" onClick={() => onChange({ kind: 'keep' })}>
+                            <Undo2 size={16} aria-hidden="true" /> Annuler
                         </button>
                     </div>
                 )}

@@ -2,7 +2,7 @@
  * Écriture d'un incremental update PDF : pose d'un emplacement de signature dans
  * un champ EXISTANT, règle DocMDP, apparence en calques.
  *
- * ⚠️ POURQUOI NOUS N'UTILISONS PAS `@signpdf/placeholder-plain`. Cette
+ * ATTENTION : POURQUOI NOUS N'UTILISONS PAS `@signpdf/placeholder-plain`. Cette
  * bibliothèque CRÉE un champ de signature à chaque passe, ce qui modifie
  * l'`/AcroForm` et les annotations de la page. Or la signature de certification
  * (DocMDP P=2) n'autorise après elle QUE le remplissage de champs préexistants :
@@ -14,7 +14,7 @@
  * chaque passe se contente d'en remplir un — la seule opération que la
  * certification autorise. Vérifié dans Acrobat.
  *
- * ⚠️ IMMUABILITÉ. Ce module n'écrit QUE des octets ajoutés en fin de fichier.
+ * ATTENTION : IMMUABILITÉ. Ce module n'écrit QUE des octets ajoutés en fin de fichier.
  * Rien d'antérieur n'est réécrit : c'est ce qui préserve le condensat des
  * signatures déjà posées. `assertIncrementalAppend` le vérifie après coup.
  */
@@ -45,7 +45,7 @@ function buildXrefTable(entries: XrefEntry[]): string {
 /**
  * Formate un nombre réel pour un fichier PDF.
  *
- * ⚠️ ISO 32000-1 annexe C.1 fixe la précision d'un réel à CINQ décimales. Une
+ * ATTENTION : ISO 32000-1 annexe C.1 fixe la précision d'un réel à CINQ décimales. Une
  * soustraction de coordonnées produit pourtant des valeurs comme
  * `35.400000000000006`, que `String()` écrit telles quelles ; le fichier sort
  * alors des limites d'implémentation documentées d'Adobe.
@@ -59,7 +59,7 @@ function pdfNum(n: number): string {
  *
  * ASCII → chaîne littérale. Sinon → chaîne HEXADÉCIMALE en UTF-16BE avec BOM.
  *
- * ⚠️ L'HEXADÉCIMAL N'EST PAS UN CHOIX DE STYLE. Une chaîne littérale exige
+ * ATTENTION : L'HEXADÉCIMAL N'EST PAS UN CHOIX DE STYLE. Une chaîne littérale exige
  * d'échapper `(`, `)` et `\` ; sur un flux UTF-16, un échappement en trop ou en
  * moins décale tout le reste d'un demi-caractère et le lecteur affiche des
  * idéogrammes — défaut réellement constaté dans Acrobat avec l'encodeur amont.
@@ -123,7 +123,7 @@ function outerDict(text: string): string {
 /**
  * Construit les cinq objets d'une apparence de signature.
  *
- * ⚠️ EMPILEMENT IMPOSÉ PAR ACROBAT (PDF Reference §8.7.1). Une apparence « à
+ * ATTENTION : EMPILEMENT IMPOSÉ PAR ACROBAT (PDF Reference §8.7.1). Une apparence « à
  * plat » — un seul XObject dessinant l'image — s'affiche correctement dans tous
  * les lecteurs, mais Acrobat la RECONSTRUIT à l'ouverture ; sur un document
  * certifié, cette reconstruction est comptabilisée comme une modification et le

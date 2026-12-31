@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { useSession } from 'next-auth/react';
+import { ChevronLeft, ChevronRight, CircleCheck, Megaphone, Siren, TriangleAlert } from 'lucide-react';
 import { useUL } from '@/lib/contexts/ULContext';
 import styles from './CommunicationBanner.module.css';
 
@@ -27,6 +28,13 @@ function matchesPath(targetPage: BannerItem['target_page'], pathname: string): b
     if (targetPage === 'INVENTORY') return pathname.startsWith('/inventory');
     return false;
 }
+
+const TYPE_ICONS = {
+    info: Megaphone,
+    warning: TriangleAlert,
+    danger: Siren,
+    success: CircleCheck,
+} satisfies Record<BannerItem['type'], typeof Megaphone>;
 
 export default function CommunicationBanner() {
     const { data: session, status } = useSession();
@@ -98,15 +106,7 @@ export default function CommunicationBanner() {
         }
     };
 
-    const getTypeIcon = (type: BannerItem['type']) => {
-        switch (type) {
-            case 'info': return '📢';
-            case 'warning': return '⚠️';
-            case 'danger': return '🚨';
-            case 'success': return '✅';
-            default: return '📢';
-        }
-    };
+    const TypeIcon = TYPE_ICONS[currentBanner.type] ?? Megaphone;
 
     return (
         <div
@@ -116,7 +116,7 @@ export default function CommunicationBanner() {
         >
             <div className={styles.contentWrapper}>
                 <span className={styles.icon} aria-hidden="true">
-                    {getTypeIcon(currentBanner.type)}
+                    <TypeIcon size={20} />
                 </span>
                 <div className={styles.textGroup}>
                     {currentBanner.title && (
@@ -143,24 +143,24 @@ export default function CommunicationBanner() {
                 <div className={styles.pagination} aria-label="Navigation des bandeaux">
                     <button
                         type="button"
-                        className={styles.pageBtn}
+                        className="icon-btn"
                         onClick={handlePrev}
                         aria-label="Bandeau précédent"
                         title="Bandeau précédent"
                     >
-                        ‹
+                        <ChevronLeft size={20} aria-hidden="true" />
                     </button>
                     <span className={styles.pageIndicator}>
                         {safeIndex + 1} / {matchingBanners.length}
                     </span>
                     <button
                         type="button"
-                        className={styles.pageBtn}
+                        className="icon-btn"
                         onClick={handleNext}
                         aria-label="Bandeau suivant"
                         title="Bandeau suivant"
                     >
-                        ›
+                        <ChevronRight size={20} aria-hidden="true" />
                     </button>
                 </div>
             )}

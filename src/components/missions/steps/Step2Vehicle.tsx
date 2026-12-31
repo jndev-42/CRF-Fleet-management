@@ -223,7 +223,7 @@ export default function Step2Vehicle({ data, onChange, currentUserId, currentUse
                 )}
                 <select
                     id="vehicle_id"
-                    className="form-input"
+                    className="form-select"
                     value=""
                     onChange={e => handleAddVehicle(e.target.value)}
                 >
@@ -298,7 +298,7 @@ export default function Step2Vehicle({ data, onChange, currentUserId, currentUse
                 </label>
                 <textarea
                     id="volunteers"
-                    className="form-input"
+                    className="form-textarea"
                     value={data.volunteers}
                     onChange={e => onChange({ volunteers: e.target.value })}
                     rows={3}

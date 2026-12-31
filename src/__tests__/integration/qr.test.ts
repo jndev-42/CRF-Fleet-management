@@ -315,7 +315,7 @@ describe('QR Code API Flow', () => {
       expect(sendPushNotification).toHaveBeenCalledTimes(1);
       const call = vi.mocked(sendPushNotification).mock.calls[0][0];
       expect(call.roles).toEqual(['PRESIDENT', 'RESP_VEHICULE']);
-      expect(call.headings.fr).toBe('🚨 Incident signalé à la prise de VL Incident');
+      expect(call.headings.fr).toBe('Incident signalé à la prise de VL Incident');
       expect(call.contents.fr).toContain(`État: ${conditionOut}`);
       expect(call.ulId).toBe('ul-lyon');
       expect(call.excludeUserId).toBe('usr-driver-1');
@@ -955,14 +955,27 @@ describe('QR — désinfection à chaque retour (desinfOnReturn / desinfTracking
     expect((await checkin({})).status).toBe(400);
   });
 
-  it('VPSP option active : 400 pour une désinfection complète au retour', async () => {
-    await seedReturn({ desinfOnReturn: true });
-    const res = await checkin({ desinfLotNumber: 'LOT-QR-3', desinfType: 'complète' });
-    expect(res.status).toBe(400);
-    expect((await res.json()).error).toBe("La désinfection complète d'un VPSP se fait par la mission Désinfection");
+  it('VPSP option active : complète acceptée, échéance trimestrielle inchangée', async () => {
+    await seedReturn({ desinfOnReturn: true, lastDesinfDate: '2026-01-15', nextDesinfMaxDate: '2026-04-15' });
+    expect((await checkin({ desinfLotNumber: 'LOT-QR-3', desinfType: 'complète' })).status).toBe(200);
+    const trip = (await db.execute({ sql: `SELECT desinfType FROM Trip WHERE id = 'trip-ret-1'`, args: [] })).rows[0];
+    expect(trip.desinfType).toBe('complète');
+    const v = (await db.execute({ sql: `SELECT nextDesinfMaxDate FROM Vehicle WHERE id = 'VPSPR1'`, args: [] })).rows[0];
+    expect(v.nextDesinfMaxDate).toBe('2026-04-15');
   });
 
-  it('valeur inconnue : 400 Zod', async () => {
+  it('lot blanc : 400', async () => {
+    await seedReturn({ desinfOnReturn: true });
+    expect((await checkin({ desinfLotNumber: '  ', desinfType: 'simple' })).status).toBe(400);
+  });
+
+  it('mission Désinfection : un type envoyé est ignoré', async () => {
+    await seedReturn({ desinfOnReturn: true }, 'Désinfection');
+    expect((await checkin({ desinfResponsable: 'Conducteur Un', desinfLotNumber: 'LOT-P', desinfType: 'simple' })).status).toBe(200);
+    expect((await db.execute({ sql: `SELECT desinfType FROM Trip WHERE id = 'trip-ret-1'`, args: [] })).rows[0].desinfType).toBeNull();
+  });
+
+  it('« trimestrielle » refusée au retour', async () => {
     await seedReturn({ desinfOnReturn: true });
     expect((await checkin({ desinfLotNumber: 'LOT-QR-4', desinfType: 'trimestrielle' })).status).toBe(400);
   });

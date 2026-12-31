@@ -7,6 +7,8 @@ import {
     formatControlDay,
     type ControlRow,
 } from '@/lib/fleetTracking/controls';
+import StatusBadge from '@/components/ui/StatusBadge';
+import { CONTROL_STATE_LOOK } from './statusTones';
 import styles from './controls.module.css';
 import taskStyles from './tasks.module.css';
 
@@ -52,8 +54,8 @@ export default function ControlsTable({ rows, onEdit }: Props) {
                             <tr key={row.key} data-testid={`control-${row.key}`}>
                                 <td data-label="Véhicule">
                                     <span className={styles.vehicle}>
-                                        <span className={taskStyles.pill}>{row.vehicle.name}</span>
-                                        {row.vehicle.plate && <span className={styles.muted}>{row.vehicle.plate}</span>}
+                                        <span className="vehicle-type-badge">{row.vehicle.name}</span>
+                                        {row.vehicle.plate && <span className={styles.plate}>{row.vehicle.plate}</span>}
                                     </span>
                                 </td>
                                 <td data-label="Contrôle">{CONTROL_TYPE_LABELS[row.controlType]}</td>
@@ -69,12 +71,12 @@ export default function ControlsTable({ rows, onEdit }: Props) {
                                     {rdv ? <span className={row.appointmentPast ? styles.muted : undefined}>{rdv}</span> : <span className={styles.muted}>—</span>}
                                 </td>
                                 <td data-label="État">
-                                    <span className={`${styles.state} ${styles[`state_${row.state}`]}`}>{CONTROL_STATE_LABELS[row.state]}</span>
+                                    <StatusBadge {...CONTROL_STATE_LOOK[row.state]}>{CONTROL_STATE_LABELS[row.state]}</StatusBadge>
                                 </td>
                                 <td className={styles.actionCell}>
                                     <button
                                         type="button"
-                                        className={`btn btn-sm ${row.state === 'OVERDUE' ? 'btn-primary' : 'btn-secondary'}`}
+                                        className="btn btn-sm btn-secondary"
                                         aria-label={`${scheduled ? 'Modifier le rendez-vous' : 'Fixer un rendez-vous'} : ${CONTROL_TYPE_LABELS[row.controlType]} du ${row.vehicle.name}`}
                                         onClick={() => onEdit(row)}
                                     >

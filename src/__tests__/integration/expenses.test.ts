@@ -1163,7 +1163,7 @@ describe('Expense Report integration tests', () => {
             expect(res.status).toBe(400);
         });
 
-        // ⚠️ Non-régression du circuit scellé : validate / reject / pay n'envoient
+        // ATTENTION : Non-régression du circuit scellé : validate / reject / pay n'envoient
         // JAMAIS d'items. Rendre `items` requis bloquerait le paiement sur des
         // notes déjà scellées, donc non corrigeables par ré-édition.
         it('validate reste valide sans items', async () => {

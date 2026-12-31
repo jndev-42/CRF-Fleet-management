@@ -7,7 +7,7 @@
  *  - soumission happy path → état "succès" + message "Rapport envoyé !"
  *  - désactivation du bouton submit si titre vide
  *  - affichage d'une erreur inline si l'API répond avec une erreur
- *  - appel de onClose au clic sur Annuler ou ✕
+ *  - appel de onClose au clic sur Annuler ou sur la croix de fermeture
  *  - choix Bug / Demande d'évolution : titre adapté, logs masqués, type=feature envoyé sans trace
  *
  * Fichiers testés : src/components/BugReportModal.tsx, src/components/ReportTypeSelector.tsx
@@ -80,7 +80,7 @@ describe('BugReportModal — section logs techniques', () => {
 });
 
 describe('BugReportModal — fermeture', () => {
-  it('appelle onClose au clic sur le bouton ✕', () => {
+  it('appelle onClose au clic sur le bouton de fermeture', () => {
     const onClose = vi.fn();
     renderModal(onClose);
     fireEvent.click(screen.getByLabelText('Fermer la modale'));

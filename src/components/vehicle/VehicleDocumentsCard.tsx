@@ -24,9 +24,12 @@ export default function VehicleDocumentsCard({ documents, documentUrl }: Vehicle
     const [reading, setReading] = useState<VehicleDocumentMeta | null>(null);
 
     return (
-        <div className="detail-card" style={{ marginBottom: 24, padding: '20px' }}>
-            <div className="detail-card-title" style={{ marginBottom: 12 }}>Documents liés au véhicule</div>
-            <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 14 }}>
+        <div className="detail-card" style={{ marginBottom: 24 }}>
+            <h2 className="detail-card-title">
+                <FileText size={16} aria-hidden="true" />
+                Documents liés au véhicule
+            </h2>
+            <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column' }}>
                 {documents.map(doc => {
                     const src = documentUrl(doc.id);
                     const details = [
@@ -34,16 +37,15 @@ export default function VehicleDocumentsCard({ documents, documentUrl }: Vehicle
                         doc.createdAt ? `ajouté le ${new Date(doc.createdAt).toLocaleDateString('fr-FR')}` : null,
                     ].filter(Boolean).join(' · ');
                     return (
-                        <li key={doc.id} style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
-                            <FileText size={28} aria-hidden="true" style={{ flexShrink: 0, color: 'var(--crf-red)' }} />
+                        <li key={doc.id} style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', padding: '12px 0', borderTop: '1px solid var(--trait)' }}>
                             <div style={{ flex: '1 1 160px', minWidth: 0 }}>
                                 <div style={{ fontWeight: 600, fontSize: 14, overflowWrap: 'anywhere' }}>{doc.fileName}</div>
-                                {details && <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 2 }}>{details}</div>}
+                                {details && <div style={{ fontSize: 12, color: 'var(--gris)', marginTop: 2 }}>{details}</div>}
                             </div>
                             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                                 <button
                                     type="button"
-                                    className="btn btn-primary"
+                                    className="btn btn-secondary"
                                     onClick={() => setReading(doc)}
                                     aria-label={`Lire ${doc.fileName}`}
                                 >

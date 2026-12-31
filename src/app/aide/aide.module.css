@@ -1,0 +1,104 @@
+.page {
+    max-width: 960px;
+    margin: 0 auto;
+    display: grid;
+    gap: 32px;
+}
+
+.entete {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 16px;
+}
+
+.section {
+    display: grid;
+    gap: 16px;
+    min-width: 0;
+}
+
+.grille {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+    align-items: start;
+    gap: 16px;
+}
+
+/* Une carte d'action : le texte à gauche, le bouton à droite, l'un sous l'autre sur mobile. */
+.action {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 16px;
+}
+
+.actionTexte {
+    flex: 1 1 280px;
+    min-width: 0;
+}
+
+.actionTitre {
+    font-size: 16px;
+    line-height: 22px;
+    font-weight: 600;
+    margin-bottom: 4px;
+}
+
+.actionTexte p {
+    font-size: 14px;
+    line-height: 20px;
+    color: var(--gris);
+}
+
+.actionTexte :global(.alerte) {
+    margin-top: 8px;
+}
+
+.boutons {
+    display: grid;
+    gap: 8px;
+}
+
+/* Annuaire : libellé à gauche, valeur ou numéro à droite. */
+.lignes {
+    list-style: none;
+}
+
+.lignes > li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 44px;
+    border-top: 1px solid var(--trait);
+    font-size: 14px;
+    line-height: 20px;
+}
+
+.libelle {
+    min-width: 0;
+    color: var(--gris);
+    overflow-wrap: anywhere;
+}
+
+.valeur {
+    font-weight: 500;
+    text-align: right;
+}
+
+.numero {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    font-weight: 600;
+    color: var(--encre);
+    white-space: nowrap;
+}
+
+.vide {
+    font-size: 14px;
+    color: var(--gris);
+}

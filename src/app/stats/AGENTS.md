@@ -26,7 +26,7 @@ Data flow: one effect loads filter options (`GET /api/vehicles` and `GET /api/us
 
 **Exports are a two-step job flow, and the endpoints differ per tab.** `POST /api/stats/csv|pdf` for vehicles, `POST /api/stats/expenses/csv|pdf` for expenses; the response's `jobId` is handed to `ExportReadyModal`. Only the *expenses* variants get an explicit `downloadUrl` (`/api/stats/expenses/{type}?jobId=...`) — the vehicles variants let the modal resolve the download itself. Preserve that asymmetry.
 
-Filter styling uses page-specific global classes (`stats-filters-bar`, `stats-date-input`, `stats-filter-hint`, `kpi-card`, `charts-grid`, `breakdown-grid`, `skel`) defined in `globals.css`, not a CSS Module. The tab buttons are inline-styled rather than using `tab-btn`.
+Filters use the global `stats-filters-bar`, `form-input` and `form-select`; charts use `charts-grid`, `breakdown-grid`, `skel` (`globals.css`); key figures come from `KpiGrid`.
 
 Errors are mixed by design: fetch failures set the `error` state and render an `empty-state` card, while export failures use `alert()`.
 

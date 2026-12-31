@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Unlink } from 'lucide-react';
+import { CircleX, Unlink, X } from 'lucide-react';
+import styles from './modals.module.css';
 import { useEscapeKey } from '@/lib/hooks/useEscapeKey';
 
 interface DisconnectVehicleModalProps {
@@ -56,30 +57,20 @@ export default function DisconnectVehicleModal({
             >
                 <div className="modal-header">
                     <h2 id="disconnect-vehicle-title" className="modal-title">
-                        <Unlink size={18} style={{ verticalAlign: 'text-bottom', marginRight: 6 }} />
+                        <Unlink size={18} aria-hidden="true" />
                         Déconnecter le véhicule
                     </h2>
-                    <button className="modal-close" onClick={onClose} aria-label="Fermer la modale">✕</button>
+                    <button className="modal-close" onClick={onClose} aria-label="Fermer la modale"><X size={20} aria-hidden="true" /></button>
                 </div>
 
                 <div className="modal-body">
                     {error && (
-                        <div
-                            role="alert"
-                            style={{
-                                marginBottom: 16,
-                                padding: '10px 12px',
-                                background: 'var(--status-maintenance-bg)',
-                                border: '1px solid rgba(239,68,68,0.4)',
-                                borderRadius: 'var(--radius-sm)',
-                                color: 'var(--error-text)',
-                                fontSize: 13,
-                            }}
-                        >
-                            {error}
+                        <div role="alert" className={`alerte danger ${styles.message}`}>
+                            <CircleX size={18} aria-hidden="true" />
+                            <span>{error}</span>
                         </div>
                     )}
-                    <p style={{ fontSize: 14, color: 'var(--text-secondary)' }}>
+                    <p className={styles.texteSourd}>
                         <strong>{vehicleName}</strong> ne remontera plus son kilométrage ni son niveau
                         d&apos;énergie automatiquement. Le compte constructeur de l&apos;unité locale est
                         conservé : les autres véhicules connectés ne sont pas affectés.

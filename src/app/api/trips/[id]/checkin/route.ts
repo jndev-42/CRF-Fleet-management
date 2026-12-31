@@ -16,7 +16,7 @@ import {
 import { withAudit } from '@/lib/audit/log';
 import { freezeChecklistLabels } from '@/lib/checklistLabels';
 import { MAINTENANCE_MISSION_TYPE } from '@/lib/mission-types';
-import { requiresDesinfOnReturn, allowedDesinfChoicesAtReturn, NO_DESINF } from '@/lib/desinfOnReturn';
+import { requiresDesinfOnReturn, NO_DESINF } from '@/lib/desinfOnReturn';
 import { insertCompletedMaintenance } from '@/lib/maintenanceRecords';
 import { parisDay } from '@/lib/maintenanceUtils';
 import { omitVehicleR2Keys } from '@/lib/vehiclePhoto';
@@ -191,15 +191,9 @@ async function patchHandler(
         // « Pas de désinf » (aucune) : ni lot ni responsable, rien dans l'historique.
         const noDesinfAtReturn = desinfAtReturn && data.desinfType === NO_DESINF;
         if (desinfAtReturn) {
-            if (!data.desinfType || (!noDesinfAtReturn && !data.desinfLotNumber)) {
+            if (!data.desinfType || (!noDesinfAtReturn && !data.desinfLotNumber?.trim())) {
                 return NextResponse.json(
                     { error: 'Le numéro de lot et le type de désinfection sont requis pour ce véhicule (suivi activé)' },
-                    { status: 400 }
-                );
-            }
-            if (!allowedDesinfChoicesAtReturn(vehicle.type as string | null).includes(data.desinfType)) {
-                return NextResponse.json(
-                    { error: "La désinfection complète d'un VPSP se fait par la mission Désinfection" },
                     { status: 400 }
                 );
             }
@@ -255,7 +249,8 @@ async function patchHandler(
                             ? (session.user.name || session.user.email || null)
                             : (data.desinfResponsable || null),
                     noDesinfAtReturn ? null : (data.desinfLotNumber || null),
-                    data.desinfType || null,
+                    // Une mission Désinfection n'enregistre pas de type : « Trimestrielle » se déduit de la mission.
+                    desinfAtReturn ? (data.desinfType || null) : null,
                     // Dérogation « sans photo » : seulement si aucune photo n'est jointe au retour.
                     data.photosSkipped && !data.driveFolderId ? 1 : 0,
                     id
@@ -305,7 +300,7 @@ async function patchHandler(
 
                     await sendPushNotification({
                         roles: ['PRESIDENT', ROLES.RESP_VEHICULE],
-                        headings: { en: `🚨 Incident signalé au retour de ${vName}`, fr: `🚨 Incident signalé au retour de ${vName}` },
+                        headings: { en: `Incident signalé au retour de ${vName}`, fr: `Incident signalé au retour de ${vName}` },
                         contents: {
                             en: `Un incident a été signalé lors du retour de ${vName}. Problème: ${data.incident || 'Non spécifié'}`,
                             fr: `Un incident a été signalé lors du retour de ${vName}. Problème: ${data.incident || 'Non spécifié'}`

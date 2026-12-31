@@ -52,7 +52,7 @@ export default function MissionEditHistory({ edits }: { edits: MissionEdit[] }) 
         <>
             <ol className={styles.list} aria-label="Historique des modifications">
                 {pageEdits.map(edit => (
-                    <li key={edit.id} className={`card ${styles.entry}`}>
+                    <li key={edit.id} className="detail-card">
                         <p className={styles.header}>
                             <strong>{edit.editor_name}</strong>
                             <span className={styles.date}>
@@ -66,7 +66,7 @@ export default function MissionEditHistory({ edits }: { edits: MissionEdit[] }) 
                                         <dt>{change.label}</dt>
                                         <dd>
                                             <span className={styles.oldValue}>{change.old}</span>
-                                            <ArrowRight size={14} aria-label="devient" className={styles.arrow} />
+                                            <ArrowRight size={16} aria-label="devient" className={styles.arrow} />
                                             <span className={styles.newValue}>{change.new}</span>
                                         </dd>
                                     </div>

@@ -3,13 +3,14 @@
 import { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { useSession } from 'next-auth/react';
 import { useRouter } from 'next/navigation';
+import { Car, Globe, Plus } from 'lucide-react';
 import { DashboardSkeletons } from '@/components/ui/Skeleton';
 import AddVehicleModal from '@/components/vehicle/modals/AddVehicleModal';
 import VehicleCalendar from '@/components/vehicle/VehicleCalendar';
 import { useUL } from '@/lib/contexts/ULContext';
 import { canManageVehicles, canUseFleetTable, canViewGlobalFleet, hasDTRole, isSuperAdmin } from '@/lib/roles';
 import { driverOnlyRoles } from '@/lib/dt/driverRoles';
-import FleetStatsRow from './FleetStatsRow';
+import FleetStatsRow, { type FleetFilter } from './FleetStatsRow';
 import { computeFleetStats, countsAsMaintenance } from '@/lib/fleetStats';
 import QuickBorrowSection from './QuickBorrowSection';
 import QuickReturnSection from './QuickReturnSection';
@@ -31,6 +32,7 @@ import FleetTable from './FleetTable';
 import { useFleetViewPreference } from './useFleetViewPreference';
 import { useIsPhone } from './useIsPhone';
 import FleetTrackingPanel from '@/components/fleetTracking/FleetTrackingPanel';
+import styles from './QuickBorrow.module.css';
 import { DT_STATUS_META, applyDtFilters, buildDtSummary } from './dtFilters';
 
 // useSearchParams() (filtres de la Vue DT dans l'URL) exige une frontière Suspense.
@@ -43,7 +45,7 @@ export default function VehiclesPage() {
 }
 
 function VehiclesPageContent() {
-  const [filter, setFilter] = useState('ALL');
+  const [filter, setFilter] = useState<FleetFilter>('ALL');
   const [showAddModal, setShowAddModal] = useState(false);
   const { data: session, status } = useSession();
   const router = useRouter();
@@ -131,7 +133,9 @@ function VehiclesPageContent() {
   // est compté sous « Maintenance », pas sous « En mission ». Cf. `@/lib/fleetStats`.
   const stats = isDtView
     ? (periodInvalid || dtInitialLoading ? { total: null, available: null, inUse: null, maintenance: null } : facets.stats)
-    : computeFleetStats(vehicles);
+    : loading && vehicles.length === 0
+      ? { total: null, available: null, inUse: null, maintenance: null }
+      : computeFleetStats(vehicles);
 
   if (status === 'unauthenticated') return null;
 
@@ -188,23 +192,13 @@ function VehiclesPageContent() {
       ) : (
         <>
           {isDtView && (
-            <div style={{
-              padding: '12px 16px',
-              marginBottom: 20,
-              background: 'rgba(139, 92, 246, 0.12)',
-              border: '1px solid rgba(139, 92, 246, 0.3)',
-              borderRadius: 'var(--radius-md)',
-              display: 'flex',
-              alignItems: 'center',
-              gap: 12,
-              color: 'var(--text-primary)',
-            }}>
-              <span style={{ fontSize: 22 }}>🌐</span>
+            <div className="alerte info" style={{ marginBottom: 20 }}>
+              <Globe size={18} aria-hidden="true" />
               <div>
-                <strong style={{ display: 'block', fontSize: 14 }}>
+                <strong style={{ display: 'block', fontWeight: 600 }}>
                   {dtActive ? `Vue globale — ${dtName}` : `Vue globale — ${dtName} (Lecture seule)`}
                 </strong>
-                <span style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
+                <span style={{ fontSize: 13, color: 'var(--gris)' }}>
                   {dtActive
                     ? `Les véhicules de la DT et ceux de toutes les Unités Locales associées à la ${dtName}. Vous gérez ces véhicules depuis leur fiche.`
                     : `Vous consultez l'ensemble de la flotte de toutes les Unités Locales associées à la ${dtName}. La liste et le calendrier sont en lecture seule.`}
@@ -213,38 +207,40 @@ function VehiclesPageContent() {
             </div>
           )}
 
-          <QuickBorrowSection
-            vehicles={vehicles}
-            userRoles={sectionRoles}
-            currentUserEmail={session?.user?.email}
-            isDtView={isDtView}
-            vehiclesLoading={loading}
-            onCheckOutSuccess={refreshFleetAndCalendar}
-          />
+          <div className={styles.quickActions}>
+            <QuickBorrowSection
+              vehicles={vehicles}
+              userRoles={sectionRoles}
+              currentUserEmail={session?.user?.email}
+              isDtView={isDtView}
+              vehiclesLoading={loading}
+              onCheckOutSuccess={refreshFleetAndCalendar}
+            />
 
-          <QuickReservationSection
-            vehicles={vehicles}
-            userRoles={sectionRoles}
-            currentUserEmail={session?.user?.email}
-            isDtView={isDtView}
-            vehiclesLoading={loading}
-            onReservationSuccess={refreshFleetAndCalendar}
-          />
+            <QuickReservationSection
+              vehicles={vehicles}
+              userRoles={sectionRoles}
+              currentUserEmail={session?.user?.email}
+              isDtView={isDtView}
+              vehiclesLoading={loading}
+              onReservationSuccess={refreshFleetAndCalendar}
+            />
 
-          <QuickReturnSection
-            vehicles={vehicles}
-            currentUserEmail={session?.user?.email}
-            currentUserUlId={activeUL?.id}
-            isDtView={isDtView}
-            onCheckInSuccess={refreshFleetAndCalendar}
-          />
+            <QuickReturnSection
+              vehicles={vehicles}
+              currentUserEmail={session?.user?.email}
+              currentUserUlId={activeUL?.id}
+              isDtView={isDtView}
+              onCheckInSuccess={refreshFleetAndCalendar}
+            />
+          </div>
 
-          <FleetStatsRow stats={stats} />
+          {isDtView && <FleetStatsRow stats={stats} />}
 
           <VehicleCalendar dtView={isDtView} refreshKey={calendarRefreshKey} />
 
-          <div className="section-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <h2 className="section-title" style={{ margin: 0 }}>
+          <div className="section-header">
+            <h2 className="section-title">
               {isDtView ? (dtInitialLoading ? (dtActive ? 'Véhicules' : 'Véhicules de la DT') : `${dtActive ? 'Véhicules' : 'Véhicules de la DT'} (${vehicles.length})`) : 'Véhicules'}
             </h2>
             <div style={{ display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
@@ -256,11 +252,12 @@ function VehiclesPageContent() {
             )}
             {isAdmin && (!isDtView || dtActive) && (
               <button
-                className="btn btn-primary"
+                className="btn btn-secondary"
                 onClick={() => setShowAddModal(true)}
                 aria-label="Ajouter un nouveau véhicule"
               >
-                {dtActive ? '➕ Ajouter un véhicule à la DT' : '➕ Ajouter un véhicule'}
+                <Plus size={18} aria-hidden="true" />
+                {dtActive ? 'Ajouter un véhicule à la DT' : 'Ajouter un véhicule'}
               </button>
             )}
             </div>
@@ -315,23 +312,7 @@ function VehiclesPageContent() {
             </>
           ) : (
             <>
-              <div className="filters-bar" data-tour="filters" role="group" aria-label="Filtrer les véhicules par statut">
-                {[
-                  { key: 'ALL', label: 'Tous' },
-                  { key: 'AVAILABLE', label: '🟢 Disponibles' },
-                  { key: 'IN_USE', label: '🟡 En mission' },
-                  { key: 'MAINTENANCE', label: '🔴 Maintenance' },
-                ].map((f) => (
-                  <button
-                    key={f.key}
-                    className={`filter-btn ${filter === f.key ? 'active' : ''}`}
-                    onClick={() => setFilter(f.key)}
-                    aria-pressed={filter === f.key}
-                  >
-                    {f.label}
-                  </button>
-                ))}
-              </div>
+              <FleetStatsRow stats={stats} filter={filter} onFilter={setFilter} />
 
               {loading || status === 'loading' || !fleetView.loaded ? (
                 <div role="status" aria-label="Chargement des véhicules…">
@@ -343,7 +324,7 @@ function VehiclesPageContent() {
                     ? vehicles
                     : vehicles.filter((v) =>
                         // Un véhicule IN_USE peut porter une maintenance active : son statut
-                        // projeté reste IN_USE (le badge 🔧 le signale), il doit malgré tout
+                        // projeté reste IN_USE (le badge « Maintenance » le signale), il doit malgré tout
                         // apparaître sous le filtre « Maintenance ». Prédicat partagé avec le
                         // compteur : filtre et compteur désignent le même ensemble.
                         filter === 'MAINTENANCE'
@@ -354,7 +335,7 @@ function VehiclesPageContent() {
                 if (filteredVehicles.length === 0) {
                   return (
                     <div className="empty-state">
-                      <div className="empty-state-icon">🚗</div>
+                      <div className="empty-state-icon"><Car size={32} aria-hidden="true" /></div>
                       <div className="empty-state-title">Aucun véhicule trouvé</div>
                       <p>Aucun véhicule ne correspond au filtre sélectionné.</p>
                     </div>

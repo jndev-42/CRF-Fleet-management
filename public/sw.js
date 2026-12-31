@@ -21,7 +21,7 @@ self.addEventListener('push', (event) => {
     event.waitUntil(
         self.registration.showNotification(payload.title || 'Martine', {
             body: payload.body || '',
-            icon: '/logo_crf_text.png',
+            icon: '/icons/martine-192.png',
             data: { url: payload.url || '/' },
         })
     );

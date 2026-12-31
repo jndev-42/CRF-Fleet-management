@@ -1,8 +1,9 @@
 'use client';
 
 import { useState, useEffect, useCallback, useRef } from 'react';
-import { Plus, Pencil, Archive, Check, X } from 'lucide-react';
+import { Archive, Check, CircleCheck, Pencil, Plus, TriangleAlert, X } from 'lucide-react';
 import { useEscapeKey } from '@/lib/hooks/useEscapeKey';
+import styles from './ExpenseBudgetsModal.module.css';
 
 /** Budget analytique tel que renvoyé par `GET /api/expense-budgets`. */
 interface Budget {
@@ -171,40 +172,33 @@ export default function ExpenseBudgetsModal({ onClose, ulId }: ExpenseBudgetsMod
             >
                 <div className="modal-header">
                     <h2 id="expense-budgets-title" className="modal-title">Gérer les budgets</h2>
-                    <button className="modal-close" onClick={onClose} aria-label="Fermer la modale">✕</button>
+                    <button className="modal-close" onClick={onClose} aria-label="Fermer la modale">
+                        <X size={20} aria-hidden="true" />
+                    </button>
                 </div>
 
-                <div className="modal-body" style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-                    <div aria-live="polite" style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                <div className={`modal-body ${styles.body}`}>
+                    <div aria-live="polite" className={styles.messages}>
                         {error && (
-                            <div style={{
-                                padding: '10px 12px',
-                                background: 'rgba(239, 68, 68, 0.1)',
-                                border: '1px solid rgba(239, 68, 68, 0.3)',
-                                borderRadius: 'var(--radius-md)',
-                                color: 'var(--error-text)',
-                                fontSize: '0.875rem',
-                            }}>{error}</div>
+                            <div className="alerte danger">
+                                <TriangleAlert size={18} aria-hidden="true" />
+                                <div>{error}</div>
+                            </div>
                         )}
                         {message && (
-                            <div style={{
-                                padding: '10px 12px',
-                                background: 'var(--bg-secondary)',
-                                border: '1px solid var(--border-primary)',
-                                borderRadius: 'var(--radius-md)',
-                                color: 'var(--text-secondary)',
-                                fontSize: '0.875rem',
-                            }}>{message}</div>
+                            <div className="alerte succes">
+                                <CircleCheck size={18} aria-hidden="true" />
+                                <div>{message}</div>
+                            </div>
                         )}
                     </div>
 
-                    <div className="form-group">
+                    <div>
                         <label className="form-label" htmlFor="new-budget-name">Nouveau budget</label>
-                        <div style={{ display: 'flex', gap: '8px' }}>
+                        <div className={styles.create}>
                             <input
                                 id="new-budget-name"
                                 className="form-input"
-                                style={{ flex: 1 }}
                                 value={newName}
                                 onChange={e => setNewName(e.target.value)}
                                 placeholder="Ex : Formation, Carburant..."
@@ -213,40 +207,28 @@ export default function ExpenseBudgetsModal({ onClose, ulId }: ExpenseBudgetsMod
                             <button
                                 type="button"
                                 className="btn btn-primary"
-                                style={{ gap: '6px', whiteSpace: 'nowrap' }}
                                 onClick={handleCreate}
                                 disabled={submitting || !newName.trim()}
                             >
-                                <Plus size={16} /> Ajouter
+                                <Plus size={16} aria-hidden="true" />
+                                Ajouter
                             </button>
                         </div>
                     </div>
 
                     {loading ? (
-                        <p style={{ margin: 0, color: 'var(--text-secondary)' }}>Chargement des budgets...</p>
+                        <p className="page-description">Chargement des budgets...</p>
                     ) : budgets.length === 0 ? (
-                        <p style={{ margin: 0, color: 'var(--text-secondary)' }}>Aucun budget pour le moment.</p>
+                        <p className="page-description">Aucun budget pour le moment.</p>
                     ) : (
-                        <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                        <ul className={styles.list}>
                             {budgets.map(budget => (
-                                <li
-                                    key={budget.id}
-                                    style={{
-                                        display: 'flex',
-                                        alignItems: 'center',
-                                        gap: '8px',
-                                        padding: '10px 12px',
-                                        background: 'var(--bg-secondary)',
-                                        border: '1px solid var(--border-primary)',
-                                        borderRadius: 'var(--radius-md)',
-                                    }}
-                                >
+                                <li key={budget.id} className={styles.item}>
                                     {editingId === budget.id ? (
                                         <>
                                             <input
                                                 ref={editInputRef}
                                                 className="form-input"
-                                                style={{ flex: 1 }}
                                                 value={editingName}
                                                 onChange={e => setEditingName(e.target.value)}
                                                 aria-label={`Renommer le budget ${budget.name}`}
@@ -254,35 +236,32 @@ export default function ExpenseBudgetsModal({ onClose, ulId }: ExpenseBudgetsMod
                                             />
                                             <button
                                                 type="button"
-                                                className="btn btn-primary"
-                                                style={{ padding: '6px 10px' }}
+                                                className={`btn btn-success ${styles.square}`}
                                                 onClick={() => handleRename(budget.id)}
                                                 disabled={submitting || !editingName.trim()}
                                                 aria-label="Confirmer le renommage"
                                             >
-                                                <Check size={16} />
+                                                <Check size={20} aria-hidden="true" />
                                             </button>
                                             <button
                                                 type="button"
-                                                className="btn btn-secondary"
-                                                style={{ padding: '6px 10px' }}
+                                                className={`btn btn-secondary ${styles.square}`}
                                                 onClick={() => setEditingId(null)}
                                                 disabled={submitting}
                                                 aria-label="Annuler le renommage"
                                             >
-                                                <X size={16} />
+                                                <X size={20} aria-hidden="true" />
                                             </button>
                                         </>
                                     ) : confirmingId === budget.id ? (
                                         <>
-                                            <span style={{ flex: 1, color: 'var(--text-primary)' }}>
+                                            <span className={styles.name}>
                                                 Archiver « {budget.name} » ?
                                             </span>
                                             <button
                                                 ref={confirmButtonRef}
                                                 type="button"
                                                 className="btn btn-danger"
-                                                style={{ padding: '6px 10px' }}
                                                 onClick={() => handleArchive(budget.id)}
                                                 disabled={submitting}
                                             >
@@ -291,7 +270,6 @@ export default function ExpenseBudgetsModal({ onClose, ulId }: ExpenseBudgetsMod
                                             <button
                                                 type="button"
                                                 className="btn btn-secondary"
-                                                style={{ padding: '6px 10px' }}
                                                 onClick={cancelArchive}
                                                 disabled={submitting}
                                             >
@@ -300,21 +278,19 @@ export default function ExpenseBudgetsModal({ onClose, ulId }: ExpenseBudgetsMod
                                         </>
                                     ) : (
                                         <>
-                                            <span style={{ flex: 1, color: 'var(--text-primary)' }}>{budget.name}</span>
+                                            <span className={styles.name}>{budget.name}</span>
                                             <button
                                                 type="button"
-                                                className="btn btn-secondary"
-                                                style={{ padding: '6px 10px' }}
+                                                className="icon-btn"
                                                 onClick={() => startRename(budget)}
                                                 disabled={submitting}
                                                 aria-label={`Renommer ${budget.name}`}
                                             >
-                                                <Pencil size={16} />
+                                                <Pencil size={20} aria-hidden="true" />
                                             </button>
                                             <button
                                                 type="button"
-                                                className="btn btn-danger"
-                                                style={{ padding: '6px 10px' }}
+                                                className="icon-btn"
                                                 onClick={e => {
                                                     archiveTriggerRef.current = e.currentTarget;
                                                     setConfirmingId(budget.id);
@@ -324,7 +300,7 @@ export default function ExpenseBudgetsModal({ onClose, ulId }: ExpenseBudgetsMod
                                                 disabled={submitting}
                                                 aria-label={`Archiver ${budget.name}`}
                                             >
-                                                <Archive size={16} />
+                                                <Archive size={20} aria-hidden="true" />
                                             </button>
                                         </>
                                     )}

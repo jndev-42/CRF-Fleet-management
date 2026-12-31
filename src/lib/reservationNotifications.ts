@@ -138,7 +138,7 @@ export async function notifyReservationCreated({ vehicleId, reservation, actor, 
         const { notifyUsers } = await import('@/lib/push');
         await notifyUsers({
             userIds: [driverId],
-            title: '📅 Réservation faite à votre nom',
+            title: 'Réservation faite à votre nom',
             message: `${what} ${days(reservation)} a été faite à votre nom. ${RESERVATION_STATE_TEXT[state]}`,
             mail: slots === undefined
                 ? { kind: 'reservation-assigned', vehicle: vehicle.name, start, end, state }
@@ -174,7 +174,7 @@ export async function notifyReservationUpdated({ vehicleId, before, after, actor
             await notifyUsers({
                 ...common,
                 userIds: [assignedId],
-                title: '📅 Réservation faite à votre nom',
+                title: 'Réservation faite à votre nom',
                 message: `Une réservation de ${vehicle.name} ${days(after)} a été faite à votre nom. ${RESERVATION_STATE_TEXT[state]}`,
                 mail: { kind: 'reservation-assigned', ...period, state },
                 excludeUserId: actor.id,
@@ -191,7 +191,7 @@ export async function notifyReservationUpdated({ vehicleId, before, after, actor
             await notifyUsers({
                 ...common,
                 userIds: [modifiedId],
-                title: '✏️ Réservation modifiée',
+                title: 'Réservation modifiée',
                 message: `${what} ${RESERVATION_STATE_TEXT[state]}`,
                 mail: { kind: 'reservation-modified', ...period, state },
                 excludeUserId: actor.id,
@@ -204,7 +204,7 @@ export async function notifyReservationUpdated({ vehicleId, before, after, actor
             await notifyUsers({
                 ...common,
                 userIds: [withdrawnId],
-                title: '↩️ Réservation retirée',
+                title: 'Réservation retirée',
                 message: `Vous n'êtes plus le chauffeur de la réservation de ${vehicle.name} ${days(before)}.`,
                 mail: { kind: 'reservation-withdrawn', vehicle: vehicle.name, start: before.start, end: before.end },
                 excludeUserId: actor.id,
@@ -218,7 +218,7 @@ export async function notifyReservationUpdated({ vehicleId, before, after, actor
             await sendPushNotification({
                 ...common,
                 roles: RESERVATION_VALIDATOR_ROLES,
-                headings: { fr: '📋 Réservation à revalider', en: '📋 Reservation to re-approve' },
+                headings: { fr: 'Réservation à revalider', en: 'Reservation to re-approve' },
                 contents: {
                     fr: `${actorName} a modifié les dates d'une réservation de ${vehicle.name} (${after.userName}), désormais ${daysAndTimes(after)}. En attente de validation.`,
                     en: `${actorName} changed the dates of a reservation of ${vehicle.name} (${after.userName}). Pending validation.`,

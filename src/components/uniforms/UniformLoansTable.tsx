@@ -1,6 +1,8 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import { Clock, TriangleAlert } from 'lucide-react';
+import StatusBadge from '@/components/ui/StatusBadge';
 import type { UlLoanRow } from '@/lib/uniforms/loans';
 import { UL_LOANS_LIMIT } from '@/lib/uniforms/constants';
 import { UNIFORMS_CHANGED_EVENT, formatDateTime } from './events';
@@ -40,12 +42,14 @@ export default function UniformLoansTable() {
 
     return (
         <div className={styles.section}>
-            {error && <div className={styles.errorBox} role="alert"><span className={styles.errorText}>{error}</span></div>}
+            {error && <div className={`alerte danger ${styles.message}`} role="alert">
+                    <TriangleAlert size={18} aria-hidden="true" />
+                    <span className={styles.errorText}>{error}</span></div>}
 
             {loading ? (
                 <div className={styles.loading} role="status">Chargement…</div>
             ) : loans.length === 0 ? (
-                <div className={styles.emptyState}>Aucun emprunt en cours.</div>
+                <div className="empty-state">Aucun emprunt en cours.</div>
             ) : (
                 <>
                 {truncated && (
@@ -68,8 +72,8 @@ export default function UniformLoansTable() {
                                 <tr key={loan.loanId}>
                                     <td>{loan.borrowerName || loan.borrowerEmail || '—'}</td>
                                     <td>{loan.itemName} {loan.sizeLabel}</td>
-                                    <td>{formatDateTime(loan.borrowedAt)}</td>
-                                    <td><span className={styles.badgeOpen}>En cours</span></td>
+                                    <td data-label="Emprunté le ">{formatDateTime(loan.borrowedAt)}</td>
+                                    <td><StatusBadge tone="attente" icon={Clock}>En cours</StatusBadge></td>
                                 </tr>
                             ))}
                         </tbody>

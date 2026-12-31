@@ -40,7 +40,7 @@ const movementSchema = z.object({
     // silence. Le découpage de lot est une opération d'administration, elle n'a
     // pas à passer par un QR anonyme.
     //
-    // ⚠️ Conséquence pour le client : le panier porte des champs purement
+    // ATTENTION : Conséquence pour le client : le panier porte des champs purement
     // locaux (`key`, `itemName`) qui seraient REJETÉS ici. La page projette donc
     // explicitement avant l'envoi — cf. `CartSummary.tsx`.
 }).strict();

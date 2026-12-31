@@ -11,6 +11,7 @@ import PriorityPanel from './PriorityPanel';
 import type { FleetTabFilter, FleetTrackingTab } from './tabs';
 import UndoToast from './UndoToast';
 import { useCompleteWithUndo } from './useCompleteWithUndo';
+import ErrorAlert from './ErrorAlert';
 import styles from './overview.module.css';
 import taskStyles from './tasks.module.css';
 
@@ -67,7 +68,7 @@ export default function OverviewTab({
     const header = (
         <div className={styles.head}>
             <div>
-                <h2 className={styles.title}>Le point sur la flotte</h2>
+                <h2 className="section-title">Le point sur la flotte</h2>
                 <p className={taskStyles.dim}>Véhicules, dossiers et ce qui doit avancer.</p>
             </div>
             <div className={styles.headActions}>
@@ -102,7 +103,7 @@ export default function OverviewTab({
             <div>
                 {header}
                 {error
-                    ? <p role="alert" className={taskStyles.error}>{error}</p>
+                    ? <ErrorAlert>{error}</ErrorAlert>
                     : loading && <p role="status" className={taskStyles.dim}>Chargement de la vue d’ensemble…</p>}
                 {modals}
             </div>
@@ -115,7 +116,7 @@ export default function OverviewTab({
     return (
         <div>
             {header}
-            {(error || completeError) && <p role="alert" className={taskStyles.error}>{completeError || error}</p>}
+            {(error || completeError) && <ErrorAlert>{completeError || error}</ErrorAlert>}
             {notice && <p role="status" className={taskStyles.dim}>{notice}</p>}
 
             <OverviewCounters counters={overview.counters} onNavigate={onNavigate} />

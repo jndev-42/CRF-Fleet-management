@@ -1,0 +1,22 @@
+.grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    gap: 12px;
+}
+
+.placeholder,
+.photo {
+    display: block;
+    width: 100%;
+    aspect-ratio: 1;
+    border: 1px solid var(--trait);
+    border-radius: var(--radius-sm);
+}
+
+.placeholder {
+    background: var(--fond-sourd);
+}
+
+.photo {
+    object-fit: cover;
+}

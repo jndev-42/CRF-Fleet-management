@@ -1,3 +1,4 @@
+import { TriangleAlert, X } from 'lucide-react';
 import { useEscapeKey } from '@/lib/hooks/useEscapeKey';
 
 interface MileageAnomalyModalProps {
@@ -47,9 +48,10 @@ export default function MileageAnomalyModal({
             >
                 <div className="modal-header">
                     <h2 id="modal-mileage-anomaly-title" className="modal-title">
-                        ⚠️ Kilométrage inhabituel
+                        <TriangleAlert size={18} aria-hidden="true" />
+                        Kilométrage inhabituel
                     </h2>
-                    <button className="modal-close" onClick={onCancel} aria-label="Fermer la modale">✕</button>
+                    <button type="button" className="modal-close" onClick={onCancel} aria-label="Fermer la modale"><X size={20} aria-hidden="true" /></button>
                 </div>
                 <div className="modal-body">
                     <p>

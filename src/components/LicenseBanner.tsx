@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useSession } from 'next-auth/react';
+import { Ban, TriangleAlert } from 'lucide-react';
 import styles from './LicenseBanner.module.css';
 import { isDriverRole } from '@/lib/roles';
 
@@ -58,7 +59,7 @@ export default function LicenseBanner() {
             aria-live="assertive"
         >
             <span className={styles.icon} aria-hidden="true">
-                {blocked ? '🚫' : '⚠️'}
+                {blocked ? <Ban size={20} /> : <TriangleAlert size={20} />}
             </span>
             <span className={styles.text}>
                 {blocked ? (

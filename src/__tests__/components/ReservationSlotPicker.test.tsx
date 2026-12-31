@@ -124,7 +124,7 @@ describe('ReservationSlotPicker — chargement de l\'occupation', () => {
 });
 
 describe('ReservationSlotPicker — navigation multi-mois', () => {
-    it('🔴 mois suivant : nouvel appel avec le paramètre `month` correspondant', async () => {
+    it('mois suivant : nouvel appel avec le paramètre `month` correspondant', async () => {
         routeCalendar({
             '2026-07': { maintenances: [{ startDate: '2026-07-06', endDate: null, reason: 'Carrosserie' }] },
         });

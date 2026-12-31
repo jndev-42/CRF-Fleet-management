@@ -16,17 +16,17 @@ export const SEASONAL_THEMES: readonly SeasonalThemeDef[] = [
     {
         key: 'vendanges-montmartre',
         label: 'Fête des vendanges de Montmartre',
-        description: 'Petites grappes et feuilles de vigne posées sur les titres, et un sarment qui pend de la barre de navigation.',
+        description: 'Titres surlignés de jaune, sarment de vigne sous la barre de navigation, vignes et tonneaux dans les marges.',
     },
     {
         key: 'halloween',
         label: 'Halloween',
-        description: 'Citrouilles souriantes, chauves-souris et petits fantômes, avec une guirlande qui pend de la barre de navigation.',
+        description: 'Titres surlignés d\'orange, guirlande de citrouilles sous la barre de navigation, décor de nuit dans les marges.',
     },
     {
         key: 'noel',
         label: 'Noël',
-        description: 'Vert sapin, or et houx : guirlande lumineuse sous la barre de navigation, sapin et cadeaux dans les marges, et une neige légère qui tombe sur la page.',
+        description: 'Titres surlignés de vert, guirlande lumineuse sous la barre de navigation, sapin et cadeaux dans les marges, et une neige légère qui tombe sur la page.',
     },
 ];
 

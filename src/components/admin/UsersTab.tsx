@@ -1,11 +1,15 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import UsersTable from './UsersTable';
+import { Search, UserPlus } from 'lucide-react';
+import UsersTable, { DEFAULT_USERS_PAGE_SIZE, type UsersPageSize } from './UsersTable';
 import AddUserModal from './modals/AddUserModal';
 import DeleteUserModal from './modals/DeleteUserModal';
 import ManageUserULsModal from './modals/ManageUserULsModal';
+import RevokePapersModal from './modals/RevokePapersModal';
 import type { User, ULEntry } from './types';
+import { canRevokePapersOf, matchesScope, realUlId, USER_SCOPES, type UserScope } from './userScope';
+import styles from './UsersTable.module.css';
 
 interface UsersTabProps {
     users: User[];
@@ -13,6 +17,11 @@ interface UsersTabProps {
     isAdmin: boolean;
     isReadOnly?: boolean;
     onValidatePapers: (userId: string, userName: string | null) => Promise<void>;
+    onRevokePapers: (userId: string, userName: string | null) => Promise<void>;
+    currentUserId?: string;
+    isSuperAdmin?: boolean;
+    /** UL active de la session : filtre « Seulement mon UL » et droit d'annuler une vérification. */
+    activeUlId?: string;
     onCreateUser: (email: string, name: string, roles: string[], ulId?: string | null) => Promise<void>;
     onDeleteUser: (email: string) => Promise<void>;
     showToast: (message: string, type?: 'success' | 'error') => void;
@@ -28,6 +37,10 @@ export default function UsersTab({
     isAdmin,
     isReadOnly = false,
     onValidatePapers,
+    onRevokePapers,
+    currentUserId,
+    isSuperAdmin = false,
+    activeUlId,
     onCreateUser,
     onDeleteUser,
     showToast,
@@ -37,10 +50,12 @@ export default function UsersTab({
     onRefreshUsers,
 }: UsersTabProps) {
     const [searchQuery, setSearchQuery] = useState('');
-    const [currentPage, setCurrentPage] = useState(1);
-    const usersPerPage = 6;
+    const [requestedScope, setRequestedScope] = useState<UserScope>('all');
+    const [requestedPage, setCurrentPage] = useState(1);
+    const [pageSize, setPageSize] = useState<UsersPageSize>(DEFAULT_USERS_PAGE_SIZE);
     const [showAddModal, setShowAddModal] = useState(false);
     const [userToDelete, setUserToDelete] = useState<{ email: string; name: string | null } | null>(null);
+    const [userToRevoke, setUserToRevoke] = useState<User | null>(null);
     const [availableULs, setAvailableULs] = useState<ULEntry[]>([]);
     // Map userId -> home UL name
     const [userULs, setUserULs] = useState<Record<string, string>>({});
@@ -75,12 +90,19 @@ export default function UsersTab({
             if (!res.ok) throw new Error('Erreur');
             setUserULs(prev => ({ ...prev, [email]: ulId }));
             showToast(`UL mise à jour pour ${email}`);
+            // `ulIds` décide du filtre « sans UL » et du droit d'annuler : on relit la liste.
+            onRefreshUsers?.();
         } catch {
             showToast('Erreur lors de la mise à jour de l\'UL', 'error');
         }
     }
 
+    const ownUlId = realUlId(activeUlId);
+    // Sans UL active, « Seulement mon UL » n'est pas proposé.
+    const scope: UserScope = requestedScope === 'mine' && !ownUlId ? 'all' : requestedScope;
+
     const filteredUsers = users.filter(user => {
+        if (!matchesScope(user, userULs[user.email], scope, ownUlId)) return false;
         const searchLower = searchQuery.toLowerCase();
         return (
             user.email.toLowerCase().includes(searchLower) ||
@@ -88,13 +110,25 @@ export default function UsersTab({
         );
     });
 
-    const totalPages = Math.ceil(filteredUsers.length / usersPerPage) || 1;
-    const indexOfLastUser = currentPage * usersPerPage;
-    const indexOfFirstUser = indexOfLastUser - usersPerPage;
+    const totalPages = Math.ceil(filteredUsers.length / pageSize) || 1;
+    // Un rattachement peut vider la dernière page d'un filtre.
+    const currentPage = Math.min(requestedPage, totalPages);
+    const indexOfLastUser = currentPage * pageSize;
+    const indexOfFirstUser = indexOfLastUser - pageSize;
     const currentUsers = filteredUsers.slice(indexOfFirstUser, indexOfLastUser);
 
     function handleSearch(value: string) {
         setSearchQuery(value);
+        setCurrentPage(1);
+    }
+
+    function handleScope(value: UserScope) {
+        setRequestedScope(value);
+        setCurrentPage(1);
+    }
+
+    function handlePageSizeChange(nextPageSize: UsersPageSize) {
+        setPageSize(nextPageSize);
         setCurrentPage(1);
     }
 
@@ -111,24 +145,16 @@ export default function UsersTab({
 
     return (
         <>
-            <div className="page-header" style={{ marginBottom: '24px', display: 'flex', flexWrap: 'wrap', gap: '16px', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                <div style={{ position: 'relative', minWidth: '250px', maxWidth: '350px' }}>
-                    <span style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', opacity: 0.5 }}>🔍</span>
+            <div className={styles.barre}>
+                <div className={styles.recherche}>
+                    <Search size={16} aria-hidden="true" />
                     <input
                         type="search"
+                        className="form-input"
+                        aria-label="Rechercher un utilisateur"
                         placeholder="Rechercher par nom ou email..."
                         value={searchQuery}
                         onChange={(e) => handleSearch(e.target.value)}
-                        style={{
-                            width: '100%',
-                            padding: '10px 12px 10px 36px',
-                            borderRadius: 'var(--radius-md)',
-                            border: '1px solid var(--border-primary)',
-                            background: 'var(--bg-secondary)',
-                            color: 'var(--text-primary)',
-                            outline: 'none',
-                            fontSize: '14px'
-                        }}
                     />
                 </div>
                 {isAdmin && !isReadOnly && (
@@ -136,9 +162,24 @@ export default function UsersTab({
                         className="btn btn-primary"
                         onClick={() => setShowAddModal(true)}
                     >
-                        ➕ Ajouter un utilisateur
+                        <UserPlus size={16} aria-hidden="true" />
+                        Ajouter un utilisateur
                     </button>
                 )}
+            </div>
+
+            <div role="group" aria-label="Filtrer les utilisateurs par UL" className="filters-bar">
+                {USER_SCOPES.filter(({ value }) => value !== 'mine' || ownUlId).map(({ value, label }) => (
+                    <button
+                        key={value}
+                        type="button"
+                        aria-pressed={scope === value}
+                        className={`filter-btn${scope === value ? ' active' : ''}`}
+                        onClick={() => handleScope(value)}
+                    >
+                        {label}
+                    </button>
+                ))}
             </div>
 
             <UsersTable
@@ -148,6 +189,8 @@ export default function UsersTab({
                 rangeStart={currentUsers.length > 0 ? indexOfFirstUser + 1 : 0}
                 rangeEnd={Math.min(indexOfLastUser, filteredUsers.length)}
                 totalCount={filteredUsers.length}
+                pageSize={pageSize}
+                onPageSizeChange={handlePageSizeChange}
                 onPageChange={setCurrentPage}
                 isAdmin={isAdmin}
                 isReadOnly={isReadOnly}
@@ -157,6 +200,8 @@ export default function UsersTab({
                 originalUserEmail={originalUserEmail}
                 onImpersonate={onImpersonate}
                 onValidatePapers={onValidatePapers}
+                canRevokePapers={user => canRevokePapersOf(user, { id: currentUserId, isSuperAdmin, activeUlId: ownUlId })}
+                onRequestRevokePapers={setUserToRevoke}
                 onManageULs={setSelectedUserForULs}
                 onRequestDelete={(email, name) => setUserToDelete({ email, name })}
             />
@@ -175,6 +220,17 @@ export default function UsersTab({
                         } catch (err: unknown) {
                             showToast(err instanceof Error ? err.message : 'Erreur lors de la création', 'error');
                         }
+                    }}
+                />
+            )}
+
+            {userToRevoke && (
+                <RevokePapersModal
+                    user={userToRevoke}
+                    onClose={() => setUserToRevoke(null)}
+                    onConfirm={async () => {
+                        await onRevokePapers(userToRevoke.id, userToRevoke.name);
+                        setUserToRevoke(null);
                     }}
                 />
             )}

@@ -1,5 +1,6 @@
 'use client';
 
+import { Car, X } from 'lucide-react';
 import type { RenaultVehicleData } from '@/lib/renault';
 import { DashboardSkeletons } from '@/components/ui/Skeleton';
 import type { FleetTableColumn } from '@/lib/fleetView/preference';
@@ -58,7 +59,7 @@ export default function DtVehicleResults(props: DtVehicleResultsProps) {
     if (totalCount === 0) {
         return (
             <div className="empty-state">
-                <div className="empty-state-icon">🚗</div>
+                <div className="empty-state-icon"><Car size={32} aria-hidden="true" /></div>
                 <p>Aucun véhicule n&apos;est rattaché aux UL de cette Direction Territoriale.</p>
             </div>
         );
@@ -67,7 +68,7 @@ export default function DtVehicleResults(props: DtVehicleResultsProps) {
     if (visible.length === 0) {
         return (
             <div className="empty-state" aria-busy={busy}>
-                <div className="empty-state-icon">🚗</div>
+                <div className="empty-state-icon"><Car size={32} aria-hidden="true" /></div>
                 <div className="empty-state-title">Aucun véhicule ne correspond.</div>
                 {activeFilters.length > 0 && (
                     <div className="filters-bar" role="group" aria-label="Filtres actifs" style={{ justifyContent: 'center', marginBottom: 12 }}>
@@ -79,7 +80,8 @@ export default function DtVehicleResults(props: DtVehicleResultsProps) {
                                 onClick={f.onRemove}
                                 aria-label={`Retirer le filtre ${f.label}`}
                             >
-                                {f.label} <span aria-hidden="true">✕</span>
+                                {f.label}
+                                <X size={14} aria-hidden="true" />
                             </button>
                         ))}
                     </div>

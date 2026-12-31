@@ -1,0 +1,21 @@
+.bandeau {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 8px 16px;
+    padding: 8px 16px;
+    background: var(--attention-fond);
+    border-bottom: 1px solid var(--attention-texte);
+    color: var(--attention-texte);
+    font-size: 14px;
+    line-height: 20px;
+}
+
+.texte {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}

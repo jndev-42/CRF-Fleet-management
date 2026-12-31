@@ -16,26 +16,19 @@ export function ThemeToggle() {
     }, []);
 
     if (!mounted) {
-        return <div style={{ width: 36, height: 36 }} />;
+        return <div style={{ width: 44, height: 44 }} />;
     }
 
     return (
         <button
             onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
-            className="btn btn-secondary"
-            style={{
-                padding: "8px",
-                borderRadius: "var(--radius-sm)",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-            }}
+            className="icon-btn"
             aria-label={theme === "dark" ? "Passer en mode clair" : "Passer en mode sombre"}
         >
             {theme === "dark" ? (
-                <Sun size={20} className="text-muted" />
+                <Sun size={20} aria-hidden="true" />
             ) : (
-                <Moon size={20} className="text-muted" />
+                <Moon size={20} aria-hidden="true" />
             )}
         </button>
     );

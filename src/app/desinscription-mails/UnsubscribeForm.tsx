@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { CircleCheck, TriangleAlert } from 'lucide-react';
 
 type Scope = 'category' | 'all';
 
@@ -35,16 +36,19 @@ export default function UnsubscribeForm({ token, categoryLabel }: { token: strin
 
     if (status === 'done') {
         return (
-            <div role="status" style={{ lineHeight: 1.6 }}>
-                <p style={{ margin: '0 0 12px', fontWeight: 600 }}>
-                    {scope === 'all'
-                        ? 'C’est fait : vous ne recevrez plus aucun mail de Martine.'
-                        : `C’est fait : vous ne recevrez plus les mails « ${categoryLabel} ».`}
-                </p>
-                <p style={{ margin: 0, color: 'var(--text-secondary)' }}>
-                    Vos notifications restent visibles dans l’appli. Pour recevoir de nouveau ces mails, ouvrez la
-                    cloche dans Martine, puis « Réglages des mails ».
-                </p>
+            <div role="status" className="alerte succes">
+                <CircleCheck size={18} aria-hidden="true" />
+                <div>
+                    <p style={{ marginBottom: 8, fontWeight: 600 }}>
+                        {scope === 'all'
+                            ? 'C’est fait : vous ne recevrez plus aucun mail de Martine.'
+                            : `C’est fait : vous ne recevrez plus les mails « ${categoryLabel} ».`}
+                    </p>
+                    <p>
+                        Vos notifications restent visibles dans l’appli. Pour recevoir de nouveau ces mails, ouvrez la
+                        cloche dans Martine, puis « Réglages des mails ».
+                    </p>
+                </div>
             </div>
         );
     }
@@ -66,14 +70,19 @@ export default function UnsubscribeForm({ token, categoryLabel }: { token: strin
                             value={value}
                             checked={scope === value}
                             onChange={() => setScope(value)}
-                            style={{ width: 18, height: 18, flex: 'none', accentColor: 'var(--crf-red)' }}
+                            style={{ width: 18, height: 18, flex: 'none', accentColor: 'var(--encre)' }}
                         />
                         {label}
                     </label>
                 ))}
             </fieldset>
-            {error && <p role="alert" style={{ margin: '0 0 12px', color: 'var(--text-accent)' }}>{error}</p>}
-            <button type="submit" className="btn btn-primary" disabled={status === 'sending'} style={{ minHeight: 44 }}>
+            {error && (
+                <div role="alert" className="alerte danger" style={{ marginBottom: 16 }}>
+                    <TriangleAlert size={18} aria-hidden="true" />
+                    <span>{error}</span>
+                </div>
+            )}
+            <button type="submit" className="btn btn-primary" disabled={status === 'sending'}>
                 {status === 'sending' ? 'Enregistrement…' : 'Confirmer'}
             </button>
         </form>

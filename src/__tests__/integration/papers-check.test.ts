@@ -31,7 +31,7 @@ vi.mock('@/lib/push', async (importOriginal) => {
 import { auth } from '@/auth';
 import { GET as runCron } from '@/app/api/cron/daily-alerts/route';
 import { GET as licenseCheck } from '@/app/api/me/license-check/route';
-import { PATCH as validatePapers } from '@/app/api/users/[email]/validate-papers/route';
+import { DELETE as revokePapers, PATCH as validatePapers } from '@/app/api/users/[email]/validate-papers/route';
 import { addDays } from '@/lib/alerts/detect';
 import { checkPapers, PAPERS_NOTICES_PER_RUN, sendPapersReminders, type PapersReminder } from '@/lib/alerts/papersCheck';
 import { isDemoRequest } from '@/lib/demo/server';
@@ -79,6 +79,10 @@ async function visit(id = 'u1') {
 async function validate(id = 'u1') {
     vi.mocked(auth).mockResolvedValue({ user: { id: 'admin', email: 'admin@test.com', name: 'Camille Durand', roles: ['ADMIN'], ulId: UL } } as never);
     return validatePapers(new Request('http://localhost', { method: 'PATCH' }), { params: Promise.resolve({ email: id }) });
+}
+async function revoke(id = 'u1') {
+    vi.mocked(auth).mockResolvedValue({ user: { id: 'admin', email: 'admin@test.com', name: 'Camille Durand', roles: ['ADMIN'], ulId: UL } } as never);
+    return revokePapers(new Request('http://localhost', { method: 'DELETE' }), { params: Promise.resolve({ email: id }) });
 }
 
 const EXPIRED_TITLE = 'Papiers à faire revalider';
@@ -339,6 +343,61 @@ describe('validation (N32)', () => {
     });
 });
 
+describe('annulation (N42)', () => {
+    const VALID: Papers = { papiers_valides: 1, last_validation: addDays(D, -10) };
+
+    it('message immédiat avec la date de blocage, puis N30 et N31 seulement', async () => {
+        await seedDriver('u1', VALID);
+        at(`${D}T10:00:00Z`);
+        expect((await revoke()).status).toBe(200);
+        expect(await visit()).toEqual({ required: true, validated: false, daysLeft: 14, blocked: false });
+        const [{ title, message }] = (await db.execute(`SELECT title, message FROM "Notification"`)).rows as unknown as { title: string; message: string }[];
+        expect(title).toBe(EXPIRED_TITLE);
+        expect(message).toContain('a été annulée');
+        expect(message).toContain('à partir du 24/01/2027');
+        await received();
+
+        const timeline: Record<number, string[]> = {};
+        for (let n = 1; n <= 16; n++) {
+            await check(day(n));
+            const titles = await received();
+            if (titles.length > 0) timeline[n] = titles;
+            expect(await isLicenseBlocked('u1')).toBe(n >= 14);
+        }
+        expect(timeline).toEqual({ 11: [SOON_TITLE], 14: [BLOCKED_TITLE] });
+    });
+
+    it('annulé, validé puis annulé le même jour : le délai repart sans erreur, la validation l\'arrête', async () => {
+        await seedDriver('u1', VALID);
+        await revoke();
+        await check(D);
+        await validate();
+        expect(await startOf()).toEqual([1, null]);
+        expect((await revoke()).status).toBe(200);
+        expect(await startOf()).toEqual([0, D]);
+        await received();
+        expect((await check(day(1))).status).toBe(200);
+        expect(await received()).toEqual([]);
+    });
+
+    it('annulation refusée ou chauffeur INACTIF dans son UL : aucun message', async () => {
+        await seedDriver('grace', inGrace(day(-3)));
+        expect((await revoke('grace')).status).toBe(409);
+        await seedDriver('u1', VALID);
+        await db.execute(`UPDATE "UserUL" SET roles = 'CHVL,INACTIF' WHERE userId = 'u1'`);
+        expect((await revoke()).status).toBe(200);
+        expect((await db.execute(`SELECT 1 FROM "Notification"`)).rows).toEqual([]);
+    });
+
+    it('envoi en erreur : l\'annulation répond normalement', async () => {
+        await seedDriver('u1', VALID);
+        vi.spyOn(console, 'error').mockImplementation(() => {});
+        mockedNotify.mockRejectedValueOnce(new Error('boom'));
+        expect((await revoke()).status).toBe(200);
+        expect(await startOf()).toEqual([0, D]);
+    });
+});
+
 describe('échecs', () => {
     beforeEach(() => { vi.spyOn(console, 'error').mockImplementation(() => {}); });
 
@@ -456,6 +515,16 @@ describe('canaux et environnements', () => {
         await validate();
         await runAfter();
         expect(sendMail).toHaveBeenCalledTimes(1);
+        expect(JSON.stringify(sendMail.mock.calls[0][0])).not.toContain('Camille');
+    });
+
+    it('N42 : push et mail portent la date de blocage, aucun nom', async () => {
+        asEnv('production');
+        await revoke();
+        await runAfter();
+        expect(JSON.parse(sendPush.mock.calls[0][1]).body).toContain('24/01/2027');
+        expect(sendMail).toHaveBeenCalledTimes(1);
+        expect(sendMail.mock.calls[0][0].text).toContain('24/01/2027');
         expect(JSON.stringify(sendMail.mock.calls[0][0])).not.toContain('Camille');
     });
 

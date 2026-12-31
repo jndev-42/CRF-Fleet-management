@@ -4,12 +4,12 @@ import { useEffect, useState } from 'react';
 import { useSession } from 'next-auth/react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { Plus, QrCode } from 'lucide-react';
+import { ClipboardList, Plus, QrCode } from 'lucide-react';
 import { MISSION_TYPE_LABELS } from '@/lib/mission-supplies';
 import { canManageMissionReports, isAdminOrAbove, isReadOnlyManager } from '@/lib/roles';
+import styles from './missions.module.css';
 import MissionsTable, { type MissionReport } from './MissionsTable';
 import ULQRCodeModal from '@/components/missions/ULQRCodeModal';
-import styles from './missions.module.css';
 
 type Scope = 'mine' | 'all';
 
@@ -74,26 +74,26 @@ export default function MissionsPage() {
         }
     }
 
-    if (status === 'loading') return <div className="page-loading">Chargement...</div>;
+    if (status === 'loading') return <div className="loading-container">Chargement...</div>;
 
     return (
         <main id="main-content" className="page-container">
-            <div className="page-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: 16 }}>
+            <div className={`page-header ${styles.header}`}>
                 <h1 className="page-title">Comptes rendus de mission</h1>
-                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                <div className={styles.headerActions}>
                     {canShowQr && hasActiveUl && (
                         <button
                             type="button"
                             className="btn btn-secondary"
                             onClick={() => setShowQrCode(true)}
                         >
-                            <QrCode size={16} />
-                            QR Code {activeUlName ? `— ${activeUlName}` : ''}
+                            <QrCode size={16} aria-hidden="true" />
+                            {activeUlName ? `QR Code — ${activeUlName}` : 'QR Code'}
                         </button>
                     )}
                     {canCreate && (
                         <Link href="/missions/new" className="btn btn-primary">
-                            <Plus size={16} />
+                            <Plus size={16} aria-hidden="true" />
                             Nouveau compte rendu
                         </Link>
                     )}
@@ -101,11 +101,11 @@ export default function MissionsPage() {
             </div>
 
             {canSeeAll && (
-                <div className="filters-bar" role="tablist" aria-label="Périmètre des comptes rendus">
+                <div className="tab-bar" role="tablist" aria-label="Périmètre des comptes rendus">
                     <button
                         role="tab"
                         aria-selected={scope === 'mine'}
-                        className={`filter-btn${scope === 'mine' ? ' active' : ''}`}
+                        className={`tab-btn${scope === 'mine' ? ' active' : ''}`}
                         onClick={() => setScope('mine')}
                     >
                         Mes rapports
@@ -113,7 +113,7 @@ export default function MissionsPage() {
                     <button
                         role="tab"
                         aria-selected={scope === 'all'}
-                        className={`filter-btn${scope === 'all' ? ' active' : ''}`}
+                        className={`tab-btn${scope === 'all' ? ' active' : ''}`}
                         onClick={() => setScope('all')}
                     >
                         {activeUlName ? `Tous les rapports — ${activeUlName}` : 'Tous les rapports'}
@@ -140,17 +140,20 @@ export default function MissionsPage() {
             </div>
 
             {loading ? (
-                <div className="page-loading">Chargement...</div>
+                <div className="loading-container">Chargement...</div>
             ) : reports.length === 0 ? (
-                <div className={styles.emptyState}>
-                    <p>
+                <div className="empty-state">
+                    <div className="empty-state-icon">
+                        <ClipboardList size={32} aria-hidden="true" />
+                    </div>
+                    <p className="empty-state-title">
                         {scope === 'all'
                             ? 'Aucun compte rendu pour l\'UL sélectionnée.'
                             : 'Aucun compte rendu trouvé.'}
                     </p>
                     {canCreate && scope === 'mine' && (
-                        <Link href="/missions/new" className="btn btn-primary">
-                            <Plus size={16} />
+                        <Link href="/missions/new" className="btn btn-secondary">
+                            <Plus size={16} aria-hidden="true" />
                             Créer le premier compte rendu
                         </Link>
                     )}

@@ -16,7 +16,7 @@ describe('ExpenseStatsBudgetBlock', () => {
         expect(screen.getByText('Répartition par budget')).toBeTruthy();
         expect(screen.getByText('Essence')).toBeTruthy();
         expect(screen.getByText('Repas')).toBeTruthy();
-        expect(screen.getByText('120.50 €')).toBeTruthy();
+        expect(screen.getByText('120,50 €')).toBeTruthy();
         expect(screen.getByText('60 %')).toBeTruthy();
         // Le camembert est monté dans son ResponsiveContainer (recharts ne dessine
         // pas de SVG sous jsdom, faute de dimensions mesurables).

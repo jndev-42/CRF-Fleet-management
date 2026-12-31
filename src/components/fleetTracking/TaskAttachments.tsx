@@ -6,6 +6,7 @@ import { ATTACHMENT_ACCEPT, formatAttachmentSize, validateAttachmentFile } from 
 import { formatFrDate, type TaskAttachment } from '@/lib/fleetTracking/tasks';
 import { TASKS_URL } from './useFleetTasks';
 import { readError } from './useFleetContacts';
+import ErrorAlert from './ErrorAlert';
 import styles from './tasks.module.css';
 
 interface Props {
@@ -99,8 +100,8 @@ export default function TaskAttachments({ taskId, baseUrl, attachments, onChange
                                     {[formatAttachmentSize(a.size), a.uploadedByName, formatFrDate(a.createdAt)].filter(Boolean).join(' · ')}
                                 </span>
                             </div>
-                            <button type="button" className={`btn btn-secondary ${styles.iconBtn}`} aria-label={`Supprimer ${a.fileName}`} disabled={busy} onClick={() => void remove(a)}>
-                                <Trash2 size={16} aria-hidden="true" />
+                            <button type="button" className="icon-btn" aria-label={`Supprimer ${a.fileName}`} disabled={busy} onClick={() => void remove(a)}>
+                                <Trash2 size={20} aria-hidden="true" />
                             </button>
                         </li>
                     ))}
@@ -136,7 +137,7 @@ export default function TaskAttachments({ taskId, baseUrl, attachments, onChange
                 </label>
                 <span className={styles.dropdownMeta}>PDF ou image, 4 Mo maximum</span>
             </div>
-            {error && <p role="alert" className={styles.error}>{error}</p>}
+            {error && <ErrorAlert>{error}</ErrorAlert>}
         </div>
     );
 }

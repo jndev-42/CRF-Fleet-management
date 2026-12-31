@@ -13,7 +13,7 @@
  * compteur afficherait un nombre de cartes différent de celui annoncé.
  *
  * Le prédicat est partagé avec le filtre de la liste (`filter === 'MAINTENANCE'`) :
- * le compteur « Maintenance » et le filtre « 🔴 Maintenance » désignent par
+ * le compteur « Maintenance » et le filtre « Maintenance » désignent par
  * construction le même ensemble de véhicules.
  */
 

@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
-import { Check, History, Lock } from 'lucide-react';
+import { Check, CircleX, History, Lock } from 'lucide-react';
 import { SUPPLY_CATEGORIES, type SupplyCategory } from '@/lib/mission-supplies';
 import Step0ULSelection from './steps/Step0ULSelection';
 import Step1General from './steps/Step1General';
@@ -583,7 +583,7 @@ export default function MissionWizard({
                                 className={`${styles.stepperCircle} ${isActive ? styles.stepperCircleActive : ''} ${isDone ? styles.stepperCircleDone : ''}`}
                                 aria-current={isActive ? 'step' : undefined}
                             >
-                                {isDone ? <Check size={13} aria-hidden="true" /> : stepNum}
+                                {isDone ? <Check size={14} aria-hidden="true" /> : stepNum}
                                 <span className={styles.srOnly}>
                                     {`Étape ${stepNum} : ${label}${isActive ? ' (étape en cours)' : isDone ? ' (étape terminée)' : ''}`}
                                 </span>
@@ -600,9 +600,9 @@ export default function MissionWizard({
             </ol>
 
             {draftRestored && (
-                <div className={styles.draftBanner} role="status">
+                <div className={`alerte info ${styles.bannerWithAction}`} role="status">
+                    <History size={18} aria-hidden="true" />
                     <span>
-                        <History size={16} aria-hidden="true" style={{ verticalAlign: 'text-bottom', marginRight: '0.5rem' }} />
                         <strong>Brouillon restauré</strong> — votre saisie précédente a été récupérée.
                     </span>
                     <button type="button" className="btn btn-secondary" onClick={handleDiscardDraft} disabled={submitting}>
@@ -611,12 +611,17 @@ export default function MissionWizard({
                 </div>
             )}
 
-            {error && <div className={styles.errorBox} role="alert">{error}</div>}
+            {error && (
+                <div className={`alerte danger ${styles.banner}`} role="alert">
+                    <CircleX size={18} aria-hidden="true" />
+                    <span>{error}</span>
+                </div>
+            )}
 
             {/* Rattachement verrouillé par le QR code — affiché à la place de l'étape « UL / DT ». */}
             {lockedUlId && (
-                <div className={styles.lockedUlBanner}>
-                    <Lock size={16} aria-hidden="true" />
+                <div className={`alerte neutre ${styles.banner}`}>
+                    <Lock size={18} aria-hidden="true" />
                     <span>Rattaché à <strong>{lockedUlName ?? lockedUlId}</strong></span>
                 </div>
             )}

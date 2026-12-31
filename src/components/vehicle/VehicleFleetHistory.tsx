@@ -54,7 +54,7 @@ function VehicleFleetHistoryContent({ vehicleName }: { vehicleName: string }) {
     ];
 
     return (
-        <section className="detail-card" style={{ marginBottom: 24, padding: '20px' }} aria-labelledby="vehicle-fleet-history-title">
+        <section className="detail-card" style={{ marginBottom: 24 }} aria-labelledby="vehicle-fleet-history-title">
             <div className={styles.historyHeader}>
                 <h2 id="vehicle-fleet-history-title" className="detail-card-title" style={{ margin: 0 }}>
                     <Wrench size={16} aria-hidden="true" /> Suivi technique

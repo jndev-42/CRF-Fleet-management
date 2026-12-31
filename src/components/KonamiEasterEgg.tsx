@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useRef } from 'react';
 import Matter from 'matter-js';
+import { Gamepad2 } from 'lucide-react';
 
 const KONAMI_CODE = [
     'ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown',
@@ -208,30 +209,18 @@ export default function KonamiEasterEgg() {
                 border: '1px solid var(--border-primary)',
                 padding: '16px',
                 borderRadius: 'var(--radius-lg)',
-                boxShadow: '0 10px 25px rgba(0,0,0,0.2)',
+                boxShadow: 'var(--ombre)',
                 display: 'flex',
                 flexDirection: 'column',
                 gap: '12px',
                 pointerEvents: 'auto',
                 animation: 'slideInRight 0.3s ease-out'
             }}>
-                <div style={{ fontWeight: 'bold', fontSize: '15px' }}>🎮 Konami Code Activé !</div>
+                <div className="modal-title"><Gamepad2 size={18} aria-hidden="true" />Konami Code Activé !</div>
                 <div style={{ fontSize: '13px', color: 'var(--text-secondary)' }}>
                     Attrapez et lancez les images avec votre souris !
                 </div>
-                <button
-                    onClick={handleStop}
-                    style={{
-                        padding: '8px 16px',
-                        background: 'var(--status-maintenance)',
-                        color: 'white',
-                        border: 'none',
-                        borderRadius: 'var(--radius-md)',
-                        cursor: 'pointer',
-                        fontWeight: '500',
-                        marginTop: '4px'
-                    }}
-                >
+                <button type="button" className="btn btn-secondary" onClick={handleStop}>
                     Arrêter la pluie
                 </button>
             </div>

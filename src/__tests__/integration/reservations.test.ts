@@ -132,7 +132,7 @@ describe('POST /api/vehicles/[id]/reservations — happy paths', () => {
         expect(rows.rows[0].status).toBe('PENDING');
     });
 
-    // 🔴 Non-régression « réservation rapide » : réserver n'immobilise PAS le véhicule,
+    // Non-régression « réservation rapide » : réserver n'immobilise PAS le véhicule,
     // contrairement à l'emprunt (`POST /api/trips`, qui bascule le statut en IN_USE).
     it('6 bis. la création d\'une réservation ne modifie pas Vehicle.status', async () => {
         mockedAuth.mockResolvedValue({ user: { email: 'chvl@dev.local', name: 'Chauffeur Test', roles: ['CHVL'], ulId: 'ul-paris-18' } } as never);

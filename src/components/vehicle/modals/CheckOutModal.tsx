@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { KeyRound, Lock, Siren, TriangleAlert, Wifi, X } from 'lucide-react';
 import { Vehicle } from '@/app/vehicles/[id]/types';
 import { isVehicleConnected } from '@/app/vehicles/[id]/utils';
 
@@ -6,8 +7,10 @@ import ChecklistItems from '../ChecklistItems';
 import DataCorrectionFields from '@/components/vehicle/DataCorrectionFields';
 import UserCombobox from '@/components/ui/UserCombobox';
 import PhotoPicker from '@/components/ui/PhotoPicker';
+import StatusBadge from '@/components/ui/StatusBadge';
 import IncidentReportModal from './IncidentReportModal';
 import PhotosRequiredModal from './PhotosRequiredModal';
+import styles from './modals.module.css';
 import { uploadMediaSafely } from '@/lib/imageCompression';
 import { useEscapeKey } from '@/lib/hooks/useEscapeKey';
 import { missionTypesForVehicle, missionTypeLabel } from '@/lib/mission-types';
@@ -252,32 +255,35 @@ export default function CheckOutModal({ vehicle, onClose, onSuccess, onRefetch }
                 onClick={(e) => e.stopPropagation()}
             >
                 <div className="modal-header">
-                    <h2 id="modal-checkout-title" className="modal-title">🚗 Prendre {vehicle.name}</h2>
-                    <button className="modal-close" onClick={onClose} aria-label="Fermer la modale">✕</button>
+                    <h2 id="modal-checkout-title" className="modal-title">{`Prendre ${vehicle.name}`}</h2>
+                    <button className="modal-close" onClick={onClose} aria-label="Fermer la modale"><X size={20} aria-hidden="true" /></button>
                 </div>
                 <form onSubmit={handleSubmit}>
-                    <div className="modal-body">
-                        <div
-                            style={{
-                                background: 'var(--bg-card)',
-                                borderRadius: 'var(--radius-sm)',
-                                padding: 12,
-                                marginBottom: 20,
-                                fontSize: 13,
-                                color: 'var(--text-secondary)',
-                            }}
-                        >
-                            <div><strong>Immatriculation :</strong> {vehicle.plate}</div>
+                    <div className={`modal-body ${styles.corps}`}>
+                        <dl className={styles.faits}>
                             <div>
-                                <strong>Kilométrage :</strong> {loadingRenault ? '...' : (dataIncorrect && correctedMileage !== '' ? correctedMileage : vehicle.mileage).toLocaleString('fr-FR')} km
-                                {connected && !loadingRenault && !renaultError && <span style={{ marginLeft: 8, color: 'var(--status-available)', fontSize: 11 }}>📡 Connecté</span>}
-                                {renaultError && <span style={{ marginLeft: 8, color: 'var(--error-text)', fontSize: 11 }}>⚠️ Renault injoignable</span>}
+                                <dt>Immatriculation</dt>
+                                <dd className={styles.plaque}>{vehicle.plate}</dd>
                             </div>
                             <div>
-                                <strong>{vehicle.fuelType === 'Électrique' ? 'Batterie' : (vehicle.fuelType === 'Diesel' ? 'Diesel' : 'Essence')} :</strong> {loadingRenault ? '...' : (dataIncorrect ? correctedFuel : vehicle.fuelLevel)}%
+                                <dt>{vehicle.fuelType === 'Électrique' ? 'Batterie' : (vehicle.fuelType === 'Diesel' ? 'Diesel' : 'Essence')}</dt>
+                                <dd>{loadingRenault ? '...' : (dataIncorrect ? correctedFuel : vehicle.fuelLevel)}%</dd>
                             </div>
-                            {vehicle.hasDSA && <div><strong>DSA :</strong> Équipé</div>}
-                        </div>
+                            <div className={connected ? styles.large : undefined}>
+                                <dt>Kilométrage</dt>
+                                <dd>
+                                    <span>{loadingRenault ? '...' : (dataIncorrect && correctedMileage !== '' ? correctedMileage : vehicle.mileage).toLocaleString('fr-FR')} km</span>
+                                    {connected && !loadingRenault && !renaultError && <StatusBadge tone="succes" icon={Wifi}>Connecté</StatusBadge>}
+                                    {renaultError && <StatusBadge tone="danger" icon={TriangleAlert}>Renault injoignable</StatusBadge>}
+                                </dd>
+                            </div>
+                            {vehicle.hasDSA && (
+                                <div>
+                                    <dt>DSA</dt>
+                                    <dd>Équipé</dd>
+                                </div>
+                            )}
+                        </dl>
 
                         {/* Correction données véhicule */}
                         <DataCorrectionFields
@@ -294,186 +300,182 @@ export default function CheckOutModal({ vehicle, onClose, onSuccess, onRefetch }
                             style={{ marginBottom: 20 }}
                         />
 
-                        {/* Identité */}
-                        <div className="form-row">
+                        <section className={styles.section}>
+                            <h3 className={styles.sectionTitre}>Conducteurs</h3>
+                            <div className="form-row">
+                                <div className="form-group">
+                                    <label className="form-label" htmlFor="checkout-driver-name">Votre nom *<span className={styles.precision}><Lock className="icone-texte" aria-hidden="true" />Rempli via Google</span></label>
+                                    <input
+                                        id="checkout-driver-name"
+                                        className={`form-input ${styles.lectureSeule}`}
+                                        placeholder={sessionLoading ? "Chargement..." : "Prénom NOM"}
+                                        value={form.driverName}
+                                        readOnly
+                                        required
+                                    />
+                                </div>
+                                <div className="form-group">
+                                    <label className="form-label" htmlFor="checkout-driver-email">Email<span className={styles.precision}><Lock className="icone-texte" aria-hidden="true" />Rempli via Google</span></label>
+                                    <input
+                                        id="checkout-driver-email"
+                                        className={`form-input ${styles.lectureSeule}`}
+                                        type="email"
+                                        placeholder={sessionLoading ? "Chargement..." : "pour recevoir le rapport"}
+                                        value={form.driverEmail}
+                                        readOnly
+                                    />
+                                </div>
+                            </div>
+
+                            {/* 2nd Conducteur */}
                             <div className="form-group">
-                                <label className="form-label" htmlFor="checkout-driver-name">Votre nom * <span style={{ fontSize: 12, fontWeight: 'normal', color: 'var(--text-secondary)' }}>🔒 Rempli via Google</span></label>
-                                <input
-                                    id="checkout-driver-name"
-                                    className="form-input"
-                                    placeholder={sessionLoading ? "Chargement..." : "Prénom NOM"}
-                                    value={form.driverName}
-                                    readOnly
-                                    required
-                                    style={{
-                                        background: 'var(--bg-card)',
-                                        color: 'var(--text-secondary)',
-                                        cursor: 'not-allowed'
-                                    }}
+                                <label className="form-label">2ème Conducteur (Optionnel)</label>
+                                <UserCombobox
+                                    users={users}
+                                    value={form.secondDriverId}
+                                    onChange={id => setForm({ ...form, secondDriverId: id })}
+                                    defaultLabel="— Aucun —"
+                                    placeholder="Rechercher..."
                                 />
                             </div>
+                        </section>
+
+                        <section className={styles.section}>
+                            <h3 className={styles.sectionTitre}>Mission</h3>
+                            <div className="form-row">
+                                <div className="form-group">
+                                    <label className="form-label" htmlFor="checkout-mission-type">Type de mission *</label>
+                                    <select
+                                        id="checkout-mission-type"
+                                        className="form-select"
+                                        value={form.missionType}
+                                        onChange={(e) => setForm({ ...form, missionType: e.target.value })}
+                                    >
+                                        {missionTypesForVehicle(vehicle.type).map(t => (
+                                            <option key={t} value={t}>{missionTypeLabel(t)}</option>
+                                        ))}
+                                    </select>
+                                </div>
+                                <div className="form-group">
+                                    <label className="form-label" htmlFor="checkout-mission-name">Nom de la mission</label>
+                                    <input
+                                        id="checkout-mission-name"
+                                        className="form-input"
+                                        placeholder="si applicable"
+                                        value={form.missionName}
+                                        onChange={(e) => setForm({ ...form, missionName: e.target.value })}
+                                    />
+                                    {vehicle.fuelType === 'Électrique' ? (
+                                        <div className="form-hint">En dessous de 50%, merci de le signaler ou de recharger le véhicule</div>
+                                    ) : (
+                                        <div className="form-hint">En dessous de {fuelThresholdLabel(vehicle.minFuelReturnPercent ?? DEFAULT_MIN_FUEL_RETURN_PERCENT)}, le plein doit avoir été fait sinon le signaler</div>
+                                    )}
+                                </div>
+                            </div>
+
                             <div className="form-group">
-                                <label className="form-label" htmlFor="checkout-driver-email">Email <span style={{ fontSize: 12, fontWeight: 'normal', color: 'var(--text-secondary)' }}>🔒 Rempli via Google</span></label>
+                                <label className="form-label" htmlFor="checkout-mission-lead">Responsable de la mission</label>
                                 <input
-                                    id="checkout-driver-email"
+                                    id="checkout-mission-lead"
                                     className="form-input"
-                                    type="email"
-                                    placeholder={sessionLoading ? "Chargement..." : "pour recevoir le rapport"}
-                                    value={form.driverEmail}
-                                    readOnly
-                                    style={{
-                                        background: 'var(--bg-card)',
-                                        color: 'var(--text-secondary)',
-                                        cursor: 'not-allowed'
-                                    }}
+                                    placeholder="si applicable (CI, CDPE…)"
+                                    maxLength={120}
+                                    value={form.missionLeadName}
+                                    onChange={(e) => setForm({ ...form, missionLeadName: e.target.value })}
                                 />
                             </div>
-                        </div>
+                        </section>
 
-                        {/* 2nd Conducteur */}
-                        <div className="form-group" style={{ marginBottom: 16 }}>
-                            <label className="form-label">2ème Conducteur (Optionnel)</label>
-                            <UserCombobox
-                                users={users}
-                                value={form.secondDriverId}
-                                onChange={id => setForm({ ...form, secondDriverId: id })}
-                                defaultLabel="— Aucun —"
-                                placeholder="Rechercher..."
-                            />
-                        </div>
-
-                        {/* Mission */}
-                        <div className="form-row">
-                            <div className="form-group">
-                                <label className="form-label" htmlFor="checkout-mission-type">Type de mission *</label>
-                                <select
-                                    id="checkout-mission-type"
-                                    className="form-select"
-                                    value={form.missionType}
-                                    onChange={(e) => setForm({ ...form, missionType: e.target.value })}
-                                >
-                                    {missionTypesForVehicle(vehicle.type).map(t => (
-                                        <option key={t} value={t}>{missionTypeLabel(t)}</option>
-                                    ))}
-                                </select>
+                        <section className={styles.section}>
+                            <h3 className={styles.sectionTitre}>État du véhicule</h3>
+                            <div className="form-row">
+                                <div className="form-group">
+                                    <label className="form-label" htmlFor="checkout-condition">État du véhicule *</label>
+                                    <select
+                                        id="checkout-condition"
+                                        className="form-select"
+                                        value={form.conditionOut}
+                                        onChange={(e) => setForm({ ...form, conditionOut: e.target.value })}
+                                    >
+                                        <option value="Bon état">Bon état</option>
+                                        <option value="Correct">Correct</option>
+                                        <option value="Dégradé">Dégradé</option>
+                                        <option value="Problème signalé">Problème à signaler</option>
+                                    </select>
+                                </div>
+                                <div className="form-group">
+                                    <label className="form-label" htmlFor="checkout-cleanliness">Propreté du véhicule</label>
+                                    <select
+                                        id="checkout-cleanliness"
+                                        className="form-select"
+                                        value={form.cleanlinessOut}
+                                        onChange={(e) => setForm({ ...form, cleanlinessOut: e.target.value })}
+                                    >
+                                        <option value="Propre">Propre</option>
+                                        <option value="Correct">Correct</option>
+                                        <option value="Sale">Sale</option>
+                                        <option value="Très sale">Très sale</option>
+                                    </select>
+                                </div>
                             </div>
+
+                            {/* Custom Checklist */}
+                            <ChecklistItems
+                                vehicleId={vehicle.id}
+                                type="checkout"
+                                responses={checklistOut}
+                                onChange={setChecklistOut}
+                            />
+
+                            {/* Commentaires */}
                             <div className="form-group">
-                                <label className="form-label" htmlFor="checkout-mission-name">Nom de la mission</label>
-                                <input
-                                    id="checkout-mission-name"
-                                    className="form-input"
-                                    placeholder="si applicable"
-                                    value={form.missionName}
-                                    onChange={(e) => setForm({ ...form, missionName: e.target.value })}
+                                <label className="form-label" htmlFor="checkout-comments">Commentaires avant le poste</label>
+                                <textarea
+                                    id="checkout-comments"
+                                    className="form-textarea"
+                                    placeholder="Remarques sur le véhicule..."
+                                    value={form.commentsOut}
+                                    onChange={(e) => setForm({ ...form, commentsOut: e.target.value })}
                                 />
-                                {vehicle.fuelType === 'Électrique' ? (
-                                    <div className="form-hint">En dessous de 50%, merci de le signaler ou de recharger le véhicule</div>
-                                ) : (
-                                    <div className="form-hint">En dessous de {fuelThresholdLabel(vehicle.minFuelReturnPercent ?? DEFAULT_MIN_FUEL_RETURN_PERCENT)}, le plein doit avoir été fait sinon le signaler</div>
-                                )}
                             </div>
-                        </div>
+                        </section>
 
-                        <div className="form-group">
-                            <label className="form-label" htmlFor="checkout-mission-lead">Responsable de la mission</label>
-                            <input
-                                id="checkout-mission-lead"
-                                className="form-input"
-                                placeholder="si applicable (CI, CDPE…)"
-                                maxLength={120}
-                                value={form.missionLeadName}
-                                onChange={(e) => setForm({ ...form, missionLeadName: e.target.value })}
-                            />
-                        </div>
-
-                        {/* État et propreté */}
-                        <div className="form-row">
-                            <div className="form-group">
-                                <label className="form-label" htmlFor="checkout-condition">État du véhicule *</label>
-                                <select
-                                    id="checkout-condition"
-                                    className="form-select"
-                                    value={form.conditionOut}
-                                    onChange={(e) => setForm({ ...form, conditionOut: e.target.value })}
-                                >
-                                    <option value="Bon état">✅ Bon état</option>
-                                    <option value="Correct">👍 Correct</option>
-                                    <option value="Dégradé">⚠️ Dégradé</option>
-                                    <option value="Problème signalé">❌ Problème à signaler</option>
-                                </select>
+                        <section className={styles.section}>
+                            <h3 className={styles.sectionTitre}>Photos</h3>
+                            {/* Optionnelles, ou obligatoires selon l'UL. */}
+                            <div
+                                ref={photosRef}
+                                className={`${styles.photos} ${photos.length > 0 ? styles.photosFaites : ''} ${highlightPhotos && photos.length === 0 ? styles.photosAttendues : ''}`}
+                            >
+                                <PhotoPicker
+                                    label={photosRequired ? 'Photos avant départ' : 'Photos avant départ (Optionnel)'}
+                                    hint={photosRequired
+                                        ? 'Au minimum 4 photos : avant, arrière, côté gauche et côté droit. Maximum 15 Mo par photo · 150 Mo max au total.'
+                                        : 'Ces photos seront jointes à la sortie du véhicule. Maximum 15 Mo par photo · 150 Mo max au total.'}
+                                    photos={photos}
+                                    onPhotosChange={setPhotos}
+                                    maxSizeMB={15}
+                                    maxTotalSizeMB={150}
+                                />
                             </div>
-                            <div className="form-group">
-                                <label className="form-label" htmlFor="checkout-cleanliness">Propreté du véhicule</label>
-                                <select
-                                    id="checkout-cleanliness"
-                                    className="form-select"
-                                    value={form.cleanlinessOut}
-                                    onChange={(e) => setForm({ ...form, cleanlinessOut: e.target.value })}
-                                >
-                                    <option value="Propre">✨ Propre</option>
-                                    <option value="Correct">👍 Correct</option>
-                                    <option value="Sale">⚠️ Sale</option>
-                                    <option value="Très sale">❌ Très sale</option>
-                                </select>
-                            </div>
-                        </div>
-
-                        {/* Custom Checklist */}
-                        <ChecklistItems
-                            vehicleId={vehicle.id}
-                            type="checkout"
-                            responses={checklistOut}
-                            onChange={setChecklistOut}
-                        />
-
-                        {/* Commentaires */}
-                        <div className="form-group">
-                            <label className="form-label" htmlFor="checkout-comments">Commentaires avant le poste</label>
-                            <textarea
-                                id="checkout-comments"
-                                className="form-textarea"
-                                placeholder="Remarques sur le véhicule..."
-                                value={form.commentsOut}
-                                onChange={(e) => setForm({ ...form, commentsOut: e.target.value })}
-                            />
-                        </div>
-
-                        {/* Photos (optionnelles, ou obligatoires selon l'UL) */}
-                        <div
-                            ref={photosRef}
-                            className="form-group"
-                            style={{
-                                marginTop: 16,
-                                ...(highlightPhotos && photos.length === 0 ? { outline: '2px solid var(--crf-red)', outlineOffset: 4, borderRadius: 'var(--radius-md)' } : {}),
-                            }}
-                        >
-                            <PhotoPicker
-                                label={photosRequired ? '📸 Photos avant départ' : '📸 Photos avant départ (Optionnel)'}
-                                hint={photosRequired
-                                    ? 'Au minimum 4 photos : avant, arrière, côté gauche et côté droit. Maximum 15 Mo par photo · 150 Mo max au total.'
-                                    : 'Ces photos seront jointes à la sortie du véhicule. Maximum 15 Mo par photo · 150 Mo max au total.'}
-                                photos={photos}
-                                onPhotosChange={setPhotos}
-                                maxSizeMB={15}
-                                maxTotalSizeMB={150}
-                            />
-                        </div>
+                        </section>
                     </div>
-                    <div className="modal-footer" style={{ justifyContent: 'space-between' }}>
+                    <div className="modal-footer">
                         <button
                             type="button"
-                            className="btn btn-secondary"
-                            style={{ color: 'var(--status-maintenance)', borderColor: 'rgba(220, 38, 38, 0.3)' }}
+                            className={`btn btn-incident ${styles.actionGauche}`}
                             onClick={() => setShowIncidentReport(true)}
                         >
-                            🚨 Signaler incident
+                            <Siren size={16} aria-hidden="true" />
+                            Signaler incident
                         </button>
 
                         <button type="button" className="btn btn-secondary" onClick={onClose}>
                             Annuler
                         </button>
                         <button type="submit" className="btn btn-primary" disabled={submitting}>
-                            {submitting ? 'En cours...' : '🚗 Prendre le véhicule'}
+                            {!submitting && <KeyRound size={16} aria-hidden="true" />}
+                            {submitting ? 'En cours...' : 'Prendre le véhicule'}
                         </button>
                     </div>
                 </form>

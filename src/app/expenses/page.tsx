@@ -13,6 +13,7 @@ import ExpenseDetailSidebar from './ExpenseDetailSidebar';
 import { useExpenseReports } from './useExpenseReports';
 import { signingActionFor, canCreateExpense } from './utils';
 import type { ExpenseReport } from './types';
+import styles from './expenses.module.css';
 import { isExpenseManager, canValidateExpenseAsRespo, canPayExpense, isTresorier as isTresorierRole } from '@/lib/roles';
 
 export default function ExpensesPage() {
@@ -200,14 +201,14 @@ export default function ExpensesPage() {
 
     if (status === 'loading' || loading) {
         return (
-            <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: '60vh' }}>
-                <div style={{ fontSize: '1.25rem', color: 'var(--text-secondary)' }}>Chargement des notes de frais...</div>
+            <div className="loading-container">
+                <p className="page-description">Chargement des notes de frais...</p>
             </div>
         );
     }
 
     return (
-        <div className="expenses-container">
+        <div className={styles.page}>
             {/* Header */}
             <ExpensesHeader
                 userRoles={userRoles}

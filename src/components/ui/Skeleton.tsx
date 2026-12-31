@@ -66,7 +66,7 @@ export function VehicleCardSkeleton() {
 
 export function DashboardSkeletons({ count = 6 }: { count?: number }) {
     return (
-        <div className="vehicles-grid">
+        <div className="vehicle-grid">
             {Array.from({ length: count }).map((_, i) => (
                 <VehicleCardSkeleton key={i} />
             ))}

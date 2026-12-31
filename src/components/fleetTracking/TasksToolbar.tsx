@@ -49,7 +49,7 @@ export default function TasksToolbar({ filters, onChange, vehicles, assignees, v
                 </button>
                 <button type="button" className={`filter-btn${filters.pinned ? ' active' : ''}`} aria-pressed={filters.pinned}
                     onClick={() => set({ pinned: !filters.pinned })}>
-                    <Pin size={14} aria-hidden="true" /> Épinglées
+                    <Pin size={16} aria-hidden="true" /> Épinglées
                 </button>
                 <button type="button" className={`filter-btn${filters.priority === 'HIGH' ? ' active' : ''}`} aria-pressed={filters.priority === 'HIGH'}
                     onClick={() => set({ priority: filters.priority === 'HIGH' ? '' : 'HIGH' })}>
@@ -62,10 +62,10 @@ export default function TasksToolbar({ filters, onChange, vehicles, assignees, v
             </div>
             <div className={styles.toolbarEnd}>
                 <div className={styles.segmented} role="group" aria-label="Affichage">
-                    <button type="button" className={`btn ${view === 'board' ? 'btn-primary' : 'btn-secondary'}`} aria-pressed={view === 'board'} onClick={() => onViewChange('board')}>
+                    <button type="button" className={`filter-btn${view === 'board' ? ' active' : ''}`} aria-pressed={view === 'board'} onClick={() => onViewChange('board')}>
                         <Columns3 size={16} aria-hidden="true" /> Tableau
                     </button>
-                    <button type="button" className={`btn ${view === 'list' ? 'btn-primary' : 'btn-secondary'}`} aria-pressed={view === 'list'} onClick={() => onViewChange('list')}>
+                    <button type="button" className={`filter-btn${view === 'list' ? ' active' : ''}`} aria-pressed={view === 'list'} onClick={() => onViewChange('list')}>
                         <List size={16} aria-hidden="true" /> Liste
                     </button>
                 </div>

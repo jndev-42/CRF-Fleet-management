@@ -34,7 +34,7 @@ function SignedCard({ signature, onRedo, label }: { signature: SignatureData; on
             {/* eslint-disable-next-line @next/next/no-img-element -- aperçu d'une signature locale (data URL) */}
             <img className={styles.signedPreview} src={signature.image} alt={`Signature — ${label}`} />
             <div className={styles.signedMeta}>
-                <CheckCircle size={14} aria-hidden="true" /> <strong>Signé</strong> par {signature.name}
+                <CheckCircle size={16} aria-hidden="true" className={`icone-texte ${styles.signedIcon}`} /> <strong>Signé</strong> par {signature.name}
                 <div>le {formatDate(signature.date)}</div>
             </div>
             <button type="button" className="btn btn-secondary" onClick={onRedo}>Refaire</button>
@@ -71,7 +71,7 @@ export default function SignedReportAppPanel({ data, onChange, signatures, onSig
                 <label className="form-label" htmlFor="crf_observations">Observations Croix-Rouge</label>
                 <textarea
                     id="crf_observations"
-                    className="form-input"
+                    className="form-textarea"
                     rows={4}
                     maxLength={2000}
                     value={data.crf_observations}
@@ -84,8 +84,9 @@ export default function SignedReportAppPanel({ data, onChange, signatures, onSig
                 <SignedCard signature={signatures.team} label="responsable de l'équipe" onRedo={() => setSigning('team')} />
             ) : (
                 <div>
-                    <button type="button" className="btn btn-primary" onClick={() => setSigning('team')}>
-                        <PenLine size={16} aria-hidden="true" /> Signer en tant que responsable de l&apos;équipe
+                    <button type="button" className="btn btn-secondary" onClick={() => setSigning('team')}>
+                        <PenLine size={16} aria-hidden="true" />
+                        Signer en tant que responsable de l&apos;équipe
                     </button>
                 </div>
             )}
@@ -94,7 +95,7 @@ export default function SignedReportAppPanel({ data, onChange, signatures, onSig
                 <label className="form-label" htmlFor="organizer_observations">Observations organisateur</label>
                 <textarea
                     id="organizer_observations"
-                    className="form-input"
+                    className="form-textarea"
                     rows={4}
                     maxLength={2000}
                     value={data.organizer_observations}
@@ -134,11 +135,12 @@ export default function SignedReportAppPanel({ data, onChange, signatures, onSig
                 <div>
                     <button
                         type="button"
-                        className="btn btn-primary"
+                        className="btn btn-secondary"
                         disabled={!organizerReady}
                         onClick={() => setSigning('organizer')}
                     >
-                        <PenLine size={16} aria-hidden="true" /> Faire signer l&apos;organisateur
+                        <PenLine size={16} aria-hidden="true" />
+                        Faire signer l&apos;organisateur
                     </button>
                     {!organizerReady && (
                         <p className={styles.fieldHint}>Renseignez le nom et la fonction de l&apos;organisateur pour recueillir sa signature.</p>

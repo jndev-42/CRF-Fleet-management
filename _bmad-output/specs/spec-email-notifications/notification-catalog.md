@@ -22,7 +22,7 @@ Les colonnes « Destinataires » plus bas valent pour l'appli et le push. Le mai
 | Fonction | Notifications | Mail à | À défaut | En dernier recours |
 |---|---|---|---|---|
 | Véhicules et réservations | N1, N2, N14 à N19, N21, N22, N28, N33, N34, N36 à N38 | RESP_VEHICULE | PRESIDENT | Admins |
-| Missions | N23 | RESP_MISSION | Admins | |
+| Missions | N23, N41 | RESP_MISSION | Admins | |
 | Inventaire | N24 | RESP_INVENTAIRE | Admins | |
 | Note de frais à valider | N7, N39 | RESPO | PRESIDENT | ADMIN |
 | Note de frais, étape du président | N8, N39 | PRESIDENT | ADMIN | |
@@ -50,6 +50,7 @@ Exemples :
 | N16 | Un incident a été signalé au retour de VL 18. |
 | N20 | Une tâche du suivi technique vous a été attribuée. |
 | N23 | Un incident de mission a été déclaré. |
+| N41 | Un nouveau rapport de mission a été enregistré. Le détail est dans l'appli. |
 
 Les colonnes ci-dessous décrivent la notification de l'appli et du push, dont le texte ne change pas.
 
@@ -84,7 +85,7 @@ Les colonnes ci-dessous décrivent la notification de l'appli et du push, dont l
 
 L'auteur de l'action est exclu, sauf N1 et N2 où il n'est pas valideur.
 
-## Nouvelles (16)
+## Nouvelles (17)
 
 | N° | Notification | Déclencheur | Destinataires | Catégorie |
 |---|---|---|---|---|
@@ -104,6 +105,7 @@ L'auteur de l'action est exclu, sauf N1 et N2 où il n'est pas valideur.
 | N38 | Demande de réservation sans réponse | En attente depuis 48 heures, ou début le lendemain | Comme N1 | Réservations |
 | N39 | Note de frais en attente | 7 jours à la même étape | Acteurs de l'étape (N7, N8 ou N9) | Notes de frais |
 | N40 | Note de frais en attente : trésorier à définir | Note à payer dans une UL sans trésorier : à la validation (mail seul, validateur compris), puis un rappel à 7 jours (appli, push et mail) | PRESIDENT et ADMIN (pas SUPER_ADMIN) | Notes de frais |
+| N41 | Nouveau rapport de mission | Création d'un compte rendu de mission sans case d'incident (formulaire connecté ou QR code d'UL ; si une case d'incident est cochée, seul N23 part) | RESP_MISSION | Missions |
 
 La désinfection reste portée par N21 et N22 : N33 et N34 ne la reprennent pas.
 

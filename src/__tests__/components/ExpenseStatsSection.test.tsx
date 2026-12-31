@@ -35,8 +35,8 @@ describe('ExpenseStatsSection', () => {
         mockFetch(() => new Response(JSON.stringify({ data: mockData }), { status: 200 }));
         render(<ExpenseStatsSection dateFrom="2026-01-01" dateTo="2026-01-31" onDateFromChange={vi.fn()} onDateToChange={vi.fn()} />);
 
-        expect(await screen.findByText('1000.00 €')).toBeTruthy();
-        expect(screen.getByText('600.00 €')).toBeTruthy();
+        expect(await screen.findByText('1 000,00 €')).toBeTruthy();
+        expect(screen.getByText('600,00 €')).toBeTruthy();
         expect(screen.getByText('5')).toBeTruthy();
     });
 
@@ -75,7 +75,7 @@ describe('ExpenseStatsSection', () => {
         const fetchMock = mockFetch(() => new Response(JSON.stringify({ data: mockData }), { status: 200 }));
         render(<ExpenseStatsSection dateFrom="2026-01-01" dateTo="2026-01-31" onDateFromChange={vi.fn()} onDateToChange={vi.fn()} />);
 
-        await screen.findByText('1000.00 €');
+        await screen.findByText('1 000,00 €');
         fireEvent.change(screen.getByLabelText('Filtrer par imputation'), { target: { value: 'DLUS' } });
 
         await waitFor(() => {

@@ -12,10 +12,16 @@ describe('VehicleInteractiveSVG', () => {
         expect(onZoneClick).toHaveBeenCalledWith('front');
     });
 
-    it('applique la variable de thème de sélection (pas de hex en dur) sur une zone sélectionnée', () => {
+    it('signale la zone sélectionnée par son état, une coche et la couleur du thème, sans couleur en dur', () => {
         render(<VehicleInteractiveSVG selectedZones={['front']} onZoneClick={vi.fn()} />);
 
         const zoneButton = screen.getByRole('button', { name: 'Avant' });
-        expect(zoneButton.getAttribute('style')).toContain('var(--status-maintenance)');
+        const otherButton = screen.getByRole('button', { name: 'Arrière' });
+        expect(zoneButton.getAttribute('aria-pressed')).toBe('true');
+        expect(zoneButton.className).toContain('labelSelected');
+        expect(zoneButton.querySelector('.lucide-check')).toBeTruthy();
+        expect(zoneButton.getAttribute('style')).toBeNull();
+        expect(otherButton.getAttribute('aria-pressed')).toBe('false');
+        expect(otherButton.className).not.toContain('labelSelected');
     });
 });

@@ -1,12 +1,12 @@
-/* Scanner plein écran : interface sombre dans les deux thèmes (comme une app caméra) */
+/* Scanner plein écran : interface sombre dans les deux thèmes (comme une app caméra) : la classe `dark` posée sur la racine fournit les jetons. */
 .root {
     position: fixed;
     inset: 0;
     z-index: 2000;
     display: flex;
     flex-direction: column;
-    background: #0b0b0c;
-    color: #fff;
+    background: var(--fond-page);
+    color: var(--encre);
 }
 
 .topBar {
@@ -18,7 +18,7 @@
 }
 
 .title {
-    font-size: 0.95rem;
+    font-size: 15px;
     font-weight: 600;
 }
 
@@ -26,12 +26,12 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 40px;
-    height: 40px;
-    border: none;
-    border-radius: 50%;
-    background: rgba(255, 255, 255, 0.14);
-    color: #fff;
+    width: 44px;
+    height: 44px;
+    border: 1px solid var(--trait-fort);
+    border-radius: var(--radius-sm);
+    background: var(--fond);
+    color: var(--encre);
     cursor: pointer;
 }
 
@@ -77,7 +77,7 @@
     aspect-ratio: var(--ratio, 0.75);
     touch-action: none;
     user-select: none;
-    background: #000;
+    background: var(--fond);
 }
 
 /* Vue caméra : on garde la place du texte d'aide sous la vidéo */
@@ -109,8 +109,8 @@
 }
 
 .outline {
-    fill: rgba(220, 38, 38, 0.18);
-    stroke: var(--crf-red, #c0122c);
+    fill: color-mix(in srgb, var(--marqueur-jaune) 20%, transparent);
+    stroke: var(--marqueur-jaune);
     stroke-width: 3;
     stroke-linejoin: round;
 }
@@ -120,9 +120,9 @@
     width: 44px;
     height: 44px;
     transform: translate(-50%, -50%);
-    border: 3px solid #fff;
+    border: 3px solid var(--encre);
     border-radius: 50%;
-    background: rgba(192, 18, 44, 0.55);
+    background: color-mix(in srgb, var(--marqueur-jaune) 45%, transparent);
     touch-action: none;
     cursor: grab;
     padding: 0;
@@ -130,8 +130,8 @@
 
 .hintText {
     margin: 0;
-    font-size: 0.85rem;
-    color: rgba(255, 255, 255, 0.8);
+    font-size: 14px;
+    color: var(--encre);
     text-align: center;
 }
 
@@ -155,8 +155,9 @@
     display: flex;
     width: 100%;
     max-width: 360px;
-    border-radius: 999px;
-    background: rgba(255, 255, 255, 0.12);
+    gap: 4px;
+    border-radius: var(--radius-sm);
+    background: var(--puce);
     padding: 3px;
 }
 
@@ -164,28 +165,26 @@
 .modeActive {
     flex: 1 1 0;
     min-width: 0;
+    min-height: 44px;
     border: none;
-    border-radius: 999px;
+    border-radius: var(--radius-badge);
     padding: 8px 6px;
-    font-size: 0.8rem;
+    font-family: inherit;
+    font-size: 13px;
     white-space: nowrap;
     font-weight: 600;
-    color: #fff;
+    color: var(--encre);
     background: transparent;
     cursor: pointer;
 }
 
 .modeActive {
-    background: var(--crf-red, #c0122c);
+    background: var(--encre);
+    color: var(--fond);
 }
 
 .error {
     margin: 8px 12px 0;
-    padding: 10px 12px;
-    border-radius: 6px;
-    background: rgba(239, 68, 68, 0.2);
-    border: 1px solid rgba(239, 68, 68, 0.5);
-    font-size: 0.85rem;
 }
 
 .thumbs {
@@ -198,11 +197,11 @@
 .thumb {
     position: relative;
     flex: 0 0 auto;
-    width: 52px;
-    height: 68px;
-    border-radius: 4px;
+    width: 60px;
+    height: 78px;
+    border-radius: var(--radius-badge);
     overflow: hidden;
-    border: 1px solid rgba(255, 255, 255, 0.4);
+    border: 1px solid var(--trait-fort);
 }
 
 .thumb img {
@@ -211,21 +210,28 @@
     object-fit: cover;
 }
 
+/* La zone tactile (44 px) déborde la pastille visible. */
 .thumbRemove {
     position: absolute;
-    top: 2px;
-    right: 2px;
+    top: 0;
+    right: 0;
     display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 20px;
-    height: 20px;
-    padding: 0;
+    align-items: flex-start;
+    justify-content: flex-end;
+    width: 44px;
+    height: 44px;
+    padding: 2px;
     border: none;
-    border-radius: 50%;
-    background: rgba(0, 0, 0, 0.7);
-    color: #fff;
+    background: none;
+    color: var(--encre);
     cursor: pointer;
+}
+
+.thumbRemove svg {
+    box-sizing: content-box;
+    padding: 3px;
+    border-radius: 50%;
+    background: var(--fond);
 }
 
 .actions {
@@ -262,12 +268,13 @@
     min-height: 44px;
     max-width: 100%;
     padding: 6px 8px;
-    border: 1px solid rgba(255, 255, 255, 0.35);
-    border-radius: 8px;
+    border: 1px solid var(--trait-fort);
+    border-radius: var(--radius-sm);
     background: transparent;
-    color: #fff;
-    font-size: 0.7rem;
-    line-height: 1.15;
+    color: var(--encre);
+    font-family: inherit;
+    font-size: 12px;
+    line-height: 16px;
     text-align: center;
     cursor: pointer;
 }
@@ -279,15 +286,16 @@
     justify-content: center;
     width: 68px;
     height: 68px;
-    border: 4px solid #fff;
+    border: 4px solid var(--encre);
     border-radius: 50%;
-    background: var(--crf-red, #c0122c);
-    color: #fff;
+    background: var(--rouge);
+    color: var(--sur-rouge);
     cursor: pointer;
 }
 
 .shutter:disabled {
-    opacity: 0.4;
+    background: var(--puce);
+    color: var(--gris);
     cursor: not-allowed;
 }
 
@@ -304,15 +312,18 @@
 
 .fallbackTitle {
     margin: 0;
-    font-size: 1.1rem;
-    font-weight: 700;
+    font-family: var(--police-section);
+    font-size: 20px;
+    line-height: 26px;
+    font-weight: 400;
 }
 
 .fallbackText {
     margin: 0;
     max-width: 320px;
-    font-size: 0.9rem;
-    color: rgba(255, 255, 255, 0.75);
+    font-size: 14px;
+    line-height: 20px;
+    color: var(--gris);
 }
 
 .spin {

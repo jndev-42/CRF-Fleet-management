@@ -25,6 +25,11 @@ Marks a user's papers as validated (only CHVL/CHVPSP drivers are subject to the 
 - Clears invalidation process start date (resets any prior expiry timer), which stops the reminders
 - The driver is notified (N32, `notifyPapersValidated`: in-app, push, mail), except when already validated today, not a driver, or INACTIF / GUEST. A failed send never fails the validation
 
+**DELETE** — revokes the validation of a driver's papers (same roles as PATCH, never on oneself): `papiers_valides` 0, `last_validation` and `validated_by` NULL, `start_date_invalidation_process` today, so the usual 14-day grace starts. Returns `{ success, start_date_invalidation_process, blockDate }`.
+- Outside SUPER_ADMIN the target must be a member of the active UL; unlike PATCH, an account with no UL → **404**
+- **409** when the target is not a driver, or when papers are not marked valid: revoking during a grace period or a block would restart it. The condition is in the UPDATE itself
+- The driver is notified at once (N42, `notifyPapersRevoked`), which stands in for N29: the daily check silences N29 for a cycle it did not start
+
 ## Dependencies
 
 ### Internal
