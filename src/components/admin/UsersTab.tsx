@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { Search, UserPlus } from 'lucide-react';
-import UsersTable from './UsersTable';
+import UsersTable, { DEFAULT_USERS_PAGE_SIZE, type UsersPageSize } from './UsersTable';
 import AddUserModal from './modals/AddUserModal';
 import DeleteUserModal from './modals/DeleteUserModal';
 import ManageUserULsModal from './modals/ManageUserULsModal';
@@ -52,7 +52,7 @@ export default function UsersTab({
     const [searchQuery, setSearchQuery] = useState('');
     const [requestedScope, setRequestedScope] = useState<UserScope>('all');
     const [requestedPage, setCurrentPage] = useState(1);
-    const usersPerPage = 6;
+    const [pageSize, setPageSize] = useState<UsersPageSize>(DEFAULT_USERS_PAGE_SIZE);
     const [showAddModal, setShowAddModal] = useState(false);
     const [userToDelete, setUserToDelete] = useState<{ email: string; name: string | null } | null>(null);
     const [userToRevoke, setUserToRevoke] = useState<User | null>(null);
@@ -110,11 +110,11 @@ export default function UsersTab({
         );
     });
 
-    const totalPages = Math.ceil(filteredUsers.length / usersPerPage) || 1;
+    const totalPages = Math.ceil(filteredUsers.length / pageSize) || 1;
     // Un rattachement peut vider la dernière page d'un filtre.
     const currentPage = Math.min(requestedPage, totalPages);
-    const indexOfLastUser = currentPage * usersPerPage;
-    const indexOfFirstUser = indexOfLastUser - usersPerPage;
+    const indexOfLastUser = currentPage * pageSize;
+    const indexOfFirstUser = indexOfLastUser - pageSize;
     const currentUsers = filteredUsers.slice(indexOfFirstUser, indexOfLastUser);
 
     function handleSearch(value: string) {
@@ -124,6 +124,11 @@ export default function UsersTab({
 
     function handleScope(value: UserScope) {
         setRequestedScope(value);
+        setCurrentPage(1);
+    }
+
+    function handlePageSizeChange(nextPageSize: UsersPageSize) {
+        setPageSize(nextPageSize);
         setCurrentPage(1);
     }
 
@@ -184,6 +189,8 @@ export default function UsersTab({
                 rangeStart={currentUsers.length > 0 ? indexOfFirstUser + 1 : 0}
                 rangeEnd={Math.min(indexOfLastUser, filteredUsers.length)}
                 totalCount={filteredUsers.length}
+                pageSize={pageSize}
+                onPageSizeChange={handlePageSizeChange}
                 onPageChange={setCurrentPage}
                 isAdmin={isAdmin}
                 isReadOnly={isReadOnly}

@@ -1,6 +1,6 @@
 import { render, screen, fireEvent } from '@testing-library/react';
 import { describe, it, expect, vi } from 'vitest';
-import UsersTable from '@/components/admin/UsersTable';
+import UsersTable, { DEFAULT_USERS_PAGE_SIZE, USERS_PAGE_SIZE_OPTIONS } from '@/components/admin/UsersTable';
 import type { User, ULEntry } from '@/components/admin/types';
 
 const baseUser: User = {
@@ -25,6 +25,8 @@ function baseProps(overrides: Partial<Parameters<typeof UsersTable>[0]> = {}) {
         rangeStart: 1,
         rangeEnd: 1,
         totalCount: 1,
+        pageSize: DEFAULT_USERS_PAGE_SIZE,
+        onPageSizeChange: vi.fn(),
         onPageChange: vi.fn(),
         isAdmin: true,
         isReadOnly: false,
@@ -148,5 +150,45 @@ describe('UsersTable', () => {
         const onImpersonate = vi.fn();
         render(<UsersTable {...baseProps({ originalUserEmail: 'jeannoel.durand@croix-rouge.fr', onImpersonate })} />);
         expect(screen.getByTitle('Incarner Jean Dupont')).toBeTruthy();
+    });
+
+    describe('sélecteur de taille de page', () => {
+        it('propose exactement les options 5, 10, 15, 20 et 50 avec la valeur courante sélectionnée', () => {
+            render(<UsersTable {...baseProps({ pageSize: 15 })} />);
+            const select = screen.getByLabelText('Lignes par page') as HTMLSelectElement;
+            const options = Array.from(select.options).map(option => Number(option.value));
+            expect(options).toEqual([...USERS_PAGE_SIZE_OPTIONS]);
+            expect(select.value).toBe('15');
+        });
+
+        it('appelle onPageSizeChange avec la valeur numérique sélectionnée', () => {
+            const onPageSizeChange = vi.fn();
+            render(<UsersTable {...baseProps({ pageSize: 10, onPageSizeChange })} />);
+            fireEvent.change(screen.getByLabelText('Lignes par page'), { target: { value: '20' } });
+            expect(onPageSizeChange).toHaveBeenCalledWith(20);
+        });
+
+        it('reste présent et actif en lecture seule et lorsque la liste est vide', () => {
+            const onPageSizeChange = vi.fn();
+            render(
+                <UsersTable
+                    {...baseProps({
+                        users: [],
+                        rangeStart: 0,
+                        rangeEnd: 0,
+                        totalCount: 0,
+                        pageSize: 20,
+                        isAdmin: false,
+                        isReadOnly: true,
+                        onPageSizeChange,
+                    })}
+                />
+            );
+            const select = screen.getByLabelText('Lignes par page') as HTMLSelectElement;
+            expect(select.disabled).toBe(false);
+            expect(select.value).toBe('20');
+            fireEvent.change(select, { target: { value: '50' } });
+            expect(onPageSizeChange).toHaveBeenCalledWith(50);
+        });
     });
 });
