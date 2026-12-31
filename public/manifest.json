@@ -4,8 +4,8 @@
     "description": "Martine - Application de compte rendus véhicules et missions pour la Croix-Rouge Française, Unité Locale de Paris 18.",
     "start_url": "/",
     "display": "standalone",
-    "background_color": "#0f1117",
-    "theme_color": "#c70000",
+    "background_color": "#0f0f11",
+    "theme_color": "#19191c",
     "orientation": "portrait",
     "lang": "fr",
     "icons": [

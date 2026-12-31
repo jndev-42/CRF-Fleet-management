@@ -11,7 +11,7 @@ import { usePush } from '@/components/PushProvider';
 import { useNotifications, type AppNotification } from '@/components/useNotifications';
 
 // Même point de rupture que le reste de l'appli : en dessous, la cloche est dans le menu hamburger.
-const MOBILE_QUERY = '(max-width: 768px)';
+const MOBILE_QUERY = '(max-width: 1180px)';
 
 function subscribeToViewport(onChange: () => void) {
     const media = window.matchMedia(MOBILE_QUERY);
