@@ -6,8 +6,8 @@
 .skipBox {
     padding: 12px;
     border-radius: var(--rayon-s, 8px);
-    border: 1px solid var(--bordure);
-    background: var(--fond-secondaire, var(--fond));
+    border: 1px solid var(--trait);
+    background: var(--fond-sourd);
     display: grid;
     gap: 10px;
 }
@@ -29,8 +29,8 @@
 .itemCard {
     padding: 10px 12px;
     border-radius: var(--rayon-s, 8px);
-    border: 1px solid var(--bordure);
-    background: var(--fond-carte, var(--fond));
+    border: 1px solid var(--trait);
+    background: var(--fond-sourd);
     display: grid;
     gap: 8px;
 }
@@ -53,7 +53,7 @@
     gap: 6px;
     padding: 6px 10px;
     border-radius: var(--rayon-s, 8px);
-    border: 1px solid var(--bordure);
+    border: 1px solid var(--trait);
     background: var(--fond);
     color: var(--encre);
     font-size: 13px;

@@ -5,6 +5,7 @@ import styles from '../qr.module.css';
 export default function QRActions({
     vehicle,
     canCheckIn,
+    canPerformMechanicalCheck,
     licenseBlocked = false,
     onCheckOut,
     onCheckIn,
@@ -13,6 +14,8 @@ export default function QRActions({
 }: {
     vehicle: QRVehicle;
     canCheckIn: boolean | null;
+    /** Conducteur, second conducteur ou gestionnaire véhicule (peut effectuer la vérification mécanique en cours de sortie). */
+    canPerformMechanicalCheck?: boolean;
     /** Papiers bloqués : l'emprunt est refusé (le serveur répond 403 de toute façon). */
     licenseBlocked?: boolean;
     onCheckOut: () => void;
@@ -20,6 +23,7 @@ export default function QRActions({
     onMechanicalCheck?: () => void;
     onDeclareIncident: () => void;
 }) {
+    const canMechanical = canPerformMechanicalCheck ?? Boolean(canCheckIn);
     const mechanicalCheckDone = vehicle.activeTrip?.mechanicalCheck?.status === 'COMPLETED';
     const mechanicalCheckDue = vehicle.mechanicalCheckStatus?.due === true && !mechanicalCheckDone;
     return (
@@ -46,7 +50,7 @@ export default function QRActions({
                 </div>
             )}
 
-            {vehicle.status === 'IN_USE' && canCheckIn && (
+            {vehicle.status === 'IN_USE' && canMechanical && (
                 <>
                     {mechanicalCheckDue && onMechanicalCheck && (
                         <button className="btn btn-secondary btn-lg" onClick={onMechanicalCheck}>
@@ -60,11 +64,14 @@ export default function QRActions({
                             <span>Vérification mécanique mensuelle effectuée pour cette sortie.</span>
                         </div>
                     )}
-                    <button className="btn btn-primary btn-lg" onClick={onCheckIn}>
-                        <CircleCheck size={18} aria-hidden="true" />
-                        Rendre ce véhicule
-                    </button>
                 </>
+            )}
+
+            {vehicle.status === 'IN_USE' && canCheckIn && (
+                <button className="btn btn-primary btn-lg" onClick={onCheckIn}>
+                    <CircleCheck size={18} aria-hidden="true" />
+                    Rendre ce véhicule
+                </button>
             )}
 
             {vehicle.status === 'IN_USE' && !canCheckIn && (

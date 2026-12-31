@@ -12,6 +12,7 @@ import VehicleInfoCard from './VehicleInfoCard';
 import VehicleDocumentsCard from '@/components/vehicle/VehicleDocumentsCard';
 import QRActions from './QRActions';
 import { useLicenseBlocked } from './useLicenseBlocked';
+import { canManageVehicles } from '@/lib/roles';
 import { vehiclePhotoUrl } from '@/lib/vehiclePhoto';
 import { QrAccessError, QrDone, QrLoading, QrScopeNotice, QrScreen } from '../QrScreen';
 import type { QRVehicle } from './types';
@@ -79,6 +80,9 @@ export default function QRVehiclePage() {
         activeTrip.driverId === currentUserId ||
         activeTrip.secondDriverId === currentUserId
     );
+    const canPerformMechanicalCheck = !!activeTrip && (
+        canCheckIn || canManageVehicles(session?.user?.roles || [])
+    );
 
     // ── Render ────────────────────────────────────────────────────────────────
 
@@ -130,6 +134,7 @@ export default function QRVehiclePage() {
                         <QRActions
                             vehicle={vehicle}
                             canCheckIn={canCheckIn}
+                            canPerformMechanicalCheck={canPerformMechanicalCheck}
                             licenseBlocked={licenseBlocked}
                             onCheckOut={() => setStep('checkout')}
                             onCheckIn={() => setStep('checkin')}

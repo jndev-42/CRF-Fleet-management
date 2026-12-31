@@ -21,6 +21,7 @@ import { parisDay } from '@/lib/maintenanceUtils';
 import { checkInMechanicalCheckSchema, type MechanicalCheckRecord } from '@/lib/mechanicalCheck';
 import {
     MechanicalCheckAlreadyCompletedError,
+    hasCompletedMechanicalCheckForTrip,
     insertMechanicalCheck,
     isMechanicalCheckDue,
     sendMechanicalCheckNotification,
@@ -193,9 +194,14 @@ async function postHandler(
             }
         }
 
-        // Vérification mécanique mensuelle : si due au moment du retour, obligatoire (complétée ou esquivée avec motif).
+        // Vérification mécanique mensuelle : si due au moment du retour et pas déjà complétée sur cette sortie
+        // (cas d'une sortie à cheval sur un changement de mois), obligatoire (complétée ou esquivée avec motif).
         const mechanicalCheckEnabled = Number(vehicle.mechanicalCheckEnabled ?? 0) === 1;
-        const mechanicalCheckDue = await isMechanicalCheckDue(db, vehicleId, mechanicalCheckEnabled);
+        const alreadyCompletedForTrip = mechanicalCheckEnabled
+            ? await hasCompletedMechanicalCheckForTrip(db, String(trip.id))
+            : false;
+        const mechanicalCheckDue = !alreadyCompletedForTrip
+            && await isMechanicalCheckDue(db, vehicleId, mechanicalCheckEnabled);
         if (mechanicalCheckDue && !data.mechanicalCheck) {
             return NextResponse.json(
                 { error: 'La vérification mécanique mensuelle est attendue au retour (complétez-la ou indiquez un motif).' },

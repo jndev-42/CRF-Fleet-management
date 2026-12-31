@@ -58,6 +58,23 @@ export async function isMechanicalCheckDue(
     return res.rows.length === 0;
 }
 
+/**
+ * Retourne `true` si la sortie possède déjà une vérification mécanique `COMPLETED`
+ * (ex. réalisée au départ ou en cours de sortie avant un changement de mois).
+ */
+export async function hasCompletedMechanicalCheckForTrip(
+    client: SqlExecutor,
+    tripId: string,
+): Promise<boolean> {
+    const res = await client.execute({
+        sql: `SELECT 1 FROM "VehicleMechanicalCheck"
+              WHERE tripId = ? AND status = 'COMPLETED'
+              LIMIT 1`,
+        args: [tripId],
+    });
+    return res.rows.length > 0;
+}
+
 /** Statut mensuel et compteurs pour la carte véhicule, le formulaire d'emprunt et le QR. */
 export async function getVehicleMechanicalCheckStatus(
     vehicleId: string,

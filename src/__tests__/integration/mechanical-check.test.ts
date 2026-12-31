@@ -367,6 +367,88 @@ describe('Vérification mécanique mensuelle — intégration API', () => {
         expect(afterVehDel.rows).toHaveLength(0);
     });
 
+    it('refuse en 403 un compte INACTIF sur GET et POST /api/vehicles/[id]/mechanical-checks même dans la même UL et conducteur actif', async () => {
+        await seedUser({ id: 'inactif-1', email: 'inactif@test.com', name: 'Ex Chauffeur' });
+        await seedUserRole('inactif-1', 'INACTIF');
+        await seedVehicle({ id: 'v-inactif', name: 'VL-INACTIF', status: 'IN_USE', ulId: 'ul-paris-18', mechanicalCheckEnabled: 1 });
+        await seedTrip({ id: 't-inactif', vehicleId: 'v-inactif', driverId: 'inactif-1', mileageOut: 1000 });
+
+        mockSession({ id: 'inactif-1', email: 'inactif@test.com', name: 'Ex Chauffeur', roles: ['INACTIF', 'CHVL'], ulId: 'ul-paris-18' });
+
+        const getRes = await listMechanicalChecks(
+            new Request('http://localhost/api/vehicles/VL-INACTIF/mechanical-checks'),
+            { params: Promise.resolve({ id: 'VL-INACTIF' }) },
+        );
+        expect(getRes.status).toBe(403);
+
+        const postRes = await postMechanicalCheck(
+            new Request('http://localhost/api/vehicles/VL-INACTIF/mechanical-checks', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ items: allOkItems() }),
+            }),
+            { params: Promise.resolve({ id: 'VL-INACTIF' }) },
+        );
+        expect(postRes.status).toBe(403);
+        expect(sendPushNotificationMock).not.toHaveBeenCalled();
+    });
+
+    it('autorise le retour (fiche et QR) sans nouvelle vérification si la sortie a déjà été vérifiée le mois précédent', async () => {
+        await seedUser({ id: 'drv-cross', email: 'cross@test.com', name: 'Chauffeur Nuit' });
+        await seedUserRole('drv-cross', 'CHVL');
+        mockSession({ id: 'drv-cross', email: 'cross@test.com', name: 'Chauffeur Nuit', roles: ['CHVL'], ulId: 'ul-paris-18' });
+
+        // 1. Retour fiche véhicule (PATCH /api/trips/[id]/checkin)
+        await seedVehicle({ id: 'v-cross-1', name: 'VL-CROSS-1', status: 'IN_USE', ulId: 'ul-paris-18', mechanicalCheckEnabled: 1 });
+        await seedTrip({ id: 't-cross-1', vehicleId: 'v-cross-1', driverId: 'drv-cross', mileageOut: 10000 });
+        await db.execute({
+            sql: `INSERT INTO "VehicleMechanicalCheck"
+                  (id, vehicleId, tripId, month, status, stage, performedById, performedByName, performedAt, items, hasIssues, hasUnresolvedIssues, createdAt)
+                  VALUES ('c-cross-1', 'v-cross-1', 't-cross-1', '2025-01', 'COMPLETED', 'CHECKOUT', 'drv-cross', 'Chauffeur Nuit', '2025-01-31T22:55:00.000Z', '[]', 0, 0, '2025-01-31T22:55:00.000Z')`,
+            args: [],
+        });
+
+        const ficheRes = await checkInTrip(
+            new Request('http://localhost/api/trips/t-cross-1/checkin', {
+                method: 'PATCH',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    mileageIn: 10025,
+                    fuelIn: 75,
+                    conditionIn: 'RAS',
+                    cleanlinessIn: 'CLEAN',
+                }),
+            }),
+            { params: Promise.resolve({ id: 't-cross-1' }) },
+        );
+        expect(ficheRes.status).toBe(200);
+
+        // 2. Retour QR (POST /api/qr/[token]/checkin)
+        await seedVehicle({ id: 'v-cross-2', name: 'VL-CROSS-2', status: 'IN_USE', ulId: 'ul-paris-18', qrToken: 'qr-cross-2', mechanicalCheckEnabled: 1 });
+        await seedTrip({ id: 't-cross-2', vehicleId: 'v-cross-2', driverId: 'drv-cross', mileageOut: 20000 });
+        await db.execute({
+            sql: `INSERT INTO "VehicleMechanicalCheck"
+                  (id, vehicleId, tripId, month, status, stage, performedById, performedByName, performedAt, items, hasIssues, hasUnresolvedIssues, createdAt)
+                  VALUES ('c-cross-2', 'v-cross-2', 't-cross-2', '2025-01', 'COMPLETED', 'DURING_TRIP', 'drv-cross', 'Chauffeur Nuit', '2025-01-31T22:58:00.000Z', '[]', 0, 0, '2025-01-31T22:58:00.000Z')`,
+            args: [],
+        });
+
+        const qrRes = await qrCheckIn(
+            new Request('http://localhost/api/qr/qr-cross-2/checkin', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    mileageIn: 20030,
+                    fuelIn: 70,
+                    conditionIn: 'RAS',
+                    cleanlinessIn: 'CLEAN',
+                }),
+            }),
+            { params: Promise.resolve({ token: 'qr-cross-2' }) },
+        );
+        expect(qrRes.status).toBe(200);
+    });
+
     it('exécute scripts/add-vehicle-mechanical-check.ts en dry-run puis --apply de manière idempotente', async () => {
         const dir = mkdtempSync(join(tmpdir(), 'mech-mig-'));
         const file = join(dir, 'mig.db');

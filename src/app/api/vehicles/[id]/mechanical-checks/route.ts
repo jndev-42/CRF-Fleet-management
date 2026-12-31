@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { db } from '@/lib/db';
 import { auth } from '@/auth';
-import { canManageVehicles } from '@/lib/roles';
+import { canManageVehicles, isInactive } from '@/lib/roles';
 import { unauthorizedResponse, forbiddenResponse, isOutsideVehicleAccess } from '@/lib/apiAuth';
 import { isOutsideUlForRead } from '@/lib/dt/readScope';
 import { withAudit } from '@/lib/audit/log';
@@ -37,6 +37,10 @@ export async function GET(
         if (!session?.user) {
             return unauthorizedResponse();
         }
+        const userRoles = session.user.roles || [];
+        if (isInactive(userRoles)) {
+            return forbiddenResponse('Compte inactif — accès refusé');
+        }
 
         const { id } = await params;
         const vehicle = await findVehicle(id);
@@ -45,7 +49,7 @@ export async function GET(
         }
 
         if (await isOutsideUlForRead(
-            session.user.roles || [],
+            userRoles,
             session.user.ulId,
             vehicle.ulId,
             session.user.dtUlIds,
@@ -75,6 +79,10 @@ async function postHandler(
         if (!userId) {
             return unauthorizedResponse();
         }
+        const userRoles = session.user.roles || [];
+        if (isInactive(userRoles)) {
+            return forbiddenResponse('Compte inactif — accès refusé');
+        }
 
         const { id } = await params;
         const body = await request.json();
@@ -85,7 +93,6 @@ async function postHandler(
             return NextResponse.json({ error: 'Véhicule non trouvé' }, { status: 404 });
         }
 
-        const userRoles = session.user.roles || [];
         const activeTripRes = await db.execute({
             sql: `SELECT id, driverId, secondDriverId
                   FROM Trip

@@ -41,8 +41,8 @@
     gap: 6px 12px;
     padding: 6px 10px;
     border-radius: var(--rayon-s, 8px);
-    border: 1px solid var(--bordure);
-    background: var(--fond-carte, var(--fond));
+    border: 1px solid var(--trait);
+    background: var(--fond-sourd);
     font-size: 13px;
 }
 

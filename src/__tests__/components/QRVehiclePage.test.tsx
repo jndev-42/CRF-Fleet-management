@@ -11,8 +11,10 @@ vi.mock('next/navigation', () => ({
     useRouter: () => mockRouter,
 }));
 
+let mockSessionUser: { id: string; name: string; roles?: string[] } = { id: 'u-1', name: 'Test User' };
+
 vi.mock('next-auth/react', () => ({
-    useSession: () => ({ data: { user: { id: 'u-1', name: 'Test User' } } }),
+    useSession: () => ({ data: { user: mockSessionUser } }),
 }));
 
 vi.mock('next/image', () => ({
@@ -48,6 +50,7 @@ function mockVehicle(overrides: Record<string, unknown> = {}) {
 }
 
 afterEach(() => {
+    mockSessionUser = { id: 'u-1', name: 'Test User' };
     vi.restoreAllMocks();
 });
 
@@ -121,5 +124,50 @@ describe('QRVehiclePage — papiers de conduite', () => {
         const button = await screen.findByRole('button', { name: /Emprunter ce véhicule/ });
         expect((button as HTMLButtonElement).disabled).toBe(false);
         expect(screen.queryByRole('alert')).toBeNull();
+    });
+});
+
+describe('QRVehiclePage — vérification mécanique en cours de sortie', () => {
+    const IN_USE_VEHICLE = {
+        status: 'IN_USE',
+        activeTrip: {
+            id: 'trip-1',
+            driverId: 'other-driver',
+            secondDriverId: null,
+            driverName: 'Autre Chauffeur',
+            checkOutAt: '2026-12-31T10:00:00.000Z',
+            mileageOut: 12000,
+            fuelOut: 80,
+            missionType: 'Autre',
+            mechanicalCheck: null,
+        },
+        mechanicalCheckStatus: {
+            enabled: true,
+            month: '2026-12',
+            due: true,
+            completedAt: null,
+            hasIssues: false,
+            hasUnresolvedIssues: false,
+            totalCount: 0,
+        },
+    };
+
+    it('affiche le bouton « Vérification mécanique » pour un gestionnaire non conducteur sans afficher « Rendre ce véhicule »', async () => {
+        mockSessionUser = { id: 'mgr-1', name: 'Resp Véhicule', roles: ['RESP_VEHICULE'] };
+        mockVehicle(IN_USE_VEHICLE);
+        render(<QRVehiclePage />);
+
+        expect(await screen.findByRole('button', { name: /Vérification mécanique/ })).toBeTruthy();
+        expect(screen.queryByRole('button', { name: /Rendre ce véhicule/ })).toBeNull();
+    });
+
+    it('masque le bouton « Vérification mécanique » pour un tiers non gestionnaire et non conducteur', async () => {
+        mockSessionUser = { id: 'other-chvl', name: 'Autre CHVL', roles: ['CHVL'] };
+        mockVehicle(IN_USE_VEHICLE);
+        render(<QRVehiclePage />);
+
+        expect(await screen.findByText('VPSP 182')).toBeTruthy();
+        expect(screen.queryByRole('button', { name: /Vérification mécanique/ })).toBeNull();
+        expect(screen.queryByRole('button', { name: /Rendre ce véhicule/ })).toBeNull();
     });
 });
