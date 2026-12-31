@@ -78,3 +78,27 @@ describe('ExpensesTable — actions de validation par ligne', () => {
         expect(screen.getByTitle('Valider')).toBeTruthy();
     });
 });
+
+describe('ExpensesTable — étape et tri', () => {
+    it.each([
+        ['brouillon', 'Brouillon', 'neutre'],
+        ['soumis', 'Soumis', 'attente'],
+        ['valide_respo', 'Validée par le responsable', 'succes'],
+        ['en_attente_paiement', 'En attente de paiement', 'attente'],
+        ['traité', 'Traitée', 'succes'],
+        ['refusé', 'Refusé', 'danger'],
+    ] as const)('étape « %s » : une icône, un mot et le ton attendu', (status, label, tone) => {
+        renderTable(makeReport({ status }), ['CHVL']);
+        const badge = screen.getByText(label);
+        expect(badge.className).toContain(tone);
+        expect(badge.querySelector('svg')).toBeTruthy();
+    });
+
+    it('le tri est annoncé et s\'inverse au clic', () => {
+        renderTable(makeReport(), ['CHVL']);
+        const header = () => screen.getByRole('columnheader', { name: 'Date' });
+        expect(header().getAttribute('aria-sort')).toBe('descending');
+        fireEvent.click(screen.getByRole('button', { name: 'Date' }));
+        expect(header().getAttribute('aria-sort')).toBe('ascending');
+    });
+});

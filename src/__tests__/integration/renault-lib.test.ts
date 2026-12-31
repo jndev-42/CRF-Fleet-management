@@ -5,7 +5,7 @@
  * `credentialId`) et pour la résolution du contexte de connexion ; `fetch`
  * mocké (API Gigya/Kamereon externe).
  *
- * ⚠️ Ce fichier atteste aussi que la lib ne lit **plus aucun identifiant dans
+ * ATTENTION : Ce fichier atteste aussi que la lib ne lit **plus aucun identifiant dans
  * l'environnement** : `RENAULT_MAIL` et `RENAULT_PASS` sont explicitement
  * supprimés avant chaque cas, y compris le happy path.
  */

@@ -1,8 +1,11 @@
 import { useState } from 'react';
+import { CircleCheck, Pencil, Route, UserRoundPlus } from 'lucide-react';
+import { DesinfectionIcon } from '@/components/icons';
 import { canManageVehicles } from '@/lib/roles';
 import UserCombobox from '@/components/ui/UserCombobox';
 import { formatDate } from './utils';
 import type { Trip } from './types';
+import styles from './banners.module.css';
 
 interface ActiveTripBannerProps {
     activeTrip: Trip;
@@ -69,96 +72,76 @@ export default function ActiveTripBanner({
         }
     }
 
+    const canManage = canManageVehicles(userRoles);
+    const showDesinf = activeTrip.missionType === 'Désinfection' && canManage;
+    const showSecondDriver = !activeTrip.secondDriverName && (currentUserEmail === activeTrip.driverEmail || canManage);
+    const drivers = [activeTrip.driverName, activeTrip.secondDriverName].filter(Boolean).join(' & ');
+
     return (
-        <div
-            role="status"
-            aria-live="polite"
-            style={{
-                background: 'var(--status-inuse-bg)',
-                border: '1px solid var(--status-inuse)',
-                borderRadius: 'var(--radius-md)',
-                padding: '16px 20px',
-                marginBottom: 24,
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                flexWrap: 'wrap',
-                gap: 12,
-            }}
-        >
-            <div>
-                <div style={{ fontWeight: 700, color: 'var(--status-inuse)', marginBottom: 2 }}>
-                    🧑‍✈️ En mission avec {activeTrip.driverName} {activeTrip.secondDriverName && ` & ${activeTrip.secondDriverName}`}
-                </div>
-                <div style={{ fontSize: 13, color: 'var(--text-secondary)' }}>
-                    Depuis le {formatDate(activeTrip.checkOutAt)}
-                    {' — '}{activeTrip.missionType}
-                    {activeTrip.missionName && ` : ${activeTrip.missionName}`}
-                </div>
+        <div role="status" aria-live="polite" className={`alerte attente ${styles.banner}`}>
+            <Route size={20} aria-hidden="true" />
+            <div className={styles.content}>
+                <div className={styles.text}>
+                    <div className={styles.title}>{`En mission avec ${drivers}`}</div>
+                    <div className={styles.meta}>
+                        Depuis le {formatDate(activeTrip.checkOutAt)}
+                        {' — '}{activeTrip.missionType}
+                        {activeTrip.missionName && ` : ${activeTrip.missionName}`}
+                    </div>
 
-                {activeTrip.missionType === 'Désinfection' && canManageVehicles(userRoles) && (
-                    <div style={{ marginTop: 12 }}>
-                        <button
-                            className="btn btn-secondary"
-                            style={{ fontSize: 13, padding: '4px 10px', display: 'flex', alignItems: 'center', gap: 6, borderColor: 'rgba(16, 185, 129, 0.4)', color: 'var(--status-available)' }}
-                            onClick={onShowDesinfPre}
-                        >
-                            🧴 {activeTrip.desinfResponsable ? '✅ Infos désinf. saisies' : 'Saisir infos désinf.'}
-                        </button>
-                    </div>
-                )}
-
-                {!activeTrip.secondDriverName && (currentUserEmail === activeTrip.driverEmail || canManageVehicles(userRoles)) && (
-                    <div style={{ marginTop: 12 }}>
-                        {!showAddSecondDriver ? (
-                            <button
-                                className="btn btn-secondary"
-                                style={{ fontSize: 13, padding: '4px 10px', display: 'flex', alignItems: 'center', gap: 6 }}
-                                onClick={() => setShowAddSecondDriver(true)}
-                            >
-                                ➕ Ajouter 2nd cond.
-                            </button>
-                        ) : (
-                            <form onSubmit={handleAddSecondDriver} style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-                                <div style={{ width: 220 }}>
-                                    <UserCombobox
-                                        users={users}
-                                        value={secondDriverId}
-                                        onChange={setSecondDriverId}
-                                        hideDefault
-                                        emptyLabel="Sélectionner un utilisateur..."
-                                    />
-                                </div>
-                                <button type="submit" className="btn btn-primary" style={{ fontSize: 13, padding: '6px 12px' }} disabled={submittingSecondDriver || !secondDriverId}>
-                                    {submittingSecondDriver ? '...' : 'Valider'}
+                    {(showDesinf || showSecondDriver || canManage) && (
+                        <div className={styles.actions}>
+                            {showDesinf && (
+                                <button className="btn btn-secondary btn-sm" onClick={onShowDesinfPre}>
+                                    {activeTrip.desinfResponsable
+                                        ? <CircleCheck size={16} aria-hidden="true" />
+                                        : <DesinfectionIcon size={16} aria-hidden="true" />}
+                                    {activeTrip.desinfResponsable ? 'Infos désinf. saisies' : 'Saisir infos désinf.'}
                                 </button>
-                                <button type="button" className="btn btn-secondary" style={{ fontSize: 13, padding: '6px 12px' }} onClick={() => setShowAddSecondDriver(false)}>
-                                    Annuler
+                            )}
+                            {showSecondDriver && (!showAddSecondDriver ? (
+                                <button className="btn btn-secondary btn-sm" onClick={() => setShowAddSecondDriver(true)}>
+                                    <UserRoundPlus size={16} aria-hidden="true" />
+                                    Ajouter 2nd cond.
                                 </button>
-                            </form>
-                        )}
-                    </div>
-                )}
-                {canManageVehicles(userRoles) && (
-                    <div style={{ marginTop: 12 }}>
-                        <button
-                            className="btn btn-secondary"
-                            style={{ fontSize: 13, padding: '4px 10px', display: 'flex', alignItems: 'center', gap: 6, borderColor: 'rgba(59, 130, 246, 0.4)', color: '#2563EB' }}
-                            onClick={() => onEditCheckOut(activeTrip)}
-                        >
-                            ✏️ Modifier la prise
-                        </button>
-                    </div>
-                )}
+                            ) : (
+                                <form onSubmit={handleAddSecondDriver} className={styles.driverForm}>
+                                    <div className={styles.driverPicker}>
+                                        <UserCombobox
+                                            users={users}
+                                            value={secondDriverId}
+                                            onChange={setSecondDriverId}
+                                            hideDefault
+                                            emptyLabel="Sélectionner un utilisateur..."
+                                        />
+                                    </div>
+                                    <button type="submit" className="btn btn-success btn-sm" disabled={submittingSecondDriver || !secondDriverId}>
+                                        {submittingSecondDriver ? '...' : 'Valider'}
+                                    </button>
+                                    <button type="button" className="btn btn-secondary btn-sm" onClick={() => setShowAddSecondDriver(false)}>
+                                        Annuler
+                                    </button>
+                                </form>
+                            ))}
+                            {canManage && (
+                                <button className="btn btn-secondary btn-sm" onClick={() => onEditCheckOut(activeTrip)}>
+                                    <Pencil size={16} aria-hidden="true" />
+                                    Modifier la prise
+                                </button>
+                            )}
+                        </div>
+                    )}
+                </div>
+                <button
+                    className={`btn btn-success ${!canCheckIn ? 'disabled' : ''}`}
+                    onClick={() => { if (canCheckIn) onCheckIn(); }}
+                    disabled={!canCheckIn}
+                    title={!canCheckIn ? "Seul l'emprunteur ou un admin peut rendre ce véhicule" : ""}
+                >
+                    <CircleCheck size={16} aria-hidden="true" />
+                    Rendre
+                </button>
             </div>
-            <button
-                className={`btn btn-success ${!canCheckIn ? 'disabled' : ''}`}
-                onClick={() => { if (canCheckIn) onCheckIn(); }}
-                disabled={!canCheckIn}
-                title={!canCheckIn ? "Seul l'emprunteur ou un admin peut rendre ce véhicule" : ""}
-            >
-                ✅ Rendre
-            </button>
         </div>
     );
 }

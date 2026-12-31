@@ -1,7 +1,7 @@
 /**
  * Budgets analytiques des notes de frais — définitions partagées.
  *
- * ⚠️ Contrainte dure : ce module n'importe AUCUN alias `@/…`.
+ * ATTENTION : Contrainte dure : ce module n'importe AUCUN alias `@/…`.
  * Il est consommé à la fois par l'application (`@/lib/expenses/budgets`) et par
  * des scripts exécutés hors du bundler Next (`scripts/add-expense-budgets.ts`,
  * `scripts/setup-dev.ts`) qui l'importent par chemin relatif. Un import `@/`

@@ -307,7 +307,7 @@ export function formatBarLabels(event: CalendarEvent): {
     if (event.isOngoing) {
       const fullRange = `depuis le ${formatShortDateTime(event.startTime)} (en cours)`;
       return {
-        primaryLabel: '⏳ En cours',
+        primaryLabel: 'En cours',
         secondaryLabel: drivers,
         title: `${trip.vehicleName} · Emprunt en cours — ${drivers} (${fullRange})`,
         ariaLabel: `${trip.vehicleName}, Emprunt en cours, ${drivers}, ${fullRange}`,
@@ -330,7 +330,7 @@ export function formatBarLabels(event: CalendarEvent): {
   if (event.isEndDateUnknown) {
     const fullRange = `depuis le ${formatShortDate(startDay)} (date de fin inconnue)`;
     return {
-      primaryLabel: `🔧 ${maint.reason}`,
+      primaryLabel: maint.reason,
       secondaryLabel: '',
       title: `${maint.vehicleName} · Maintenance (fin inconnue) — ${maint.reason} (${fullRange})`,
       ariaLabel: `${maint.vehicleName}, Maintenance fin inconnue, ${maint.reason}, ${fullRange}`,
@@ -342,7 +342,7 @@ export function formatBarLabels(event: CalendarEvent): {
     ? `le ${formatShortDate(startDay)}`
     : `du ${formatShortDate(startDay)} au ${formatShortDate(endDay)}`;
   return {
-    primaryLabel: `🔧 ${maint.reason}`,
+    primaryLabel: maint.reason,
     secondaryLabel: '',
     title: `${maint.vehicleName} · Maintenance — ${maint.reason} (${fullRange})`,
     ariaLabel: `${maint.vehicleName}, Maintenance, ${maint.reason}, ${fullRange}`,

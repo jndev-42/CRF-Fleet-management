@@ -6,6 +6,7 @@ import { AlertTriangle, Car, Phone, Tag, Wrench, X } from 'lucide-react';
 import { cleanPhoneNumber } from '@/lib/fleetTracking/contacts';
 import { LINK_TYPES, LINK_TYPE_LABELS, type LinkTarget, type LinkType, type TaskLink } from '@/lib/fleetTracking/tasks';
 import { readError } from './useFleetContacts';
+import ErrorAlert from './ErrorAlert';
 import styles from './tasks.module.css';
 
 interface Props {
@@ -91,16 +92,16 @@ export default function LinkPicker({ value, onChange }: Props) {
                     const href = hrefOf(link);
                     return (
                         <span key={`${link.type}:${link.id}`} className={`${styles.chip} ${styles[`pill_${link.type}`]}`}>
-                            <Icon size={14} aria-hidden="true" />
+                            <Icon size={16} aria-hidden="true" />
                             {href ? <Link href={href} className={styles.chipLink}>{link.label}</Link> : link.label}
                             {link.detail && link.type !== 'VEHICLE' && <span className={styles.dropdownMeta}>{link.detail}</span>}
                             {link.phone && (
                                 <a href={`tel:${cleanPhoneNumber(link.phone)}`} className={styles.chipLink} aria-label={`Appeler ${link.label}`}>
-                                    <Phone size={14} aria-hidden="true" />
+                                    <Phone size={16} aria-hidden="true" />
                                 </a>
                             )}
                             <button type="button" className={styles.chipRemove} aria-label={`Retirer ${link.label}`} onClick={() => onChange(value.filter(l => l !== link))}>
-                                <X size={14} aria-hidden="true" />
+                                <X size={16} aria-hidden="true" />
                             </button>
                         </span>
                     );
@@ -122,7 +123,7 @@ export default function LinkPicker({ value, onChange }: Props) {
             {open && (
                 <div id="link-options" role="listbox" aria-label="Objets rattachables" className={styles.dropdown}>
                     {error ? (
-                        <p role="alert" className={styles.error}>{error}</p>
+                        <ErrorAlert>{error}</ErrorAlert>
                     ) : available.length === 0 ? (
                         <p className={styles.dropdownEmpty}>{loading ? 'Recherche…' : 'Aucun résultat'}</p>
                     ) : LINK_TYPES.map(type => {
@@ -135,7 +136,7 @@ export default function LinkPicker({ value, onChange }: Props) {
                                     const Icon = ICONS[t.type];
                                     return (
                                         <button key={t.id} type="button" role="option" aria-selected={false} className={styles.dropdownItem} onClick={() => add(t)}>
-                                            <Icon size={14} aria-hidden="true" /> {t.label}
+                                            <Icon size={16} aria-hidden="true" /> {t.label}
                                             {t.detail && <span className={styles.dropdownMeta}>{t.detail}</span>}
                                             <span className={styles.srOnly}> ({LINK_TYPE_LABELS[t.type]})</span>
                                         </button>

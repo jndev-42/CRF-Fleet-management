@@ -25,7 +25,7 @@ describe('QuickBorrowCta', () => {
         const user = userEvent.setup();
         const { onOpen, button } = renderCta({ state: 'NOMINAL', eligibleCount: 3 });
 
-        expect(button.textContent).toBe('🚗 Emprunter (3 dispo)');
+        expect(button.textContent).toBe('Emprunter (3 dispo)');
         expect(button.disabled).toBe(false);
 
         await user.click(button);
@@ -83,7 +83,7 @@ describe('QuickBorrowCta', () => {
         const { button } = renderCta({ state: 'LOADING', message: '', eligibleCount: 0 });
 
         expect(button.disabled).toBe(true);
-        expect(button.textContent).toBe('🚗 Emprunter…');
+        expect(button.textContent).toBe('Emprunter…');
         expect(screen.queryByRole('link')).toBeNull();
     });
 });

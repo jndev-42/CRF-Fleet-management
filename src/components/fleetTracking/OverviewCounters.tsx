@@ -16,7 +16,6 @@ interface Card {
     key: CounterKey;
     label: string;
     sub: (c: Counters) => string;
-    tone: 'total' | 'maintenance' | 'inuse' | 'available';
     /** Sans cible : la carte détaille ses parts, chacune cliquable (« Échéances à traiter »). */
     target?: [FleetTrackingTab, FleetTabFilter?];
     targetLabel?: string;
@@ -26,21 +25,21 @@ const plural = (n: number, one: string, many: string) => `${n} ${n > 1 ? many : 
 
 const CARDS: Card[] = [
     {
-        key: 'openDossiers', label: 'Dossiers ouverts', tone: 'total',
+        key: 'openDossiers', label: 'Dossiers ouverts',
         sub: c => `Sur les ${c.vehicleCount} véhicule${c.vehicleCount > 1 ? 's' : ''}`,
         target: ['dossiers'], targetLabel: 'voir les dossiers ouverts',
     },
     {
-        key: 'dueSoon', label: 'Échéances à traiter', tone: 'maintenance',
+        key: 'dueSoon', label: 'Échéances à traiter',
         sub: () => 'Actions et contrôles sous 30 jours',
     },
     {
-        key: 'missingItems', label: 'Pièces à récupérer', tone: 'inuse',
+        key: 'missingItems', label: 'Pièces à récupérer',
         sub: () => 'Pour compléter les dossiers',
         target: ['dossiers', { filter: DOSSIER_MISSING_FILTER }], targetLabel: 'voir les dossiers ayant des pièces à récupérer',
     },
     {
-        key: 'controlsToSchedule', label: 'Contrôles à dater', tone: 'available',
+        key: 'controlsToSchedule', label: 'Contrôles à dater',
         sub: () => 'Échéances sans rendez-vous',
         target: ['controles', { filter: 'to_schedule' }], targetLabel: 'voir les contrôles à dater',
     },
@@ -54,7 +53,7 @@ export default function OverviewCounters({ counters, onNavigate }: Props) {
                 <button
                     key={card.key}
                     type="button"
-                    className={`stat-card ${card.tone} ${styles.statButton}`}
+                    className={`stat-card ${styles.statButton}`}
                     aria-label={`${card.label} : ${counters[card.key]} — ${card.targetLabel}`}
                     onClick={() => onNavigate(...card.target!)}
                 >
@@ -63,7 +62,7 @@ export default function OverviewCounters({ counters, onNavigate }: Props) {
                     <div className={styles.statSub}>{card.sub(counters)}</div>
                 </button>
             ) : (
-                <div key={card.key} className={`stat-card ${card.tone}`} role="group" aria-label={`${card.label} : ${counters[card.key]}`}>
+                <div key={card.key} className="stat-card" role="group" aria-label={`${card.label} : ${counters[card.key]}`}>
                     <div className="stat-label">{card.label}</div>
                     <div className="stat-value">{counters[card.key]}</div>
                     <div className={styles.statSub}>

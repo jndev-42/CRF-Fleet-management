@@ -2,6 +2,9 @@
 
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { useSession } from 'next-auth/react';
+import { CalendarDays, ChevronLeft, ChevronRight, CircleCheck, Eye, EyeOff, Hourglass, Pencil, Trash2, X } from 'lucide-react';
+import StatusBadge from '@/components/ui/StatusBadge';
+import { CALENDAR_LEGEND, EVENT_ICONS, EVENT_TONES, eventKind, isOpenEnded } from './calendarEventStyle';
 import styles from './VehicleCalendar.module.css';
 import { useUL } from '@/lib/contexts/ULContext';
 import { UNASSIGNED_DRIVER_NAME, isUnassignedDriverName } from '@/lib/reservationDriver';
@@ -220,21 +223,22 @@ export default function VehicleCalendar({ dtView = false, refreshKey = 0 }: Vehi
   if (!showCalendar) {
     return (
       <div className={styles.containerCollapsed} data-testid="vehicle-calendar">
-        <div className={styles.titleArea}>
-          <span className={styles.titleIcon}>📅</span>
-          <div>
-            <h2 className={styles.title}>Planning des véhicules</h2>
-            <p className={styles.subtitle}>Le calendrier est actuellement masqué</p>
-          </div>
+        <div>
+          <h2 className="section-title">
+            <CalendarDays size={18} aria-hidden="true" />
+            Planning des véhicules
+          </h2>
+          <p className={styles.subtitle}>Le calendrier est actuellement masqué</p>
         </div>
         <button
           type="button"
-          className={styles.toggleBtn}
+          className="btn btn-secondary"
           onClick={toggleShowCalendar}
           aria-expanded={false}
           aria-label="Afficher le calendrier des véhicules"
         >
-          👁️ Afficher le calendrier
+          <Eye size={16} aria-hidden="true" />
+          Afficher le calendrier
         </button>
       </div>
     );
@@ -244,39 +248,38 @@ export default function VehicleCalendar({ dtView = false, refreshKey = 0 }: Vehi
     <div className={styles.container} data-testid="vehicle-calendar">
       {/* Header & Controls */}
       <div className={styles.header}>
-        <div className={styles.titleArea}>
-          <span className={styles.titleIcon}>📅</span>
-          <div>
-            <h2 className={styles.title}>Planning des véhicules</h2>
-            <p className={styles.subtitle}>Réservations &amp; Emprunts par {PERIOD_WORD[view]}</p>
-          </div>
+        <div>
+          <h2 className="section-title">
+            <CalendarDays size={18} aria-hidden="true" />
+            Planning des véhicules
+          </h2>
+          <p className={styles.subtitle}>Réservations &amp; Emprunts par {PERIOD_WORD[view]}</p>
         </div>
 
         <div className={styles.controls}>
           <div className={styles.monthNav}>
             <button
-              className={styles.navBtn}
+              className="icon-btn"
               onClick={goPrev}
               aria-label={`${PERIOD_LABEL[view]} précédent${view === 'week' ? 'e' : ''}`}
               type="button"
             >
-              ◀
+              <ChevronLeft size={20} aria-hidden="true" />
             </button>
             <span className={styles.currentMonthLabel}>
               {label}
             </span>
             <button
-              className={styles.navBtn}
+              className="icon-btn"
               onClick={goNext}
               aria-label={`${PERIOD_LABEL[view]} suivant${view === 'week' ? 'e' : ''}`}
               type="button"
             >
-              ▶
+              <ChevronRight size={20} aria-hidden="true" />
             </button>
             <button
-              className={styles.navBtn}
+              className={styles.todayBtn}
               onClick={goToday}
-              style={{ marginLeft: '0.25rem', borderLeft: '1px solid var(--border-primary)' }}
               type="button"
             >
               Aujourd&apos;hui
@@ -287,7 +290,7 @@ export default function VehicleCalendar({ dtView = false, refreshKey = 0 }: Vehi
 
           {dtView && (
             <select
-              className={styles.selectVehicle}
+              className={`form-select ${styles.select}`}
               value={effectiveUl}
               onChange={e => handleUlChange(e.target.value)}
               aria-label="Filtrer par UL"
@@ -302,7 +305,7 @@ export default function VehicleCalendar({ dtView = false, refreshKey = 0 }: Vehi
           )}
 
           <select
-            className={styles.selectVehicle}
+            className={`form-select ${styles.select}`}
             value={effectiveVehicleType}
             onChange={e => handleVehicleTypeChange(e.target.value)}
             aria-label="Filtrer par type de véhicule"
@@ -316,7 +319,7 @@ export default function VehicleCalendar({ dtView = false, refreshKey = 0 }: Vehi
           </select>
 
           <select
-            className={styles.selectVehicle}
+            className={`form-select ${styles.select}`}
             value={effectiveVehicleId}
             onChange={e => setSelectedVehicleId(e.target.value)}
             aria-label="Filtrer par véhicule"
@@ -331,43 +334,34 @@ export default function VehicleCalendar({ dtView = false, refreshKey = 0 }: Vehi
 
           <button
             type="button"
-            className={styles.toggleBtn}
+            className="btn btn-secondary"
             onClick={toggleShowCalendar}
             aria-expanded={true}
             aria-label="Masquer le calendrier des véhicules"
           >
-            👁️ Masquer
+            <EyeOff size={16} aria-hidden="true" />
+            Masquer
           </button>
         </div>
       </div>
 
       {/* Legend */}
       <div className={styles.legend}>
-        <div className={styles.legendItem}>
-          <span className={`${styles.legendBadge} ${styles.legendYellow}`} />
-          <span>Réservation (Jaune)</span>
-        </div>
-        <div className={styles.legendItem}>
-          <span className={`${styles.legendBadge} ${styles.legendGreen}`} />
-          <span>Emprunt effectué (Vert)</span>
-        </div>
-        <div className={styles.legendItem}>
-          <span className={`${styles.legendBadge} ${styles.legendOngoing}`} />
-          <span>Emprunt en cours (Vert pointillés)</span>
-        </div>
-        <div className={styles.legendItem}>
-          <span className={`${styles.legendBadge} ${styles.legendMaintenance}`} />
-          <span>Maintenance (Rouge)</span>
-        </div>
-        <div className={styles.legendItem}>
-          <span className={`${styles.legendBadge} ${styles.legendMaintenanceOngoing}`} />
-          <span>Maintenance fin inconnue (Rouge pointillés)</span>
-        </div>
+        {CALENDAR_LEGEND.map(({ kind, label: legendLabel }) => (
+          <StatusBadge
+            key={kind}
+            tone={EVENT_TONES[kind]}
+            icon={EVENT_ICONS[kind]}
+            className={kind === 'reservationPending' ? styles.barPending : isOpenEnded(kind) ? styles.legendOpenEnd : undefined}
+          >
+            {legendLabel}
+          </StatusBadge>
+        ))}
       </div>
 
       {/* Matrix Timeline */}
       {loading ? (
-        <div style={{ padding: '2rem', textAlign: 'center', color: 'var(--text-secondary)' }}>
+        <div style={{ padding: '2rem', textAlign: 'center', color: 'var(--gris)' }}>
           Chargement du calendrier...
         </div>
       ) : (
@@ -389,56 +383,38 @@ export default function VehicleCalendar({ dtView = false, refreshKey = 0 }: Vehi
 
       {/* Event Details Modal */}
       {selectedEvent && (
-        <div className={styles.modalBackdrop} onClick={() => setSelectedEvent(null)}>
-          <div className={styles.modalContent} onClick={e => e.stopPropagation()}>
-            <div className={styles.modalHeader}>
-              <div>
-                <span
-                  style={{
-                    fontSize: '0.75rem',
-                    fontWeight: 700,
-                    padding: '0.2rem 0.5rem',
-                    borderRadius: '4px',
-                    background:
-                      selectedEvent.type === 'RESERVATION'
-                        ? '#FEF08A'
-                        : selectedEvent.type === 'TRIP'
-                        ? '#DCFCE7'
-                        : '#FEE2E2',
-                    color:
-                      selectedEvent.type === 'RESERVATION'
-                        ? '#854D0E'
-                        : selectedEvent.type === 'TRIP'
-                        ? (selectedEvent.isOngoing ? '#15803D' : '#166534')
-                        : '#991B1B',
-                    border:
-                      selectedEvent.type === 'RESERVATION'
-                        ? '1px solid #CA8A04'
-                        : selectedEvent.type === 'TRIP'
-                        ? (selectedEvent.isOngoing ? '1px dashed #15803D' : '1px solid #16A34A')
-                        : (selectedEvent.isEndDateUnknown ? '1px dashed #DC2626' : '1px solid #EF4444'),
-                  }}
-                >
+        <div className="modal-overlay" onClick={() => setSelectedEvent(null)}>
+          <div
+            className="modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="calendar-event-title"
+            onClick={e => e.stopPropagation()}
+            style={{ maxWidth: 440 }}
+          >
+            <div className="modal-header" style={{ alignItems: 'flex-start' }}>
+              <div className={styles.eventHead}>
+                <StatusBadge tone={EVENT_TONES[eventKind(selectedEvent)]} icon={EVENT_ICONS[eventKind(selectedEvent)]}>
                   {selectedEvent.type === 'RESERVATION'
-                    ? '🟡 Réservation'
+                    ? 'Réservation'
                     : selectedEvent.type === 'TRIP'
-                    ? (selectedEvent.isOngoing ? '🟢 Emprunt en cours' : '🟢 Emprunt terminé')
-                    : (selectedEvent.isEndDateUnknown ? '🔴 Maintenance (date fin inconnue)' : '🔴 Maintenance')}
-                </span>
-                <h3 className={styles.modalTitle} style={{ marginTop: '0.4rem' }}>
-                  {selectedEvent.data.vehicleName} ({selectedEvent.data.vehiclePlate})
+                    ? (selectedEvent.isOngoing ? 'Emprunt en cours' : 'Emprunt terminé')
+                    : (selectedEvent.isEndDateUnknown ? 'Maintenance (date fin inconnue)' : 'Maintenance')}
+                </StatusBadge>
+                <h3 className="modal-title" id="calendar-event-title">
+                  {`${selectedEvent.data.vehicleName} (${selectedEvent.data.vehiclePlate})`}
                 </h3>
               </div>
               <button
-                className={styles.modalCloseBtn}
+                className="modal-close"
                 onClick={() => setSelectedEvent(null)}
                 aria-label="Fermer"
               >
-                ✕
+                <X size={20} aria-hidden="true" />
               </button>
             </div>
 
-            <div className={styles.modalBody}>
+            <div className={`modal-body ${styles.eventBody}`}>
               {selectedEvent.type === 'RESERVATION' ? (
                 <>
                   <div className={styles.detailRow}>
@@ -472,7 +448,9 @@ export default function VehicleCalendar({ dtView = false, refreshKey = 0 }: Vehi
                   <div className={styles.detailRow}>
                     <span className={styles.detailLabel}>Statut</span>
                     <span className={styles.detailValue}>
-                      {selectedEvent.data.status === 'VALIDATED' ? '✅ Validée' : '⏳ En attente'}
+                      {selectedEvent.data.status === 'VALIDATED'
+                        ? <StatusBadge tone="succes" icon={CircleCheck}>Validée</StatusBadge>
+                        : <StatusBadge tone="attente" icon={Hourglass}>En attente</StatusBadge>}
                     </span>
                   </div>
                 </>
@@ -508,9 +486,7 @@ export default function VehicleCalendar({ dtView = false, refreshKey = 0 }: Vehi
                     <span className={styles.detailLabel}>Date de retour</span>
                     <span className={styles.detailValue}>
                       {selectedEvent.isOngoing ? (
-                        <span style={{ color: 'var(--status-available)', fontWeight: 700 }}>
-                          ⏳ En cours (non restitué)
-                        </span>
+                        <StatusBadge tone="attente" icon={Hourglass}>En cours (non restitué)</StatusBadge>
                       ) : (
                         formatDateFull(selectedEvent.data.checkInAt)
                       )}
@@ -537,9 +513,7 @@ export default function VehicleCalendar({ dtView = false, refreshKey = 0 }: Vehi
                       {selectedEvent.data.endDate ? (
                         formatDateFull(selectedEvent.data.endDate)
                       ) : (
-                        <span style={{ color: 'var(--status-maintenance)', fontWeight: 700 }}>
-                          Date de fin inconnue
-                        </span>
+                        <span style={{ color: 'var(--danger-texte)' }}>Date de fin inconnue</span>
                       )}
                     </span>
                   </div>
@@ -548,19 +522,20 @@ export default function VehicleCalendar({ dtView = false, refreshKey = 0 }: Vehi
                     <span className={styles.detailValue}>{selectedEvent.data.reason}</span>
                   </div>
                   {canEditMaintenance && isMaintenanceEditable(selectedEvent.data.endDate) && (
-                    <div style={{ display: 'flex', gap: 8, marginTop: 16, justifyContent: 'flex-end' }}>
+                    <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 8, justifyContent: 'flex-end' }}>
                       <button
                         className="btn btn-secondary"
                         onClick={() => setEditingMaintenance(selectedEvent.data)}
                       >
-                        ✏️ Modifier
+                        <Pencil size={16} aria-hidden="true" />
+                        Modifier
                       </button>
                       <button
-                        className="btn btn-primary"
-                        style={{ background: 'var(--status-maintenance)', borderColor: 'var(--status-maintenance)' }}
+                        className="btn btn-danger"
                         onClick={() => setDeletingMaintenance(selectedEvent.data)}
                       >
-                        🗑️ Supprimer
+                        <Trash2 size={16} aria-hidden="true" />
+                        Supprimer
                       </button>
                     </div>
                   )}

@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { X } from 'lucide-react';
 import { useEscapeKey } from '@/lib/hooks/useEscapeKey';
 import type { QRStockItem } from './types';
 import styles from './page.module.css';
@@ -43,7 +44,9 @@ export default function BatchPicker({ item, onClose, onPick }: Props) {
             >
                 <div className="modal-header">
                     <h2 id="batch-picker-title" className="modal-title">Ajouter à {item.name}</h2>
-                    <button className="modal-close" onClick={onClose} aria-label="Fermer la modale">✕</button>
+                    <button className="modal-close" onClick={onClose} aria-label="Fermer la modale">
+                        <X size={20} aria-hidden="true" />
+                    </button>
                 </div>
 
                 <div className="modal-body">
@@ -79,7 +82,7 @@ export default function BatchPicker({ item, onClose, onPick }: Props) {
                     </div>
 
                     <div className={styles.newBatchRow}>
-                        <div className="form-group" style={{ flex: 1 }}>
+                        <div className={styles.newBatchField}>
                             <label className="form-label" htmlFor="new-batch-date">Nouveau lot</label>
                             <input
                                 id="new-batch-date"

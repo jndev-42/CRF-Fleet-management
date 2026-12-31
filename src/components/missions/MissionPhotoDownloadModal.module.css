@@ -1,24 +1,19 @@
 .subtitle {
-    margin: 0.25rem 0 0;
-    font-size: 0.85rem;
-    color: var(--text-secondary);
+    margin: 4px 0 0;
+    font-size: 14px;
+    color: var(--gris);
 }
 
 .muted {
-    color: var(--text-secondary);
-    font-size: 0.875rem;
-    font-style: italic;
+    margin: 0;
+    padding: 32px 0;
+    font-size: 14px;
     text-align: center;
-    padding: 2rem 0;
+    color: var(--gris);
 }
 
 .error {
-    margin: 0 0 1rem;
-    padding: 0.6rem 0.8rem;
-    border-radius: var(--radius-sm);
-    background: color-mix(in srgb, var(--crf-red, #c0122c) 10%, transparent);
-    color: var(--crf-red, #c0122c);
-    font-size: 0.875rem;
+    margin-bottom: 16px;
 }
 
 .grid {
@@ -26,14 +21,8 @@
     margin: 0;
     padding: 0;
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-    gap: 0.75rem;
-}
-
-.tile {
-    display: flex;
-    flex-direction: column;
-    gap: 0.35rem;
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    gap: 12px;
 }
 
 .thumb {
@@ -41,23 +30,22 @@
     aspect-ratio: 1;
     object-fit: cover;
     display: block;
-    border: 1px solid var(--border-primary);
-    border-radius: 8px;
+    border: 1px solid var(--trait);
+    border-radius: var(--radius-sm);
 }
 
 .downloadOne {
-    display: inline-flex;
+    display: flex;
     align-items: center;
     justify-content: center;
-    gap: 0.3rem;
-    font-size: 0.8rem;
-    color: var(--text-secondary);
+    gap: 6px;
+    min-height: 44px;
+    font-size: 14px;
+    color: var(--encre);
     text-decoration: none;
-    padding: 0.3rem;
     border-radius: var(--radius-sm);
 }
 
 .downloadOne:hover {
-    color: var(--text-primary);
-    background: var(--bg-card);
+    background: var(--fond-sourd);
 }

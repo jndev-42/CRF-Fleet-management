@@ -1,4 +1,5 @@
-import DetailCard from '@/components/vehicle/DetailCard';
+import { Wrench } from 'lucide-react';
+import DetailCard, { deadlineTone } from '@/components/vehicle/DetailCard';
 import { Vehicle, MaintenanceRecord } from '@/app/vehicles/[id]/types';
 import { getCtSchedule, getPollutionSchedule, getRevisionDisplay, formatDuration } from '@/lib/maintenanceUtils';
 
@@ -17,28 +18,6 @@ function diffDays(target: Date): number {
     return Math.round((t.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
 }
 
-function ctColor(days: number): { bg: string; border: string; value: string } {
-    if (days < 0) {
-        return {
-            bg: 'rgba(239, 68, 68, 0.07)',
-            border: 'rgba(239, 68, 68, 0.4)',
-            value: 'var(--status-maintenance)',
-        };
-    }
-    if (days <= 30) {
-        return {
-            bg: 'rgba(245, 158, 11, 0.07)',
-            border: 'rgba(245, 158, 11, 0.4)',
-            value: 'var(--status-inuse)',
-        };
-    }
-    return {
-        bg: 'rgba(16, 185, 129, 0.07)',
-        border: 'rgba(16, 185, 129, 0.3)',
-        value: 'var(--status-available)',
-    };
-}
-
 /** Échéance formatée : « dans 9 mois », « En retard (2 mois) », « Aujourd'hui ». */
 function dueLabel(days: number): string {
     if (days < 0) return `En retard (${formatDuration(Math.abs(days))})`;
@@ -54,7 +33,7 @@ function lower(label: string): string {
 function ManualMark() {
     return (
         <span
-            style={{ fontSize: 11, fontStyle: 'italic', color: 'var(--text-tertiary, var(--text-secondary))', marginLeft: 6 }}
+            style={{ fontSize: 12, marginLeft: 6 }}
             title="Date saisie par un gestionnaire, prioritaire sur le calcul automatique jusqu'au prochain passage enregistré"
         >
             (ajustée manuellement)
@@ -87,7 +66,6 @@ export default function MaintenanceCard({ vehicle, records, onClick, onEdit }: M
         nearest = { text: `Révision ${lower(dueLabel(revDays))}`, days: revDays };
     }
 
-    const colors = nearest ? ctColor(nearest.days) : undefined;
     const value = nearest ? nearest.text : '—';
 
     let revisionText: string | null = null;
@@ -106,15 +84,14 @@ export default function MaintenanceCard({ vehicle, records, onClick, onEdit }: M
     return (
         <DetailCard
             title="Entretien"
+            icon={Wrench}
             value={value}
+            tone={nearest ? deadlineTone(nearest.days, 30) : undefined}
             subtitle="Voir l'historique"
-            backgroundColor={colors?.bg}
-            borderColor={colors?.border}
-            valueStyle={colors?.value ? { color: colors.value } : undefined}
             onEdit={onEdit}
             onClick={onClick}
         >
-            <div style={{ fontSize: 13, color: 'var(--text-secondary)', marginTop: 4 }}>
+            <div style={{ display: 'grid', gap: 2, fontSize: 14, lineHeight: '20px', color: 'var(--gris)', marginTop: 12 }}>
                 <div>
                     Contrôle technique : {ctDays !== null ? dueLabel(ctDays) : '—'}
                     {ct.isManualOverride && <ManualMark />}

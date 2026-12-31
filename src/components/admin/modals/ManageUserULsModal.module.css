@@ -1,0 +1,59 @@
+.sections {
+    display: grid;
+    gap: 24px;
+}
+
+.section {
+    display: grid;
+    gap: 12px;
+    min-width: 0;
+}
+
+.entete {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.titre {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-family: var(--police-section);
+    font-size: 16px;
+    line-height: 22px;
+    font-weight: 400;
+}
+
+.ligne {
+    display: grid;
+    gap: 12px;
+    min-width: 0;
+}
+
+.nom {
+    font-weight: 600;
+}
+
+.choix {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.choix select {
+    flex: 1 1 200px;
+    width: auto;
+    min-width: 0;
+}
+
+.vide {
+    padding: 16px;
+    border: 1px dashed var(--trait-fort);
+    border-radius: var(--radius-md);
+    font-size: 14px;
+    text-align: center;
+    color: var(--gris);
+}

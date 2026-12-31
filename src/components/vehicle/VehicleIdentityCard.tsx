@@ -1,3 +1,4 @@
+import { IdCard } from 'lucide-react';
 import DetailCard from '@/components/vehicle/DetailCard';
 import { isVpspVehicleType } from '@/lib/mission-types';
 import type { Vehicle } from '@/app/vehicles/[id]/types';
@@ -34,12 +35,12 @@ export default function VehicleIdentityCard({ vehicle, onEdit }: VehicleIdentity
     rows.push(['VIN', vehicle.vin || '—']);
 
     return (
-        <DetailCard title="Identification" value={title} valueStyle={{ fontSize: 18 }} onEdit={onEdit}>
+        <DetailCard title="Identification" icon={IdCard} value={title} valueStyle={{ fontSize: 22, lineHeight: '28px' }} onEdit={onEdit}>
             <dl className={styles.list}>
                 {rows.map(([label, value]) => (
                     <div key={label} style={{ display: 'contents' }}>
                         <dt>{label}</dt>
-                        <dd>{value}</dd>
+                        <dd className={label === 'VIN' && vehicle.vin ? styles.code : undefined}>{value}</dd>
                     </div>
                 ))}
             </dl>

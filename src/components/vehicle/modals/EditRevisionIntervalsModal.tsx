@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
+import { CircleX, X } from 'lucide-react';
 import { Vehicle } from '@/app/vehicles/[id]/types';
+import styles from './modals.module.css';
 import { useEscapeKey } from '@/lib/hooks/useEscapeKey';
 import { canonicalVehicleType } from '@/lib/vehicleTypes';
 
@@ -69,79 +71,82 @@ export default function EditRevisionIntervalsModal({ vehicle, onClose, onSuccess
         <div className="modal-overlay" onClick={onClose}>
             <div className="modal" onClick={(e) => e.stopPropagation()} style={{ maxWidth: 400 }}>
                 <div className="modal-header">
-                    <h2 className="modal-title">✏️ Entretien et échéances</h2>
-                    <button className="modal-close" onClick={onClose}>&times;</button>
+                    <h2 className="modal-title">Entretien et échéances</h2>
+                    <button className="modal-close" onClick={onClose} aria-label="Fermer"><X size={20} aria-hidden="true" /></button>
                 </div>
-                <form className="modal-body" onSubmit={handleSubmit}>
-                    {error && (
-                        <div style={{ padding: '10px 14px', background: 'rgba(239, 68, 68, 0.1)', color: 'var(--error-text)', borderRadius: 'var(--radius-sm)', marginBottom: 16, fontSize: 14 }}>
-                            {error}
-                        </div>
-                    )}
-                    <div className="form-group">
-                        <label className="form-label" htmlFor="firstRegistrationDate">Date de MEC (1ère immatriculation)</label>
-                        <input
-                            id="firstRegistrationDate"
-                            type="date"
-                            className="form-input"
-                            value={firstRegistrationDate}
-                            onChange={(e) => setFirstRegistrationDate(e.target.value)}
-                        />
-                    </div>
-                    <div className="form-group" style={{ marginTop: 16 }}>
-                        <label className="form-label" htmlFor="revisionKmInterval">Intervalle de révision (km)</label>
-                        <input
-                            id="revisionKmInterval"
-                            type="number"
-                            className="form-input"
-                            value={revisionKmInterval}
-                            onChange={(e) => setRevisionKmInterval(e.target.value ? parseInt(e.target.value, 10) : '')}
-                            min={1}
-                            placeholder="ex : 20000"
-                        />
-                    </div>
-                    <div className="form-group" style={{ marginTop: 16 }}>
-                        <label className="form-label" htmlFor="revisionYearInterval">Intervalle de révision (années)</label>
-                        <input
-                            id="revisionYearInterval"
-                            type="number"
-                            className="form-input"
-                            value={revisionYearInterval}
-                            onChange={(e) => setRevisionYearInterval(e.target.value ? parseInt(e.target.value, 10) : '')}
-                            min={1}
-                            max={10}
-                            placeholder="ex : 1"
-                        />
-                    </div>
-                    {!isTrailer && (
-                        <>
-                            <OverrideDateField
-                                id="nextCtDateOverride"
-                                label="Prochain contrôle technique (date ajustée)"
-                                value={nextCtDateOverride}
-                                onChange={setNextCtDateOverride}
-                            />
-                            <div className="form-group" style={{ marginTop: 16 }}>
-                                <label style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer' }}>
-                                    <input
-                                        type="checkbox"
-                                        checked={pollutionTracking}
-                                        onChange={(e) => setPollutionTracking(e.target.checked)}
-                                    />
-                                    <span className="form-label" style={{ margin: 0 }}>Suivi du contrôle pollution</span>
-                                </label>
+                <form onSubmit={handleSubmit}>
+                    <div className={`modal-body ${styles.corps}`}>
+                        {error && (
+                            <div className={`alerte danger ${styles.message}`}>
+                                <CircleX size={18} aria-hidden="true" />
+                                <span>{error}</span>
                             </div>
-                            {pollutionTracking && (
+                        )}
+                        <div className="form-group">
+                            <label className="form-label" htmlFor="firstRegistrationDate">Date de MEC (1ère immatriculation)</label>
+                            <input
+                                id="firstRegistrationDate"
+                                type="date"
+                                className="form-input"
+                                value={firstRegistrationDate}
+                                onChange={(e) => setFirstRegistrationDate(e.target.value)}
+                            />
+                        </div>
+                        <div className="form-group">
+                            <label className="form-label" htmlFor="revisionKmInterval">Intervalle de révision (km)</label>
+                            <input
+                                id="revisionKmInterval"
+                                type="number"
+                                className="form-input"
+                                value={revisionKmInterval}
+                                onChange={(e) => setRevisionKmInterval(e.target.value ? parseInt(e.target.value, 10) : '')}
+                                min={1}
+                                placeholder="ex : 20000"
+                            />
+                        </div>
+                        <div className="form-group">
+                            <label className="form-label" htmlFor="revisionYearInterval">Intervalle de révision (années)</label>
+                            <input
+                                id="revisionYearInterval"
+                                type="number"
+                                className="form-input"
+                                value={revisionYearInterval}
+                                onChange={(e) => setRevisionYearInterval(e.target.value ? parseInt(e.target.value, 10) : '')}
+                                min={1}
+                                max={10}
+                                placeholder="ex : 1"
+                            />
+                        </div>
+                        {!isTrailer && (
+                            <>
                                 <OverrideDateField
-                                    id="nextPollutionDateOverride"
-                                    label="Prochain contrôle pollution (date ajustée)"
-                                    value={nextPollutionDateOverride}
-                                    onChange={setNextPollutionDateOverride}
+                                    id="nextCtDateOverride"
+                                    label="Prochain contrôle technique (date ajustée)"
+                                    value={nextCtDateOverride}
+                                    onChange={setNextCtDateOverride}
                                 />
-                            )}
-                        </>
-                    )}
-                    <div className="modal-footer" style={{ marginTop: 24, padding: 0, justifyContent: 'flex-end', display: 'flex', gap: 12 }}>
+                                <div className="form-group">
+                                    <label className={styles.case}>
+                                        <input
+                                            type="checkbox"
+                                            checked={pollutionTracking}
+                                            onChange={(e) => setPollutionTracking(e.target.checked)}
+                                        />
+                                        <span>Suivi du contrôle pollution</span>
+                                    </label>
+                                </div>
+                                {pollutionTracking && (
+                                    <OverrideDateField
+                                        id="nextPollutionDateOverride"
+                                        label="Prochain contrôle pollution (date ajustée)"
+                                        value={nextPollutionDateOverride}
+                                        onChange={setNextPollutionDateOverride}
+                                    />
+                                )}
+                            </>
+                        )}
+                    </div>
+                    <div className="modal-footer">
                         <button type="button" className="btn btn-secondary" onClick={onClose} disabled={loading}>Annuler</button>
                         <button type="submit" className="btn btn-primary" disabled={loading}>
                             {loading ? 'Enregistrement...' : 'Enregistrer'}
@@ -159,7 +164,7 @@ export default function EditRevisionIntervalsModal({ vehicle, onClose, onSuccess
  */
 function OverrideDateField({ id, label, value, onChange }: { id: string; label: string; value: string; onChange: (v: string) => void }) {
     return (
-        <div className="form-group" style={{ marginTop: 16 }}>
+        <div className="form-group">
             <label className="form-label" htmlFor={id}>{label}</label>
             <input
                 id={id}
@@ -171,14 +176,13 @@ function OverrideDateField({ id, label, value, onChange }: { id: string; label: 
             {value ? (
                 <button
                     type="button"
-                    className="btn btn-secondary"
-                    style={{ marginTop: 8, fontSize: 13, padding: '4px 10px' }}
+                    className={`btn btn-secondary btn-sm ${styles.champSuivant}`}
                     onClick={() => onChange('')}
                 >
                     Revenir au calcul automatique
                 </button>
             ) : (
-                <div className="form-hint" style={{ marginTop: 4, fontSize: 12, color: 'var(--text-secondary)' }}>
+                <div className="form-hint">
                     Laisser vide pour utiliser le calcul automatique.
                 </div>
             )}

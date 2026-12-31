@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { mediaFileUrl, mediaListUrl } from '@/lib/imageCompression';
 import { X, Camera } from 'lucide-react';
 import { useEscapeKey } from '@/lib/hooks/useEscapeKey';
+import styles from './MissionPhotosModal.module.css';
 
 interface PhotoEntry {
     id: string;
@@ -52,41 +53,35 @@ export default function MissionPhotosModal({ folderId, onClose }: MissionPhotosM
                 onClick={e => e.stopPropagation()}
             >
                 <div className="modal-header">
-                    <h2 className="modal-title" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                        <Camera size={20} />
+                    <h2 className="modal-title">
+                        <Camera size={18} aria-hidden="true" />
                         Photos de communication
                     </h2>
                     <button className="modal-close" onClick={onClose} aria-label="Fermer">
-                        <X size={18} />
+                        <X size={20} aria-hidden="true" />
                     </button>
                 </div>
 
-                <div style={{ padding: '1.25rem 1.25rem 1.5rem' }}>
+                <div className="modal-body">
                     {loading && (
-                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(140px, 1fr))', gap: '0.75rem' }}>
+                        <div className={styles.grid}>
                             {[1, 2, 3, 4].map(i => (
-                                <div
-                                    key={i}
-                                    style={{
-                                        width: '100%',
-                                        aspectRatio: '1',
-                                        borderRadius: 8,
-                                        background: 'var(--bg-card)',
-                                        border: '1px solid var(--border-primary)',
-                                    }}
-                                />
+                                <div key={i} className={styles.placeholder} />
                             ))}
                         </div>
                     )}
 
                     {!loading && photos.length === 0 && (
-                        <p style={{ color: 'var(--text-secondary)', fontSize: '0.875rem', fontStyle: 'italic', textAlign: 'center', padding: '2rem 0' }}>
-                            Aucune photo disponible.
-                        </p>
+                        <div className="empty-state">
+                            <div className="empty-state-icon">
+                                <Camera size={32} aria-hidden="true" />
+                            </div>
+                            <p className="empty-state-title">Aucune photo disponible.</p>
+                        </div>
                     )}
 
                     {!loading && photos.length > 0 && (
-                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(140px, 1fr))', gap: '0.75rem' }}>
+                        <div className={styles.grid}>
                             {photos.map(photo => {
                                 const url = mediaFileUrl(photo.id);
                                 if (!url) return null;
@@ -97,22 +92,9 @@ export default function MissionPhotosModal({ folderId, onClose }: MissionPhotosM
                                     target="_blank"
                                     rel="noopener noreferrer"
                                     title={photo.name}
-                                    style={{ display: 'block', borderRadius: 8, overflow: 'hidden' }}
                                 >
                                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                                    <img
-                                        src={url}
-                                        alt={photo.name}
-                                        style={{
-                                            width: '100%',
-                                            aspectRatio: '1',
-                                            objectFit: 'cover',
-                                            display: 'block',
-                                            border: '1px solid var(--border-primary)',
-                                            borderRadius: 8,
-                                            transition: 'opacity 0.15s',
-                                        }}
-                                    />
+                                    <img src={url} alt={photo.name} className={styles.photo} />
                                 </a>
                                 );
                             })}

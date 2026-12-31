@@ -73,7 +73,7 @@ describe('IncidentReportModal', () => {
             />
         );
 
-        expect(screen.getByText('🚨 Déclarer un incident')).toBeTruthy();
+        expect(screen.getByText('Déclarer un incident')).toBeTruthy();
         expect(screen.getByText('Annuler')).toBeTruthy();
         expect(screen.getByText('Oui, voir les consignes')).toBeTruthy();
         expect(screen.getByText('Non, déclarer directement')).toBeTruthy();
@@ -89,10 +89,10 @@ describe('IncidentReportModal', () => {
 
         fireEvent.click(screen.getByText('Oui, voir les consignes'));
 
-        expect(screen.getByText('📋 Consignes incident')).toBeTruthy();
+        expect(screen.getByText('Consignes incident')).toBeTruthy();
         expect(screen.getByText('Consignes en cas d\'incident')).toBeTruthy();
         expect(screen.getByText('Retour')).toBeTruthy();
-        expect(screen.getByText('🚨 Déclarer l\'incident')).toBeTruthy();
+        expect(screen.getByText('Déclarer l\'incident')).toBeTruthy();
     });
 
     it('click "Non" → saute directement à TYPE_SELECTION après succès API', async () => {
@@ -108,7 +108,7 @@ describe('IncidentReportModal', () => {
         fireEvent.click(screen.getByText('Non, déclarer directement'));
 
         await waitFor(() => {
-            expect(screen.getByText('🚨 Type d\'incident')).toBeTruthy();
+            expect(screen.getByText('Type d\'incident')).toBeTruthy();
         });
     });
 
@@ -126,10 +126,10 @@ describe('IncidentReportModal', () => {
         fireEvent.click(screen.getByText('Oui, voir les consignes'));
 
         // Déclarer
-        fireEvent.click(screen.getByText('🚨 Déclarer l\'incident'));
+        fireEvent.click(screen.getByText('Déclarer l\'incident'));
 
         await waitFor(() => {
-            expect(screen.getByText('🚨 Type d\'incident')).toBeTruthy();
+            expect(screen.getByText('Type d\'incident')).toBeTruthy();
         });
     });
 
@@ -225,7 +225,7 @@ describe('IncidentReportModal', () => {
         });
 
         // On reste sur le même step
-        expect(screen.getByText('🚨 Déclarer un incident')).toBeTruthy();
+        expect(screen.getByText('Déclarer un incident')).toBeTruthy();
     });
 
     it('cocher une victime affiche le champ de gravité avec la variable de thème', async () => {
@@ -248,7 +248,7 @@ describe('IncidentReportModal', () => {
         fireEvent.click(screen.getByLabelText('Victime CRF'));
 
         const severityLabel = await screen.findByText('Urgence absolue / Grave');
-        expect(severityLabel.closest('label')?.getAttribute('style')).toContain('var(--status-maintenance)');
+        expect(severityLabel.closest('label')?.getAttribute('style')).toContain('var(--danger-texte)');
 
         // Coche aussi la case de gravité elle-même (déclenche son onChange).
         fireEvent.click(screen.getByLabelText('Urgence absolue / Grave'));

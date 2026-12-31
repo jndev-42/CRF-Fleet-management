@@ -1,8 +1,9 @@
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
+import { TriangleAlert, Upload, X } from 'lucide-react';
 import { useEscapeKey } from '@/lib/hooks/useEscapeKey';
-import styles from './ImportCsvModal.module.css';
+import styles from './modals.module.css';
 
 /** Erreur de ligne renvoyée par `POST /api/inventory/stocks/import`. */
 interface CsvLineError {
@@ -78,32 +79,34 @@ export default function ImportCsvModal({ isOpen, onClose, onSuccess }: ImportCsv
     };
 
     return (
-        <div className={`modal-overlay ${styles.overlay}`} onClick={onClose}>
-            <div className={`modal ${styles.modal}`} onClick={e => e.stopPropagation()}>
+        <div className="modal-overlay" onClick={onClose}>
+            <div className="modal" onClick={e => e.stopPropagation()}>
                 <div className="modal-header">
-                    <h2 className="modal-title">📥 Importer un CSV</h2>
-                    <button className="modal-close" onClick={onClose}>✕</button>
+                    <h2 className="modal-title"><Upload size={18} aria-hidden="true" />
+                        <span>Importer un CSV</span></h2>
+                    <button type="button" className="modal-close" onClick={onClose} aria-label="Fermer la fenêtre">
+                        <X size={20} aria-hidden="true" />
+                    </button>
                 </div>
                 <form onSubmit={handleSubmit}>
                     <div className="modal-body">
                         {error && (
-                            <div className={styles.errorBox} role="alert">
-                                {error}
+                            <div className={`alerte danger ${styles.message}`} role="alert">
+                                <TriangleAlert size={18} aria-hidden="true" />
+                                <div>{error}</div>
                             </div>
                         )}
 
                         {lineErrors.length > 0 && (
-                            <div className={styles.lineErrors}>
-                                <ul className={styles.lineErrorsList}>
+                            <ul className={styles.lineErrors}>
                                     {lineErrors.map((lineError, index) => (
-                                        <li key={`${lineError.line}-${lineError.column}-${index}`} className={styles.lineErrorItem}>
+                                        <li key={`${lineError.line}-${lineError.column}-${index}`}>
                                             <strong>Ligne {lineError.line}</strong>
                                             {lineError.column && <> — colonne <code>{lineError.column}</code></>}
                                             {' : '}{lineError.reason}
                                         </li>
                                     ))}
                                 </ul>
-                            </div>
                         )}
 
                         <div className="form-group">
@@ -127,7 +130,7 @@ export default function ImportCsvModal({ isOpen, onClose, onSuccess }: ImportCsv
                                 ref={fileInputRef}
                                 required
                             />
-                            <p className={styles.formatHint}>
+                            <p className={styles.fieldHint}>
                                 Encodage UTF-8, séparateur point-virgule, en-tête obligatoire en première ligne :
                                 <br />
                                 <code>nom;categorie;quantite;date_peremption;stock_min;notes</code>
@@ -139,7 +142,7 @@ export default function ImportCsvModal({ isOpen, onClose, onSuccess }: ImportCsv
                             </p>
                         </div>
                     </div>
-                    <div className={`modal-footer ${styles.footer}`}>
+                    <div className="modal-footer">
                         <button type="button" className="btn btn-secondary" onClick={onClose} disabled={submitting}>
                             Annuler
                         </button>

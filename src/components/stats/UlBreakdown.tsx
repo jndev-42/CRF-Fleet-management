@@ -1,4 +1,5 @@
 import { StatsData } from './types';
+import styles from './stats.module.css';
 
 interface UlBreakdownProps {
   byUl: NonNullable<StatsData['byUl']>;
@@ -6,18 +7,12 @@ interface UlBreakdownProps {
 
 /** Ventilation des emprunts par unité locale (statistiques de la DT active). */
 export default function UlBreakdown({ byUl }: UlBreakdownProps) {
-  function getPctBadgeClass(pct: number): string {
-    if (pct > 30) return 'pct-badge pct-high';
-    if (pct > 15) return 'pct-badge pct-mid';
-    return 'pct-badge pct-low';
-  }
-
   return (
     <div className="breakdown-card">
-      <div className="breakdown-title">
+      <h2 className="breakdown-title">
         Par unité locale
-        <span style={{ fontSize: 11, color: 'var(--text-muted)', fontWeight: 400 }}>% des emprunts</span>
-      </div>
+        <span className={styles.hint}>% des emprunts</span>
+      </h2>
       <table>
         <thead>
           <tr>
@@ -33,14 +28,14 @@ export default function UlBreakdown({ byUl }: UlBreakdownProps) {
               <td className="driver-name">{ul.ulName}</td>
               <td>{ul.tripCount}</td>
               <td>
-                <span className={getPctBadgeClass(ul.percentOfTotal)}>{ul.percentOfTotal}%</span>
+                <span className="pct-badge">{ul.percentOfTotal}%</span>
               </td>
               <td>{ul.totalKm.toLocaleString('fr-FR')} km</td>
             </tr>
           ))}
           {byUl.length === 0 && (
             <tr>
-              <td colSpan={4} style={{ textAlign: 'center', color: 'var(--text-muted)', padding: '24px 8px' }}>
+              <td colSpan={4} className={styles.emptyCell}>
                 Aucune sortie sur cette période
               </td>
             </tr>

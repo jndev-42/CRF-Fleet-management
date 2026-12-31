@@ -1,8 +1,10 @@
 'use client';
 
 import React, { useState } from 'react';
-import { ChevronDown, ChevronRight } from 'lucide-react';
+import { ChevronDown, ChevronRight, TriangleAlert } from 'lucide-react';
 import { StatsData } from './types';
+import styles from './stats.module.css';
+import { formatDecimal } from '@/lib/utils/formatDecimal';
 
 interface DriverBreakdownProps {
   byDriver: StatsData['byDriver'];
@@ -11,18 +13,12 @@ interface DriverBreakdownProps {
 export default function DriverBreakdown({ byDriver }: DriverBreakdownProps) {
   const [expanded, setExpanded] = useState<string | null>(null);
 
-  function getPctBadgeClass(pct: number): string {
-    if (pct > 30) return 'pct-badge pct-high';
-    if (pct > 15) return 'pct-badge pct-mid';
-    return 'pct-badge pct-low';
-  }
-
   return (
     <div className="breakdown-card">
-      <div className="breakdown-title">
+      <h2 className="breakdown-title">
         Par chauffeur
-        <span style={{ fontSize: 11, color: 'var(--text-muted)', fontWeight: 400 }}>détail par conducteur</span>
-      </div>
+        <span className={styles.hint}>détail par conducteur</span>
+      </h2>
       <table>
         <thead>
           <tr>
@@ -47,49 +43,48 @@ export default function DriverBreakdown({ byDriver }: DriverBreakdownProps) {
                   style={{ cursor: driver.byVehicle.length > 0 ? 'pointer' : 'default' }}
                   onClick={() => driver.byVehicle.length > 0 && setExpanded(isExpanded ? null : driver.driverEmail)}
                 >
-                  <td style={{ width: 20, paddingRight: 4 }}>
+                  <td className={styles.fold}>
                     {driver.byVehicle.length > 0 && (
                       isExpanded
-                        ? <ChevronDown size={14} style={{ color: 'var(--text-muted)' }} />
-                        : <ChevronRight size={14} style={{ color: 'var(--text-muted)' }} />
+                        ? <ChevronDown size={16} aria-hidden="true" />
+                        : <ChevronRight size={16} aria-hidden="true" />
                     )}
                   </td>
                   <td className="driver-name">{driver.driverName}</td>
                   <td>{driver.tripCount}</td>
                   <td>
-                    <span className={getPctBadgeClass(driver.percentOfTotal)}>
+                    <span className="pct-badge">
                       {driver.percentOfTotal}%
                     </span>
                   </td>
                   <td>{driver.totalKm.toLocaleString('fr-FR')} km</td>
                   <td>
                     {driver.incidents > 0 ? (
-                      <>
+                      <span className={styles.incidents}>
+                        <TriangleAlert size={14} aria-hidden="true" />
                         {driver.incidents}
-                        {' '}
-                        <span className="incident-dot" />
-                      </>
+                      </span>
                     ) : '0'}
                   </td>
-                  <td style={{ color: 'var(--text-muted)', fontSize: 12 }}>
+                  <td>
                     {driver.avgFuelAtReturn > 0 ? `${driver.avgFuelAtReturn}%` : '—'}
                   </td>
-                  <td style={{ color: 'var(--text-muted)', fontSize: 12 }}>
-                    {driver.avgLPer100km > 0 ? `${driver.avgLPer100km.toFixed(1)}` : '—'}
+                  <td>
+                    {driver.avgLPer100km > 0 ? formatDecimal(driver.avgLPer100km) : '—'}
                   </td>
-                  <td style={{ color: 'var(--text-muted)', fontSize: 12 }}>
-                    {driver.avgKwhPer100km > 0 ? `${driver.avgKwhPer100km.toFixed(1)}` : '—'}
+                  <td>
+                    {driver.avgKwhPer100km > 0 ? formatDecimal(driver.avgKwhPer100km) : '—'}
                   </td>
                 </tr>
                 {isExpanded && driver.byVehicle.map((veh) => (
-                  <tr key={`${driver.driverEmail}-${veh.vehicleId}`} style={{ background: 'rgba(255,255,255,0.015)' }}>
+                  <tr key={`${driver.driverEmail}-${veh.vehicleId}`} className={styles.foldedRow}>
                     <td></td>
-                    <td colSpan={2} style={{ paddingLeft: 20, color: 'var(--text-muted)', fontSize: 11 }}>
+                    <td colSpan={2} className={styles.folded}>
                       ↳ {veh.vehicleName}
                     </td>
-                    <td style={{ fontSize: 11, color: 'var(--text-muted)' }}>{veh.tripCount} sorties</td>
+                    <td>{veh.tripCount} sorties</td>
                     <td colSpan={5}>
-                      <span className={getPctBadgeClass(veh.percentOfVehicleTotal)} style={{ fontSize: 10 }}>
+                      <span className="pct-badge">
                         {veh.percentOfVehicleTotal}% du véhicule
                       </span>
                     </td>
@@ -100,7 +95,7 @@ export default function DriverBreakdown({ byDriver }: DriverBreakdownProps) {
           })}
           {byDriver.length === 0 && (
             <tr>
-              <td colSpan={10} style={{ textAlign: 'center', color: 'var(--text-muted)', padding: '24px 8px' }}>
+              <td colSpan={9} className={styles.emptyCell}>
                 Aucune sortie sur cette période
               </td>
             </tr>

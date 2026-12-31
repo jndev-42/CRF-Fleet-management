@@ -79,7 +79,7 @@ function PhotoLightbox({ src, vehicleName, onClose, onError }: PhotoLightboxProp
             onClick={onClose}
         >
             <button ref={closeRef} type="button" onClick={onClose} aria-label="Fermer" className={styles.close}>
-                <X size={22} />
+                <X size={20} aria-hidden="true" />
             </button>
             {/* eslint-disable-next-line @next/next/no-img-element -- image privée servie par l'API */}
             <img

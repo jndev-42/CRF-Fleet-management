@@ -2,6 +2,7 @@
 
 import { Plus, Wallet } from 'lucide-react';
 import { canManageExpenseBudgets } from '@/lib/roles';
+import styles from './expenses.module.css';
 
 interface ExpensesHeaderProps {
     userRoles: string[];
@@ -22,12 +23,10 @@ export default function ExpensesHeader({
     onManageBudgets,
 }: ExpensesHeaderProps) {
     return (
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '16px' }}>
+        <div className={styles.header}>
             <div>
-                <h1 style={{ margin: 0, fontSize: '2rem', fontWeight: 800, color: 'var(--text-primary)' }}>
-                    Notes de frais
-                </h1>
-                <p style={{ margin: '4px 0 0 0', fontSize: '0.875rem', color: 'var(--text-secondary)' }}>
+                <h1 className="page-title">Notes de frais</h1>
+                <p className="page-description">
                     {isManager
                         ? 'Gérer, valider et refuser les notes de frais de l\'Unité Locale.'
                         : isTresorier
@@ -35,23 +34,23 @@ export default function ExpensesHeader({
                         : 'Suivez et soumettez vos notes de frais.'}
                 </p>
             </div>
-            <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+            <div className={styles.headerActions}>
                 {canManageExpenseBudgets(userRoles) && (
                     <button
                         onClick={onManageBudgets}
                         className="btn btn-secondary"
-                        style={{ gap: '8px', whiteSpace: 'nowrap' }}
                     >
-                        <Wallet size={16} /> Gérer les budgets
+                        <Wallet size={16} aria-hidden="true" />
+                        Gérer les budgets
                     </button>
                 )}
                 {showCreateButton && (
                     <button
                         onClick={onCreate}
                         className="btn btn-primary"
-                        style={{ gap: '8px', whiteSpace: 'nowrap' }}
                     >
-                        <Plus size={16} /> Nouvelle note de frais
+                        <Plus size={16} aria-hidden="true" />
+                        Nouvelle note de frais
                     </button>
                 )}
             </div>

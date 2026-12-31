@@ -10,12 +10,12 @@ describe('StockModal', () => {
 
     it('affiche le titre "Créer" en mode création', () => {
         render(<StockModal isOpen mode="create" onClose={vi.fn()} onSubmit={vi.fn()} />);
-        expect(screen.getByText('➕ Créer un nouveau stock')).toBeTruthy();
+        expect(screen.getByText('Créer un nouveau stock')).toBeTruthy();
     });
 
     it('affiche le titre "Renommer" et pré-remplit le nom en mode renommage', () => {
         render(<StockModal isOpen mode="rename" initialName="Stock Principal" onClose={vi.fn()} onSubmit={vi.fn()} />);
-        expect(screen.getByText('✏️ Renommer le stock')).toBeTruthy();
+        expect(screen.getByText('Renommer le stock')).toBeTruthy();
         expect((screen.getByPlaceholderText(/ex: Stock Véhicules/) as HTMLInputElement).value).toBe('Stock Principal');
     });
 
@@ -77,7 +77,7 @@ describe('StockModal', () => {
                     onSubmit={vi.fn()}
                 />
             );
-            expect(screen.getByText('⧉ Dupliquer le stock')).toBeTruthy();
+            expect(screen.getByText('Dupliquer le stock')).toBeTruthy();
             expect(screen.getByText(/Stock Principal/)).toBeTruthy();
             expect((screen.getByPlaceholderText(/ex: Stock Véhicules/) as HTMLInputElement).value)
                 .toBe('Stock Principal (copie)');

@@ -1,6 +1,9 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { CircleCheck, CircleOff, FileText, Globe, Info, Link as LinkIcon, MapPin, Megaphone, Plus, Siren, TriangleAlert, X, type LucideIcon } from 'lucide-react';
+import StatusBadge, { type StatusTone } from '@/components/ui/StatusBadge';
+import styles from './BannersTab.module.css';
 
 export interface Banner {
     id: string;
@@ -19,6 +22,14 @@ export interface Banner {
     created_at?: string;
     updated_at?: string;
 }
+
+/** Ton, icône et libellé de chaque type : ceux du bandeau affiché en haut des pages. */
+const BANNER_TYPES: Record<Banner['type'], { tone: StatusTone; icon: LucideIcon; label: string }> = {
+    info: { tone: 'info', icon: Info, label: 'Information' },
+    warning: { tone: 'attention', icon: TriangleAlert, label: 'Avertissement' },
+    danger: { tone: 'danger', icon: Siren, label: 'Urgent / Danger' },
+    success: { tone: 'succes', icon: CircleCheck, label: 'Succès' },
+};
 
 interface UL {
     id: string;
@@ -207,236 +218,95 @@ export default function BannersTab({
         }
     };
 
-    const getTypeLabel = (type: Banner['type']) => {
-        switch (type) {
-            case 'info': return 'Information';
-            case 'warning': return 'Avertissement';
-            case 'danger': return 'Urgent / Danger';
-            case 'success': return 'Succès';
-        }
-    };
-
-    const getTypeStyle = (type: Banner['type']) => {
-        switch (type) {
-            case 'info': return { bg: 'rgba(59, 130, 246, 0.15)', color: '#3b82f6', border: 'rgba(59, 130, 246, 0.3)' };
-            case 'warning': return { bg: 'rgba(245, 158, 11, 0.15)', color: 'var(--status-inuse)', border: 'rgba(245, 158, 11, 0.3)' };
-            case 'danger': return { bg: 'rgba(239, 68, 68, 0.15)', color: 'var(--status-maintenance)', border: 'rgba(239, 68, 68, 0.3)' };
-            case 'success': return { bg: 'rgba(34, 197, 94, 0.15)', color: 'var(--status-available)', border: 'rgba(34, 197, 94, 0.3)' };
-        }
-    };
-
-    if (loading) {
-        return (
-            <div style={{ textAlign: 'center', padding: '40px' }}>
-                <div className="loading-spinner" />
-            </div>
-        );
-    }
+    if (loading) return <div className="loading-container"><div className="loading-spinner" /></div>;
 
     return (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
+        <div>
+            <div className={styles.entete}>
                 <div>
-                    <h2 style={{ fontSize: '18px', fontWeight: 600, margin: 0 }}>Bandeaux de communication</h2>
-                    <p style={{ fontSize: '13px', color: 'var(--text-secondary)', margin: '4px 0 0 0' }}>
+                    <h2 className="section-title">Bandeaux de communication</h2>
+                    <p className="page-description">
                         Configurez les messages d&apos;information diffusés en haut de l&apos;application.
                     </p>
                 </div>
-                <button
-                    type="button"
-                    className="btn btn-primary"
-                    onClick={() => handleOpenModal()}
-                    style={{ display: 'flex', alignItems: 'center', gap: '8px' }}
-                >
-                    <span>➕ Nouveau bandeau</span>
+                <button type="button" className="btn btn-primary" onClick={() => handleOpenModal()}>
+                    <Plus size={16} aria-hidden="true" />
+                    Nouveau bandeau
                 </button>
             </div>
 
             {banners.length === 0 ? (
-                <div style={{
-                    padding: '40px',
-                    textAlign: 'center',
-                    background: 'var(--bg-secondary)',
-                    border: '1px solid var(--border-primary)',
-                    borderRadius: 'var(--radius-lg)',
-                    color: 'var(--text-secondary)',
-                }}>
-                    <div style={{ fontSize: '32px', marginBottom: '12px' }}>📢</div>
-                    <div style={{ fontWeight: 600, marginBottom: '4px' }}>Aucun bandeau de communication</div>
-                    <div style={{ fontSize: '13px', marginBottom: '16px' }}>
+                <div className="empty-state">
+                    <div className="empty-state-icon"><Megaphone size={32} aria-hidden="true" /></div>
+                    <div className="empty-state-title">Aucun bandeau de communication</div>
+                    <p className={styles.vide}>
                         Créez un bandeau pour afficher un message d&apos;information à destination des bénévoles.
-                    </div>
-                    <button type="button" className="btn btn-primary" onClick={() => handleOpenModal()}>
+                    </p>
+                    <button type="button" className="btn btn-secondary" onClick={() => handleOpenModal()}>
                         Créer un bandeau
                     </button>
                 </div>
             ) : (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                <div className={styles.liste}>
                     {banners.map(banner => {
-                        const style = getTypeStyle(banner.type);
+                        const type = BANNER_TYPES[banner.type];
+                        const TypeIcon = type.icon;
+                        const external = banner.link_url?.startsWith('http');
                         return (
-                            <div
-                                key={banner.id}
-                                style={{
-                                    background: 'var(--bg-secondary)',
-                                    border: '1px solid var(--border-primary)',
-                                    borderRadius: 'var(--radius-lg)',
-                                    padding: '16px 20px',
-                                    display: 'flex',
-                                    flexDirection: 'column',
-                                    gap: '12px',
-                                    opacity: banner.is_active ? 1 : 0.65,
-                                    transition: 'opacity 0.2s',
-                                }}
-                            >
-                                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '8px' }}>
-                                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-                                        {/* Type badge */}
-                                        <span style={{
-                                            padding: '2px 8px',
-                                            borderRadius: '99px',
-                                            fontSize: '11px',
-                                            fontWeight: 700,
-                                            background: style.bg,
-                                            color: style.color,
-                                            border: `1px solid ${style.border}`,
-                                        }}>
-                                            {getTypeLabel(banner.type)}
-                                        </span>
+                            <div key={banner.id} className={`detail-card ${styles.carte}`}>
+                                <div className={styles.badges}>
+                                    <StatusBadge tone={type.tone} icon={type.icon}>{type.label}</StatusBadge>
+                                    <StatusBadge tone={banner.is_active ? 'succes' : 'neutre'} icon={banner.is_active ? CircleCheck : CircleOff}>
+                                        {banner.is_active ? 'Actif' : 'Inactif'}
+                                    </StatusBadge>
+                                    <span className="vehicle-type-badge">
+                                        {banner.is_global ? <Globe size={14} aria-hidden="true" /> : <MapPin size={14} aria-hidden="true" />}
+                                        {banner.is_global ? 'Commun (Toutes ULs)' : `UL : ${banner.ul_name || banner.ul_id || 'Locale'}`}
+                                    </span>
+                                    <span className="vehicle-type-badge">
+                                        <FileText size={14} aria-hidden="true" />
+                                        {getTargetPageLabel(banner.target_page)}
+                                    </span>
+                                </div>
 
-                                        {/* Scope badge */}
-                                        {banner.is_global ? (
-                                            <span style={{
-                                                padding: '2px 8px',
-                                                borderRadius: '99px',
-                                                fontSize: '11px',
-                                                fontWeight: 700,
-                                                background: 'rgba(234, 179, 8, 0.18)',
-                                                color: '#ca8a04',
-                                                border: '1px solid rgba(234, 179, 8, 0.4)',
-                                            }}>
-                                                🌐 Commun (Toutes ULs)
-                                            </span>
-                                        ) : (
-                                            <span style={{
-                                                padding: '2px 8px',
-                                                borderRadius: '99px',
-                                                fontSize: '11px',
-                                                fontWeight: 600,
-                                                background: 'var(--bg-tertiary)',
-                                                color: 'var(--text-secondary)',
-                                                border: '1px solid var(--border-primary)',
-                                            }}>
-                                                📍 UL : {banner.ul_name || banner.ul_id || 'Locale'}
-                                            </span>
+                                {/* Le message, dans le ton que les bénévoles verront. */}
+                                <div className={`alerte ${banner.is_active ? type.tone : 'neutre'}`}>
+                                    <TypeIcon size={18} aria-hidden="true" />
+                                    <div>
+                                        {banner.title && <div className={styles.titre}>{banner.title}</div>}
+                                        <div className={styles.message}>{banner.message}</div>
+                                        {banner.link_url && (
+                                            <div className={styles.lien}>
+                                                <LinkIcon className="icone-texte" aria-hidden="true" />
+                                                Lien :{' '}
+                                                <a
+                                                    href={banner.link_url}
+                                                    target={external ? '_blank' : undefined}
+                                                    rel={external ? 'noopener noreferrer' : undefined}
+                                                >
+                                                    {banner.link_label?.trim() || banner.link_url}
+                                                </a>
+                                            </div>
                                         )}
-
-                                        {/* Target page badge */}
-                                        <span style={{
-                                            padding: '2px 8px',
-                                            borderRadius: '99px',
-                                            fontSize: '11px',
-                                            fontWeight: 600,
-                                            background: 'var(--bg-tertiary)',
-                                            color: 'var(--text-primary)',
-                                            border: '1px solid var(--border-primary)',
-                                        }}>
-                                            📄 {getTargetPageLabel(banner.target_page)}
-                                        </span>
-
-                                        {/* Active status */}
-                                        <span style={{
-                                            padding: '2px 8px',
-                                            borderRadius: '99px',
-                                            fontSize: '11px',
-                                            fontWeight: 600,
-                                            background: banner.is_active ? 'rgba(34, 197, 94, 0.15)' : 'var(--bg-tertiary)',
-                                            color: banner.is_active ? 'var(--status-available)' : 'var(--text-tertiary)',
-                                        }}>
-                                            {banner.is_active ? '● Actif' : '○ Inactif'}
-                                        </span>
                                     </div>
+                                </div>
 
-                                    {/* Action buttons */}
-                                    <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
-                                        <button
-                                            type="button"
-                                            onClick={() => handleToggleActive(banner)}
-                                            style={{
-                                                padding: '4px 10px',
-                                                fontSize: '12px',
-                                                borderRadius: 'var(--radius-sm)',
-                                                border: '1px solid var(--border-primary)',
-                                                background: 'var(--bg-tertiary)',
-                                                color: 'var(--text-primary)',
-                                                cursor: 'pointer',
-                                            }}
-                                        >
+                                <div className={styles.pied}>
+                                    <span className={styles.auteur}>
+                                        {banner.created_by_name && `Créé par ${banner.created_by_name}${banner.created_at ? ` le ${new Date(banner.created_at).toLocaleDateString('fr-FR')}` : ''}`}
+                                    </span>
+                                    <div className={styles.actions}>
+                                        <button type="button" className="btn btn-secondary btn-sm" onClick={() => handleToggleActive(banner)}>
                                             {banner.is_active ? 'Désactiver' : 'Activer'}
                                         </button>
-                                        <button
-                                            type="button"
-                                            onClick={() => handleOpenModal(banner)}
-                                            style={{
-                                                padding: '4px 10px',
-                                                fontSize: '12px',
-                                                borderRadius: 'var(--radius-sm)',
-                                                border: '1px solid var(--border-primary)',
-                                                background: 'var(--bg-tertiary)',
-                                                color: 'var(--text-primary)',
-                                                cursor: 'pointer',
-                                            }}
-                                        >
+                                        <button type="button" className="btn btn-secondary btn-sm" onClick={() => handleOpenModal(banner)}>
                                             Éditer
                                         </button>
-                                        <button
-                                            type="button"
-                                            onClick={() => handleDelete(banner)}
-                                            style={{
-                                                padding: '4px 10px',
-                                                fontSize: '12px',
-                                                borderRadius: 'var(--radius-sm)',
-                                                border: '1px solid rgba(239, 68, 68, 0.4)',
-                                                background: 'rgba(239, 68, 68, 0.1)',
-                                                color: 'var(--status-maintenance)',
-                                                cursor: 'pointer',
-                                            }}
-                                        >
+                                        <button type="button" className="btn btn-danger btn-sm" onClick={() => handleDelete(banner)}>
                                             Supprimer
                                         </button>
                                     </div>
                                 </div>
-
-                                <div>
-                                    {banner.title && (
-                                        <div style={{ fontWeight: 700, fontSize: '14px', marginBottom: '2px' }}>
-                                            {banner.title}
-                                        </div>
-                                    )}
-                                    <div style={{ fontSize: '13px', color: 'var(--text-primary)', whiteSpace: 'pre-wrap' }}>
-                                        {banner.message}
-                                    </div>
-                                    {banner.link_url && (
-                                        <div style={{ fontSize: '12px', marginTop: '6px', color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', gap: '4px' }}>
-                                            <span>🔗 Lien :</span>
-                                            <a
-                                                href={banner.link_url}
-                                                target={banner.link_url.startsWith('http') ? '_blank' : undefined}
-                                                rel={banner.link_url.startsWith('http') ? 'noopener noreferrer' : undefined}
-                                                style={{ color: 'var(--text-accent, #3b82f6)', textDecoration: 'underline' }}
-                                            >
-                                                {banner.link_label?.trim() || banner.link_url}
-                                            </a>
-                                        </div>
-                                    )}
-                                </div>
-
-                                {banner.created_by_name && (
-                                    <div style={{ fontSize: '11px', color: 'var(--text-tertiary)', marginTop: '2px' }}>
-                                        Créé par {banner.created_by_name}
-                                        {banner.created_at && ` le ${new Date(banner.created_at).toLocaleDateString('fr-FR')}`}
-                                    </div>
-                                )}
                             </div>
                         );
                     })}
@@ -445,178 +315,144 @@ export default function BannersTab({
 
             {/* Form Modal */}
             {isModalOpen && (
-                <div
-                    style={{
-                        position: 'fixed',
-                        inset: 0,
-                        backgroundColor: 'rgba(0, 0, 0, 0.6)',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        zIndex: 1100,
-                        padding: '16px',
-                    }}
-                    onClick={() => setIsModalOpen(false)}
-                >
-                    <div
-                        style={{
-                            background: 'var(--bg-primary)',
-                            border: '1px solid var(--border-primary)',
-                            borderRadius: 'var(--radius-lg)',
-                            padding: '24px',
-                            maxWidth: '540px',
-                            width: '100%',
-                            boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.3)',
-                            display: 'flex',
-                            flexDirection: 'column',
-                            gap: '16px',
-                        }}
-                        onClick={e => e.stopPropagation()}
-                    >
-                        <h3 style={{ fontSize: '18px', fontWeight: 600, margin: 0 }}>
-                            {editingBanner ? 'Éditer le bandeau' : 'Créer un nouveau bandeau'}
-                        </h3>
+                <div className="modal-overlay" onClick={() => setIsModalOpen(false)}>
+                    <div className="modal" onClick={e => e.stopPropagation()}>
+                        <div className="modal-header">
+                            <h3 className="modal-title">
+                                {editingBanner ? 'Éditer le bandeau' : 'Créer un nouveau bandeau'}
+                            </h3>
+                            <button type="button" className="modal-close" onClick={() => setIsModalOpen(false)} aria-label="Fermer">
+                                <X size={20} aria-hidden="true" />
+                            </button>
+                        </div>
 
-                        <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-                            {/* Titre optionnel */}
-                            <div>
-                                <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, marginBottom: '4px' }}>
-                                    Titre (optionnel)
-                                </label>
-                                <input
-                                    type="text"
-                                    className="form-input"
-                                    placeholder="Ex: Information importante"
-                                    value={formTitle}
-                                    onChange={e => setFormTitle(e.target.value)}
-                                    maxLength={100}
-                                />
-                            </div>
-
-                            {/* Message obligatoire */}
-                            <div>
-                                <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, marginBottom: '4px' }}>
-                                    Message <span style={{ color: 'var(--status-maintenance)' }}>*</span>
-                                </label>
-                                <textarea
-                                    className="form-input"
-                                    placeholder="Ex: Réunion d'équipe d'urgence ce vendredi à 19h au local."
-                                    rows={3}
-                                    value={formMessage}
-                                    onChange={e => setFormMessage(e.target.value)}
-                                    required
-                                />
-                            </div>
-
-                            {/* Lien cliquable & Libellé */}
-                            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+                        <form onSubmit={handleSubmit}>
+                            <div className={`modal-body ${styles.formulaire}`}>
                                 <div>
-                                    <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, marginBottom: '4px' }}>
-                                        Lien cliquable (optionnel)
-                                    </label>
+                                    <label className="form-label" htmlFor="banner-title">Titre (optionnel)</label>
                                     <input
+                                        id="banner-title"
                                         type="text"
                                         className="form-input"
-                                        placeholder="Ex: https://... ou /missions"
-                                        value={formLinkUrl}
-                                        onChange={e => setFormLinkUrl(e.target.value)}
+                                        placeholder="Ex: Information importante"
+                                        value={formTitle}
+                                        onChange={e => setFormTitle(e.target.value)}
+                                        maxLength={100}
                                     />
                                 </div>
 
                                 <div>
-                                    <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, marginBottom: '4px' }}>
-                                        Texte du lien (optionnel)
-                                    </label>
-                                    <input
-                                        type="text"
-                                        className="form-input"
-                                        placeholder="Ex: En savoir plus"
-                                        value={formLinkLabel}
-                                        onChange={e => setFormLinkLabel(e.target.value)}
-                                        maxLength={50}
+                                    <label className="form-label" htmlFor="banner-message">Message *</label>
+                                    <textarea
+                                        id="banner-message"
+                                        className="form-textarea"
+                                        placeholder="Ex: Réunion d'équipe d'urgence ce vendredi à 19h au local."
+                                        rows={3}
+                                        value={formMessage}
+                                        onChange={e => setFormMessage(e.target.value)}
+                                        required
                                     />
                                 </div>
-                            </div>
 
-                            {/* Page cible & Type */}
-                            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
-                                <div>
-                                    <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, marginBottom: '4px' }}>
-                                        Page cible
-                                    </label>
-                                    <select
-                                        className="form-input"
-                                        value={formTargetPage}
-                                        onChange={e => setFormTargetPage(e.target.value as Banner['target_page'])}
-                                    >
-                                        <option value="ALL">Partout (Toutes pages)</option>
-                                        <option value="VEHICLES">Page Véhicules</option>
-                                        <option value="MISSIONS">Page Missions</option>
-                                        <option value="INVENTORY">Page Inventaire</option>
-                                    </select>
-                                </div>
-
-                                <div>
-                                    <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, marginBottom: '4px' }}>
-                                        Style / Type
-                                    </label>
-                                    <select
-                                        className="form-input"
-                                        value={formType}
-                                        onChange={e => setFormType(e.target.value as Banner['type'])}
-                                    >
-                                        <option value="info">🔵 Information (Bleu)</option>
-                                        <option value="warning">🟡 Avertissement (Jaune)</option>
-                                        <option value="danger">🔴 Urgent / Danger (Rouge)</option>
-                                        <option value="success">🟢 Succès (Vert)</option>
-                                    </select>
-                                </div>
-                            </div>
-
-                            {/* SuperAdmin: Option bandeau global */}
-                            {isSuperAdmin && (
-                                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', background: 'var(--bg-secondary)', padding: '12px', borderRadius: 'var(--radius-md)', border: '1px solid var(--border-primary)' }}>
-                                    <label style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '13px', fontWeight: 600, cursor: 'pointer' }}>
+                                <div className={styles.deux}>
+                                    <div>
+                                        <label className="form-label" htmlFor="banner-link-url">Lien cliquable (optionnel)</label>
                                         <input
-                                            type="checkbox"
-                                            checked={formIsGlobal}
-                                            onChange={e => setFormIsGlobal(e.target.checked)}
+                                            id="banner-link-url"
+                                            type="text"
+                                            className="form-input"
+                                            placeholder="Ex: https://... ou /missions"
+                                            value={formLinkUrl}
+                                            onChange={e => setFormLinkUrl(e.target.value)}
                                         />
-                                        <span>Bandeau commun à toutes les Unités Locales (Global)</span>
-                                    </label>
-                                    {!formIsGlobal && uls.length > 0 && (
-                                        <div style={{ marginTop: '4px' }}>
-                                            <label style={{ display: 'block', fontSize: '12px', color: 'var(--text-secondary)', marginBottom: '4px' }}>
-                                                Unité Locale ciblée
-                                            </label>
-                                            <select
-                                                className="form-input"
-                                                value={formUlId}
-                                                onChange={e => setFormUlId(e.target.value)}
-                                            >
-                                                {uls.map(ul => (
-                                                    <option key={ul.id} value={ul.id}>
-                                                        {ul.name}
-                                                    </option>
-                                                ))}
-                                            </select>
-                                        </div>
-                                    )}
+                                    </div>
+                                    <div>
+                                        <label className="form-label" htmlFor="banner-link-label">Texte du lien (optionnel)</label>
+                                        <input
+                                            id="banner-link-label"
+                                            type="text"
+                                            className="form-input"
+                                            placeholder="Ex: En savoir plus"
+                                            value={formLinkLabel}
+                                            onChange={e => setFormLinkLabel(e.target.value)}
+                                            maxLength={50}
+                                        />
+                                    </div>
                                 </div>
-                            )}
 
-                            {/* Statut actif */}
-                            <label style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '13px', fontWeight: 500, cursor: 'pointer' }}>
-                                <input
-                                    type="checkbox"
-                                    checked={formIsActive}
-                                    onChange={e => setFormIsActive(e.target.checked)}
-                                />
-                                <span>Activer ce bandeau immédiatement</span>
-                            </label>
+                                <div className={styles.deux}>
+                                    <div>
+                                        <label className="form-label" htmlFor="banner-target">Page cible</label>
+                                        <select
+                                            id="banner-target"
+                                            className="form-select"
+                                            value={formTargetPage}
+                                            onChange={e => setFormTargetPage(e.target.value as Banner['target_page'])}
+                                        >
+                                            <option value="ALL">Partout (Toutes pages)</option>
+                                            <option value="VEHICLES">Page Véhicules</option>
+                                            <option value="MISSIONS">Page Missions</option>
+                                            <option value="INVENTORY">Page Inventaire</option>
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label className="form-label" htmlFor="banner-type">Style / Type</label>
+                                        <select
+                                            id="banner-type"
+                                            className="form-select"
+                                            value={formType}
+                                            onChange={e => setFormType(e.target.value as Banner['type'])}
+                                        >
+                                            <option value="info">Information (Bleu)</option>
+                                            <option value="warning">Avertissement (Jaune)</option>
+                                            <option value="danger">Urgent / Danger (Rouge)</option>
+                                            <option value="success">Succès (Vert)</option>
+                                        </select>
+                                    </div>
+                                </div>
 
-                            {/* Modal Actions */}
-                            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', marginTop: '8px' }}>
+                                {/* SuperAdmin: Option bandeau global */}
+                                {isSuperAdmin && (
+                                    <div className={styles.portee}>
+                                        <label className={styles.case}>
+                                            <input
+                                                type="checkbox"
+                                                checked={formIsGlobal}
+                                                onChange={e => setFormIsGlobal(e.target.checked)}
+                                            />
+                                            <span>Bandeau commun à toutes les Unités Locales (Global)</span>
+                                        </label>
+                                        {!formIsGlobal && uls.length > 0 && (
+                                            <div>
+                                                <label className="form-label" htmlFor="banner-ul">Unité Locale ciblée</label>
+                                                <select
+                                                    id="banner-ul"
+                                                    className="form-select"
+                                                    value={formUlId}
+                                                    onChange={e => setFormUlId(e.target.value)}
+                                                >
+                                                    {uls.map(ul => (
+                                                        <option key={ul.id} value={ul.id}>
+                                                            {ul.name}
+                                                        </option>
+                                                    ))}
+                                                </select>
+                                            </div>
+                                        )}
+                                    </div>
+                                )}
+
+                                <label className={styles.case}>
+                                    <input
+                                        type="checkbox"
+                                        checked={formIsActive}
+                                        onChange={e => setFormIsActive(e.target.checked)}
+                                    />
+                                    <span>Activer ce bandeau immédiatement</span>
+                                </label>
+                            </div>
+
+                            <div className="modal-footer">
                                 <button
                                     type="button"
                                     className="btn btn-secondary"
@@ -625,11 +461,7 @@ export default function BannersTab({
                                 >
                                     Annuler
                                 </button>
-                                <button
-                                    type="submit"
-                                    className="btn btn-primary"
-                                    disabled={submitting}
-                                >
+                                <button type="submit" className="btn btn-primary" disabled={submitting}>
                                     {submitting ? 'Enregistrement...' : (editingBanner ? 'Enregistrer' : 'Créer')}
                                 </button>
                             </div>

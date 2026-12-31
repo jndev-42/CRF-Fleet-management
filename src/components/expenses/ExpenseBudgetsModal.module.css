@@ -1,0 +1,62 @@
+.body {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.messages {
+    display: grid;
+    gap: 8px;
+}
+
+/* Région annoncée toujours montée : vide, elle ne prend pas de place. */
+.messages:empty {
+    margin-bottom: -16px;
+}
+
+.create {
+    display: flex;
+    gap: 8px;
+}
+
+.create input {
+    flex: 1;
+    min-width: 0;
+}
+
+.list {
+    padding: 0;
+    list-style: none;
+    border: 1px solid var(--trait);
+    border-radius: var(--radius-md);
+}
+
+.item {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 8px;
+    min-height: 60px;
+    padding: 8px 8px 8px 16px;
+}
+
+.item + .item {
+    border-top: 1px solid var(--trait);
+}
+
+.item input {
+    flex: 1;
+    min-width: 0;
+}
+
+.name {
+    flex: 1 1 140px;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.item .square {
+    width: 44px;
+    padding: 0;
+    flex-shrink: 0;
+}

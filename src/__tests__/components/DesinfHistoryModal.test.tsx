@@ -21,7 +21,7 @@ describe('DesinfHistoryModal', () => {
         render(<DesinfHistoryModal vehicleId="VL001" vehicleName="VL186" onClose={vi.fn()} />);
         expect(screen.getByText('Chargement...')).toBeTruthy();
 
-        expect(await screen.findByText('✨ Complète (quotidienne)')).toBeTruthy();
+        expect(await screen.findByText('Complète (quotidienne)')).toBeTruthy();
         expect(screen.getByText('LOT-1')).toBeTruthy();
         expect(screen.getByText('Marie')).toBeTruthy();
     });
@@ -35,8 +35,8 @@ describe('DesinfHistoryModal', () => {
         }), { status: 200 }));
 
         render(<DesinfHistoryModal vehicleId="VPSP01" vehicleName="75 182" onClose={vi.fn()} />);
-        expect(await screen.findByText('📅 Trimestrielle')).toBeTruthy();
-        expect(screen.getByText('🧼 Simple')).toBeTruthy();
+        expect(await screen.findByText('Trimestrielle')).toBeTruthy();
+        expect(screen.getByText('Simple')).toBeTruthy();
         expect(screen.queryByText(/Complète/)).toBeNull();
     });
 

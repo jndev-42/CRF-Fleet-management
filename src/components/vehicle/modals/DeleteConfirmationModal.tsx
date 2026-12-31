@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
+import { TriangleAlert, X } from 'lucide-react';
 import { Vehicle } from '@/app/vehicles/[id]/types';
+import styles from './modals.module.css';
 import { useEscapeKey } from '@/lib/hooks/useEscapeKey';
 
 interface DeleteConfirmationModalProps {
@@ -41,20 +43,20 @@ export default function DeleteConfirmationModal({ vehicle, onClose, onSuccess }:
     }
 
     return (
-        <div className="modal-overlay" onClick={onClose} style={{ zIndex: 100 }}>
+        <div className="modal-overlay" onClick={onClose}>
             <div className="modal" onClick={(e) => e.stopPropagation()}>
                 <div className="modal-header">
-                    <h2 className="modal-title" style={{ color: 'var(--status-maintenance)' }}>⚠️ Supprimer {vehicle.name}</h2>
-                    <button className="modal-close" onClick={onClose}>✕</button>
+                    <h2 className="modal-title"><TriangleAlert size={18} aria-hidden="true" />{`Supprimer ${vehicle.name}`}</h2>
+                    <button className="modal-close" onClick={onClose} aria-label="Fermer"><X size={20} aria-hidden="true" /></button>
                 </div>
                 <form onSubmit={handleDelete}>
                     <div className="modal-body">
-                        <p style={{ marginBottom: 16 }}>
+                        <p className={styles.texte}>
                             Êtes-vous sûr de vouloir supprimer définitivement le véhicule <strong>{vehicle.name}</strong> ?<br />
                             Cette action supprimera également tout l&apos;historique de ses trajets ({vehicle.trips.length} trajets associés).
                         </p>
                         <div className="form-group">
-                            <label className="form-label" style={{ color: 'var(--status-maintenance)' }}>
+                            <label className="form-label">
                                 Veuillez taper <strong>{vehicle.name}</strong> pour confirmer :
                             </label>
                             <input
@@ -62,7 +64,7 @@ export default function DeleteConfirmationModal({ vehicle, onClose, onSuccess }:
                                 value={confirmName}
                                 onChange={(e) => setConfirmName(e.target.value)}
                                 placeholder={vehicle.name}
-                                style={{ borderColor: isMatch ? 'var(--status-available)' : 'var(--border-primary)' }}
+                                style={isMatch ? { borderColor: 'var(--succes-texte)' } : undefined}
                                 required
                             />
                         </div>
@@ -73,8 +75,7 @@ export default function DeleteConfirmationModal({ vehicle, onClose, onSuccess }:
                         </button>
                         <button
                             type="submit"
-                            className="btn btn-primary"
-                            style={{ background: 'var(--status-maintenance)', opacity: (!isMatch || submitting) ? 0.5 : 1 }}
+                            className="btn btn-danger"
                             disabled={!isMatch || submitting}
                         >
                             {submitting ? 'Suppression...' : 'Confirmer la suppression'}

@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { X } from 'lucide-react';
 import { useEscapeKey } from '@/lib/hooks/useEscapeKey';
 import { INVALIDATION_GRACE_DAYS } from '@/lib/licenseStatus';
 
@@ -24,7 +25,7 @@ export default function RevokePapersModal({ user, onClose, onConfirm }: RevokePa
             <div className="modal" role="dialog" aria-modal="true" aria-labelledby="revoke-papers-title" onClick={e => e.stopPropagation()} style={{ maxWidth: '450px' }}>
                 <div className="modal-header">
                     <h2 id="revoke-papers-title" className="modal-title">Annuler la vérification des papiers</h2>
-                    <button className="modal-close" onClick={onClose} aria-label="Fermer la modale">✕</button>
+                    <button className="modal-close" onClick={onClose} aria-label="Fermer la modale"><X size={20} aria-hidden="true" /></button>
                 </div>
                 <div className="modal-body">
                     <p style={{ lineHeight: '1.5' }}>

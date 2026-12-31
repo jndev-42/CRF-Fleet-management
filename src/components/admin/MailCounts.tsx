@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Mail } from 'lucide-react';
+import { Mail, TriangleAlert } from 'lucide-react';
 import type { MailDayCount } from '@/lib/mail/dailyCount';
 import styles from './MailCounts.module.css';
 
@@ -53,14 +53,15 @@ export default function MailCounts({ refreshKey }: MailCountsProps) {
 
     return (
         <section className={styles.card} aria-labelledby="mail-counts-title">
-            <h3 id="mail-counts-title" className={styles.title}>
+            <h3 id="mail-counts-title" className="detail-card-title" style={{ marginBottom: 0 }}>
                 <Mail size={16} aria-hidden="true" />
                 Mails envoyés par l’appli
             </h3>
             {failed && (
-                <p role="status" className={styles.error}>
-                    Le compteur de mails n’a pas pu être chargé. Le journal ci-dessous n’est pas concerné.
-                </p>
+                <div role="status" className="alerte attention">
+                    <TriangleAlert size={18} aria-hidden="true" />
+                    <span>Le compteur de mails n’a pas pu être chargé. Le journal ci-dessous n’est pas concerné.</span>
+                </div>
             )}
             {!data && !failed && <p role="status" className={styles.hint}>Chargement du compteur…</p>}
             {data && today && (

@@ -39,7 +39,7 @@ describe('ExpiringSoonModal', () => {
     it('marque les lots déjà périmés', async () => {
         vi.spyOn(global, 'fetch').mockResolvedValue(new Response(JSON.stringify({ items }), { status: 200 }));
         render(<ExpiringSoonModal onClose={vi.fn()} onOpenBatches={vi.fn()} />);
-        expect(await screen.findByText(/⚠️ PÉRIMÉ/)).toBeTruthy();
+        expect(await screen.findByText('Périmé')).toBeTruthy();
     });
 
     it('inclut le stockId dans l\'URL si fourni', async () => {

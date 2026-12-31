@@ -1,6 +1,8 @@
 'use client';
 
 import { useState } from 'react';
+import { Ban, CircleCheck, Clock, type LucideIcon } from 'lucide-react';
+import StatusBadge, { type StatusTone } from '@/components/ui/StatusBadge';
 import type { McpTokenItem } from './useMcpTokens';
 import styles from './McpTokensTab.module.css';
 
@@ -24,7 +26,11 @@ function stateOf(token: McpTokenItem, now: number): TokenState {
     return Date.parse(token.expiresAt) <= now ? 'expired' : 'active';
 }
 
-const STATE_LABELS: Record<TokenState, string> = { active: 'Actif', expired: 'Expiré', revoked: 'Révoqué' };
+const STATES: Record<TokenState, { label: string; tone: StatusTone; icon: LucideIcon }> = {
+    active: { label: 'Actif', tone: 'succes', icon: CircleCheck },
+    expired: { label: 'Expiré', tone: 'attention', icon: Clock },
+    revoked: { label: 'Révoqué', tone: 'neutre', icon: Ban },
+};
 
 /** Liste des jetons d'accès IA (jamais le jeton lui-même, seulement son préfixe). */
 export default function McpTokensTable({ tokens, showOwner, loading, onRevoke }: McpTokensTableProps) {
@@ -61,11 +67,11 @@ export default function McpTokensTable({ tokens, showOwner, loading, onRevoke }:
                                 <td>{formatDate(token.lastUsedAt)}</td>
                                 <td>
                                     <div className={styles.stateCell}>
-                                        <span className={`${styles.state} ${styles[state]}`}>{STATE_LABELS[state]}</span>
+                                        <StatusBadge tone={STATES[state].tone} icon={STATES[state].icon}>{STATES[state].label}</StatusBadge>
                                         {state === 'active' && (
                                             <button
                                                 type="button"
-                                                className="btn btn-secondary"
+                                                className="btn btn-danger btn-sm"
                                                 onClick={() => onRevoke(token.id, token.name)}
                                                 aria-label={`Révoquer le jeton ${token.name}`}
                                             >

@@ -1,6 +1,8 @@
+import { CircleCheck, Wrench } from 'lucide-react';
 import { formatDate } from './utils';
 import { canManageVehicles } from '@/lib/roles';
 import type { Vehicle } from './types';
+import styles from './banners.module.css';
 
 interface MaintenanceBannerProps {
     vehicle: Vehicle;
@@ -16,50 +18,33 @@ interface MaintenanceBannerProps {
 
 export default function MaintenanceBanner({ vehicle, userRoles, canEndMaintenance, onEndMaintenance }: MaintenanceBannerProps) {
     return (
-        <div
-            role="status"
-            aria-live="polite"
-            style={{
-                background: 'var(--status-maintenance-bg, rgba(239, 68, 68, 0.12))',
-                border: '1px solid var(--status-maintenance, #EF4444)',
-                borderRadius: 'var(--radius-md, 8px)',
-                padding: '16px 20px',
-                marginBottom: 24,
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                flexWrap: 'wrap',
-                gap: 12,
-            }}
-        >
-            <div>
-                <div style={{ fontWeight: 700, color: 'var(--status-maintenance, #EF4444)', marginBottom: 4, display: 'flex', alignItems: 'center', gap: 6 }}>
-                    <span>🔧 Ce véhicule est actuellement en maintenance</span>
+        <div role="status" aria-live="polite" className={`alerte danger ${styles.banner}`}>
+            <Wrench size={20} aria-hidden="true" />
+            <div className={styles.content}>
+                <div className={styles.text}>
+                    <div className={styles.title}>Ce véhicule est actuellement en maintenance</div>
+                    {/* `&&` et non un ternaire : le seul call-site (`VehicleDetailBanners`) gate
+                        déjà sur `vehicle.activeMaintenance`, le repli était inatteignable. */}
+                    {vehicle.activeMaintenance && (
+                        <div className={styles.meta}>
+                            <div>
+                                <strong>Début :</strong> {formatDate(vehicle.activeMaintenance.startDate)}
+                                {' — '}
+                                <strong>Fin :</strong> {vehicle.activeMaintenance.endDate ? formatDate(vehicle.activeMaintenance.endDate) : 'Date de fin inconnue'}
+                            </div>
+                            <div>
+                                <strong>Raison :</strong> {vehicle.activeMaintenance.reason}
+                            </div>
+                        </div>
+                    )}
                 </div>
-                {/* `&&` et non un ternaire : le seul call-site (`VehicleDetailBanners`) gate
-                    déjà sur `vehicle.activeMaintenance`, le repli était inatteignable. */}
-                {vehicle.activeMaintenance && (
-                    <div style={{ fontSize: 13, color: 'var(--text-primary, #334155)', display: 'flex', flexDirection: 'column', gap: 2 }}>
-                        <div>
-                            <strong>Début :</strong> {formatDate(vehicle.activeMaintenance.startDate)}
-                            {' — '}
-                            <strong>Fin :</strong> {vehicle.activeMaintenance.endDate ? formatDate(vehicle.activeMaintenance.endDate) : 'Date de fin inconnue'}
-                        </div>
-                        <div>
-                            <strong>Raison :</strong> {vehicle.activeMaintenance.reason}
-                        </div>
-                    </div>
+                {canEndMaintenance && canManageVehicles(userRoles) && (
+                    <button className="btn btn-success" onClick={onEndMaintenance}>
+                        <CircleCheck size={16} aria-hidden="true" />
+                        Remettre en service
+                    </button>
                 )}
             </div>
-            {canEndMaintenance && canManageVehicles(userRoles) && (
-                <button
-                    className="btn btn-primary"
-                    style={{ backgroundColor: 'var(--status-available)', borderColor: 'var(--status-available)' }}
-                    onClick={onEndMaintenance}
-                >
-                    ✅ Remettre en service
-                </button>
-            )}
         </div>
     );
 }

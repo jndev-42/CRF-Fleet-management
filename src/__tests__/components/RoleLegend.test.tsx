@@ -10,7 +10,7 @@ describe('RoleLegend', () => {
 
     it('affiche la légende des rôles au clic (happy path)', () => {
         render(<RoleLegend />);
-        fireEvent.click(screen.getByText('ℹ️ Légende des rôles'));
+        fireEvent.click(screen.getByText('Légende des rôles'));
 
         expect(screen.getByText('Super Administrateur')).toBeTruthy();
         expect(screen.getByText('Chauffeur VL')).toBeTruthy();
@@ -19,7 +19,7 @@ describe('RoleLegend', () => {
 
     it('décrit le responsable véhicule et un cadre sans gestion des véhicules', () => {
         render(<RoleLegend />);
-        fireEvent.click(screen.getByText('ℹ️ Légende des rôles'));
+        fireEvent.click(screen.getByText('Légende des rôles'));
 
         expect(screen.getByText('Responsable véhicule')).toBeTruthy();
         expect(screen.getByText(/sans gérer les véhicules/)).toBeTruthy();
@@ -27,7 +27,7 @@ describe('RoleLegend', () => {
 
     it('replie la légende à un second clic', () => {
         render(<RoleLegend />);
-        const toggle = screen.getByText('ℹ️ Légende des rôles');
+        const toggle = screen.getByText('Légende des rôles');
         fireEvent.click(toggle);
         expect(screen.getByText('Super Administrateur')).toBeTruthy();
 

@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import { Camera } from 'lucide-react';
 import styles from './PhotosRequiredModal.module.css';
 import { useEscapeKey } from '@/lib/hooks/useEscapeKey';
 
@@ -27,7 +28,7 @@ export default function PhotosRequiredModal({ onTakePhotos, onContinue, stage = 
         onClick={e => e.stopPropagation()}
       >
         <div className="modal-header">
-          <h2 id="modal-photos-required-title" className="modal-title">📸 Photos obligatoires</h2>
+          <h2 id="modal-photos-required-title" className="modal-title"><Camera size={18} aria-hidden="true" />Photos obligatoires</h2>
         </div>
         <div className="modal-body">
           <p className={styles.text}>

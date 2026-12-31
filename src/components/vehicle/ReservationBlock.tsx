@@ -1,4 +1,6 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import { Check, CheckCheck, CircleCheck, Hourglass, Pencil, Plus, RefreshCw, TriangleAlert, UserRound, X } from 'lucide-react';
+import StatusBadge from '@/components/ui/StatusBadge';
 import styles from './Reservation.module.css';
 import UserCombobox from '@/components/ui/UserCombobox';
 import { canManageReservations } from '@/lib/roles';
@@ -255,7 +257,7 @@ export default function ReservationBlock({ vehicleId, vehicleType, currentUserEm
                 fetchReservations();
                 if (data.skipped > 0) {
                     setRecurrenceWarning(
-                        `✅ ${data.validated} occurrence(s) validée(s). ⚠️ ${data.skipped} ignorée(s) (conflit) : ${data.skippedDates?.join(', ') || ''}`
+                        `${data.validated} occurrence(s) validée(s). ${data.skipped} ignorée(s) (conflit) : ${data.skippedDates?.join(', ') || ''}`
                     );
                 }
             } else {
@@ -272,10 +274,10 @@ export default function ReservationBlock({ vehicleId, vehicleType, currentUserEm
     return (
         <div className={styles.container}>
             <div className={styles.header}>
-                <h2 className={styles.title}>Réservations prévues</h2>
+                <h2 className="section-title">Réservations prévues</h2>
                 {!readOnly && canReserve && (
                     <button
-                        className={`btn btn-secondary ${styles.addBtn}`}
+                        className="btn btn-secondary"
                         onClick={() => {
                             if (!licenseBlocked || canManageDriver) {
                                 setRecurrenceWarning(null);
@@ -285,16 +287,20 @@ export default function ReservationBlock({ vehicleId, vehicleType, currentUserEm
                         disabled={licenseBlocked && !canManageDriver}
                         title={licenseBlocked && !canManageDriver ? "Vos papiers n'ont pas été validés — réservation bloquée." : undefined}
                     >
-                        + Réserver
+                        <Plus size={16} aria-hidden="true" />
+                        Réserver
                     </button>
                 )}
             </div>
 
             {/* Bandeau alerte (conflits récurrence) */}
             {recurrenceWarning && (
-                <div className={styles.recurrenceWarning}>
+                <div className={`alerte attention ${styles.recurrenceWarning}`}>
+                    <TriangleAlert size={18} aria-hidden="true" />
                     <span>{recurrenceWarning}</span>
-                    <button className={styles.recurrenceWarningClose} onClick={() => setRecurrenceWarning(null)} aria-label="Fermer">✕</button>
+                    <button className="icon-btn" onClick={() => setRecurrenceWarning(null)} aria-label="Fermer">
+                        <X size={20} aria-hidden="true" />
+                    </button>
                 </div>
             )}
 
@@ -322,25 +328,23 @@ export default function ReservationBlock({ vehicleId, vehicleType, currentUserEm
                             );
 
                             return (
-                                <div key={res.id} className={`${styles.item} ${isPending ? styles.itemPending : ''}`}>
+                                <div key={res.id} className={styles.item}>
                                     <div className={styles.itemInfo}>
-                                        <div className={styles.itemDateRow}>
-                                            <div className={styles.itemDate}>
-                                                Du <strong>{start.toLocaleDateString('fr-FR', { timeZone: 'Europe/Paris' })} à {start.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris' })}</strong>
-                                                {' '}au <strong>{end.toLocaleDateString('fr-FR', { timeZone: 'Europe/Paris' })} à {end.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris' })}</strong>
-                                            </div>
-                                            <div className={styles.badgeRow}>
-                                                {isRecurring && (
-                                                    <span className={styles.badgeRecurring} title="Réservation récurrente">🔁 Récurrente</span>
-                                                )}
-                                                <span className={isPending ? styles.badgePending : styles.badgeValidated}>
-                                                    {isPending ? 'En attente' : 'Validée'}
-                                                </span>
-                                            </div>
+                                        <div className={styles.badgeRow}>
+                                            <StatusBadge tone={isPending ? 'attente' : 'succes'} icon={isPending ? Hourglass : CircleCheck}>
+                                                {isPending ? 'En attente' : 'Validée'}
+                                            </StatusBadge>
+                                            {isRecurring && (
+                                                <StatusBadge tone="neutre" icon={RefreshCw} title="Réservation récurrente">Récurrente</StatusBadge>
+                                            )}
+                                        </div>
+                                        <div className={styles.itemDate}>
+                                            Du <strong>{start.toLocaleDateString('fr-FR', { timeZone: 'Europe/Paris' })} à {start.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris' })}</strong>
+                                            {' '}au <strong>{end.toLocaleDateString('fr-FR', { timeZone: 'Europe/Paris' })} à {end.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris' })}</strong>
                                         </div>
                                         <div className={styles.itemUser}>
                                             Par {isUnassigned ? (
-                                                <span className={styles.badgeUnassigned}>{UNASSIGNED_DRIVER_NAME}</span>
+                                                <StatusBadge tone="attention" icon={UserRound}>{UNASSIGNED_DRIVER_NAME}</StatusBadge>
                                             ) : (
                                                 <strong>{res.userName}</strong>
                                             )}
@@ -354,22 +358,22 @@ export default function ReservationBlock({ vehicleId, vehicleType, currentUserEm
                                                 {canValidate && groupHasPending && (
                                                     <button
                                                         onClick={() => handleValidateGroup(groupId)}
-                                                        className={styles.validateGroupBtn}
+                                                        className="btn btn-secondary btn-sm"
                                                         disabled={validatingGroup === groupId}
                                                         aria-label="Valider toutes les occurrences futures"
                                                         title="Valider toutes les occurrences futures en attente"
                                                     >
-                                                        {validatingGroup === groupId ? '...' : '✓✓ Valider tout'}
+                                                        {validatingGroup === groupId ? '...' : <><CheckCheck size={16} aria-hidden="true" />Valider tout</>}
                                                     </button>
                                                 )}
                                                 <button
                                                     onClick={() => handleDeleteGroup(groupId)}
-                                                    className={styles.deleteGroupBtn}
+                                                    className="btn btn-secondary btn-sm"
                                                     disabled={cancellingGroup === groupId}
                                                     aria-label="Annuler toutes les occurrences futures"
                                                     title="Annuler toutes les occurrences futures de cette récurrence"
                                                 >
-                                                    {cancellingGroup === groupId ? '...' : '✕✕ Annuler tout'}
+                                                    {cancellingGroup === groupId ? '...' : <><X size={16} aria-hidden="true" />Annuler tout</>}
                                                 </button>
                                             </div>
                                         )}
@@ -380,32 +384,33 @@ export default function ReservationBlock({ vehicleId, vehicleType, currentUserEm
                                         {canEdit && (
                                             <button
                                                 onClick={() => handleOpenEdit(res)}
-                                                className={styles.editBtn}
+                                                className="btn btn-secondary btn-sm"
                                                 aria-label="Modifier cette occurrence"
                                                 title="Modifier cette occurrence"
                                             >
-                                                ✏️ Modifier
+                                                <Pencil size={16} aria-hidden="true" />
+                                                Modifier
                                             </button>
                                         )}
                                         {!readOnly && canValidate && isPending && (
                                             <button
                                                 onClick={() => handleValidate(res.id)}
-                                                className={styles.validateBtn}
+                                                className="btn btn-success btn-sm"
                                                 disabled={validating === res.id}
                                                 aria-label="Valider cette occurrence"
                                                 title="Valider uniquement cette occurrence"
                                             >
-                                                {validating === res.id ? '...' : '✓ Valider'}
+                                                {validating === res.id ? '...' : <><Check size={16} aria-hidden="true" />Valider</>}
                                             </button>
                                         )}
                                         {canDelete && (
                                             <button
                                                 onClick={() => handleDelete(res.id)}
-                                                className={styles.deleteBtn}
+                                                className={`icon-btn ${styles.deleteBtn}`}
                                                 aria-label="Annuler cette occurrence"
                                                 title="Annuler uniquement cette occurrence"
                                             >
-                                                ✕
+                                                <X size={20} aria-hidden="true" />
                                             </button>
                                         )}
                                     </div>
@@ -449,10 +454,11 @@ export default function ReservationBlock({ vehicleId, vehicleType, currentUserEm
             {editingReservation && (
                 <div className="modal-overlay" onClick={() => setEditingReservation(null)} style={{ zIndex: 1000 }}>
                     <div className="modal-content" onClick={e => e.stopPropagation()} style={{ maxWidth: 440 }}>
-                        <h3>Modifier la réservation</h3>
+                        <h3 className="modal-title">Modifier la réservation</h3>
                         {editingReservation.recurrenceGroupId && (
                             <p className={styles.pendingNotice} style={{ marginBottom: 0 }}>
-                                🔁 Cette occurrence fait partie d&apos;une réservation récurrente. Seule cette occurrence sera modifiée.
+                                <RefreshCw className="icone-texte" aria-hidden="true" />
+                                Cette occurrence fait partie d&apos;une réservation récurrente. Seule cette occurrence sera modifiée.
                             </p>
                         )}
                         <form onSubmit={handleEditSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '16px', marginTop: '16px' }}>
@@ -488,7 +494,7 @@ export default function ReservationBlock({ vehicleId, vehicleType, currentUserEm
                             ) : (
                                 <div className={styles.formGroup}>
                                     <label>Chauffeur</label>
-                                    <div className="form-input" style={{ background: 'var(--bg-tertiary)', color: 'var(--text-secondary)', cursor: 'not-allowed' }}>
+                                    <div className="form-input" style={{ background: 'var(--fond-sourd)', color: 'var(--gris)', cursor: 'not-allowed' }}>
                                         {editingReservation.userName}
                                     </div>
                                 </div>
@@ -517,12 +523,12 @@ export default function ReservationBlock({ vehicleId, vehicleType, currentUserEm
                                 <label>Motif / Mission (Optionnel)</label>
                                 <input type="text" value={editReason} onChange={e => setEditReason(e.target.value)} className="form-input" placeholder="Ex: Réserve pour une maraude" />
                             </div>
-                            <div style={{ display: 'flex', gap: '12px', marginTop: '8px' }}>
-                                <button type="submit" className="btn btn-primary" style={{ flex: 1 }} disabled={editingSubmitting || (selfHidden && !editDriverSelection)}>
-                                    {editingSubmitting ? '...' : 'Enregistrer les modifications'}
-                                </button>
-                                <button type="button" className="btn btn-secondary" style={{ flex: 1 }} onClick={() => setEditingReservation(null)}>
+                            <div className={styles.formActions}>
+                                <button type="button" className="btn btn-secondary" onClick={() => setEditingReservation(null)}>
                                     Annuler
+                                </button>
+                                <button type="submit" className="btn btn-primary" disabled={editingSubmitting || (selfHidden && !editDriverSelection)}>
+                                    {editingSubmitting ? '...' : 'Enregistrer les modifications'}
                                 </button>
                             </div>
                         </form>

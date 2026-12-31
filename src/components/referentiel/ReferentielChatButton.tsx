@@ -41,7 +41,7 @@ export default function ReferentielChatButton() {
                     aria-label="Interroger le référentiel secourisme"
                     title="Interroger le référentiel secourisme"
                 >
-                    <BookOpen size={20} />
+                    <BookOpen size={20} aria-hidden="true" />
                 </button>
             )}
             {open && <ReferentielChatPanel onClose={() => setOpen(false)} />}

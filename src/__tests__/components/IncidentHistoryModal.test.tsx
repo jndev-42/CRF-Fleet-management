@@ -38,7 +38,7 @@ describe('IncidentHistoryModal', () => {
         vi.spyOn(global, 'fetch').mockResolvedValue(new Response(JSON.stringify({ incidents: [submittedIncident, draftIncident] }), { status: 200 }));
         render(<IncidentHistoryModal vehicle={mockVehicle} onClose={vi.fn()} onEditDraft={vi.fn()} />);
 
-        expect(await screen.findByText('📸 Flash radar')).toBeTruthy();
+        expect(await screen.findByText('Flash radar')).toBeTruthy();
         expect(screen.getByText('Validé')).toBeTruthy();
         expect(screen.getByText('Brouillon')).toBeTruthy();
     });
@@ -60,7 +60,7 @@ describe('IncidentHistoryModal', () => {
         const onEditDraft = vi.fn();
         render(<IncidentHistoryModal vehicle={mockVehicle} onClose={vi.fn()} onEditDraft={onEditDraft} />);
 
-        fireEvent.click(await screen.findByText('✏️ Continuer'));
+        fireEvent.click(await screen.findByText('Continuer'));
         expect(onEditDraft).toHaveBeenCalledWith('inc-2');
     });
 
@@ -72,7 +72,7 @@ describe('IncidentHistoryModal', () => {
         vi.spyOn(global, 'fetch').mockImplementation(fetchMock as typeof fetch);
 
         render(<IncidentHistoryModal vehicle={mockVehicle} onClose={vi.fn()} onEditDraft={vi.fn()} />);
-        fireEvent.click(await screen.findByText('🗑️'));
+        fireEvent.click(await screen.findByRole('button', { name: 'Supprimer le brouillon' }));
 
         expect(window.confirm).toHaveBeenCalled();
         await waitFor(() => expect(fetchMock).toHaveBeenCalledWith('/api/incidents/inc-2', { method: 'DELETE' }));

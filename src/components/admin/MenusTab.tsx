@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { useMenuSettings, MenuVisibility } from '@/lib/contexts/MenuSettingsContext';
+import styles from './MenusTab.module.css';
 
 interface MenuConfig {
     key: string;
@@ -96,8 +97,8 @@ export default function MenusTab() {
     }
 
     return (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-            <p style={{ color: 'var(--text-secondary)', fontSize: '14px', margin: '0 0 8px 0' }}>
+        <div className={styles.liste}>
+            <p className={styles.intro}>
                 Contrôlez la visibilité de chaque section de la navigation. Les modifications s&apos;appliquent immédiatement pour tous les utilisateurs.
             </p>
 
@@ -106,47 +107,21 @@ export default function MenusTab() {
                 const isUpdating = updating === menu.key;
 
                 return (
-                    <div
-                        key={menu.key}
-                        style={{
-                            background: 'var(--bg-secondary)',
-                            border: '1px solid var(--border-primary)',
-                            borderRadius: 'var(--radius-lg)',
-                            padding: '20px 24px',
-                            display: 'flex',
-                            flexWrap: 'wrap',
-                            gap: '16px',
-                            alignItems: 'center',
-                            justifyContent: 'space-between',
-                            opacity: isUpdating ? 0.7 : 1,
-                            transition: 'opacity 0.2s',
-                        }}
-                    >
-                        <div>
-                            <div style={{ fontWeight: 600, fontSize: '15px', marginBottom: '4px' }}>{menu.label}</div>
-                            <div style={{ fontSize: '13px', color: 'var(--text-secondary)' }}>{menu.description}</div>
+                    <div key={menu.key} className={`detail-card ${styles.menu}`} aria-busy={isUpdating}>
+                        <div className={styles.texte}>
+                            <h3 className={styles.nom}>{menu.label}</h3>
+                            <p className={styles.description}>{menu.description}</p>
                         </div>
 
-                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px', background: 'var(--bg-tertiary)', borderRadius: 'var(--radius-md)', padding: '4px' }}>
+                        <div className={styles.choix} role="group" aria-label={`Visibilité du menu ${menu.label}`}>
                             {VISIBILITY_OPTIONS.map(opt => (
                                 <button
                                     key={opt.value}
+                                    type="button"
+                                    className={`filter-btn${currentValue === opt.value ? ' active' : ''}`}
+                                    aria-pressed={currentValue === opt.value}
                                     disabled={isUpdating}
                                     onClick={() => handleVisibilityChange(menu.key, opt.value)}
-                                    style={{
-                                        padding: '6px 14px',
-                                        borderRadius: 'var(--radius-sm)',
-                                        border: 'none',
-                                        fontSize: '13px',
-                                        fontWeight: currentValue === opt.value ? 600 : 400,
-                                        background: currentValue === opt.value ? 'var(--bg-primary)' : 'transparent',
-                                        color: currentValue === opt.value
-                                            ? (opt.value === 'disabled' ? 'var(--status-maintenance)' : opt.value === 'available' ? 'var(--status-available)' : 'var(--status-inuse)')
-                                            : 'var(--text-secondary)',
-                                        cursor: isUpdating ? 'not-allowed' : 'pointer',
-                                        transition: 'all 0.15s',
-                                        boxShadow: currentValue === opt.value ? '0 1px 3px rgba(0,0,0,0.3)' : 'none',
-                                    }}
                                 >
                                     {opt.label}
                                 </button>

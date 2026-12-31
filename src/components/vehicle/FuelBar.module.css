@@ -1,0 +1,23 @@
+/* Repères au quart, découpés dans la jauge. */
+.track {
+    position: relative;
+    height: 8px;
+}
+
+.tick {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    background: var(--fond);
+    transform: translateX(-50%);
+}
+
+.labels {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 4px;
+    font-size: 12px;
+    line-height: 16px;
+    color: var(--gris);
+}

@@ -1,0 +1,57 @@
+.liste {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.role {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 36px;
+    padding: 4px 12px 4px 10px;
+    border: 1px solid var(--trait-fort);
+    border-radius: var(--radius-sm);
+    background: var(--fond);
+    color: var(--encre);
+    font-size: 13px;
+    line-height: 18px;
+    cursor: pointer;
+    user-select: none;
+}
+
+.role input {
+    width: 16px;
+    height: 16px;
+    flex: none;
+    accent-color: var(--encre);
+    cursor: inherit;
+}
+
+/* Rôle retenu : contour à l'encre, la case cochée dit le reste. */
+.actif {
+    border-color: var(--encre);
+    box-shadow: inset 0 0 0 1px var(--encre);
+    font-weight: 500;
+}
+
+/* INACTIF bloque tout le compte : le seul rôle qui porte un ton. */
+.actif.inactif {
+    border-color: var(--danger-texte);
+    box-shadow: inset 0 0 0 1px var(--danger-texte);
+    background: var(--danger-fond);
+    color: var(--danger-texte);
+}
+
+.bloque {
+    border-color: var(--trait);
+    background: var(--fond-sourd);
+    color: var(--gris);
+    cursor: not-allowed;
+}
+
+@media (pointer: coarse) {
+    .role {
+        min-height: 44px;
+    }
+}

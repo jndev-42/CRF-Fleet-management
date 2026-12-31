@@ -50,7 +50,7 @@ describe('getReservationEligibility — filtre permis uniquement', () => {
         expect(getReservationEligibility({ vehicleType: 'VL', userRoles: ['CHVL', 'INACTIF'] }).canReserve).toBe(false);
     });
 
-    // 🔴 Divergence VOULUE avec l'emprunt : le statut n'entre pas dans la décision.
+    // Divergence VOULUE avec l'emprunt : le statut n'entre pas dans la décision.
     it('ne filtre PAS sur le statut : un véhicule IN_USE ou en maintenance reste réservable', () => {
         // La fonction n'accepte même pas de statut en entrée — la garantie est structurelle.
         expect(getReservationEligibility({ vehicleType: 'VL', userRoles: ['CHVL'] }).canReserve).toBe(true);

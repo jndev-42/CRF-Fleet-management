@@ -185,10 +185,10 @@ export function PushProvider({ vapidPublicKey, children }: { vapidPublicKey: str
                     <Bell size={20} className={styles.icon} aria-hidden="true" />
                     <span className={styles.text}>Activer les notifications : recevez les alertes importantes sur cet appareil.</span>
                     <div className={styles.actions}>
-                        <button type="button" className="btn btn-primary" disabled={busy} onClick={() => { void subscribe(); }}>
+                        <button type="button" className="btn btn-secondary" disabled={busy} onClick={() => { void subscribe(); }}>
                             {busy ? 'Activation…' : 'Activer'}
                         </button>
-                        <button type="button" className="btn btn-secondary" onClick={snooze}>
+                        <button type="button" className="btn" onClick={snooze}>
                             Plus tard
                         </button>
                     </div>

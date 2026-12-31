@@ -3,6 +3,7 @@
 import { Suspense, useEffect, useRef, useState } from 'react';
 import { useSession } from 'next-auth/react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { CircleCheck, CircleX } from 'lucide-react';
 import UsersTab from '@/components/admin/UsersTab';
 import MenusTab from '@/components/admin/MenusTab';
 import ULsTab from '@/components/admin/ULsTab';
@@ -223,14 +224,17 @@ function AdminPageContent() {
     if (status === 'unauthenticated' || !canAccess) return null;
 
     return (
-        <div className="page-container" style={{ padding: '0px 24px', maxWidth: 'var(--content-max-width)', margin: '0 auto' }}>
+        <div className="page-container charte-dt">
             {toast && (
-                <div className={`toast ${toast.type}`}>
-                    {toast.type === 'success' ? '✅' : '❌'} {toast.message}
+                <div className="toast-container">
+                    <div className={`toast ${toast.type}`}>
+                        {toast.type === 'success' ? <CircleCheck size={18} aria-hidden="true" /> : <CircleX size={18} aria-hidden="true" />}
+                        <span>{toast.message}</span>
+                    </div>
                 </div>
             )}
 
-            <div style={{ marginBottom: '24px' }}>
+            <div className="page-header">
                 <h1 className="page-title">Administration</h1>
                 <p className="page-description">
                     {isAdminUser
@@ -239,7 +243,7 @@ function AdminPageContent() {
                 </p>
             </div>
 
-            <div className="tab-bar" role="tablist" style={{ marginBottom: '24px' }}>
+            <div className="tab-bar" role="tablist">
                 <button
                     role="tab"
                     aria-selected={activeTab === 'users'}

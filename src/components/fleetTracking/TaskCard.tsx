@@ -1,6 +1,6 @@
 'use client';
 
-import { AlertTriangle, CalendarDays, Car, Paperclip, Pin, Tag, Wrench } from 'lucide-react';
+import { AlertTriangle, CalendarDays, Car, CircleCheck, Flag, Paperclip, Pin, Tag, Wrench } from 'lucide-react';
 import {
     dueTone,
     formatDueDate,
@@ -12,6 +12,7 @@ import {
     type TaskStatus,
 } from '@/lib/fleetTracking/tasks';
 import TaskStatusPill from './TaskStatusPill';
+import StatusBadge from '@/components/ui/StatusBadge';
 import styles from './tasks.module.css';
 
 interface Props {
@@ -56,12 +57,12 @@ export default function TaskCard({ task, today, onOpen, onMove, draggable = fals
                         const Icon = LINK_ICONS[link.type];
                         return (
                             <span key={`${link.type}:${link.id}`} className={`${styles.pill} ${styles[`pill_${link.type}`]}`}>
-                                <Icon size={12} aria-hidden="true" /> {link.label}
+                                <Icon size={16} aria-hidden="true" /> {link.label}
                             </span>
                         );
                     })}
-                    {task.priority === 'HIGH' && <span className={`${styles.pill} ${styles.pillHigh}`}>Prioritaire</span>}
-                    {task.pinned && <Pin size={14} className={styles.pinIcon} aria-label="Épinglée" />}
+                    {task.priority === 'HIGH' && <StatusBadge tone="attention" icon={Flag}>Prioritaire</StatusBadge>}
+                    {task.pinned && <Pin size={16} className={styles.pinIcon} aria-label="Épinglée" />}
                 </div>
             )}
             <button type="button" className={styles.cardTitle} onClick={e => { e.stopPropagation(); onOpen(task); }}>
@@ -70,11 +71,11 @@ export default function TaskCard({ task, today, onOpen, onMove, draggable = fals
             <div className={styles.cardMeta}>
                 <span className={`${styles.due}${tone ? ` ${styles[`due_${tone}`]}` : ''}`}>
                     {done
-                        ? <>✓ {formatFrDate(task.completedAt).slice(0, 5)}</>
-                        : <><CalendarDays size={13} aria-hidden="true" /> {formatDueDate(task.dueDate)}</>}
+                        ? <><CircleCheck size={16} aria-hidden="true" /> {formatFrDate(task.completedAt).slice(0, 5)}</>
+                        : <><CalendarDays size={16} aria-hidden="true" /> {formatDueDate(task.dueDate)}</>}
                     {task.attachmentCount > 0 && (
                         <span className={styles.clip} aria-label={`${task.attachmentCount} pièce(s) jointe(s)`}>
-                            <Paperclip size={13} aria-hidden="true" /> {task.attachmentCount}
+                            <Paperclip size={16} aria-hidden="true" /> {task.attachmentCount}
                         </span>
                     )}
                 </span>

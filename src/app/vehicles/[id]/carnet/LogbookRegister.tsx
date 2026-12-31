@@ -1,6 +1,8 @@
 import type { KeyboardEvent } from 'react';
+import { CircleCheck, CornerDownRight, Pencil, Route, Siren, TriangleAlert, Wrench } from 'lucide-react';
+import { desinfBadge } from '@/components/vehicle/desinfBadge';
+import StatusBadge from '@/components/ui/StatusBadge';
 import type { LogbookEntry, LogbookIncident, LogbookTripRow, LogbookUpkeep } from '@/lib/logbook/types';
-import { NO_DESINF } from '@/lib/desinfOnReturn';
 import { calendarLabel, desinfLabel, hours, incidentDate, incidentLabel, incidentMention, number, periodLabel, shortDay, upkeepLabel } from './format';
 import styles from './carnet.module.css';
 
@@ -83,10 +85,12 @@ function rowStyle(entry: LogbookEntry): string {
 }
 
 function IncidentCell({ incident }: { incident: LogbookIncident }) {
+    const Icon = incident.linked ? CornerDownRight : Siren;
     return (
         <td role="gridcell" colSpan={COLUMNS.length}>
-            <span aria-hidden="true">{incident.linked ? '↳' : '⚠'}</span> <strong>{incidentLabel(incident.type)}</strong>
-            {incident.status === 'DRAFT' && <span className={`${styles.badge} ${styles.warn}`}>Brouillon</span>}
+            <Icon className="icone-texte" aria-hidden="true" />
+            <strong>{incidentLabel(incident.type)}</strong>
+            {incident.status === 'DRAFT' && <StatusBadge tone="neutre" icon={Pencil} className={styles.badge}>Brouillon</StatusBadge>}
             {' '}· {incidentDate(incident)} · {incidentMention(incident)}
         </td>
     );
@@ -95,7 +99,7 @@ function IncidentCell({ incident }: { incident: LogbookIncident }) {
 function UpkeepCell({ upkeep }: { upkeep: LogbookUpkeep }) {
     return (
         <td role="gridcell" colSpan={COLUMNS.length}>
-            <span aria-hidden="true">🔧</span>{' '}
+            <Wrench className="icone-texte" aria-hidden="true" />
             {upkeep.kind === 'maintenance'
                 ? <><strong>{upkeepLabel(upkeep.type)}</strong> · {calendarLabel(upkeep.day)}{upkeep.mileage !== null && ` · ${number(upkeep.mileage)} km`}</>
                 : <><strong>Immobilisation</strong> · {periodLabel(upkeep)} · {upkeep.reason}</>}
@@ -113,7 +117,7 @@ function TripCells({ trip }: { trip: LogbookTripRow }) {
             </td>
             <td role="gridcell">
                 {trip.missionType ?? '—'}
-                {!trip.checkInAt && <span className={`${styles.badge} ${styles.warn}`}>En cours</span>}
+                {!trip.checkInAt && <StatusBadge tone="attente" icon={Route} className={styles.badge}>En cours</StatusBadge>}
                 {trip.missionName && <span className={styles.sub}>{trip.missionName}</span>}
             </td>
             <td role="gridcell">
@@ -123,12 +127,12 @@ function TripCells({ trip }: { trip: LogbookTripRow }) {
             <td role="gridcell" data-label="Km">{number(trip.distanceKm)}</td>
             <td role="gridcell" data-label="Checklist">
                 {checklist
-                    ? <span className={`${styles.badge} ${checklist.checked === checklist.total ? styles.ok : styles.warn}`}>{checklist.checked}/{checklist.total}</span>
+                    ? <StatusBadge {...(checklist.checked === checklist.total ? { tone: 'succes', icon: CircleCheck } : { tone: 'attention', icon: TriangleAlert })}>{checklist.checked}/{checklist.total}</StatusBadge>
                     : '—'}
             </td>
             <td role="gridcell" data-label="Désinf.">
                 {desinfType
-                    ? <span className={`${styles.badge} ${desinfType === NO_DESINF ? styles.neutral : styles.ok}`}>{desinfLabel(desinfType)}</span>
+                    ? <StatusBadge {...desinfBadge(desinfType)}>{desinfLabel(desinfType)}</StatusBadge>
                     : '—'}
             </td>
         </>

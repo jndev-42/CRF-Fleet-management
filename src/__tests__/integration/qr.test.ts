@@ -315,7 +315,7 @@ describe('QR Code API Flow', () => {
       expect(sendPushNotification).toHaveBeenCalledTimes(1);
       const call = vi.mocked(sendPushNotification).mock.calls[0][0];
       expect(call.roles).toEqual(['PRESIDENT', 'RESP_VEHICULE']);
-      expect(call.headings.fr).toBe('🚨 Incident signalé à la prise de VL Incident');
+      expect(call.headings.fr).toBe('Incident signalé à la prise de VL Incident');
       expect(call.contents.fr).toContain(`État: ${conditionOut}`);
       expect(call.ulId).toBe('ul-lyon');
       expect(call.excludeUserId).toBe('usr-driver-1');

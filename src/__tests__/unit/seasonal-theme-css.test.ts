@@ -66,39 +66,32 @@ describe('catalogue et feuilles de style', () => {
     });
 });
 
+/** Ce qu'un thème a le droit de changer : ses variables, et la neige de Noël. */
+const VARIABLES = ['--saison-marqueur', '--fond-page', '--saison-filet', '--saison-guirlande'];
+
 describe.each(THEME_KEYS)('feuille du thème %s', key => {
     const PREFIX = `html[data-season="${key}"]`;
     const css = loadCss(key);
-    const rules = parseRules(css);
-    const styleRules = rules.filter(r => !r.keyframes);
+    const rules = parseRules(css).filter(r => !r.keyframes);
+    const bodyOf = (selector: string) => rules.find(r => r.selectors.length === 1 && r.selectors[0] === selector)?.body ?? '';
 
-    it('contient des règles', () => {
-        expect(styleRules.length).toBeGreaterThan(10);
+    it.each(['', '.dark'])('définit marqueur, fond, filet et guirlande (%s)', mode => {
+        const body = bodyOf(`${PREFIX}${mode}`);
+        for (const variable of VARIABLES) expect(body).toContain(`${variable}:`);
     });
 
-    it('préfixe chaque sélecteur par le sélecteur du thème', () => {
-        const offenders = styleRules.flatMap(r => r.selectors).filter(s => !s.startsWith(PREFIX));
-        expect(offenders).toEqual([]);
+    it('ne vise que <html> : cartes, boutons et logo restent ceux de la charte', () => {
+        const allowed = [PREFIX, `${PREFIX}.dark`, `${PREFIX}::before`];
+        expect(rules.flatMap(r => r.selectors).filter(s => !allowed.includes(s))).toEqual([]);
     });
 
-    it('ne cible jamais .btn-danger', () => {
-        const hits = styleRules.flatMap(r => r.selectors).filter(s => s.includes('btn-danger'));
-        expect(hits).toEqual([]);
-    });
-
-    it('ne cible jamais .nav-logout-btn (le bouton de déconnexion garde son style danger d\'origine)', () => {
-        const hits = styleRules.flatMap(r => r.selectors).filter(s => s.includes('nav-logout-btn'));
-        expect(hits).toEqual([]);
-    });
-
-    it('ne redéfinit pas --crf-red*', () => {
-        const hits = styleRules.filter(r => /(^|[;\s])--crf-red[\w-]*\s*:/.test(r.body));
-        expect(hits).toEqual([]);
+    it('ne redéfinit ni le rouge ni les couleurs de statut', () => {
+        expect(css).not.toMatch(/--(crf-red|rouge|succes|danger|attention|attente|info|neutre)[\w-]*\s*:/);
     });
 
     it('coupe les animations sous prefers-reduced-motion', () => {
-        const animated = css.replace(/@media \(prefers-reduced-motion: no-preference\)\s*\{[\s\S]*?\n\}\n/g, '');
-        expect(animated).not.toMatch(/animation\s*:/);
+        const still = css.replace(/@media \(prefers-reduced-motion: no-preference\)\s*\{[\s\S]*?\n\}\n/g, '');
+        expect(still).not.toMatch(/animation\s*:/);
     });
 
     it('référence uniquement des illustrations de son dossier, qui existent sous public/', () => {
@@ -106,7 +99,22 @@ describe.each(THEME_KEYS)('feuille du thème %s', key => {
         const all = [...css.matchAll(/url\(["']?(\/seasons\/[^"')]+)["']?\)/g)].map(m => m[1]);
         expect(all.length).toBeGreaterThan(0);
         expect(all.filter(u => !u.startsWith(`/seasons/${dir}/`))).toEqual([]);
-        const missing = all.filter(u => !existsSync(join(process.cwd(), 'public', u)));
-        expect(missing).toEqual([]);
+        expect(all.filter(u => !existsSync(join(process.cwd(), 'public', u)))).toEqual([]);
+    });
+});
+
+describe('feuille commune des thèmes', () => {
+    const rules = parseRules(loadCss('base')).filter(r => !r.keyframes);
+
+    it('n\'agit que sous html[data-season]', () => {
+        expect(rules.length).toBeGreaterThan(0);
+        expect(rules.flatMap(r => r.selectors).filter(s => !s.startsWith('html[data-season]'))).toEqual([]);
+    });
+
+    it('est importée avant les thèmes', () => {
+        const layout = readFileSync(join(process.cwd(), 'src/app/layout.tsx'), 'utf8');
+        const base = layout.indexOf('seasons/base.css');
+        expect(base).toBeGreaterThan(-1);
+        for (const key of THEME_KEYS) expect(layout.indexOf(`seasons/${key}.css`)).toBeGreaterThan(base);
     });
 });

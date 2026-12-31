@@ -1,5 +1,6 @@
 'use client';
 
+import { CircleX } from 'lucide-react';
 import styles from '../MissionWizard.module.css';
 import PhotoPicker from '@/components/ui/PhotoPicker';
 
@@ -18,10 +19,13 @@ export default function Step8Photos({ photos, onPhotosChange, uploadError }: Ste
             </p>
 
             {uploadError && (
-                <div className={styles.errorBox} role="alert">{uploadError}</div>
+                <div className={`alerte danger ${styles.banner}`} role="alert">
+                    <CircleX size={18} aria-hidden="true" />
+                    <span>{uploadError}</span>
+                </div>
             )}
 
-            <div className="form-group" style={{ marginTop: '1.25rem' }}>
+            <div className="form-group">
                 <PhotoPicker
                     label={`Ajouter des photos (${photos.length})`}
                     hint="15 Mo max par photo · 150 Mo max au total"
@@ -33,7 +37,7 @@ export default function Step8Photos({ photos, onPhotosChange, uploadError }: Ste
             </div>
 
             {photos.length === 0 && (
-                <p className={styles.noIncidentNote} style={{ marginTop: '1rem' }}>
+                <p className={styles.noIncidentNote}>
                     Aucune photo ajoutée pour l&apos;instant.
                 </p>
             )}

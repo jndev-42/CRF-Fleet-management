@@ -12,7 +12,6 @@ Next.js App Router root: page routes (French-language UI, Client Components) and
 | `layout.tsx` | Root layout — theme provider, navbar, global providers |
 | `page.tsx` | Home/dashboard page |
 | `globals.css` | Global CSS classes and CSS variables (`--bg-secondary`, `--border-primary`, etc.) |
-| `icon.svg` | App favicon |
 
 ## Subdirectories
 | Directory | Purpose |

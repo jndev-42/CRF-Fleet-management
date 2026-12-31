@@ -40,18 +40,18 @@ export default function PhoneFields({ phones, onChange }: Props) {
                     {phones.length > 1 && (
                         <button
                             type="button"
-                            className={`btn btn-secondary ${styles.iconBtn}`}
+                            className="icon-btn"
                             onClick={() => onChange(phones.filter((_, j) => j !== i))}
                             aria-label={`Retirer le numéro ${i + 1}`}
                         >
-                            <Trash2 size={14} aria-hidden="true" />
+                            <Trash2 size={20} aria-hidden="true" />
                         </button>
                     )}
                 </div>
             ))}
             {phones.length < MAX_PHONES && (
                 <button type="button" className="btn btn-secondary" onClick={() => onChange([...phones, { label: '', number: '' }])}>
-                    <Plus size={14} aria-hidden="true" /> Ajouter un numéro
+                    <Plus size={16} aria-hidden="true" /> Ajouter un numéro
                 </button>
             )}
         </fieldset>

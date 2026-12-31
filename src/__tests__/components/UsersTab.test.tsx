@@ -62,7 +62,7 @@ describe('UsersTab', () => {
         mockFetch();
         render(<UsersTab {...baseProps()} />);
         fireEvent.click(screen.getByRole('button', { name: /Ajouter un utilisateur/ }));
-        expect(screen.getByRole('heading', { name: '➕ Ajouter un utilisateur' })).toBeTruthy();
+        expect(screen.getByRole('heading', { name: 'Ajouter un utilisateur' })).toBeTruthy();
     });
 
     it('masque le bouton d\'ajout pour un non-admin', () => {
@@ -86,7 +86,7 @@ describe('UsersTab', () => {
             expect(onCreateUser).toHaveBeenCalledWith('nouveau@croix-rouge.fr', 'Nouveau User', [], null);
             expect(showToast).toHaveBeenCalledWith('Utilisateur nouveau@croix-rouge.fr ajouté avec succès !');
         });
-        expect(screen.queryByRole('heading', { name: '➕ Ajouter un utilisateur' })).toBeNull();
+        expect(screen.queryByRole('heading', { name: 'Ajouter un utilisateur' })).toBeNull();
     });
 
     it('supprime un utilisateur via DeleteUserModal après confirmation', async () => {
@@ -95,10 +95,10 @@ describe('UsersTab', () => {
         const showToast = vi.fn();
         render(<UsersTab {...baseProps({ onDeleteUser, showToast })} />);
 
-        const deleteButtons = screen.getAllByRole('button', { name: '🗑️' });
+        const deleteButtons = screen.getAllByRole('button', { name: /^Supprimer / });
         fireEvent.click(deleteButtons[0]);
 
-        const confirmButton = await screen.findByRole('button', { name: /Supprimer/ });
+        const confirmButton = await screen.findByRole('button', { name: 'Supprimer définitivement' });
         fireEvent.click(confirmButton);
 
         await waitFor(() => {

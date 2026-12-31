@@ -1,0 +1,94 @@
+/* Fenêtres d'affiche QR (rapport de mission, uniformes, stock). */
+
+/* Ouverte depuis un menu ou une autre fenêtre : elle passe devant. */
+.overlay {
+    z-index: 10000;
+}
+
+.dialog {
+    max-width: 420px;
+}
+
+.head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 12px;
+}
+
+.head :global(.modal-title) {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.intro {
+    margin-bottom: 16px;
+    font-size: 14px;
+    line-height: 20px;
+    color: var(--gris);
+}
+
+.intro strong {
+    font-weight: 600;
+    color: var(--encre);
+}
+
+.loading {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 32px;
+    color: var(--gris);
+}
+
+.error {
+    margin-bottom: 16px;
+}
+
+.retry {
+    display: block;
+    min-height: 44px;
+    padding: 0;
+    border: none;
+    background: none;
+    color: var(--encre);
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: underline;
+    cursor: pointer;
+}
+
+/* Le code garde sa plaque blanche en mode sombre : sans marge claire, il ne se scanne pas. */
+.frame {
+    width: fit-content;
+    max-width: 100%;
+    margin: 0 auto 12px;
+    padding: 16px;
+    line-height: 0;
+    background: var(--sur-rouge);
+    border: 1px solid var(--trait);
+    border-radius: var(--radius-md);
+}
+
+.url {
+    margin-bottom: 16px;
+    font-size: 12px;
+    line-height: 18px;
+    text-align: center;
+    word-break: break-all;
+    color: var(--gris);
+}
+
+.actions {
+    display: grid;
+    gap: 8px;
+}
+
+.actionsRow {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+}

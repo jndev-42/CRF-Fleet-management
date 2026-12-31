@@ -6,7 +6,8 @@ For the standard page boilerplate (auth guard, data fetch, roles), invoke the `/
 
 ## Styling
 Pages use **global CSS classes** (not CSS Modules): `page-header`, `page-title`, `filters-bar`, `filter-btn`, `card`, etc.
-Inline styles are acceptable for one-off overrides — always use CSS variables: `var(--bg-secondary)`, `var(--border-primary)`.
+Inline styles are acceptable for one-off overrides — always use CSS variables: `var(--fond)`, `var(--trait)`, never a hard-coded colour.
+One `<h1 className="page-title">` per page (plain text), `section-title` for its subtitles, one `btn-primary` per view, Lucide icons and no emoji. Contract: `_bmad-output/planning-artifacts/ux-designs/ux-system-charte-crf/DESIGN.md`.
 
 ## Component size rule
 **Keep page files under ~150 lines.** Extract concerns at natural boundaries:

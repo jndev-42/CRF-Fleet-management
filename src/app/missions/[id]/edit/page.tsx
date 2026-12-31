@@ -4,9 +4,10 @@ import { useEffect, useState } from 'react';
 import { useSession } from 'next-auth/react';
 import { useParams, usePathname, useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { ArrowLeft, Lock } from 'lucide-react';
+import { ArrowLeft, Info, Lock } from 'lucide-react';
 import MissionWizard from '@/components/missions/MissionWizard';
 import { reportToWizardState, type MissionReportForEdit } from '@/lib/missions/edit-form';
+import styles from './edit.module.css';
 
 interface ReportForEditPage extends MissionReportForEdit {
     id: string;
@@ -76,22 +77,23 @@ export default function EditMissionPage() {
     }
 
     if (status === 'unauthenticated') return null;
-    if (status === 'loading' || loading) return <div className="page-loading">Chargement...</div>;
+    if (status === 'loading' || loading) return <div className="loading-container">Chargement...</div>;
 
     if (loadError || !report) {
         const { title, message } = LOAD_ERRORS[loadError ?? 'error'];
         return (
             <main id="main-content" className="page-container">
-                <div className="card" role="alert" style={{ display: 'flex', gap: '0.75rem', alignItems: 'flex-start' }}>
-                    <Lock size={20} aria-hidden="true" style={{ color: 'var(--text-secondary)', flexShrink: 0 }} />
-                    <div>
-                        <h1 className="page-title" style={{ fontSize: '1.1rem', margin: '0 0 0.5rem' }}>{title}</h1>
-                        <p style={{ margin: '0 0 1rem', color: 'var(--text-secondary)' }}>{message}</p>
-                        <Link href={loadError === 'not_found' ? '/missions' : `/missions/${params.id}`} className="btn btn-secondary">
-                            <ArrowLeft size={15} /> {loadError === 'not_found' ? 'Retour aux comptes rendus' : 'Retour au compte rendu'}
-                        </Link>
-                    </div>
+                <div className="page-header">
+                    <h1 className="page-title">{title}</h1>
                 </div>
+                <div className="alerte neutre" role="alert">
+                    <Lock size={18} aria-hidden="true" />
+                    <p>{message}</p>
+                </div>
+                <Link href={loadError === 'not_found' ? '/missions' : `/missions/${params.id}`} className="back-link">
+                    <ArrowLeft size={18} aria-hidden="true" />
+                    {loadError === 'not_found' ? 'Retour aux comptes rendus' : 'Retour au compte rendu'}
+                </Link>
             </main>
         );
     }
@@ -109,10 +111,13 @@ export default function EditMissionPage() {
             <div className="page-header">
                 <h1 className="page-title">Modifier le compte rendu</h1>
             </div>
-            <p style={{ margin: '0 0 1rem', color: 'var(--text-secondary)', fontSize: '0.875rem' }}>
-                Le rattachement, les photos et le rapport signé (PDF compris) ne sont pas modifiables.
-                Chaque enregistrement est conservé dans l&apos;historique des modifications.
-            </p>
+            <div className={`alerte info ${styles.intro}`}>
+                <Info size={18} aria-hidden="true" />
+                <p>
+                    Le rattachement, les photos et le rapport signé (PDF compris) ne sont pas modifiables.
+                    Chaque enregistrement est conservé dans l&apos;historique des modifications.
+                </p>
+            </div>
 
             <MissionWizard
                 currentUserId={session?.user?.id}

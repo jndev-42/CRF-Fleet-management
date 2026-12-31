@@ -41,7 +41,7 @@ describe('DeleteMaintenanceEventModal', () => {
     it('récapitule le véhicule, le motif et la fin inconnue', () => {
         const { container } = renderModal();
 
-        expect(screen.getByText('🗑️ Supprimer la maintenance')).toBeTruthy();
+        expect(screen.getByText('Supprimer la maintenance')).toBeTruthy();
         expect(container.textContent).toContain('VSAV 01');
         expect(container.textContent).toContain('Panne embrayage');
         expect(container.textContent).toContain('Date de fin inconnue');

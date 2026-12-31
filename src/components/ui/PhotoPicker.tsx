@@ -2,9 +2,11 @@
 
 import React, { useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
-import { Camera, Image as ImageIcon, X, FileText, AlertTriangle } from 'lucide-react';
+import { Camera, FileText, Image as ImageIcon, ImageOff, TriangleAlert, X } from 'lucide-react';
 import { compressImage, compressImages } from '@/lib/imageCompression';
 import { useObjectUrl } from './useObjectUrl';
+import styles from './PhotoPicker.module.css';
+import { formatDecimal } from '@/lib/utils/formatDecimal';
 
 // Le scanner (et son moteur OpenCV) n'est téléchargé qu'à son ouverture
 const DocumentScanner = dynamic(() => import('./DocumentScanner'), { ssr: false });
@@ -31,23 +33,39 @@ interface PhotoPickerProps {
     keepTransparency?: boolean;
 }
 
+const isPdfFile = (f: File) => f.type === 'application/pdf' || f.name.toLowerCase().endsWith('.pdf');
+
 /** Aperçu d'une image sélectionnée ; un fichier d'un autre type n'est jamais affiché. */
 function ImagePreview({ file }: { file: File }) {
     const imgRef = useObjectUrl(file);
     if (!file.type.startsWith('image/')) {
         return (
-            <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--bg-secondary)' }}>
-                <X size={24} />
+            <div className={styles.fichier}>
+                <ImageOff size={24} aria-hidden="true" />
+                <span>{file.name}</span>
             </div>
         );
     }
+    /* eslint-disable-next-line @next/next/no-img-element -- aperçu d'un fichier local (URL blob:) */
+    return <img ref={imgRef} alt="Aperçu" />;
+}
+
+/** Vignette d'un fichier choisi, avec son bouton de retrait. */
+function FilePreview({ file, onRemove }: { file: File; onRemove: () => void }) {
     return (
-        /* eslint-disable-next-line @next/next/no-img-element -- aperçu d'un fichier local (URL blob:) */
-        <img
-            ref={imgRef}
-            alt="Aperçu"
-            style={{ width: '100%', height: '100%', objectFit: 'cover', background: 'var(--bg-secondary)' }}
-        />
+        <div className={styles.apercu}>
+            {isPdfFile(file) ? (
+                <div className={styles.fichier}>
+                    <FileText size={24} aria-hidden="true" />
+                    <span>{file.name}</span>
+                </div>
+            ) : (
+                <ImagePreview file={file} />
+            )}
+            <button type="button" className={styles.retirer} onClick={onRemove} aria-label={`Retirer ${file.name}`}>
+                <X size={16} aria-hidden="true" />
+            </button>
+        </div>
     );
 }
 
@@ -98,11 +116,11 @@ export default function PhotoPicker({
 
             for (const f of compressedIncoming) {
                 if (f.size > maxSize) {
-                    errs.push(`"${f.name}" (${(f.size / (1024 * 1024)).toFixed(1)} Mo) dépasse ${maxSizeMB} Mo.`);
+                    errs.push(`"${f.name}" (${formatDecimal(f.size / (1024 * 1024))} Mo) dépasse ${maxSizeMB} Mo.`);
                     continue;
                 }
                 if (currentTotal + f.size > maxTotalSize) {
-                    errs.push(`Ajout de "${f.name}" (${(f.size / (1024 * 1024)).toFixed(1)} Mo) dépasse la limite totale de ${maxTotalSizeMB} Mo.`);
+                    errs.push(`Ajout de "${f.name}" (${formatDecimal(f.size / (1024 * 1024))} Mo) dépasse la limite totale de ${maxTotalSizeMB} Mo.`);
                     continue;
                 }
                 if (maxFiles !== Infinity && currentPhotos.length + validFiles.length >= maxFiles) {
@@ -126,11 +144,11 @@ export default function PhotoPicker({
             if (rawSelected) {
                 const selected = await compressImage(rawSelected, undefined, undefined, { keepTransparency });
                 if (selected.size > maxSize) {
-                    setErr(`Le fichier "${selected.name}" (${(selected.size / (1024 * 1024)).toFixed(1)} Mo) dépasse la limite de ${maxSizeMB} Mo par fichier.`);
+                    setErr(`Le fichier "${selected.name}" (${formatDecimal(selected.size / (1024 * 1024))} Mo) dépasse la limite de ${maxSizeMB} Mo par fichier.`);
                     return;
                 }
                 if (selected.size > maxTotalSize) {
-                    setErr(`Le fichier "${selected.name}" (${(selected.size / (1024 * 1024)).toFixed(1)} Mo) dépasse la limite totale de ${maxTotalSizeMB} Mo.`);
+                    setErr(`Le fichier "${selected.name}" (${formatDecimal(selected.size / (1024 * 1024))} Mo) dépasse la limite totale de ${maxTotalSizeMB} Mo.`);
                     return;
                 }
                 onFileChange?.(selected);
@@ -162,20 +180,18 @@ export default function PhotoPicker({
         }
     };
 
-    const isPdfFile = (f: File) => f.type === 'application/pdf' || f.name.toLowerCase().endsWith('.pdf');
-
     const totalBytes = isMultiple
         ? currentPhotos.reduce((acc, p) => acc + p.size, 0)
         : (file ? file.size : 0);
-    const totalMB = (totalBytes / (1024 * 1024)).toFixed(1);
+    const totalMB = formatDecimal(totalBytes / (1024 * 1024));
 
     return (
-        <div className={className} style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+        <div className={`${styles.selecteur} ${className ?? ''}`}>
             {label && (
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <label className="form-label" style={{ margin: 0 }}>{label}</label>
+                <div className={styles.entete}>
+                    <label className="form-label">{label}</label>
                     {totalBytes > 0 && (
-                        <span style={{ fontSize: '11px', fontWeight: 600, color: totalBytes > maxTotalSize ? 'var(--crf-red)' : 'var(--text-secondary)' }}>
+                        <span className={`${styles.taille} ${totalBytes > maxTotalSize ? styles.tailleDepassee : ''}`}>
                             Taille totale : {totalMB} Mo / {maxTotalSizeMB} Mo
                         </span>
                     )}
@@ -183,23 +199,21 @@ export default function PhotoPicker({
             )}
             
             {canAddMore && (
-                <div style={{ display: 'flex', gap: '0.75rem' }}>
+                <div className={styles.choix}>
                     <button
                         type="button"
-                        className="btn btn-primary"
+                        className="btn btn-secondary"
                         onClick={() => (scanDocument ? setScannerOpen(true) : cameraInputRef.current?.click())}
-                        style={{ flex: 1, justifyContent: 'center', gap: '8px', padding: '10px' }}
                     >
-                        <Camera size={18} />
+                        <Camera size={16} aria-hidden="true" />
                         Appareil photo
                     </button>
                     <button
                         type="button"
                         className="btn btn-secondary"
                         onClick={() => galleryInputRef.current?.click()}
-                        style={{ flex: 1, justifyContent: 'center', gap: '8px', padding: '10px' }}
                     >
-                        <ImageIcon size={18} />
+                        <ImageIcon size={16} aria-hidden="true" />
                         Fichiers / Galerie
                     </button>
                 </div>
@@ -230,125 +244,25 @@ export default function PhotoPicker({
                 />
             )}
 
-            {hint && <span style={{ fontSize: '12px', color: 'var(--text-secondary)', marginTop: '-4px' }}>{hint}</span>}
+            {hint && <span className={styles.aide}>{hint}</span>}
 
             {errorMessage && (
-                <div
-                    role="alert"
-                    style={{
-                        padding: '10px 12px',
-                        background: 'rgba(239, 68, 68, 0.1)',
-                        border: '1px solid rgba(239, 68, 68, 0.3)',
-                        borderRadius: '6px',
-                        color: 'var(--crf-red)',
-                        fontSize: '13px',
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: '8px',
-                    }}
-                >
-                    <AlertTriangle size={16} style={{ flexShrink: 0 }} />
-                    <span style={{ flex: 1, fontWeight: 500 }}>{errorMessage}</span>
-                    <button
-                        type="button"
-                        onClick={() => setErr(null)}
-                        style={{
-                            background: 'none',
-                            border: 'none',
-                            color: 'var(--crf-red)',
-                            cursor: 'pointer',
-                            fontSize: '14px',
-                            padding: 0,
-                            lineHeight: 1,
-                        }}
-                        aria-label="Fermer l'erreur"
-                    >
-                        ✕
+                <div role="alert" className={`alerte danger ${styles.erreur}`}>
+                    <TriangleAlert size={18} aria-hidden="true" />
+                    <span>{errorMessage}</span>
+                    <button type="button" className={`icon-btn ${styles.fermer}`} onClick={() => setErr(null)} aria-label="Fermer l'erreur">
+                        <X size={20} aria-hidden="true" />
                     </button>
                 </div>
             )}
 
-            {/* Preview for multiple mode */}
             {isMultiple && currentPhotos.length > 0 && (
-                <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginTop: '4px' }}>
-                    {currentPhotos.map((p, i) => (
-                        <div key={i} style={{ position: 'relative', width: '75px', height: '75px', borderRadius: '6px', overflow: 'hidden', border: '1px solid var(--border-primary)', background: 'var(--bg-secondary)' }}>
-                            {isPdfFile(p) ? (
-                                <div style={{ width: '100%', height: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '4px', gap: '2px', textAlign: 'center' }}>
-                                    <FileText size={22} color="var(--crf-red)" />
-                                    <span style={{ fontSize: '9px', fontWeight: 600, color: 'var(--text-primary)', width: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                                        {p.name}
-                                    </span>
-                                    <span style={{ fontSize: '8px', color: 'var(--text-tertiary)', textTransform: 'uppercase' }}>PDF</span>
-                                </div>
-                            ) : (
-                                <ImagePreview file={p} />
-                            )}
-                            <button
-                                type="button"
-                                onClick={() => removePhoto(i)}
-                                style={{
-                                    position: 'absolute',
-                                    top: '2px',
-                                    right: '2px',
-                                    background: 'rgba(0,0,0,0.6)',
-                                    color: 'white',
-                                    border: 'none',
-                                    borderRadius: '50%',
-                                    width: '20px',
-                                    height: '20px',
-                                    display: 'flex',
-                                    alignItems: 'center',
-                                    justifyContent: 'center',
-                                    cursor: 'pointer',
-                                    padding: 0
-                                }}
-                            >
-                                <X size={12} />
-                            </button>
-                        </div>
-                    ))}
+                <div className={styles.apercus}>
+                    {currentPhotos.map((p, i) => <FilePreview key={i} file={p} onRemove={() => removePhoto(i)} />)}
                 </div>
             )}
 
-            {/* Preview for single mode */}
-            {!isMultiple && file && (
-                <div style={{ position: 'relative', width: '80px', height: '80px', borderRadius: '6px', overflow: 'hidden', border: '1px solid var(--border-primary)', background: 'var(--bg-secondary)' }}>
-                     {isPdfFile(file) ? (
-                         <div style={{ width: '100%', height: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '4px', gap: '2px', textAlign: 'center' }}>
-                             <FileText size={24} color="var(--crf-red)" />
-                             <span style={{ fontSize: '9px', fontWeight: 600, color: 'var(--text-primary)', width: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                                 {file.name}
-                             </span>
-                         </div>
-                     ) : (
-                         <ImagePreview file={file} />
-                     )}
-                    <button
-                        type="button"
-                        onClick={() => removePhoto(0)}
-                        style={{
-                            position: 'absolute',
-                            top: '2px',
-                            right: '2px',
-                            background: 'rgba(0,0,0,0.6)',
-                            color: 'white',
-                            border: 'none',
-                            borderRadius: '50%',
-                            width: '20px',
-                            height: '20px',
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            cursor: 'pointer',
-                            padding: 0
-                        }}
-                    >
-                        <X size={12} />
-                    </button>
-                </div>
-            )}
+            {!isMultiple && file && <FilePreview file={file} onRemove={() => removePhoto(0)} />}
         </div>
     );
 }
-

@@ -117,7 +117,7 @@ describe('QuickReservationSection — fenêtre de chargement', () => {
         renderSection();
 
         const button = ctaButton();
-        expect(button.textContent).toBe('📅 Réserver…');
+        expect(button.textContent).toBe('Réserver…');
         expect(button.disabled).toBe(true);
 
         await user.click(button);
@@ -148,7 +148,7 @@ describe('QuickReservationSection — vue globale et véhicule propre d\'une DT'
             isDtView: true,
             vehicles: [makeVehicle({ id: 'u1', name: 'UL B VL' }), makeVehicle({ id: 'u2', name: 'DT VL', isDtOwned: true })],
         });
-        await waitForCta('📅 Réserver (1 véhicule)');
+        await waitForCta('Réserver (1 véhicule)');
         expect(ctaButton().disabled).toBe(false);
     });
 });
@@ -166,7 +166,7 @@ describe('QuickReservationSection — filtrage du picker', () => {
         const user = userEvent.setup();
         renderSection({ vehicles: FLEET });
 
-        await waitForCta('📅 Réserver (3 véhicules)');
+        await waitForCta('Réserver (3 véhicules)');
 
         await user.click(ctaButton());
         const rows = screen.getAllByTestId('picker-row');
@@ -182,7 +182,7 @@ describe('QuickReservationSection — filtrage du picker', () => {
         const user = userEvent.setup();
         renderSection({ vehicles: FLEET, userRoles: ['CHVPSP'] });
 
-        await waitForCta('📅 Réserver (1 véhicule)');
+        await waitForCta('Réserver (1 véhicule)');
         await user.click(ctaButton());
         expect(screen.getAllByTestId('picker-row')[0].textContent).toContain('VPSP 3');
     });
@@ -199,7 +199,7 @@ describe('QuickReservationSection — filtrage du picker', () => {
     it('ADMIN : toute la flotte est réservable, VPSP compris', async () => {
         routeFetch();
         renderSection({ vehicles: FLEET, userRoles: ['ADMIN'] });
-        await waitForCta('📅 Réserver (4 véhicules)');
+        await waitForCta('Réserver (4 véhicules)');
     });
 });
 
@@ -209,7 +209,7 @@ describe('QuickReservationSection — parcours de réservation', () => {
         const user = userEvent.setup();
         renderSection({ vehicles: [makeVehicle({ id: 'uuid-9', name: 'VPSP 7', type: 'VPSP' })], userRoles: ['CHVPSP'] });
 
-        await waitForCta('📅 Réserver (1 véhicule)');
+        await waitForCta('Réserver (1 véhicule)');
         await user.click(ctaButton());                              // clic 1
         await user.click(screen.getAllByTestId('picker-row')[0]);   // clic 2
 
@@ -226,7 +226,7 @@ describe('QuickReservationSection — parcours de réservation', () => {
         const user = userEvent.setup();
         renderSection();
 
-        await waitForCta('📅 Réserver (1 véhicule)');
+        await waitForCta('Réserver (1 véhicule)');
         await user.click(ctaButton());
         await user.click(screen.getAllByTestId('picker-row')[0]);
 
@@ -240,7 +240,7 @@ describe('QuickReservationSection — parcours de réservation', () => {
         const user = userEvent.setup();
         const { onReservationSuccess } = renderSection();
 
-        await waitForCta('📅 Réserver (1 véhicule)');
+        await waitForCta('Réserver (1 véhicule)');
         await user.click(ctaButton());
         await user.click(screen.getAllByTestId('picker-row')[0]);
         await screen.findByTestId('reservation-form-modal');
@@ -268,7 +268,7 @@ describe('QuickReservationSection — papiers et modes dégradés', () => {
         routeFetch({ license: { blocked: true } });
         renderSection({ userRoles: ['ADMIN'] });
 
-        await waitForCta('📅 Réserver (1 véhicule)');
+        await waitForCta('Réserver (1 véhicule)');
         expect(ctaButton().disabled).toBe(false);
     });
 
@@ -276,7 +276,7 @@ describe('QuickReservationSection — papiers et modes dégradés', () => {
         routeFetch({ license: 'reject' });
         renderSection();
 
-        await waitForCta('📅 Réserver (1 véhicule)');
+        await waitForCta('Réserver (1 véhicule)');
         expect(ctaButton().disabled).toBe(false);
     });
 });

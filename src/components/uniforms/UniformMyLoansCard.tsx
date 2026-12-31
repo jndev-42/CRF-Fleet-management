@@ -54,8 +54,8 @@ export default function UniformMyLoansCard() {
     const count = batches.reduce((sum, b) => sum + b.pieces.length, 0);
 
     return (
-        <section className={styles.loansCard} aria-labelledby="my-uniform-loans-title">
-            <h2 id="my-uniform-loans-title" className={styles.loansCardTitle}>
+        <section className={`detail-card ${styles.loansCard}`} aria-labelledby="my-uniform-loans-title">
+            <h2 id="my-uniform-loans-title" className="section-title">
                 Mes pièces empruntées ({count})
             </h2>
 
@@ -68,7 +68,7 @@ export default function UniformMyLoansCard() {
                         {batch.pieces.length > 1 && (
                             <button
                                 type="button"
-                                className="btn btn-secondary btn-sm"
+                                className="btn btn-secondary"
                                 onClick={() => setTarget({
                                     subject: `les ${batch.pieces.length} pièces de l'emprunt du ${formatDateTime(batch.createdAt)}`,
                                     url: `/api/uniforms/loan-batches/${encodeURIComponent(batch.batchId)}/return`,
@@ -86,7 +86,7 @@ export default function UniformMyLoansCard() {
                                 </span>
                                 <button
                                     type="button"
-                                    className="btn btn-primary btn-sm"
+                                    className="btn btn-secondary"
                                     onClick={() => setTarget({
                                         subject: `${piece.itemName} ${piece.sizeLabel}`,
                                         url: `/api/uniforms/loans/${encodeURIComponent(piece.loanId)}/return`,

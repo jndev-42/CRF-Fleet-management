@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import { Search, UserPlus } from 'lucide-react';
 import UsersTable from './UsersTable';
 import AddUserModal from './modals/AddUserModal';
 import DeleteUserModal from './modals/DeleteUserModal';
@@ -8,6 +9,7 @@ import ManageUserULsModal from './modals/ManageUserULsModal';
 import RevokePapersModal from './modals/RevokePapersModal';
 import type { User, ULEntry } from './types';
 import { canRevokePapersOf, matchesScope, realUlId, USER_SCOPES, type UserScope } from './userScope';
+import styles from './UsersTable.module.css';
 
 interface UsersTabProps {
     users: User[];
@@ -138,24 +140,16 @@ export default function UsersTab({
 
     return (
         <>
-            <div className="page-header" style={{ marginBottom: '24px', display: 'flex', flexWrap: 'wrap', gap: '16px', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                <div style={{ position: 'relative', minWidth: '250px', maxWidth: '350px' }}>
-                    <span style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', opacity: 0.5 }}>🔍</span>
+            <div className={styles.barre}>
+                <div className={styles.recherche}>
+                    <Search size={16} aria-hidden="true" />
                     <input
                         type="search"
+                        className="form-input"
+                        aria-label="Rechercher un utilisateur"
                         placeholder="Rechercher par nom ou email..."
                         value={searchQuery}
                         onChange={(e) => handleSearch(e.target.value)}
-                        style={{
-                            width: '100%',
-                            padding: '10px 12px 10px 36px',
-                            borderRadius: 'var(--radius-md)',
-                            border: '1px solid var(--border-primary)',
-                            background: 'var(--bg-secondary)',
-                            color: 'var(--text-primary)',
-                            outline: 'none',
-                            fontSize: '14px'
-                        }}
                     />
                 </div>
                 {isAdmin && !isReadOnly && (
@@ -163,12 +157,13 @@ export default function UsersTab({
                         className="btn btn-primary"
                         onClick={() => setShowAddModal(true)}
                     >
-                        ➕ Ajouter un utilisateur
+                        <UserPlus size={16} aria-hidden="true" />
+                        Ajouter un utilisateur
                     </button>
                 )}
             </div>
 
-            <div role="group" aria-label="Filtrer les utilisateurs par UL" style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginBottom: '16px' }}>
+            <div role="group" aria-label="Filtrer les utilisateurs par UL" className="filters-bar">
                 {USER_SCOPES.filter(({ value }) => value !== 'mine' || ownUlId).map(({ value, label }) => (
                     <button
                         key={value}

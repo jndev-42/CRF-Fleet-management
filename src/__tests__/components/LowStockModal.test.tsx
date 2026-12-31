@@ -26,16 +26,14 @@ describe('LowStockModal', () => {
         expect(screen.getByText('-5')).toBeTruthy();
     });
 
-    it('utilise les variables de thème (pas de hex en dur) pour la couleur du déficit', async () => {
+    it('donne au déficit un ton de la charte selon le stock restant', async () => {
         vi.spyOn(global, 'fetch').mockResolvedValue(new Response(JSON.stringify({ items }), { status: 200 }));
         render(<LowStockModal onClose={vi.fn()} onOpenBatches={vi.fn()} />);
 
-        // jsdom ne résout pas var(--x, ...) sur .style.color (retombe sur une valeur
-        // par défaut) — on vérifie donc l'attribut style brut, tel qu'écrit par React.
-        // Gants : 2/10 = ratio 0.2 (< 0.5, > 0) → orange
-        expect((await screen.findByText('-8')).getAttribute('style')).toContain('var(--status-inuse)');
-        // Masques : 0/5 = ratio 0 (<= 0) → rouge
-        expect(screen.getByText('-5').getAttribute('style')).toContain('var(--status-maintenance)');
+        // Gants : 2/10, entamé mais sous le seuil → ton « attention »
+        expect((await screen.findByText('-8')).className).toContain('attention');
+        // Masques : 0/5, stock vide → ton « danger »
+        expect(screen.getByText('-5').className).toContain('danger');
     });
 
     it('affiche un état vide si tous les stocks sont suffisants', async () => {

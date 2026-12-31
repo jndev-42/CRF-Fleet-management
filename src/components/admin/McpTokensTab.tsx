@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Bot } from 'lucide-react';
+import { Bot, TriangleAlert } from 'lucide-react';
 import { useMcpTokens } from './useMcpTokens';
 import McpTokenCreateForm from './McpTokenCreateForm';
 import McpTokenReveal from './McpTokenReveal';
@@ -32,7 +32,7 @@ export default function McpTokensTab({ isSuperAdmin, showToast }: McpTokensTabPr
     return (
         <section className={styles.container}>
             <p className={styles.help}>
-                <Bot size={14} aria-hidden="true" />
+                <Bot className="icone-texte" aria-hidden="true" />
                 Un jeton permet à une IA (Claude, ChatGPT…) d&apos;utiliser l&apos;application en votre nom, avec vos droits
                 et votre unité locale. Chaque modification qu&apos;elle fait apparaît dans le journal d&apos;audit avec la marque « MCP ».
             </p>
@@ -48,7 +48,12 @@ export default function McpTokensTab({ isSuperAdmin, showToast }: McpTokensTabPr
 
             {revealed && <McpTokenReveal token={revealed} onDismiss={() => setRevealed(null)} />}
 
-            {error && <div className={styles.error} role="alert">{error}</div>}
+            {error && (
+                <div className="alerte danger" role="alert">
+                    <TriangleAlert size={18} aria-hidden="true" />
+                    <span>{error}</span>
+                </div>
+            )}
 
             <McpTokensTable tokens={tokens} showOwner={isSuperAdmin} loading={loading} onRevoke={handleRevoke} />
 

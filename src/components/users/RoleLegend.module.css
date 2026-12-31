@@ -1,0 +1,46 @@
+.bascule {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 44px;
+    padding: 0;
+    border: 0;
+    background: none;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--encre);
+    cursor: pointer;
+}
+
+.bascule:hover {
+    text-decoration: underline;
+}
+
+.bascule svg {
+    transition: transform var(--transition-fast);
+}
+
+.ouvert {
+    transform: rotate(90deg);
+}
+
+.grille {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+    gap: 12px;
+    margin-top: 8px;
+}
+
+.description {
+    margin: 8px 0;
+    font-size: 14px;
+    line-height: 20px;
+}
+
+.droits {
+    padding-left: 16px;
+    font-size: 12px;
+    line-height: 18px;
+    color: var(--gris);
+}

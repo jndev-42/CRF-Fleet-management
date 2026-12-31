@@ -1,7 +1,8 @@
 'use client';
 
 import { useState } from 'react';
-import { RefreshCw, ScrollText } from 'lucide-react';
+import { CircleCheck, CircleX, RefreshCw, TriangleAlert } from 'lucide-react';
+import StatusBadge from '@/components/ui/StatusBadge';
 import Pagination from '@/components/Pagination';
 import MailCounts from './MailCounts';
 import { AUDIT_PAGE_SIZE, useAuditLog } from './useAuditLog';
@@ -88,17 +89,21 @@ export default function AuditLogTab({ users }: AuditLogTabProps) {
                     disabled={loading}
                     title="Afficher les événements arrivés depuis l'ouverture de la liste"
                 >
-                    <RefreshCw size={14} aria-hidden="true" />
+                    <RefreshCw size={16} aria-hidden="true" />
                     Actualiser
                 </button>
             </div>
 
             <p className={styles.help}>
-                <ScrollText size={14} aria-hidden="true" />
                 Connexions et modifications des 30 derniers jours, la plus récente en haut.
             </p>
 
-            {error && <div className={styles.error} role="alert">{error}</div>}
+            {error && (
+                <div className="alerte danger" role="alert">
+                    <TriangleAlert size={18} aria-hidden="true" />
+                    <span>{error}</span>
+                </div>
+            )}
 
             <div className={styles.tableWrapper}>
                 <table className={styles.table}>
@@ -116,7 +121,7 @@ export default function AuditLogTab({ users }: AuditLogTabProps) {
                             const failed = entry.status >= 400;
                             const tokenName = mcpTokenName(entry);
                             return (
-                                <tr key={entry.id} className={failed ? styles.failedRow : undefined}>
+                                <tr key={entry.id}>
                                     <td className={styles.date}>{formatDate(entry.createdAt)}</td>
                                     <td>
                                         <div className={styles.actor}>{entry.actorName || entry.actorEmail || 'Anonyme'}</div>
@@ -128,7 +133,7 @@ export default function AuditLogTab({ users }: AuditLogTabProps) {
                                         )}
                                         {tokenName !== null && (
                                             <div className={styles.meta}>
-                                                <span className={styles.mcpBadge} title="Action faite par une IA via le serveur MCP">MCP</span>
+                                                <span className="vehicle-type-badge" title="Action faite par une IA via le serveur MCP">MCP</span>
                                                 {' '}jeton « {tokenName} »
                                             </div>
                                         )}
@@ -136,12 +141,13 @@ export default function AuditLogTab({ users }: AuditLogTabProps) {
                                     <td>{entry.action}</td>
                                     <td className={styles.resource} title={`${entry.method} ${entry.path}${entry.ip ? ` · IP ${entry.ip}` : ''}`}>{resourceLabel(entry)}</td>
                                     <td>
-                                        <span
-                                            className={`${styles.status} ${failed ? styles.statusFailed : styles.statusOk}`}
+                                        <StatusBadge
+                                            tone={failed ? 'danger' : 'succes'}
+                                            icon={failed ? CircleX : CircleCheck}
                                             title={failed ? 'Refusée ou en erreur' : 'Réussie'}
                                         >
-                                            {failed ? 'Échec' : 'OK'} · {entry.status}
-                                        </span>
+                                            {`${failed ? 'Échec' : 'OK'} · ${entry.status}`}
+                                        </StatusBadge>
                                     </td>
                                 </tr>
                             );

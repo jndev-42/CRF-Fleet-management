@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { Pencil, StickyNote } from 'lucide-react';
 import { canManageVehicles } from '@/lib/roles';
 import { Vehicle } from '@/app/vehicles/[id]/types';
 
@@ -21,19 +22,22 @@ export default function VehicleNotes({ vehicle, userRoles, onSaveNotes }: Vehicl
     };
 
     return (
-        <div className="detail-card" style={{ marginBottom: 24, padding: '20px' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
-                <div className="detail-card-title" style={{ margin: 0 }}>Notes</div>
+        <div className="detail-card" style={{ marginBottom: 24 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, marginBottom: 8 }}>
+                <h2 className="detail-card-title" style={{ margin: 0 }}>
+                    <StickyNote size={16} aria-hidden="true" />
+                    Notes
+                </h2>
                 {canManageVehicles(userRoles) && !isEditingNotes && (
                     <button
                         onClick={() => {
                             setEditNotesValue(vehicle.notes || '');
                             setIsEditingNotes(true);
                         }}
-                        className="btn btn-secondary"
-                        style={{ padding: '4px 12px', fontSize: 13 }}
+                        className="btn btn-secondary btn-sm"
                     >
-                        ✏️ Éditer
+                        <Pencil size={16} aria-hidden="true" />
+                        Éditer
                     </button>
                 )}
             </div>
@@ -55,7 +59,7 @@ export default function VehicleNotes({ vehicle, userRoles, onSaveNotes }: Vehicl
                             Annuler
                         </button>
                         <button
-                            className="btn btn-primary"
+                            className="btn btn-success"
                             onClick={handleSave}
                         >
                             Sauvegarder
@@ -63,9 +67,9 @@ export default function VehicleNotes({ vehicle, userRoles, onSaveNotes }: Vehicl
                     </div>
                 </div>
             ) : (
-                <div style={{ color: vehicle.notes ? 'var(--text-secondary)' : 'var(--text-tertiary)', fontSize: 14 }}>
+                <div style={{ color: vehicle.notes ? 'var(--encre)' : 'var(--gris)', fontSize: 14 }}>
                     {vehicle.notes ? (
-                        <div style={{ whiteSpace: 'pre-wrap' }}>{vehicle.notes}</div>
+                        <div style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{vehicle.notes}</div>
                     ) : 'Aucune note pour ce véhicule.'}
                 </div>
             )}

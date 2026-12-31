@@ -51,5 +51,5 @@ export function missionTypesForVehicle(vehicleType: string | null | undefined): 
 
 /** Libellé affiché dans une liste déroulante (la valeur stockée reste le type brut). */
 export function missionTypeLabel(type: string): string {
-    return type === DESINFECTION_MISSION_TYPE ? `🧴 ${type}` : type;
+    return type;
 }

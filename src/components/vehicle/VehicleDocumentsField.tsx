@@ -32,8 +32,7 @@ interface VehicleDocumentsFieldProps {
     disabled?: boolean;
 }
 
-const buttonStyle = { padding: '4px 12px', fontSize: 13 } as const;
-const secondary = { color: 'var(--text-secondary)' } as const;
+const secondary = { color: 'var(--gris)' } as const;
 
 /**
  * Sélecteur des documents liés au véhicule (PDF, 4 Mo max chacun), partagé par les
@@ -84,9 +83,9 @@ export default function VehicleDocumentsField({ documents, value, onChange, disa
                 flexDirection: 'column',
                 gap: 8,
                 padding: '10px 14px',
-                background: 'var(--bg-card)',
+                background: 'var(--fond)',
                 borderRadius: 'var(--radius-sm)',
-                border: '1px solid var(--border-primary)',
+                border: '1px solid var(--trait)',
             }}>
                 <ul data-testid="documents-status" style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 6 }}>
                     {documents.length === 0 && value.add.length === 0 && (
@@ -105,13 +104,12 @@ export default function VehicleDocumentsField({ documents, value, onChange, disa
                                 </span>
                                 <button
                                     type="button"
-                                    className="btn btn-secondary"
-                                    style={buttonStyle}
+                                    className="btn btn-secondary btn-sm"
                                     onClick={() => toggleRemove(doc)}
                                     disabled={disabled}
                                     aria-label={`${removing ? 'Annuler le retrait de' : 'Retirer'} ${doc.fileName}`}
                                 >
-                                    {removing ? <><Undo2 size={14} aria-hidden="true" /> Annuler</> : <><Trash2 size={14} aria-hidden="true" /> Retirer</>}
+                                    {removing ? <><Undo2 size={16} aria-hidden="true" /> Annuler</> : <><Trash2 size={16} aria-hidden="true" /> Retirer</>}
                                 </button>
                             </li>
                         );
@@ -128,13 +126,12 @@ export default function VehicleDocumentsField({ documents, value, onChange, disa
                                 </span>
                                 <button
                                     type="button"
-                                    className="btn btn-secondary"
-                                    style={buttonStyle}
+                                    className="btn btn-secondary btn-sm"
                                     onClick={() => cancelAdd(file)}
                                     disabled={disabled}
                                     aria-label={`Ne pas ajouter ${file.name}`}
                                 >
-                                    <X size={14} aria-hidden="true" /> Annuler
+                                    <X size={16} aria-hidden="true" /> Annuler
                                 </button>
                             </li>
                         );
@@ -143,12 +140,11 @@ export default function VehicleDocumentsField({ documents, value, onChange, disa
                 <div>
                     <button
                         type="button"
-                        className="btn btn-secondary"
-                        style={buttonStyle}
+                        className="btn btn-secondary btn-sm"
                         onClick={() => inputRef.current?.click()}
                         disabled={disabled}
                     >
-                        <Upload size={14} aria-hidden="true" /> Joindre des PDF
+                        <Upload size={16} aria-hidden="true" /> Joindre des PDF
                     </button>
                 </div>
                 <input
@@ -163,7 +159,7 @@ export default function VehicleDocumentsField({ documents, value, onChange, disa
                 />
             </div>
             {errors.length > 0 && (
-                <div role="alert" style={{ marginTop: 6, fontSize: 13, color: 'var(--error-text)' }}>
+                <div role="alert" style={{ marginTop: 6, fontSize: 13, color: 'var(--danger-texte)' }}>
                     {errors.map(message => <div key={message}>{message}</div>)}
                 </div>
             )}

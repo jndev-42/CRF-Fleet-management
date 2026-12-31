@@ -24,8 +24,8 @@ describe('DesinfLevelsHelp', () => {
         await user.tab();
         await user.keyboard('{Enter}');
         expect(toggle().getAttribute('aria-expanded')).toBe('true');
-        expect(screen.getByText('🧼 Simple')).toBeTruthy();
-        expect(screen.getByText('✨ Complète (quotidienne)')).toBeTruthy();
+        expect(screen.getByText('Simple')).toBeTruthy();
+        expect(screen.getByText('Complète (quotidienne)')).toBeTruthy();
         expect(screen.getByText(/maraude ou d’une mission de secours/)).toBeTruthy();
         expect(screen.getByText(/Surfanios/)).toBeTruthy();
         expect(screen.queryByText(/victime|garde/)).toBeNull();
@@ -38,7 +38,7 @@ describe('DesinfLevelsHelp', () => {
         expect(screen.queryByText(/victime/)).toBeNull();
         expect(screen.getByText('À la fin d’une garde :')).toBeTruthy();
         expect(screen.queryByText(/Surfanios|maraude/)).toBeNull();
-        expect(screen.getByText('📅 Trimestrielle')).toBeTruthy();
+        expect(screen.getByText('Trimestrielle')).toBeTruthy();
         expect(screen.getByText(/mission « Désinfection »/)).toBeTruthy();
     });
 

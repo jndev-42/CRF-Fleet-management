@@ -300,7 +300,7 @@ async function patchHandler(
 
                     await sendPushNotification({
                         roles: ['PRESIDENT', ROLES.RESP_VEHICULE],
-                        headings: { en: `🚨 Incident signalé au retour de ${vName}`, fr: `🚨 Incident signalé au retour de ${vName}` },
+                        headings: { en: `Incident signalé au retour de ${vName}`, fr: `Incident signalé au retour de ${vName}` },
                         contents: {
                             en: `Un incident a été signalé lors du retour de ${vName}. Problème: ${data.incident || 'Non spécifié'}`,
                             fr: `Un incident a été signalé lors du retour de ${vName}. Problème: ${data.incident || 'Non spécifié'}`

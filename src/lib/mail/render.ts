@@ -10,7 +10,17 @@ export interface RenderedMail {
 const BUTTON_LABEL = 'Ouvrir dans Martine';
 const FOOTER = 'Mail automatique de Martine. Les réponses ne sont pas lues.';
 const UNSUBSCRIBE_LABEL = 'Ne plus recevoir ces mails';
-const FOOTER_STYLE = 'margin:0 0 8px;font-size:13px;line-height:1.5;color:#666666;';
+/** Couleurs de la charte (DESIGN.md), écrites en dur : une messagerie ne lit pas les variables CSS. */
+const COLORS = {
+    rouge: '#e30613',
+    surRouge: '#ffffff',
+    encre: '#000000',
+    gris: '#5f6368',
+    fond: '#ffffff',
+    fondPage: '#f4f4f6',
+    trait: '#e3e3e6',
+} as const;
+const FOOTER_STYLE = `margin:0 0 8px;font-size:13px;line-height:1.5;color:${COLORS.gris};`;
 
 function escapeHtml(value: string): string {
     return value
@@ -48,13 +58,13 @@ export function renderMail({ subject, sentence, link, unsubscribeUrl, plannedRec
         text: [body, `${BUTTON_LABEL} : ${link}`, FOOTER, `${UNSUBSCRIBE_LABEL} : ${unsubscribeUrl}`, ...testFooter].join('\n\n'),
         html: `<!DOCTYPE html>
 <html lang="fr">
-<body style="margin:0;padding:24px;background:#f5f5f5;font-family:Arial,Helvetica,sans-serif;color:#222222;">
-<div style="max-width:520px;margin:0 auto;padding:24px;background:#ffffff;border-radius:8px;">
+<body style="margin:0;padding:24px;background:${COLORS.fondPage};font-family:Arial,Helvetica,sans-serif;color:${COLORS.encre};">
+<div style="max-width:520px;margin:0 auto;padding:24px;background:${COLORS.fond};border:1px solid ${COLORS.trait};border-radius:10px;">
 <p style="margin:0 0 24px;font-size:16px;line-height:1.5;">${escapeHtml(body)}</p>
-<p style="margin:0 0 24px;"><a href="${escapeHtml(link)}" style="display:inline-block;padding:12px 20px;background:#c8102e;color:#ffffff;font-size:16px;text-decoration:none;border-radius:6px;">${BUTTON_LABEL}</a></p>
+<p style="margin:0 0 24px;"><a href="${escapeHtml(link)}" style="display:inline-block;padding:12px 20px;background:${COLORS.rouge};color:${COLORS.surRouge};font-size:16px;text-decoration:none;border-radius:8px;">${BUTTON_LABEL}</a></p>
 ${[
     escapeHtml(FOOTER),
-    `<a href="${escapeHtml(unsubscribeUrl)}" style="color:#666666;">${UNSUBSCRIBE_LABEL}</a>`,
+    `<a href="${escapeHtml(unsubscribeUrl)}" style="color:${COLORS.gris};">${UNSUBSCRIBE_LABEL}</a>`,
     ...testFooter.map(escapeHtml),
 ].map(line => `<p style="${FOOTER_STYLE}">${line}</p>`).join('\n')}
 </div>

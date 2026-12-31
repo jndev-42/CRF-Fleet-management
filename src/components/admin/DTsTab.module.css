@@ -6,8 +6,9 @@
 
 .help {
     margin: 0;
-    font-size: 13px;
-    color: var(--text-secondary);
+    font-size: 14px;
+    line-height: 20px;
+    color: var(--gris);
 }
 
 .createRow {
@@ -35,31 +36,31 @@
     align-items: center;
     gap: 12px;
     flex-wrap: wrap;
-    padding: 12px 16px;
-    border: 1px solid var(--border-primary);
+    min-height: 60px;
+    padding: 7px 8px 7px 16px;
+    border: 1px solid var(--trait);
     border-radius: var(--radius-md);
-    background: var(--bg-card);
+    background: var(--fond);
+}
+
+.item input {
+    flex: 1 1 200px;
+    width: auto;
+    min-width: 0;
 }
 
 .itemName {
     flex: 1;
     min-width: 140px;
     font-weight: 600;
-    color: var(--text-primary);
-}
-
-.itemMeta {
-    font-size: 12px;
-    color: var(--text-secondary);
+    color: var(--encre);
 }
 
 .actions {
     display: flex;
-    gap: 6px;
+    margin-left: auto;
 }
 
-.error {
-    margin: 0;
-    font-size: 13px;
-    color: var(--error-text);
+.supprimer:not(:disabled) {
+    color: var(--danger-texte);
 }

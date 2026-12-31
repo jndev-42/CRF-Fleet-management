@@ -3,6 +3,8 @@
 import { useId, useState } from 'react';
 import { CircleHelp } from 'lucide-react';
 import { desinfTypeLabel, QUARTERLY_DESINF } from '@/lib/desinfOnReturn';
+import StatusBadge from '@/components/ui/StatusBadge';
+import { desinfBadge } from './desinfBadge';
 import styles from './DesinfLevelsHelp.module.css';
 
 interface Level {
@@ -54,7 +56,7 @@ export default function DesinfLevelsHelp({ vpsp }: { vpsp: boolean }) {
             <dl id={panelId} className={styles.panel} hidden={!open}>
                 {(vpsp ? VPSP_LEVELS : VL_LEVELS).map(({ type, uses, note }) => (
                     <div key={type}>
-                        <dt>{desinfTypeLabel(type, { icon: true })}</dt>
+                        <dt><StatusBadge {...desinfBadge(type)}>{desinfTypeLabel(type)}</StatusBadge></dt>
                         {uses.map(({ when, what }) => (
                             <dd key={when}><strong>{when} :</strong> {what}</dd>
                         ))}

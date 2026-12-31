@@ -22,7 +22,7 @@ export default function Step9Comment({ data, onChange, showReportFields = false 
                 <label className="form-label" htmlFor="mission_comment">Commentaire</label>
                 <textarea
                     id="mission_comment"
-                    className="form-input"
+                    className="form-textarea"
                     value={data.mission_comment ?? ''}
                     onChange={e => onChange({ mission_comment: e.target.value || null })}
                     rows={6}
@@ -40,7 +40,7 @@ export default function Step9Comment({ data, onChange, showReportFields = false 
                             <label className="form-label" htmlFor={key}>{label}</label>
                             <textarea
                                 id={key}
-                                className="form-input"
+                                className="form-textarea"
                                 rows={4}
                                 maxLength={2000}
                                 value={data[key]}

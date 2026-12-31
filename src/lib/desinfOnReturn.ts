@@ -49,18 +49,16 @@ export type DesinfReturnChoice = (typeof DESINF_RETURN_CHOICES)[number];
 export const QUARTERLY_DESINF = 'trimestrielle' as const;
 
 /** Libellés, identiques dans les formulaires, la fiche, l'historique et le carnet de bord. */
-const DESINF_LABELS: Record<DesinfReturnChoice | typeof QUARTERLY_DESINF, { icon: string; label: string }> = {
-    simple: { icon: '🧼', label: 'Simple' },
-    complète: { icon: '✨', label: 'Complète (quotidienne)' },
-    trimestrielle: { icon: '📅', label: 'Trimestrielle' },
-    aucune: { icon: '🚫', label: 'Pas de désinf' },
+const DESINF_LABELS: Record<DesinfReturnChoice | typeof QUARTERLY_DESINF, string> = {
+    simple: 'Simple',
+    complète: 'Complète (quotidienne)',
+    trimestrielle: 'Trimestrielle',
+    aucune: 'Pas de désinf',
 };
 
 /** Libellé d'un type de désinfection ; une valeur inconnue est rendue telle quelle. */
-export function desinfTypeLabel(type: string, { icon = false }: { icon?: boolean } = {}): string {
-    const entry = Object.hasOwn(DESINF_LABELS, type) ? DESINF_LABELS[type as keyof typeof DESINF_LABELS] : null;
-    if (!entry) return type;
-    return icon ? `${entry.icon} ${entry.label}` : entry.label;
+export function desinfTypeLabel(type: string): string {
+    return Object.hasOwn(DESINF_LABELS, type) ? DESINF_LABELS[type as keyof typeof DESINF_LABELS] : type;
 }
 
 /**

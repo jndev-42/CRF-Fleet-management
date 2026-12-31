@@ -1,8 +1,16 @@
 'use client';
 
-import { CheckCircle2, ListTodo } from 'lucide-react';
-import { formatFrDate, TASK_STATUS_LABELS, type FleetTask } from '@/lib/fleetTracking/tasks';
+import { CircleCheck, Hourglass, ListTodo, LoaderCircle, type LucideIcon } from 'lucide-react';
+import StatusBadge, { type StatusTone } from '@/components/ui/StatusBadge';
+import { formatFrDate, TASK_STATUS_LABELS, type FleetTask, type TaskStatus } from '@/lib/fleetTracking/tasks';
 import styles from '@/components/fleetTracking/dossiers.module.css';
+
+const STATUS: Record<TaskStatus, { tone: StatusTone; icon: LucideIcon }> = {
+    TODO: { tone: 'neutre', icon: ListTodo },
+    IN_PROGRESS: { tone: 'info', icon: LoaderCircle },
+    WAITING: { tone: 'attente', icon: Hourglass },
+    DONE: { tone: 'succes', icon: CircleCheck },
+};
 
 interface Props {
     task: FleetTask;
@@ -20,8 +28,7 @@ export default function HistoryTaskItem({ task, onOpen }: Props) {
     ].filter(Boolean).join(' · ');
     return (
         <li className={styles.row}>
-            <span className={`${styles.status} ${done ? styles.status_DONE : styles.status_ACTIVE}`}>{TASK_STATUS_LABELS[task.status]}</span>
-            {done ? <CheckCircle2 size={18} aria-hidden="true" className={styles.rowIcon} /> : <ListTodo size={18} aria-hidden="true" className={styles.rowIcon} />}
+            <StatusBadge {...STATUS[task.status]}>{TASK_STATUS_LABELS[task.status]}</StatusBadge>
             <div className={styles.rowMain}>
                 <div className={styles.rowTitle}>{task.title}</div>
                 <div className={styles.rowMeta}>{meta}</div>

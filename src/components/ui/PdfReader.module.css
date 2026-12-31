@@ -1,7 +1,9 @@
+/* Plein écran, sombre dans les deux modes : la classe `dark` posée sur la racine fournit les jetons. */
 .overlay {
     position: fixed;
     inset: 0;
-    background-color: rgba(0, 0, 0, 0.92);
+    background: var(--fond-page);
+    color: var(--encre);
     z-index: 9999;
     display: flex;
     flex-direction: column;
@@ -12,7 +14,6 @@
     align-items: center;
     gap: 8px;
     padding: 10px 12px;
-    color: white;
     flex-shrink: 0;
 }
 
@@ -34,24 +35,28 @@
 }
 
 .iconButton {
-    background: rgba(255, 255, 255, 0.1);
-    border: none;
-    color: white;
+    width: 44px;
+    height: 44px;
+    border: 1px solid var(--trait-fort);
+    background: var(--fond);
+    color: var(--encre);
     cursor: pointer;
-    padding: 8px 10px;
-    border-radius: 8px;
+    border-radius: var(--radius-sm);
     display: flex;
+    flex: none;
+    justify-content: center;
     align-items: center;
     text-decoration: none;
 }
 
 .iconButton:disabled {
-    opacity: 0.4;
+    border-color: var(--trait);
+    color: var(--gris);
     cursor: default;
 }
 
 .iconButton:focus-visible {
-    outline: 2px solid white;
+    outline: 2px solid var(--focus);
     outline-offset: 2px;
 }
 
@@ -72,13 +77,13 @@
 }
 
 .message {
-    color: white;
     padding: 32px;
     text-align: center;
 }
 
 .canvas {
-    background: white;
+    /* Le papier du document, blanc dans les deux modes. */
+    background: var(--sur-rouge);
 }
 
 .counter {

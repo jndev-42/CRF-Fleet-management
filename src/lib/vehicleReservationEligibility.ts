@@ -47,7 +47,7 @@ export interface ReservationEligibilityInput {
 /**
  * Décision d'autorisation, RÔLE uniquement.
  *
- * ⚠️ Ne PAS y ajouter de filtre sur `vehicleStatus` : c'est précisément la différence
+ * ATTENTION : Ne PAS y ajouter de filtre sur `vehicleStatus` : c'est précisément la différence
  * assumée avec `getBorrowEligibility`. Un véhicule en mission ou en maintenance
  * aujourd'hui reste réservable pour plus tard.
  */

@@ -7,7 +7,7 @@
  * (4 Mo), et le total par véhicule n'est pas limité. Lecture et retrait vivent
  * sous `documents/[documentId]`.
  *
- * ⚠️ `[id]` est le NOM du véhicule, comme pour `/api/vehicles/[id]`.
+ * ATTENTION : `[id]` est le NOM du véhicule, comme pour `/api/vehicles/[id]`.
  *
  * Le binaire vit dans R2 (`vehicle-documents/{UL}/{nom du véhicule}/…`, ancien
  * préfixe `vehicle-guides/` avant rangement), jamais en base. Ordre

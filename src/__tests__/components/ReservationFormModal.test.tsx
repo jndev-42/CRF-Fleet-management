@@ -118,7 +118,7 @@ describe('ReservationFormModal — rendu', () => {
         expect(mockFetch.mock.calls.filter(c => String(c[0]).startsWith('/api/users'))).toHaveLength(0);
     });
 
-    it('🔴 CADRE : le fetch de la liste des chauffeurs est émis PAR LE MODAL, avec son vehicleType', async () => {
+    it('CADRE : le fetch de la liste des chauffeurs est émis PAR LE MODAL, avec son vehicleType', async () => {
         routeFetch({ users: [{ id: 'u-1', name: 'Alice', email: 'alice@dev.local' }] });
         renderModal({ userRoles: ['CADRE'], vehicleType: 'VPSP 12' });
 
@@ -204,7 +204,7 @@ describe('ReservationFormModal — soumission simple', () => {
         routeFetch();
         renderModal({ userRoles: ['CADRE'] });
 
-        fireEvent.click(screen.getByRole('button', { name: 'Chauffeur non décidé' }));
+        fireEvent.click(screen.getByTitle('Indiquer Chauffeur non décidé'));
         expect(screen.getByText('Choisir un chauffeur')).toBeTruthy();
         expect((screen.getByRole('button', { name: 'Valider' }) as HTMLButtonElement).disabled).toBe(true);
 

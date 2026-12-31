@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useSession } from 'next-auth/react';
 import { useRouter } from 'next/navigation';
+import { Camera, CircleX } from 'lucide-react';
 import { canViewMissionPhotos } from '@/lib/roles';
 import MissionPhotoDownloadModal from '@/components/missions/MissionPhotoDownloadModal';
 import PhotoPostsFilters from './PhotoPostsFilters';
@@ -32,7 +33,7 @@ export default function MissionPhotosPage() {
     }, [status, canAccess, router]);
 
     if (status === 'loading' || (status === 'authenticated' && !canAccess)) {
-        return <div className="page-loading">Chargement...</div>;
+        return <div className="loading-container">Chargement...</div>;
     }
     if (status === 'unauthenticated') return null;
 
@@ -41,17 +42,27 @@ export default function MissionPhotosPage() {
     return (
         <main id="main-content" className="page-container">
             <div className="page-header">
-                <h1 className="page-title">Photos des postes de secours{activeUlName ? ` — ${activeUlName}` : ''}</h1>
+                <h1 className="page-title">{`Photos des postes de secours${activeUlName ? ` — ${activeUlName}` : ''}`}</h1>
             </div>
 
             <PhotoPostsFilters filters={filters} onChange={updateFilters} onReset={resetFilters} />
 
-            {error && <p className={styles.emptyState} role="alert">{error}</p>}
-            {!error && loading && <div className="page-loading">Chargement...</div>}
+            {error && (
+                <div className="alerte danger" role="alert">
+                    <CircleX size={18} aria-hidden="true" />
+                    <p>{error}</p>
+                </div>
+            )}
+            {!error && loading && <div className="loading-container">Chargement...</div>}
             {!error && !loading && posts.length === 0 && (
-                <p className={styles.emptyState}>
-                    {filtered ? 'Aucun poste ne correspond à ces critères.' : 'Aucun poste de secours avec des photos pour cette UL.'}
-                </p>
+                <div className="empty-state">
+                    <div className="empty-state-icon">
+                        <Camera size={32} aria-hidden="true" />
+                    </div>
+                    <p className="empty-state-title">
+                        {filtered ? 'Aucun poste ne correspond à ces critères.' : 'Aucun poste de secours avec des photos pour cette UL.'}
+                    </p>
+                </div>
             )}
             {!error && !loading && posts.length > 0 && (
                 <>

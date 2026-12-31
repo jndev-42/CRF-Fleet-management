@@ -5,13 +5,13 @@
  * Stratégie : handlers Next.js appelés directement avec de vrais `Request`, DB SQLite
  * réelle de `./setup.ts`, seule la session (`@/auth`) et les services externes sont mockés.
  *
- * ⚠️ RÈGLE D'ASSERTION. Tout critère portant sur `Vehicle.status` est asserté par
+ * ATTENTION : RÈGLE D'ASSERTION. Tout critère portant sur `Vehicle.status` est asserté par
  * `SELECT status FROM Vehicle WHERE id = ?` en SQL direct. `GET /api/vehicles/[id]` est
  * la seule route qui auto-répare la colonne : passer par elle ferait verdir un test sur
  * un état incohérent en base. Quand une ligne vérifie aussi la forme du payload, le
  * SELECT vient EN PREMIER, le GET ensuite.
  *
- * ⚠️ CLOISONNEMENT UL. `seedUser` accepte mais ne persiste PAS `ulId` (la table "User"
+ * ATTENTION : CLOISONNEMENT UL. `seedUser` accepte mais ne persiste PAS `ulId` (la table "User"
  * du schéma de test n'a pas cette colonne, cf. setup.ts). Le 403 inter-UL est donc
  * produit uniquement par la SESSION MOCKÉE (`ulId: 'ul-lyon'`) confrontée au `ulId` du
  * véhicule, que `seedVehicle`, lui, persiste bien.

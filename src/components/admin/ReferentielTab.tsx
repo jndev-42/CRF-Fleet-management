@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { BookOpen, Upload } from 'lucide-react';
+import { BookOpen, Info, TriangleAlert } from 'lucide-react';
 import { looksLikePdf } from '@/lib/vehicleGuide';
 import styles from './ReferentielTab.module.css';
 
@@ -140,7 +140,7 @@ export default function ReferentielTab({ showToast }: ReferentielTabProps) {
     return (
         <section className={styles.container}>
             <div className={styles.current}>
-                <BookOpen size={18} aria-hidden="true" />
+                <BookOpen size={20} aria-hidden="true" />
                 {status?.ready ? (
                     <div>
                         <div className={styles.currentName}>{status.fileName}</div>
@@ -155,37 +155,43 @@ export default function ReferentielTab({ showToast }: ReferentielTabProps) {
             </div>
 
             {status?.pending && !busy && (
-                <div className={styles.meta}>
-                    <p>
-                        Un import précédent est resté inachevé ({status.pending.fileName}
-                        {status.pending.status === 'processing' && status.pending.pageCount
-                            ? ` — ${status.pending.processedPages}/${status.pending.pageCount} pages`
-                            : ''}). Un nouvel import l&apos;abandonne.
-                    </p>
-                    {status.pending.status === 'processing' && (
-                        <button type="button" className="btn btn-primary" onClick={() => void handleResume(status.pending!)}>
-                            Reprendre l&apos;indexation
-                        </button>
-                    )}
+                <div className="alerte attention">
+                    <TriangleAlert size={18} aria-hidden="true" />
+                    <div className={styles.reprise}>
+                        <p>
+                            Un import précédent est resté inachevé ({status.pending.fileName}
+                            {status.pending.status === 'processing' && status.pending.pageCount
+                                ? ` — ${status.pending.processedPages}/${status.pending.pageCount} pages`
+                                : ''}). Un nouvel import l&apos;abandonne.
+                        </p>
+                        {status.pending.status === 'processing' && (
+                            <button type="button" className="btn btn-primary" onClick={() => void handleResume(status.pending!)}>
+                                Reprendre l&apos;indexation
+                            </button>
+                        )}
+                    </div>
                 </div>
             )}
 
-            <div>
+            <div className={styles.current}>
+                <div className={styles.envoi}>
                 <input
                     ref={inputRef}
                     type="file"
                     accept="application/pdf,.pdf"
                     aria-label="Fichier PDF du référentiel"
                     disabled={busy}
-                    className={styles.fileInput}
+                    className={`form-input ${styles.fileInput}`}
                     onChange={e => {
                         const file = e.target.files?.[0];
                         if (file) void handleFile(file);
                     }}
                 />
                 <p className={styles.help}>
-                    <Upload size={14} aria-hidden="true" /> L&apos;ancien référentiel reste actif jusqu&apos;à la fin de l&apos;indexation du nouveau.
+                    <Info className="icone-texte" aria-hidden="true" />
+                    L&apos;ancien référentiel reste actif jusqu&apos;à la fin de l&apos;indexation du nouveau.
                 </p>
+                </div>
             </div>
 
             {busy && (

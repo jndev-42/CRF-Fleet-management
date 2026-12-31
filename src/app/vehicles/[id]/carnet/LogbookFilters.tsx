@@ -26,7 +26,7 @@ export default function LogbookFilters({ view, refine }: Props) {
                         key={value}
                         type="button"
                         aria-pressed={view.period === value}
-                        className={`filter-btn ${styles.chip} ${view.period === value ? 'active' : ''}`}
+                        className={`filter-btn ${view.period === value ? 'active' : ''}`}
                         onClick={() => refine({ periode: value, du: null, au: null })}
                     >
                         {label}
@@ -42,7 +42,7 @@ export default function LogbookFilters({ view, refine }: Props) {
                         key={value}
                         type="button"
                         aria-pressed={view.filter === value}
-                        className={`filter-btn ${styles.chip} ${view.filter === value ? 'active' : ''}`}
+                        className={`filter-btn ${view.filter === value ? 'active' : ''}`}
                         onClick={() => refine({ afficher: value === 'all' ? null : value })}
                     >
                         {label}

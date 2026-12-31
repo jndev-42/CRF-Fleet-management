@@ -73,14 +73,14 @@ async function patchHandler(
         if (data.mileage !== undefined && data.mileage !== vehicle.mileage) {
             setClauses.push('mileage = ?');
             args.push(data.mileage);
-            changes.push(`kilométrage (${vehicle.mileage}km ➡️ ${data.mileage}km)`);
+            changes.push(`kilométrage (${vehicle.mileage}km → ${data.mileage}km)`);
         }
 
         if (data.fuelLevel !== undefined && data.fuelLevel !== vehicle.fuelLevel) {
             setClauses.push('fuelLevel = ?');
             args.push(data.fuelLevel);
             const fuelType = vehicle.fuelType === 'Électrique' ? 'batterie' : 'carburant';
-            changes.push(`niveau de ${fuelType} (${vehicle.fuelLevel}% ➡️ ${data.fuelLevel}%)`);
+            changes.push(`niveau de ${fuelType} (${vehicle.fuelLevel}% → ${data.fuelLevel}%)`);
         }
 
         if (setClauses.length === 0) {
@@ -101,7 +101,7 @@ async function patchHandler(
         // Notifications
         const userActionName = session.user.name || session.user.email || 'Un utilisateur';
         const changesText = changes.join(' et le ');
-        const notificationTitle = `🔧 Mise à jour du véhicule ${vName}`;
+        const notificationTitle = `Mise à jour du véhicule ${vName}`;
         const notificationMessage = `${userActionName} a modifié manuellement le ${changesText} pour le véhicule ${vName}.`;
         const notificationUrl = `/vehicles/${encodeURIComponent(vName)}`;
 

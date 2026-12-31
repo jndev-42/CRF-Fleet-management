@@ -1,7 +1,9 @@
 import React from 'react';
+import { BatteryMedium, Fuel, Gauge, Plug, Route, Unplug } from 'lucide-react';
 import type { RenaultVehicleData } from '@/lib/renault';
-import { getFuelClass, formatDate } from '@/app/vehicles/[id]/utils';
+import { formatDate } from '@/app/vehicles/[id]/utils';
 import DetailCard from './DetailCard';
+import FuelBar from './FuelBar';
 
 interface RenaultConnectBlockProps {
     renaultData: RenaultVehicleData | null;
@@ -16,11 +18,11 @@ export default function RenaultConnectBlock({ renaultData, loadingRenault }: Ren
 
     return (
         <div style={{ marginBottom: 24 }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 12 }}>
-                <h2 className="section-title" style={{ margin: 0 }}>Renault Connect</h2>
+            <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '4px 12px', marginBottom: 16 }}>
+                <h2 className="section-title">Renault Connect</h2>
                 {loadingRenault && <div className="loading-spinner" style={{ width: 16, height: 16, borderWidth: 2 }} />}
                 {!loadingRenault && renaultData && (
-                    <span style={{ fontSize: 13, color: 'var(--text-secondary)' }}>
+                    <span style={{ fontSize: 13, color: 'var(--gris)' }}>
                         Actualisé le {formatDate(renaultData.batteryTimestamp || renaultData.cockpitTimestamp || new Date().toISOString())}
                     </span>
                 )}
@@ -31,60 +33,34 @@ export default function RenaultConnectBlock({ renaultData, loadingRenault }: Ren
                     {(renaultData.totalMileage !== null) && (
                         <DetailCard
                             title="Kilométrage (réel)"
+                            icon={Gauge}
                             value={`${renaultData.totalMileage.toLocaleString('fr-FR')} km`}
                             subtitle="Remonte par la télématique"
-                            backgroundColor="var(--bg-secondary)"
                         />
                     )}
 
                     {renaultData.isElectric ? (
                         <>
-                            <DetailCard
-                                title="Batterie (réelle)"
-                                value={`${renaultData.batteryLevel}%`}
-                                titleColor="#2563EB"
-                                backgroundColor="rgba(59, 130, 246, 0.05)"
-                                borderColor="rgba(59, 130, 246, 0.2)"
-                            >
-                                <div className="fuel-bar" style={{ marginTop: 8 }}>
-                                    <div
-                                        className={`fuel-bar-fill ${getFuelClass(renaultData.batteryLevel || 0)}`}
-                                        style={{ width: `${renaultData.batteryLevel}%` }}
-                                    />
-                                </div>
+                            <DetailCard title="Batterie (réelle)" icon={BatteryMedium} value={`${renaultData.batteryLevel}%`}>
+                                <FuelBar level={renaultData.batteryLevel || 0} electric style={{ marginTop: 12 }} />
                             </DetailCard>
                             <DetailCard
                                 title="Autonomie estimée"
+                                icon={Route}
                                 value={`${renaultData.batteryAutonomy} km`}
                                 subtitle="Liée à la charge actuelle"
-                                backgroundColor="var(--bg-secondary)"
                             />
                             <DetailCard
                                 title="État de charge"
-                                value={
-                                    <>
-                                        {renaultData.plugStatus === 1 ? '🔌 Branché' : '⚡ Non branché'}
-                                        {renaultData.chargingStatus === 1 && ' (En charge)'}
-                                    </>
-                                }
-                                valueStyle={{ fontSize: 16, marginTop: 4 }}
-                                backgroundColor="var(--bg-secondary)"
+                                icon={renaultData.plugStatus === 1 ? Plug : Unplug}
+                                value={`${renaultData.plugStatus === 1 ? 'Branché' : 'Non branché'}${renaultData.chargingStatus === 1 ? ' (En charge)' : ''}`}
+                                valueStyle={{ fontSize: 22, lineHeight: '28px' }}
                             />
                         </>
                     ) : (
                         <>
-                            <DetailCard
-                                title="Carburant estimé"
-                                value={`${renaultData.fuelQuantity} L`}
-                                titleColor="var(--status-inuse)"
-                                backgroundColor="rgba(249, 115, 22, 0.05)"
-                                borderColor="rgba(249, 115, 22, 0.2)"
-                            />
-                            <DetailCard
-                                title="Autonomie estimée"
-                                value={`${renaultData.fuelAutonomy} km`}
-                                backgroundColor="var(--bg-secondary)"
-                            />
+                            <DetailCard title="Carburant estimé" icon={Fuel} value={`${renaultData.fuelQuantity} L`} />
+                            <DetailCard title="Autonomie estimée" icon={Route} value={`${renaultData.fuelAutonomy} km`} />
                         </>
                     )}
                 </div>

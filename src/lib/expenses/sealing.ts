@@ -94,7 +94,7 @@ interface Signer {
  * `@signpdf/placeholder-plain` retourne la première référence de `/Kids`), alors
  * que le bloc signature partirait en page 2. Le résultat serait figé par DocMDP.
  *
- * ⚠️ Appeler UNIQUEMENT sur le formulaire seul, AVANT `appendJustificatifs` : le
+ * ATTENTION : Appeler UNIQUEMENT sur le formulaire seul, AVANT `appendJustificatifs` : le
  * document final compte légitimement plusieurs pages (une par justificatif), ce
  * n'est pas ce que ce garde-fou vérifie.
  */
@@ -223,7 +223,7 @@ export async function sealStep1(
     // scellement : c'est ce document, pages comprises, que DocMDP verrouille.
     const pdf = await appendJustificatifs(form, attachments);
 
-    // ⚠️ LES QUATRE CHAMPS SONT POSÉS MAINTENANT, sur le document encore non signé.
+    // ATTENTION : LES QUATRE CHAMPS SONT POSÉS MAINTENANT, sur le document encore non signé.
     // La certification qui suit n'autorisera plus que le remplissage de champs
     // existants : un champ ajouté plus tard invaliderait, aux yeux d'Acrobat,
     // toutes les signatures déjà en place.

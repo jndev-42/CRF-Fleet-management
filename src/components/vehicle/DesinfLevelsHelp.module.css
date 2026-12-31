@@ -6,11 +6,11 @@
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    min-height: 32px;
+    min-height: 44px;
     padding: 4px 0;
     border: none;
     background: none;
-    color: var(--text-secondary);
+    color: var(--gris);
     font-size: 13px;
     text-decoration: underline;
     cursor: pointer;
@@ -21,9 +21,9 @@
     gap: 10px;
     margin: 4px 0 0;
     padding: 12px;
-    border: 1px solid var(--border-primary);
+    border: 1px solid var(--trait);
     border-radius: var(--radius-sm);
-    background: var(--bg-secondary);
+    background: var(--fond-sourd);
     font-size: 13px;
     line-height: 1.45;
 }
@@ -32,17 +32,12 @@
     display: none;
 }
 
-.panel dt {
-    font-weight: 600;
-    color: var(--text-primary);
-}
-
 .panel dd {
-    margin: 2px 0 0;
-    color: var(--text-secondary);
+    margin: 4px 0 0;
+    color: var(--gris);
 }
 
 .panel dd strong {
     font-weight: 600;
-    color: var(--text-primary);
+    color: var(--encre);
 }

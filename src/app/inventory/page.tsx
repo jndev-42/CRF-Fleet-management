@@ -3,6 +3,8 @@
 import { useEffect, useState, useCallback, useRef } from 'react';
 import { useSession } from 'next-auth/react';
 import { useRouter } from 'next/navigation';
+import { CalendarClock, CalendarDays, CalendarX, History, Package, Pencil, Plus, Trash2, TriangleAlert } from 'lucide-react';
+import StatusBadge from '@/components/ui/StatusBadge';
 import AddItemModal from '@/components/inventory/modals/AddItemModal';
 import EditItemModal from '@/components/inventory/modals/EditItemModal';
 import InventoryHistoryModal from '@/components/inventory/modals/InventoryHistoryModal';
@@ -309,11 +311,11 @@ export default function InventoryPage() {
     };
 
     if (status === 'loading') {
-        return <div className={styles.page}><p>Chargement...</p></div>;
+        return <div><p>Chargement...</p></div>;
     }
 
-    function getExpiryDisplay(dateStr: string | null): { label: string; color: string } {
-        if (!dateStr) return { label: '—', color: 'inherit' };
+    function getExpiryDisplay(dateStr: string | null): { label: string; state: 'none' | 'late' | 'soon' | 'ok' } {
+        if (!dateStr) return { label: '—', state: 'none' };
         const today = new Date();
         today.setHours(0, 0, 0, 0);
         const expiry = new Date(dateStr);
@@ -324,27 +326,30 @@ export default function InventoryPage() {
         const year = expiry.getFullYear();
         const month = String(expiry.getMonth() + 1).padStart(2, '0');
         const day = String(expiry.getDate()).padStart(2, '0');
-        const label = `${year}/${month}/${day}`;
+        const label = `${day}/${month}/${year}`;
 
-        if (diffDays < 0) return { label, color: 'var(--status-maintenance)' };    // rouge — périmé
-        if (diffDays <= 31) return { label, color: 'var(--status-inuse)' };   // orange — ≤ 1 mois
-        return { label, color: 'var(--status-available)' };                        // vert — > 1 mois
+        if (diffDays < 0) return { label, state: 'late' };
+        if (diffDays <= 31) return { label, state: 'soon' };
+        return { label, state: 'ok' };
     }
 
     return (
-        <div className={styles.page}>
-            <div className={styles.header}>
-                <h1 className={styles.title}>Inventaire du Stock</h1>
-                <div style={{ display: 'flex', gap: '8px' }}>
+        <div>
+            <div className={`page-header ${styles.header}`}>
+                <h1 className="page-title">Inventaire du Stock</h1>
+                <div className={styles.headerActions}>
                     <button className="btn btn-secondary" onClick={() => setShowLowStock(true)}>
-                        📦 Stock faible
+                        <Package size={16} aria-hidden="true" />
+                        Stock faible
                     </button>
                     <button className="btn btn-secondary" onClick={() => setShowExpiringSoon(true)}>
-                        ⚠️ Périmé bientôt
+                        <CalendarClock size={16} aria-hidden="true" />
+                        Périmé bientôt
                     </button>
                     {isAdmin && (
                         <button className="btn btn-primary" onClick={() => setShowAddItem(true)}>
-                            + Nouvel article
+                            <Plus size={16} aria-hidden="true" />
+                            Nouvel article
                         </button>
                     )}
                 </div>
@@ -372,8 +377,7 @@ export default function InventoryPage() {
 
             <div className={styles.toolbar}>
                 <input
-                    className="form-input"
-                    style={{ maxWidth: 360 }}
+                    className={`form-input ${styles.search}`}
                     placeholder="Rechercher un matériel (nom, catégorie)..."
                     value={search}
                     onChange={e => {
@@ -383,42 +387,20 @@ export default function InventoryPage() {
                 />
 
                 {categories.length > 0 && (
-                    <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', alignItems: 'center' }}>
+                    <div className={styles.categories}>
                         <button
+                            className={`filter-btn${categoryFilter === '' ? ' active' : ''}`}
+                            aria-pressed={categoryFilter === ''}
                             onClick={() => { setCategoryFilter(''); setPage(1); }}
-                            style={{
-                                padding: '5px 14px',
-                                borderRadius: '20px',
-                                border: '1.5px solid',
-                                borderColor: categoryFilter === '' ? 'var(--primary, #2563eb)' : 'var(--border-primary)',
-                                background: categoryFilter === '' ? 'var(--primary, #2563eb)' : 'transparent',
-                                color: categoryFilter === '' ? '#fff' : 'inherit',
-                                cursor: 'pointer',
-                                fontSize: '0.85rem',
-                                fontWeight: 600,
-                                transition: 'all 0.15s',
-                                whiteSpace: 'nowrap',
-                            }}
                         >
                             Tous
                         </button>
                         {categories.map(cat => (
                             <button
                                 key={cat as string}
+                                className={`filter-btn${categoryFilter === cat ? ' active' : ''}`}
+                                aria-pressed={categoryFilter === cat}
                                 onClick={() => { setCategoryFilter(cat as string); setPage(1); }}
-                                style={{
-                                    padding: '5px 14px',
-                                    borderRadius: '20px',
-                                    border: '1.5px solid',
-                                    borderColor: categoryFilter === cat ? 'var(--primary, #2563eb)' : 'var(--border-primary)',
-                                    background: categoryFilter === cat ? 'var(--primary, #2563eb)' : 'transparent',
-                                    color: categoryFilter === cat ? '#fff' : 'inherit',
-                                    cursor: 'pointer',
-                                    fontSize: '0.85rem',
-                                    fontWeight: 500,
-                                    transition: 'all 0.15s',
-                                    whiteSpace: 'nowrap',
-                                }}
                             >
                                 {cat as string}
                             </button>
@@ -433,136 +415,135 @@ export default function InventoryPage() {
                         <tr>
                             <th>Nom</th>
                             <th>Catégorie</th>
-                            <th>Quantité</th>
+                            <th className={styles.number}>Quantité</th>
                             <th>Péremption</th>
                             {isAdmin && <th>Actions</th>}
                         </tr>
                     </thead>
                     <tbody>
                         {loading && items.length === 0 ? (
-                            <tr><td colSpan={isAdmin ? 5 : 4} style={{ textAlign: 'center', padding: '2rem' }}>Chargement...</td></tr>
+                            <tr><td colSpan={isAdmin ? 5 : 4} className={styles.empty}>Chargement...</td></tr>
                         ) : items.length === 0 ? (
-                            <tr><td colSpan={isAdmin ? 5 : 4} style={{ textAlign: 'center', padding: '2rem' }}>Aucun article trouvé</td></tr>
+                            <tr><td colSpan={isAdmin ? 5 : 4} className={styles.empty}>Aucun article trouvé</td></tr>
                         ) : (
-                            items.map(item => (
-                                <tr key={item.id}>
-                                    <td>
-                                        <div style={{ fontWeight: 600 }}>{item.name}</div>
-                                        <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
-                                            <button
-                                                className={styles.actionBtn}
-                                                onClick={() => setHistoryItemId(item.id)}
-                                            >
-                                                🕒 Historique
-                                            </button>
-                                            <button
-                                                className={styles.actionBtn}
-                                                onClick={() => {
-                                                    setBatchItemId(item.id);
-                                                    setBatchItemName(item.name);
-                                                }}
-                                            >
-                                                📅 Péremptions
-                                            </button>
-                                            {isAdmin && (
-                                                <>
-                                                    <button
-                                                        className={`${styles.actionBtn} ${styles.editBtn}`}
-                                                        onClick={() => setEditItem(item)}
-                                                    >
-                                                        ✏️ Modifier
-                                                    </button>
-                                                    <button
-                                                        className={`${styles.actionBtn} ${styles.deleteBtn}`}
-                                                        onClick={() => handleDelete(item)}
-                                                        disabled={deleting[item.id]}
-                                                    >
-                                                        🗑️ Supprimer
-                                                    </button>
-                                                </>
-                                            )}
-                                        </div>
-                                    </td>
-                                    <td><span className={styles.categoryBadge}>{item.category || 'Général'}</span></td>
-                                    <td style={{ fontWeight: 700, fontSize: '1.1rem' }}>
-                                        {item.quantity}
-                                    </td>
-                                    <td>
-                                        {(() => {
-                                            const { label, color } = getExpiryDisplay(item.nearestExpiry);
-                                            return (
-                                                <span style={{
-                                                    fontWeight: color !== 'inherit' ? 600 : 400,
-                                                    color,
-                                                    fontSize: '0.9rem',
-                                                }}>
-                                                    {label}
-                                                </span>
-                                            );
-                                        })()}
-                                    </td>
-                                    {isAdmin && (
+                            items.map(item => {
+                                const expiry = getExpiryDisplay(item.nearestExpiry);
+                                // Même seuil que le récap « Stock faible » (strictement sous le minimum).
+                                const isLow = item.minStock !== null && item.quantity < item.minStock;
+                                const quantityTone = item.quantity <= 0 ? styles.out : isLow ? styles.low : styles.enough;
+                                return (
+                                    <tr key={item.id}>
                                         <td>
-                                            <div style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
-                                                <button
-                                                    className="btn btn-secondary"
-                                                    style={{ minWidth: '36px', padding: '4px 8px' }}
-                                                    onClick={() => handleAdjust(item.id, -10)}
-                                                    disabled={adjusting[item.id] || item.quantity < 10}
-                                                >
-                                                    -10
+                                            <div className={styles.name}>{item.name}</div>
+                                            <div className={styles.rowActions}>
+                                                <button className={styles.rowAction} onClick={() => setHistoryItemId(item.id)}>
+                                                    <History size={16} aria-hidden="true" />
+                                                    Historique
                                                 </button>
                                                 <button
-                                                    className="btn btn-secondary"
-                                                    style={{ minWidth: '32px', padding: '4px 8px' }}
-                                                    onClick={() => handleAdjust(item.id, -1)}
-                                                    disabled={adjusting[item.id] || item.quantity <= 0}
+                                                    className={styles.rowAction}
+                                                    onClick={() => {
+                                                        setBatchItemId(item.id);
+                                                        setBatchItemName(item.name);
+                                                    }}
                                                 >
-                                                    -1
+                                                    <CalendarDays size={16} aria-hidden="true" />
+                                                    Péremptions
                                                 </button>
-                                                <button
-                                                    className="btn btn-secondary"
-                                                    style={{ minWidth: '32px', padding: '4px 8px' }}
-                                                    onClick={() => handleAdjust(item.id, 1)}
-                                                    disabled={adjusting[item.id]}
-                                                >
-                                                    +1
-                                                </button>
-                                                <button
-                                                    className="btn btn-secondary"
-                                                    style={{ minWidth: '36px', padding: '4px 8px' }}
-                                                    onClick={() => handleAdjust(item.id, 10)}
-                                                    disabled={adjusting[item.id]}
-                                                >
-                                                    +10
-                                                </button>
-                                                
-                                                <div style={{ display: 'flex', gap: '4px', marginLeft: '8px' }}>
-                                                    <input
-                                                        type="number"
-                                                        className="form-input"
-                                                        style={{ width: '60px', padding: '4px 8px', height: '32px' }}
-                                                        placeholder="Qté"
-                                                        value={customChanges[item.id] || ''}
-                                                        onChange={e => setCustomChanges(prev => ({ ...prev, [item.id]: e.target.value }))}
-                                                    />
-                                                    <button
-                                                        className="btn btn-primary"
-                                                        style={{ padding: '4px 8px', height: '32px', fontSize: '0.8rem' }}
-                                                        disabled={adjusting[item.id] || !customChanges[item.id]}
-                                                        onClick={() => {
-                                                            const val = parseInt(customChanges[item.id]);
-                                                            if (!isNaN(val)) handleAdjust(item.id, val);
-                                                        }}
-                                                    >
-                                                        Ok
-                                                    </button>
-                                                </div>
+                                                {isAdmin && (
+                                                    <>
+                                                        <button className={styles.rowAction} onClick={() => setEditItem(item)}>
+                                                            <Pencil size={16} aria-hidden="true" />
+                                                            Modifier
+                                                        </button>
+                                                        <button
+                                                            className={`${styles.rowAction} ${styles.rowDanger}`}
+                                                            onClick={() => handleDelete(item)}
+                                                            disabled={deleting[item.id]}
+                                                        >
+                                                            <Trash2 size={16} aria-hidden="true" />
+                                                            Supprimer
+                                                        </button>
+                                                    </>
+                                                )}
                                             </div>
                                         </td>
-                                    )}
-                                </tr>
-                            ))
+                                        <td data-label="Catégorie">
+                                            <span className="vehicle-type-badge">{item.category || 'Général'}</span>
+                                        </td>
+                                        <td data-label="Quantité" className={styles.number}>
+                                            <div>
+                                                <span className={`${styles.quantity} ${quantityTone}`}>{item.quantity}</span>
+                                                {isLow && (
+                                                    <StatusBadge tone="attention" icon={TriangleAlert} className={styles.badge}>Stock faible</StatusBadge>
+                                                )}
+                                            </div>
+                                        </td>
+                                        <td data-label="Péremption" className={styles.expiry}>
+                                            {expiry.state === 'late' ? (
+                                                <StatusBadge tone="danger" icon={CalendarX}>{`Périmé ${expiry.label}`}</StatusBadge>
+                                            ) : expiry.state === 'soon' ? (
+                                                <StatusBadge tone="attention" icon={CalendarClock}>{expiry.label}</StatusBadge>
+                                            ) : expiry.label}
+                                        </td>
+                                        {isAdmin && (
+                                            <td>
+                                                <div className={styles.adjust}>
+                                                    <div className={styles.steps}>
+                                                        <button
+                                                            className={styles.step}
+                                                            onClick={() => handleAdjust(item.id, -10)}
+                                                            disabled={adjusting[item.id] || item.quantity < 10}
+                                                        >
+                                                            -10
+                                                        </button>
+                                                        <button
+                                                            className={styles.step}
+                                                            onClick={() => handleAdjust(item.id, -1)}
+                                                            disabled={adjusting[item.id] || item.quantity <= 0}
+                                                        >
+                                                            -1
+                                                        </button>
+                                                        <button
+                                                            className={styles.step}
+                                                            onClick={() => handleAdjust(item.id, 1)}
+                                                            disabled={adjusting[item.id]}
+                                                        >
+                                                            +1
+                                                        </button>
+                                                        <button
+                                                            className={styles.step}
+                                                            onClick={() => handleAdjust(item.id, 10)}
+                                                            disabled={adjusting[item.id]}
+                                                        >
+                                                            +10
+                                                        </button>
+                                                    </div>
+                                                    <div className={styles.custom}>
+                                                        <input
+                                                            type="number"
+                                                            className={`form-input ${styles.customInput}`}
+                                                            placeholder="Qté"
+                                                            value={customChanges[item.id] || ''}
+                                                            onChange={e => setCustomChanges(prev => ({ ...prev, [item.id]: e.target.value }))}
+                                                        />
+                                                        <button
+                                                            className="btn btn-secondary"
+                                                            disabled={adjusting[item.id] || !customChanges[item.id]}
+                                                            onClick={() => {
+                                                                const val = parseInt(customChanges[item.id]);
+                                                                if (!isNaN(val)) handleAdjust(item.id, val);
+                                                            }}
+                                                        >
+                                                            Ok
+                                                        </button>
+                                                    </div>
+                                                </div>
+                                            </td>
+                                        )}
+                                    </tr>
+                                );
+                            })
                         )}
                     </tbody>
                 </table>

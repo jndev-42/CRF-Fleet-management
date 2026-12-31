@@ -148,7 +148,7 @@ describe('QuickBorrowSection — fenêtre de chargement', () => {
         });
 
         const button = ctaButton();
-        expect(button.textContent).toBe('🚗 Emprunter…');
+        expect(button.textContent).toBe('Emprunter…');
         expect(button.disabled).toBe(true);
 
         await user.click(button);
@@ -181,7 +181,7 @@ describe('QuickBorrowSection — vue globale et véhicule propre d\'une DT', () 
             isDtView: true,
             vehicles: [makeVehicle({ id: 'u1', name: 'UL B VL' }), makeVehicle({ id: 'u2', name: 'DT VL', isDtOwned: true })],
         });
-        await waitForCta('🚗 Emprunter (1 dispo)');
+        await waitForCta('Emprunter (1 dispo)');
     });
 
     it('vue globale : le calendrier est lu en `view=dt` et un véhicule de la DT réservé par un tiers est écarté', async () => {
@@ -221,7 +221,7 @@ describe('QuickBorrowSection — filtrage du picker', () => {
         const user = userEvent.setup();
         renderSection({ vehicles: FLEET });
 
-        await waitForCta('🚗 Emprunter (2 dispo)');
+        await waitForCta('Emprunter (2 dispo)');
 
         await user.click(ctaButton());
         const rows = screen.getAllByTestId('picker-row');
@@ -245,7 +245,7 @@ describe('QuickBorrowSection — filtrage du picker', () => {
         const user = userEvent.setup();
         renderSection({ vehicles: FLEET });
 
-        await waitForCta('🚗 Emprunter (3 dispo)');
+        await waitForCta('Emprunter (3 dispo)');
 
         await user.click(ctaButton());
         const rows = screen.getAllByTestId('picker-row');
@@ -267,7 +267,7 @@ describe('QuickBorrowSection — filtrage du picker', () => {
         const user = userEvent.setup();
         renderSection({ vehicles: [makeVehicle({ id: 'uuid-1', name: 'VL 1' })] });
 
-        await waitForCta('🚗 Emprunter (1 dispo)');
+        await waitForCta('Emprunter (1 dispo)');
         await user.click(ctaButton());
         expect(screen.getAllByTestId('picker-row')[0].textContent).toContain('VL 1');
     });
@@ -276,14 +276,14 @@ describe('QuickBorrowSection — filtrage du picker', () => {
         routeFetch({ reservations: [reservation({ vehicleId: 'uuid-1', status: 'PENDING' })] });
         renderSection({ vehicles: [makeVehicle({ id: 'uuid-1' })] });
 
-        await waitForCta('🚗 Emprunter (1 dispo)');
+        await waitForCta('Emprunter (1 dispo)');
     });
 
     it('réservation VALIDATED active de soi-même : véhicule présent', async () => {
         routeFetch({ reservations: [reservation({ vehicleId: 'uuid-1', userEmail: ME })] });
         renderSection({ vehicles: [makeVehicle({ id: 'uuid-1' })] });
 
-        await waitForCta('🚗 Emprunter (1 dispo)');
+        await waitForCta('Emprunter (1 dispo)');
     });
 
     it('zéro éligible (tous IN_USE) : CTA désactivée, raison affichée, lien calendrier', async () => {
@@ -309,7 +309,7 @@ describe('QuickBorrowSection — hydratation et check-out', () => {
         const user = userEvent.setup();
         renderSection({ vehicles: [makeVehicle({ id: 'uuid-1', name: 'VL 186' })] });
 
-        await waitForCta('🚗 Emprunter (1 dispo)');
+        await waitForCta('Emprunter (1 dispo)');
 
         await user.click(ctaButton());                                  // clic 1
         await user.click(screen.getAllByTestId('picker-row')[0]);       // clic 2
@@ -329,7 +329,7 @@ describe('QuickBorrowSection — hydratation et check-out', () => {
         const user = userEvent.setup();
         const { onCheckOutSuccess } = renderSection({ vehicles: [makeVehicle({ id: 'uuid-1', name: 'VL 186' })] });
 
-        await waitForCta('🚗 Emprunter (1 dispo)');
+        await waitForCta('Emprunter (1 dispo)');
         await user.click(ctaButton());
         await user.click(screen.getAllByTestId('picker-row')[0]);
 
@@ -344,7 +344,7 @@ describe('QuickBorrowSection — hydratation et check-out', () => {
         const user = userEvent.setup();
         renderSection({ vehicles: [makeVehicle({ id: 'uuid-1', name: 'VL 186' })] });
 
-        await waitForCta('🚗 Emprunter (1 dispo)');
+        await waitForCta('Emprunter (1 dispo)');
         await user.click(ctaButton());
         await user.click(screen.getAllByTestId('picker-row')[0]);
 
@@ -361,7 +361,7 @@ describe('QuickBorrowSection — hydratation et check-out', () => {
         const user = userEvent.setup();
         const { onCheckOutSuccess } = renderSection({ vehicles: [makeVehicle({ id: 'uuid-1', name: 'VL 186' })] });
 
-        await waitForCta('🚗 Emprunter (1 dispo)');
+        await waitForCta('Emprunter (1 dispo)');
         await user.click(ctaButton());
         await user.click(screen.getAllByTestId('picker-row')[0]);
         await waitFor(() => expect(screen.getByTestId('checkout-modal')).toBeTruthy());
@@ -389,7 +389,7 @@ describe('QuickBorrowSection — permis et modes dégradés', () => {
         routeFetch({ license: 'reject' });
         renderSection({ vehicles: [makeVehicle({ id: 'uuid-1' })] });
 
-        await waitForCta('🚗 Emprunter (1 dispo)');
+        await waitForCta('Emprunter (1 dispo)');
         expect(ctaButton().disabled).toBe(false);
     });
 
@@ -399,7 +399,7 @@ describe('QuickBorrowSection — permis et modes dégradés', () => {
             vehicles: [makeVehicle({ id: 'uuid-1' }), makeVehicle({ id: 'uuid-2', name: 'VL 2' })],
         });
 
-        await waitForCta('🚗 Emprunter (2 dispo)');
+        await waitForCta('Emprunter (2 dispo)');
     });
 });
 
@@ -408,14 +408,14 @@ describe('QuickBorrowSection — fraîcheur du cliché d\'autorisation', () => {
         routeFetch({ reservations: [] });
         renderSection({ vehicles: [makeVehicle({ id: 'uuid-1', name: 'VL 1' })] });
 
-        await waitForCta('🚗 Emprunter (1 dispo)');
+        await waitForCta('Emprunter (1 dispo)');
         const callsBefore = mockFetch.mock.calls.length;
 
         // Un tiers fait valider une réservation pendant que l'onglet est en arrière-plan.
         routeFetch({ reservations: [reservation({ vehicleId: 'uuid-1' })] });
         fireEvent(document, new Event('visibilitychange'));
 
-        await waitForCta('🚗 Emprunter (0 dispo)');
+        await waitForCta('Emprunter (0 dispo)');
         expect(mockFetch.mock.calls.length).toBeGreaterThan(callsBefore);
         expect(ctaButton().disabled).toBe(true);
     });
@@ -424,12 +424,12 @@ describe('QuickBorrowSection — fraîcheur du cliché d\'autorisation', () => {
         routeFetch();
         renderSection({ vehicles: [makeVehicle({ id: 'uuid-1' })] });
 
-        await waitForCta('🚗 Emprunter (1 dispo)');
+        await waitForCta('Emprunter (1 dispo)');
 
         routeFetch({ license: 'pending', reservations: 'pending' });
         fireEvent(document, new Event('visibilitychange'));
 
-        await waitForCta('🚗 Emprunter…');
+        await waitForCta('Emprunter…');
         expect(ctaButton().disabled).toBe(true);
     });
 
@@ -437,7 +437,7 @@ describe('QuickBorrowSection — fraîcheur du cliché d\'autorisation', () => {
         routeFetch();
         renderSection({ vehicles: [makeVehicle({ id: 'uuid-1' })] });
 
-        await waitForCta('🚗 Emprunter (1 dispo)');
+        await waitForCta('Emprunter (1 dispo)');
         const callsBefore = mockFetch.mock.calls.length;
 
         Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' });

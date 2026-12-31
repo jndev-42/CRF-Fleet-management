@@ -193,7 +193,7 @@ describe('CheckOutModal', () => {
         const connectedVehicle = { ...mockVehicle, vin: 'VF1AB123456789012', connection: { status: 'CONNECTED' } };
         render(<CheckOutModal vehicle={connectedVehicle} onClose={vi.fn()} onSuccess={vi.fn()} />);
 
-        expect(await screen.findByText('📡 Connecté')).toBeTruthy();
+        expect(await screen.findByText('Connecté')).toBeTruthy();
     });
 
     it('soumet la prise du véhicule et appelle onSuccess (happy path)', async () => {
@@ -290,7 +290,7 @@ describe('CheckOutModal', () => {
         render(<CheckOutModal vehicle={mockVehicle} onClose={vi.fn()} onSuccess={vi.fn()} />);
 
         await screen.findByDisplayValue('Jean Dupont');
-        fireEvent.click(screen.getByRole('button', { name: '🚨 Signaler incident' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Signaler incident' }));
 
         expect(screen.getByRole('dialog', { name: /Prendre VL186/ })).toBeTruthy();
     });

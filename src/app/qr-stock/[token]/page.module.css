@@ -1,123 +1,29 @@
-.page {
-    min-height: 100vh;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    padding: 24px 16px 48px;
-    background: var(--bg-primary);
-}
-
-.header {
-    margin-bottom: 24px;
-    text-align: center;
-}
-
-.headerLabel {
-    font-size: 12px;
-    color: var(--text-muted);
-    letter-spacing: 1px;
-    text-transform: uppercase;
-}
-
-.container {
-    width: 100%;
-    max-width: 440px;
-}
-
-.stockName {
-    margin: 0 0 4px;
-    font-size: 20px;
-    font-weight: 700;
-    text-align: center;
-}
-
 /* ── Bandeaux ─────────────────────────────────────────────────────────────── */
 
-.scopeNotice {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    background: rgba(59, 130, 246, 0.08);
-    border: 1px solid rgba(59, 130, 246, 0.25);
-    border-radius: 10px;
-    padding: 10px 14px;
-    font-size: 12px;
-    color: #1d4ed8;
-    margin-bottom: 12px;
-}
-
-/*
- * Mode sombre — sur `--bg-primary: #0A0B0E`, les teintes 600/700 du thème clair
- * tombent sous 3:1 de contraste, très en dessous du seuil AA de 4,5:1 pour ce
- * corps de texte. Les fonds `rgba(…, 0.08)` ne compensent rien : ils sont quasi
- * transparents. Les teintes 300/400 repassent au-dessus du seuil.
- *
- * La page est servie HORS app shell et s'utilise debout, téléphone en main,
- * devant une armoire : un encart illisible y annule l'intention d'AC-I8.
- */
-:global(.dark) .scopeNotice {
-    color: #93c5fd;
-    border-color: rgba(147, 197, 253, 0.28);
-}
-
 .volatileNotice {
-    background: rgba(245, 158, 11, 0.08);
-    border: 1px solid rgba(245, 158, 11, 0.28);
-    border-radius: 10px;
-    padding: 10px 14px;
-    font-size: 12px;
-    color: #b45309;
-    margin-bottom: 20px;
-}
-
-:global(.dark) .volatileNotice {
-    color: #fcd34d;
-    border-color: rgba(252, 211, 77, 0.3);
+    margin-bottom: 16px;
 }
 
 .errorBox {
-    /* `--error-bg` / `--error-border` / `--error-text` sont déjà thématisées
-       dans globals.css (`:root` et `.dark`) : aucune surcharge nécessaire. */
-    background: var(--error-bg);
-    border: 1px solid var(--error-border);
-    border-radius: 12px;
-    padding: 14px 16px;
-    font-size: 14px;
-    color: var(--error-text);
     margin-bottom: 16px;
-    display: flex;
-    align-items: flex-start;
-    gap: 12px;
 }
 
 .errorText {
-    flex: 1;
-    min-width: 0;
     overflow-wrap: anywhere;
 }
 
 /* S4 — l'encart doit pouvoir être fermé : sans cela un message périmé reste
    sous les yeux du bénévole pendant qu'il corrige sa saisie. */
 .errorDismiss {
-    border: none;
-    background: transparent;
+    margin: -12px -12px -12px 0;
     color: inherit;
-    cursor: pointer;
-    font-size: 16px;
-    line-height: 1;
-    padding: 0 2px;
-    opacity: 0.7;
-}
-
-.errorDismiss:hover {
-    opacity: 1;
 }
 
 .emptyState,
 .loading {
-    text-align: center;
-    color: var(--text-secondary);
     padding: 48px 16px;
+    text-align: center;
+    color: var(--gris);
 }
 
 /* ── Recherche ────────────────────────────────────────────────────────────── */
@@ -130,18 +36,20 @@
     align-items: center;
     padding: 8px 0;
     margin-bottom: 8px;
-    background: var(--bg-primary);
+    background: var(--fond-page);
 }
 
-.searchInput {
-    width: 100%;
-    min-height: 44px;
-    padding: 0 44px 0 14px;
-    border: 1px solid var(--border-primary);
-    border-radius: var(--radius-md);
-    background: var(--bg-secondary);
-    color: var(--text-primary);
-    font-size: 16px;
+.searchIcon {
+    position: absolute;
+    left: 12px;
+    color: var(--gris);
+    pointer-events: none;
+}
+
+/* Le doublement du sélecteur passe devant `.form-input` quel que soit l'ordre des feuilles. */
+.searchBar .searchInput {
+    padding-left: 40px;
+    padding-right: 44px;
 }
 
 .searchInput::-webkit-search-cancel-button,
@@ -150,21 +58,15 @@
     appearance: none;
 }
 
-.searchClear {
+.searchBar .searchClear {
     position: absolute;
     right: 0;
-    width: 44px;
-    height: 44px;
-    border: none;
-    background: transparent;
-    color: var(--text-muted);
-    cursor: pointer;
-    font-size: 16px;
 }
 
 .resultCount {
-    font-size: 12px;
-    color: var(--text-muted);
+    font-size: 13px;
+    line-height: 18px;
+    color: var(--gris);
     margin-bottom: 8px;
 }
 
@@ -174,28 +76,29 @@
 
 .loadingMore {
     text-align: center;
-    color: var(--text-secondary);
-    font-size: 13px;
+    color: var(--gris);
+    font-size: 14px;
     padding: 12px 0;
 }
 
 /* ── Liste d'articles ─────────────────────────────────────────────────────── */
 
 .itemList {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
     margin-bottom: 24px;
+    background: var(--fond);
+    border: 1px solid var(--trait);
+    border-radius: var(--radius-md);
 }
 
 .itemRow {
     display: flex;
     align-items: center;
     gap: 12px;
-    background: var(--bg-secondary);
-    border: 1px solid var(--border-primary);
-    border-radius: var(--radius-md);
-    padding: 12px 14px;
+    padding: 12px;
+}
+
+.itemRow + .itemRow {
+    border-top: 1px solid var(--trait);
 }
 
 .itemInfo {
@@ -206,57 +109,64 @@
 .itemName {
     font-weight: 600;
     font-size: 15px;
+    line-height: 20px;
     overflow-wrap: anywhere;
 }
 
 .itemMeta {
-    font-size: 12px;
-    color: var(--text-muted);
-    margin-top: 2px;
+    font-size: 13px;
+    line-height: 18px;
+    color: var(--gris);
+}
+
+.lowBadge {
+    margin-top: 4px;
+    white-space: nowrap;
 }
 
 .itemQuantity {
+    font-family: var(--police-section);
     font-variant-numeric: tabular-nums;
-    font-weight: 700;
-    font-size: 18px;
-    min-width: 2.5ch;
+    font-weight: 400;
+    font-size: 24px;
+    line-height: 30px;
+    min-width: 2ch;
     text-align: right;
 }
 
 .low {
-    color: #b45309;
-}
-
-:global(.dark) .low {
-    color: #fbbf24;
+    color: var(--attention-texte);
 }
 
 .stepper {
     display: flex;
-    gap: 6px;
+    gap: 8px;
 }
 
 /* Cibles tactiles : 44 px, la page est faite pour être utilisée debout,
    téléphone en main, devant une armoire. */
 .stepBtn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     width: 44px;
     height: 44px;
-    border-radius: var(--radius-md);
-    border: 1px solid var(--border-primary);
-    background: var(--bg-primary);
-    color: var(--text-primary);
-    font-size: 22px;
-    line-height: 1;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--trait-fort);
+    background: var(--fond);
+    color: var(--encre);
     cursor: pointer;
 }
 
 .stepBtn:disabled {
-    opacity: 0.4;
+    background: var(--fond-sourd);
+    border-color: var(--trait);
+    color: var(--gris);
     cursor: not-allowed;
 }
 
 .stepBtn:hover:not(:disabled) {
-    background: var(--bg-card-hover);
+    background: var(--fond-page);
 }
 
 /* ── Panier ───────────────────────────────────────────────────────────────── */
@@ -280,13 +190,13 @@
     margin: 0 auto;
     max-height: 45vh;
     overflow-y: auto;
-    background: var(--bg-secondary);
-    border: 1px solid var(--border-primary);
+    background: var(--fond);
+    border: 1px solid var(--trait);
     border-bottom: none;
-    border-radius: var(--radius-md) var(--radius-md) 0 0;
-    padding: 14px;
-    padding-bottom: calc(14px + env(safe-area-inset-bottom));
-    box-shadow: 0 -6px 20px rgb(0 0 0 / 18%);
+    border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+    padding: 16px;
+    padding-bottom: calc(16px + env(safe-area-inset-bottom));
+    box-shadow: var(--ombre);
 }
 
 /* Réserve sous la liste : sans elle, la barre fixe masque les derniers articles. */
@@ -301,32 +211,26 @@
 .pendingBadge {
     min-width: 34px;
     padding: 2px 6px;
-    border-radius: var(--radius-sm, 6px);
-    font-size: 12px;
-    font-weight: 700;
+    border-radius: var(--radius-badge);
+    font-size: 13px;
+    line-height: 18px;
+    font-weight: 600;
     text-align: center;
-    background: rgba(59, 130, 246, 0.14);
-    color: #1d4ed8;
-}
-
-:global(.dark) .pendingBadge {
-    background: rgba(147, 197, 253, 0.16);
-    color: #93c5fd;
+    background: var(--attente-fond);
+    color: var(--attente-texte);
 }
 
 .cartTitle {
-    margin: 0 0 10px;
-    font-size: 15px;
-    font-weight: 700;
+    margin-bottom: 8px;
+    font-family: var(--police-section);
+    font-size: 18px;
+    line-height: 24px;
+    font-weight: 400;
 }
 
 .cartList {
     list-style: none;
-    margin: 0 0 12px;
-    padding: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
+    margin-bottom: 12px;
     max-height: 40vh;
     overflow-y: auto;
 }
@@ -334,8 +238,13 @@
 .cartRow {
     display: flex;
     align-items: center;
-    gap: 10px;
-    font-size: 13px;
+    gap: 8px;
+    font-size: 14px;
+    line-height: 20px;
+}
+
+.cartRow + .cartRow {
+    border-top: 1px solid var(--trait);
 }
 
 .cartLabel {
@@ -346,38 +255,26 @@
 
 .cartChange {
     font-variant-numeric: tabular-nums;
-    font-weight: 700;
+    font-weight: 600;
 }
 
 .positive {
-    color: #047857;
+    color: var(--succes-texte);
 }
 
 .negative {
-    color: #b91c1c;
-}
-
-:global(.dark) .positive {
-    color: #6ee7b7;
-}
-
-:global(.dark) .negative {
-    color: #fca5a5;
+    color: var(--danger-texte);
 }
 
 .cartRemove {
-    border: none;
-    background: transparent;
-    color: var(--text-muted);
-    cursor: pointer;
-    font-size: 16px;
-    padding: 4px 8px;
+    margin-right: -8px;
 }
 
 .cartWarning {
-    font-size: 12px;
-    color: #b45309;
-    margin-bottom: 10px;
+    font-size: 13px;
+    line-height: 18px;
+    color: var(--attention-texte);
+    margin-bottom: 12px;
 }
 
 .submitBtn {
@@ -398,23 +295,25 @@
     justify-content: space-between;
     gap: 12px;
     width: 100%;
+    min-height: 44px;
+    padding: 8px 12px;
     text-align: left;
-    padding: 12px 14px;
-    border: 1px solid var(--border-primary);
-    border-radius: var(--radius-md);
-    background: var(--bg-primary);
-    color: var(--text-primary);
+    border: 1px solid var(--trait-fort);
+    border-radius: var(--radius-sm);
+    background: var(--fond);
+    color: var(--encre);
     cursor: pointer;
-    font-size: 14px;
+    font-family: inherit;
+    font-size: 15px;
 }
 
 .batchOption:hover {
-    border-color: var(--crf-red);
+    background: var(--fond-page);
 }
 
 .batchQty {
     font-variant-numeric: tabular-nums;
-    color: var(--text-muted);
+    color: var(--gris);
     font-size: 13px;
 }
 
@@ -422,49 +321,28 @@
     display: flex;
     gap: 8px;
     align-items: flex-end;
-    margin-top: 4px;
+    margin-top: 16px;
 }
 
-.newBatchRow .form-group {
+.newBatchField {
     flex: 1;
+    min-width: 0;
 }
 
 /* ── Écran de succès ──────────────────────────────────────────────────────── */
 
-.successBox {
-    text-align: center;
-    padding: 32px 20px;
-    background: rgba(16, 185, 129, 0.07);
-    border: 1px solid rgba(16, 185, 129, 0.3);
-    border-radius: 16px;
-}
-
-.successIcon {
-    font-size: 48px;
-    margin-bottom: 12px;
-}
-
-.successTitle {
-    font-weight: 700;
-    font-size: 20px;
-    margin-bottom: 12px;
-}
-
 .successList {
     list-style: none;
-    padding: 0;
-    margin: 0 0 20px;
-    font-size: 14px;
-    color: var(--text-secondary);
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
+    margin-bottom: 8px;
+    font-size: 15px;
+    line-height: 22px;
+    color: var(--encre);
+    overflow-wrap: anywhere;
 }
 
+/* Au téléphone, la quantité et les boutons gardent leur taille : le nom passe à la ligne. */
 @media (max-width: 400px) {
-    /* La gouttière latérale reste à 16 px : c'est le minimum tenu partout dans
-       ce dépôt, et la largeur gagnée à 12 px ne valait pas la marge perdue. */
-    .page {
-        padding: 16px 16px 40px;
+    .itemRow {
+        gap: 8px;
     }
 }

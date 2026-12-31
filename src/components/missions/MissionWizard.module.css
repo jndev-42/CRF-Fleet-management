@@ -1,14 +1,16 @@
-/* ── Wizard shell ─────────────────────────────── */
+/* Coque de l'assistant */
 .wizard {
     max-width: 720px;
     margin: 0 auto;
 }
 
 .stepperHeading {
-    font-size: 0.95rem;
-    font-weight: 600;
-    color: var(--text-primary);
-    margin: 0 0 0.85rem;
+    font-family: var(--police-section);
+    font-size: 18px;
+    font-weight: 400;
+    line-height: 1.3;
+    color: var(--encre);
+    margin: 0 0 12px;
 }
 
 .stepper {
@@ -16,7 +18,7 @@
     align-items: center;
     list-style: none;
     padding: 0;
-    margin: 0 0 2rem;
+    margin: 0 0 28px;
 }
 
 .stepperItem {
@@ -30,47 +32,46 @@
     flex: 0 0 auto;
 }
 
+/* À venir : contour discret. Faite : contour à l'encre. En cours : pleine. */
 .stepperCircle {
     position: relative;
     flex-shrink: 0;
-    width: 26px;
-    height: 26px;
+    width: 28px;
+    height: 28px;
     border-radius: 50%;
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 0.7rem;
+    font-size: 13px;
     font-weight: 600;
+    font-variant-numeric: tabular-nums;
     line-height: 1;
-    background: var(--bg-secondary);
-    color: var(--text-secondary);
-    border: 1px solid var(--border-primary);
-    transition: background 0.15s, color 0.15s, border-color 0.15s;
+    background: var(--fond);
+    color: var(--gris);
+    border: 1px solid var(--trait-fort);
 }
 
 .stepperCircleActive {
-    background: var(--crf-red, #c0122c);
-    border-color: var(--crf-red, #c0122c);
-    color: #fff;
+    background: var(--encre);
+    border-color: var(--encre);
+    color: var(--fond);
 }
 
 .stepperCircleDone {
-    background: var(--success-bg, #dcfce7);
-    border-color: var(--success-bg, #dcfce7);
-    color: var(--success-text, #166534);
+    border-color: var(--encre);
+    color: var(--encre);
 }
 
 .stepperLine {
     flex: 1 1 auto;
-    height: 2px;
-    min-width: 4px;
-    background: var(--border-primary);
-    margin: 0 2px;
-    transition: background 0.15s;
+    height: 1px;
+    min-width: 2px;
+    background: var(--trait-fort);
+    margin: 0 3px;
 }
 
 .stepperLineDone {
-    background: var(--success-bg, #dcfce7);
+    background: var(--encre);
 }
 
 .srOnly {
@@ -85,11 +86,12 @@
     border: 0;
 }
 
+/* Jusqu'à onze étapes sur 335 px utiles. */
 @media (max-width: 480px) {
     .stepperCircle {
-        width: 20px;
-        height: 20px;
-        font-size: 0.62rem;
+        width: 24px;
+        height: 24px;
+        font-size: 12px;
     }
 
     .stepperLine {
@@ -97,435 +99,431 @@
     }
 
     .stepperHeading {
-        font-size: 0.85rem;
+        font-size: 16px;
     }
 }
 
-/* ── Step content ─────────────────────────────── */
+/* Bandeaux au-dessus de l'étape */
+.banner {
+    margin-bottom: 16px;
+}
+
+.wizard .bannerWithAction {
+    align-items: center;
+    flex-wrap: wrap;
+    margin-bottom: 16px;
+}
+
+.wizard .bannerWithAction > span,
+.wizard .bannerWithAction > div {
+    flex: 1 1 200px;
+    min-width: 0;
+}
+
+/* Contenu d'une étape */
 .stepContent {
-    padding: 0.25rem 0 1rem;
+    padding: 4px 0 16px;
 }
 
 .stepTitle {
-    font-size: 1.15rem;
-    font-weight: 600;
-    color: var(--text-primary);
-    margin: 0 0 1.25rem;
+    font-family: var(--police-section);
+    font-size: 20px;
+    font-weight: 400;
+    color: var(--encre);
+    margin: 0 0 20px;
 }
 
 .stepSubtitle {
-    color: var(--text-secondary);
-    font-size: 0.875rem;
-    margin: -0.75rem 0 1.25rem;
+    color: var(--gris);
+    font-size: 14px;
+    line-height: 1.5;
+    margin: -12px 0 20px;
 }
 
-/* ── Navigation buttons ───────────────────────── */
+.spaced {
+    margin-top: 24px;
+}
+
+.countInput {
+    max-width: 8rem;
+}
+
+/* Navigation */
 .wizardNav {
     display: flex;
+    flex-wrap: wrap;
     justify-content: space-between;
     align-items: center;
-    margin-top: 2rem;
-    padding-top: 1.25rem;
-    border-top: 1px solid var(--border-primary);
-    gap: 0.75rem;
+    margin-top: 28px;
+    padding-top: 20px;
+    border-top: 1px solid var(--trait);
+    gap: 12px;
 }
 
 .wizardNavRight {
     display: flex;
-    gap: 0.75rem;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 12px;
     margin-left: auto;
 }
 
-/* ── Radio / Toggle ───────────────────────────── */
-.radioGroup {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.75rem;
-}
-
-.radioLabel {
-    display: flex;
-    align-items: center;
-    gap: 0.4rem;
-    font-size: 0.9rem;
-    cursor: pointer;
-    padding: 0.4rem 0.75rem;
-    border: 1px solid var(--border-primary);
-    border-radius: 6px;
-    background: var(--bg-primary);
-    transition: border-color 0.15s, background 0.15s;
-}
-
-.radioLabel:has(input:checked) {
-    border-color: var(--crf-red, #c0122c);
-    background: color-mix(in srgb, var(--crf-red, #c0122c) 8%, transparent);
-}
-
-.radioLabel input {
-    accent-color: var(--crf-red, #c0122c);
-}
-
+/* Choix : la sélection se lit au contour d'encre, jamais au rouge */
+.radioGroup,
 .toggleRow {
     display: flex;
-    gap: 0.5rem;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.checkboxGroup,
+.modeList {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-bottom: 20px;
+}
+
+.radioLabel,
+.checkboxLabel,
+.modeOption {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+    padding: 8px 14px;
+    border: 1px solid var(--trait-fort);
+    border-radius: var(--radius-sm);
+    background: var(--fond);
+    color: var(--encre);
+    font-size: 15px;
+    line-height: 1.4;
+    cursor: pointer;
+}
+
+.radioLabel:hover,
+.checkboxLabel:hover,
+.modeOption:hover {
+    background: var(--fond-sourd);
+}
+
+.radioLabel:has(input:checked),
+.checkboxLabel:has(input:checked),
+.modeOptionActive {
+    border-color: var(--encre);
+    outline: 1px solid var(--encre);
+    outline-offset: -2px;
+    background: var(--fond-sourd);
+}
+
+.radioLabel input,
+.checkboxLabel input,
+.modeOption input {
+    accent-color: var(--encre);
+    width: 18px;
+    height: 18px;
+    margin: 0;
+    flex-shrink: 0;
+}
+
+.radioLabel:focus-within:has(:focus-visible),
+.checkboxLabel:focus-within:has(:focus-visible),
+.modeOption:focus-within:has(:focus-visible) {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
 }
 
 .toggleBtn {
-    padding: 0.4rem 1.25rem;
-    border: 1px solid var(--border-primary);
-    border-radius: 6px;
-    background: var(--bg-primary);
-    color: var(--text-primary);
-    font-size: 0.875rem;
+    min-width: 72px;
+    min-height: 44px;
+    padding: 8px 20px;
+    border: 1px solid var(--trait-fort);
+    border-radius: var(--radius-sm);
+    background: var(--fond);
+    color: var(--encre);
+    font: inherit;
+    font-size: 15px;
     cursor: pointer;
-    transition: all 0.15s;
 }
 
 .toggleBtn:hover {
-    border-color: var(--crf-red, #c0122c);
+    background: var(--fond-sourd);
 }
 
-.toggleBtnActive {
-    background: var(--crf-red, #c0122c);
-    border-color: var(--crf-red, #c0122c);
-    color: #fff;
+.toggleBtnActive,
+.toggleBtnActive:hover {
+    background: var(--encre);
+    border-color: var(--encre);
+    color: var(--fond);
     font-weight: 600;
 }
 
-/* ── Accordion ────────────────────────────────── */
+/* Groupes repliables et grilles de quantités */
 .accordion {
-    border: 1px solid var(--border-primary);
-    border-radius: 8px;
-    margin-bottom: 0.75rem;
+    border: 1px solid var(--trait);
+    border-radius: var(--radius-md);
+    background: var(--fond);
+    margin-bottom: 12px;
     overflow: hidden;
 }
 
 .accordionHeader {
     width: 100%;
+    min-height: 48px;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 0.75rem 1rem;
-    background: var(--bg-secondary);
+    gap: 12px;
+    padding: 10px 16px;
+    background: var(--fond-sourd);
     border: none;
-    cursor: pointer;
-    font-size: 0.9rem;
-    font-weight: 500;
-    color: var(--text-primary);
+    font: inherit;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--encre);
     text-align: left;
-    transition: background 0.15s;
 }
 
-.accordionHeader:hover {
-    background: var(--bg-tertiary, var(--bg-secondary));
+button.accordionHeader {
+    cursor: pointer;
+}
+
+button.accordionHeader:hover {
+    background: var(--puce);
+}
+
+button.accordionHeader:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: -2px;
 }
 
 .accordionTitle {
     display: flex;
     align-items: center;
-    gap: 0.5rem;
+    gap: 8px;
 }
 
-.accordionBadge {
-    font-size: 0.75rem;
-    padding: 0.15rem 0.5rem;
-    background: var(--crf-red, #c0122c);
-    color: #fff;
-    border-radius: 12px;
-    font-weight: 600;
+.accordionCount {
+    flex-shrink: 0;
+    font-variant-numeric: tabular-nums;
 }
 
 .accordionBody {
-    padding: 1rem;
-    background: var(--bg-primary);
+    padding: 8px 16px;
+    border-top: 1px solid var(--trait);
 }
 
-/* ── Supply grid ──────────────────────────────── */
 .itemGrid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-    gap: 0.75rem;
+    grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr));
+    column-gap: 24px;
 }
 
 .supplyItem {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 0.5rem;
-    padding: 0.4rem 0;
-    border-bottom: 1px solid var(--border-primary);
+    gap: 12px;
+    padding: 6px 0;
+    border-bottom: 1px solid var(--trait);
 }
 
 .supplyLabel {
-    font-size: 0.85rem;
-    color: var(--text-primary);
+    font-size: 14px;
+    color: var(--encre);
     flex: 1;
     min-width: 0;
 }
 
 .supplyInput {
-    width: 4rem;
-    padding: 0.25rem 0.4rem;
-    border: 1px solid var(--border-primary);
-    border-radius: 4px;
-    font-size: 0.875rem;
+    width: 72px;
+    min-height: 44px;
+    padding: 6px 8px;
+    border: 1px solid var(--trait-fort);
+    border-radius: var(--radius-sm);
+    font: inherit;
+    font-size: 16px;
+    font-variant-numeric: tabular-nums;
     text-align: center;
-    background: var(--bg-primary);
-    color: var(--text-primary);
+    background: var(--fond);
+    color: var(--encre);
     flex-shrink: 0;
 }
 
-/* ── Oxygen sections ──────────────────────────── */
-.oxygenSection {
-    margin-bottom: 1.5rem;
+.supplyInput:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 1px;
 }
 
-.oxygenSectionTitle {
-    font-size: 0.95rem;
-    font-weight: 600;
-    color: var(--text-primary);
-    margin: 0 0 0.75rem;
-    padding-bottom: 0.4rem;
-    border-bottom: 1px solid var(--border-primary);
-}
-
-/* ── Checkbox group ───────────────────────────── */
-.checkboxGroup {
-    display: flex;
-    flex-direction: column;
-    gap: 0.75rem;
-    margin-bottom: 1rem;
-}
-
-.checkboxLabel {
-    display: flex;
-    align-items: center;
-    gap: 0.6rem;
-    font-size: 0.9rem;
-    cursor: pointer;
-    padding: 0.6rem 0.9rem;
-    border: 1px solid var(--border-primary);
-    border-radius: 6px;
-    background: var(--bg-primary);
-    transition: border-color 0.15s;
-}
-
-.checkboxLabel:has(input:checked) {
-    border-color: var(--crf-red, #c0122c);
-    background: color-mix(in srgb, var(--crf-red, #c0122c) 6%, transparent);
-}
-
-.checkboxLabel input {
-    accent-color: var(--crf-red, #c0122c);
-    width: 1rem;
-    height: 1rem;
-    flex-shrink: 0;
-}
-
-/* ── Misc ─────────────────────────────────────── */
+/* Textes d'appoint */
 .fieldHint {
-    font-size: 0.8rem;
-    color: var(--text-secondary);
-    margin-top: 0.25rem;
+    font-size: 13px;
+    line-height: 1.45;
+    color: var(--gris);
+    margin: 4px 0 0;
     display: block;
 }
 
-.noSupplyNote,
+.fieldHint + .toggleRow {
+    margin-top: 10px;
+}
+
 .noIncidentNote {
-    color: var(--text-secondary);
-    font-size: 0.875rem;
-    font-style: italic;
+    color: var(--gris);
+    font-size: 14px;
     margin: 0;
 }
 
-.sacQuestion {
-    margin-bottom: 1rem;
-    padding: 0.75rem;
-    background: var(--bg-secondary);
-    border-radius: 6px;
-}
-
-.sacQuestion p {
-    margin: 0 0 0.5rem;
-    font-size: 0.9rem;
-    font-weight: 500;
-}
-
-.errorBox {
-    padding: 0.75rem 1rem;
-    background: var(--error-bg, #fee2e2);
-    color: var(--error-text, #991b1b);
-    border: 1px solid var(--error-border, #fca5a5);
-    border-radius: 6px;
-    margin-bottom: 1rem;
-    font-size: 0.875rem;
-}
-
-/* Rattachement imposé par le QR code de l'UL : lecture seule, affiché à la
-   place de l'étape « UL / DT » qui disparaît alors du parcours. */
-.lockedUlBanner {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    padding: 0.75rem 1rem;
-    background: var(--bg-secondary);
-    color: var(--text-secondary);
-    border: 1px solid var(--border-primary);
-    border-radius: 6px;
-    margin-bottom: 1rem;
-    font-size: 0.875rem;
-}
-
-.lockedUlBanner strong {
-    color: var(--text-primary);
-}
-
-/* Brouillon restauré après un rechargement de la page (ex. onglet tué par
-   Android pendant la prise de photo) — issue #134. */
-.draftBanner {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: 0.5rem 1rem;
-    padding: 0.75rem 1rem;
-    background: var(--bg-secondary);
-    color: var(--text-secondary);
-    border: 1px solid var(--border-primary);
-    border-radius: 6px;
-    margin-bottom: 1rem;
-    font-size: 0.875rem;
-}
-
-.draftBanner strong {
-    color: var(--text-primary);
-}
-
-/* Étape « Rapport signé » : choix du mode (photo / signé dans l'appli / aucun). */
-.modeList {
-    display: flex;
-    flex-direction: column;
-    gap: 0.5rem;
-    margin-bottom: 1.25rem;
-}
-
-.modeOption {
-    display: flex;
-    align-items: center;
-    gap: 0.6rem;
-    padding: 0.75rem 1rem;
-    border: 1px solid var(--border-primary);
-    border-radius: 8px;
-    background: var(--bg-secondary);
-    color: var(--text-primary);
-    cursor: pointer;
-    font-size: 0.9375rem;
-}
-
-.modeOptionActive {
-    border-color: var(--crf-red);
-}
-
-.warningBox {
-    padding: 0.75rem 1rem;
-    background: var(--warning-bg, #fef3c7);
-    color: var(--warning-text, #92400e);
-    border: 1px solid var(--warning-border, #fcd34d);
-    border-radius: 6px;
-    margin-bottom: 1rem;
-    font-size: 0.875rem;
-}
-
-/* Sous-parcours « signé dans l'appli ». */
+/* Rapport signé dans l'appli ou importé */
 .appSection {
     display: flex;
     flex-direction: column;
-    gap: 1rem;
-    margin-bottom: 1.25rem;
+    gap: 16px;
+    margin-bottom: 20px;
+}
+
+.appSection .stepSubtitle {
+    margin: 0;
+}
+
+.appSection :global(.form-group) {
+    margin-bottom: 0;
 }
 
 .appSectionTitle {
-    margin: 0;
-    font-size: 1rem;
-    font-weight: 600;
-    color: var(--text-primary);
+    margin: 8px 0 0;
+    font-family: var(--police-section);
+    font-size: 16px;
+    font-weight: 400;
+    color: var(--encre);
 }
 
 .signedCard {
     display: flex;
     align-items: center;
     flex-wrap: wrap;
-    gap: 0.75rem 1rem;
-    padding: 0.75rem;
-    border: 1px solid var(--border-primary);
-    border-radius: 8px;
-    background: var(--bg-secondary);
+    gap: 12px 16px;
+    padding: 12px;
+    border: 1px solid var(--trait);
+    border-radius: var(--radius-md);
+    background: var(--fond);
 }
 
+/* Fond blanc dans les deux thèmes : la signature est tracée à l'encre noire. */
 .signedPreview {
     width: 120px;
     height: auto;
     max-height: 60px;
     object-fit: contain;
-    background: #ffffff;
-    border: 1px solid var(--border-primary);
-    border-radius: 6px;
+    background: var(--sur-rouge);
+    border: 1px solid var(--trait);
+    border-radius: var(--radius-sm);
 }
 
 .signedMeta {
-    flex: 1;
+    flex: 1 1 160px;
     min-width: 0;
-    font-size: 0.875rem;
-    color: var(--text-secondary);
+    font-size: 14px;
+    color: var(--gris);
 }
 
 .signedMeta strong {
-    color: var(--text-primary);
+    color: var(--encre);
+    font-weight: 600;
+}
+
+.signedIcon {
+    color: var(--succes-texte);
+}
+
+.filePreview {
+    width: 72px;
+    height: 72px;
+    flex-shrink: 0;
+    object-fit: cover;
+    border: 1px solid var(--trait);
+    border-radius: var(--radius-sm);
+}
+
+.fileIcon {
+    width: 72px;
+    height: 72px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--fond-sourd);
+    color: var(--gris);
+    border-radius: var(--radius-sm);
+}
+
+.fileMeta {
+    flex: 1 1 120px;
+    min-width: 0;
+}
+
+.fileName {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--encre);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 .fieldGrid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
-    gap: 0 1rem;
+    gap: 0 16px;
 }
 
-/* ── Crew multi-select chips ──────────────────── */
+.appSection .fieldGrid {
+    row-gap: 16px;
+}
+
+/* Véhicules et chauffeurs choisis */
 .crewChips {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.45rem;
+    gap: 8px;
     list-style: none;
     padding: 0;
-    margin: 0 0 0.5rem;
+    margin: 0 0 8px;
 }
 
 .crewChip {
     display: inline-flex;
     align-items: center;
-    gap: 0.35rem;
-    padding: 0.28rem 0.55rem;
-    border-radius: 999px;
-    border: 1px solid var(--border-primary);
-    background: var(--bg-secondary);
-    color: var(--text-primary);
-    font-size: 0.85rem;
-    line-height: 1.2;
+    max-width: 100%;
+    padding-left: 12px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--trait);
+    background: var(--puce);
+    color: var(--encre);
+    font-size: 14px;
+    line-height: 1.3;
 }
 
 .crewChipRemove {
+    flex-shrink: 0;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    padding: 0.1rem;
+    width: 44px;
+    height: 44px;
     border: none;
     background: transparent;
-    color: var(--text-secondary);
+    color: var(--gris);
     cursor: pointer;
-    border-radius: 50%;
-    transition: background 0.15s, color 0.15s;
+    border-radius: var(--radius-sm);
 }
 
 .crewChipRemove:hover {
-    background: color-mix(in srgb, var(--crf-red, #c0122c) 12%, transparent);
-    color: var(--crf-red, #c0122c);
+    color: var(--encre);
+}
+
+.crewChipRemove:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: -2px;
 }

@@ -1,10 +1,14 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import { CircleX, X } from 'lucide-react';
+import StatusBadge from '@/components/ui/StatusBadge';
 import type { DesinfectionRecord } from '@/app/vehicles/[id]/types';
+import styles from './modals.module.css';
 import { useEscapeKey } from '@/lib/hooks/useEscapeKey';
 import { displayDesinfType, desinfTypeLabel } from '@/lib/desinfOnReturn';
-import { desinfBadgeColors } from '../desinfBadge';
+import { DesinfectionIcon } from '@/components/icons';
+import { desinfBadge } from '../desinfBadge';
 
 interface DesinfHistoryModalProps {
     vehicleId: string;
@@ -56,76 +60,63 @@ export default function DesinfHistoryModal({ vehicleId, vehicleName, onClose }: 
             >
                 <div className="modal-header">
                     <h2 id="modal-desinf-title" className="modal-title">
-                        🧴 Désinfections — {vehicleName}
+                        <DesinfectionIcon size={18} aria-hidden="true" />
+                        {`Désinfections — ${vehicleName}`}
                     </h2>
                     <button className="modal-close" onClick={onClose} aria-label="Fermer la modale">
-                        ✕
+                        <X size={20} aria-hidden="true" />
                     </button>
                 </div>
 
                 <div className="modal-body">
                     {loading && (
-                        <div style={{ textAlign: 'center', color: 'var(--text-secondary)', padding: 32 }}>
+                        <div className={styles.chargement}>
                             Chargement...
                         </div>
                     )}
 
                     {!loading && error && (
-                        <div style={{ color: 'var(--error-text)', padding: 16 }}>{error}</div>
+                        <div className="alerte danger">
+                            <CircleX size={18} aria-hidden="true" />
+                            <span>{error}</span>
+                        </div>
                     )}
 
                     {!loading && !error && desinfections.length === 0 && (
-                        <div className="empty-state" style={{ padding: '32px 0' }}>
-                            <div className="empty-state-icon">🧴</div>
+                        <div className="empty-state">
+                            <div className="empty-state-icon"><DesinfectionIcon size={32} aria-hidden="true" /></div>
                             <div className="empty-state-title">Aucune désinfection enregistrée</div>
                         </div>
                     )}
 
                     {!loading && !error && desinfections.length > 0 && (
-                        <div style={{ overflowX: 'auto' }}>
-                            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 14 }}>
+                        <div className={styles.tableauCadre}>
+                            <table className={styles.tableau}>
                                 <thead>
-                                    <tr style={{ borderBottom: '1px solid var(--border-primary)', color: 'var(--text-secondary)', fontSize: 12 }}>
-                                        <th style={{ textAlign: 'left', padding: '8px 12px', fontWeight: 600 }}>Date</th>
-                                        <th style={{ textAlign: 'left', padding: '8px 12px', fontWeight: 600 }}>Type</th>
-                                        <th style={{ textAlign: 'left', padding: '8px 12px', fontWeight: 600 }}>Responsable</th>
-                                        <th style={{ textAlign: 'left', padding: '8px 12px', fontWeight: 600 }}>N° de lot</th>
-                                        <th style={{ textAlign: 'left', padding: '8px 12px', fontWeight: 600 }}>Conducteur</th>
+                                    <tr>
+                                        <th>Date</th>
+                                        <th>Type</th>
+                                        <th>Responsable</th>
+                                        <th>N° de lot</th>
+                                        <th>Conducteur</th>
                                     </tr>
                                 </thead>
                                 <tbody>
-                                    {desinfections.map((d, i) => (
-                                        <tr
-                                            key={d.id}
-                                            style={{
-                                                borderBottom: i < desinfections.length - 1 ? '1px solid var(--border-primary)' : 'none',
-                                                background: i % 2 === 0 ? 'transparent' : 'var(--bg-secondary)',
-                                            }}
-                                        >
-                                            <td style={{ padding: '10px 12px' }}>{formatDate(d.checkInAt)}</td>
-                                            <td style={{ padding: '10px 12px' }}>
-                                                {(() => {
-                                                    // Mission « Désinfection » (VPSP) : affichée « Trimestrielle ».
-                                                    const type = displayDesinfType(d.missionType, d.desinfType);
-                                                    if (!type) return '—';
-                                                    return (
-                                                        <span style={{
-                                                            fontSize: 12,
-                                                            fontWeight: 600,
-                                                            padding: '2px 8px',
-                                                            borderRadius: 99,
-                                                            ...desinfBadgeColors(type),
-                                                        }}>
-                                                            {desinfTypeLabel(type, { icon: true })}
-                                                        </span>
-                                                    );
-                                                })()}
-                                            </td>
-                                            <td style={{ padding: '10px 12px' }}>{d.desinfResponsable || '—'}</td>
-                                            <td style={{ padding: '10px 12px', fontFamily: 'monospace' }}>{d.desinfLotNumber || '—'}</td>
-                                            <td style={{ padding: '10px 12px', color: 'var(--text-secondary)' }}>{d.driverName || '—'}</td>
-                                        </tr>
-                                    ))}
+                                    {desinfections.map(d => {
+                                        // Mission « Désinfection » (VPSP) : affichée « Trimestrielle ».
+                                        const type = displayDesinfType(d.missionType, d.desinfType);
+                                        return (
+                                            <tr key={d.id}>
+                                                <td data-label="Date">{formatDate(d.checkInAt)}</td>
+                                                <td data-label="Type">
+                                                    {type ? <StatusBadge {...desinfBadge(type)}>{desinfTypeLabel(type)}</StatusBadge> : '—'}
+                                                </td>
+                                                <td data-label="Responsable">{d.desinfResponsable || '—'}</td>
+                                                <td data-label="N° de lot" className={styles.plaque}>{d.desinfLotNumber || '—'}</td>
+                                                <td data-label="Conducteur" className={styles.sourd}>{d.driverName || '—'}</td>
+                                            </tr>
+                                        );
+                                    })}
                                 </tbody>
                             </table>
                         </div>

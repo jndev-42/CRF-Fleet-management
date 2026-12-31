@@ -4,7 +4,7 @@
  * Alimente la modale de connexion : « Compte MyRenault de l'UL : x@y.fr », qui
  * permet de réduire la saisie au VIN dès le 2ᵉ véhicule.
  *
- * ⚠️ `passwordEncrypted` n'apparaît **jamais dans le `SELECT`**. L'absence dans
+ * ATTENTION : `passwordEncrypted` n'apparaît **jamais dans le `SELECT`**. L'absence dans
  * la requête est la garantie — pas un `delete` après coup, qu'un refactor
  * pourrait retirer sans que rien ne casse.
  */

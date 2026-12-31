@@ -1,6 +1,8 @@
 'use client';
 
 import React, { useState } from 'react';
+import { CircleX, Pencil, X } from 'lucide-react';
+import styles from './modals.module.css';
 import { useEscapeKey } from '@/lib/hooks/useEscapeKey';
 
 interface EditMaintenanceEventModalProps {
@@ -120,243 +122,167 @@ export default function EditMaintenanceEventModal({
   };
 
   return (
-    <div
-      style={{
-        position: 'fixed',
-        inset: 0,
-        backgroundColor: 'rgba(0, 0, 0, 0.5)',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        zIndex: 1000,
-        padding: '1rem',
-      }}
-      onClick={onClose}
-    >
+    <div className="modal-overlay" onClick={onClose} style={{ zIndex: 1000 }}>
       <div
+        className="modal"
         role="dialog"
         aria-modal="true"
         aria-labelledby="edit-maintenance-title"
-        style={{
-          background: 'var(--bg-card, #ffffff)',
-          color: 'var(--text-primary, #1e293b)',
-          borderRadius: '12px',
-          width: '100%',
-          maxWidth: '520px',
-          boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04)',
-          overflow: 'hidden',
-          border: '1px solid var(--border-primary, #e2e8f0)',
-        }}
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Header */}
-        <div
-          style={{
-            padding: '1.25rem 1.5rem',
-            borderBottom: '1px solid var(--border-primary, #e2e8f0)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-          }}
-        >
-          <div>
-            <h3 id="edit-maintenance-title" style={{ margin: 0, fontSize: '1.25rem', fontWeight: 600 }}>
-              ✏️ Modifier la maintenance
-            </h3>
-            <p style={{ margin: '0.25rem 0 0 0', fontSize: '0.875rem', color: 'var(--text-secondary, #64748b)' }}>
-              Véhicule : <strong>{event.vehicleName}</strong>
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            style={{
-              background: 'transparent',
-              border: 'none',
-              fontSize: '1.25rem',
-              cursor: 'pointer',
-              color: 'var(--text-secondary, #64748b)',
-            }}
-            aria-label="Fermer la modale"
-          >
-            ✕
+        <div className="modal-header">
+          <h2 id="edit-maintenance-title" className="modal-title">
+            <Pencil size={18} aria-hidden="true" />
+            Modifier la maintenance
+          </h2>
+          <button type="button" className="modal-close" onClick={onClose} aria-label="Fermer la modale">
+            <X size={20} aria-hidden="true" />
           </button>
         </div>
 
-        {/* Form */}
-        <form onSubmit={handleSubmit} style={{ padding: '1.5rem', display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
-          {error && (
-            <div
-              role="alert"
-              style={{
-                padding: '0.75rem 1rem',
-                borderRadius: '8px',
-                fontSize: '0.875rem',
-                background: 'var(--bg-secondary, #f1f5f9)',
-                border: '1px solid var(--status-maintenance, #EF4444)',
-                color: 'var(--status-maintenance, #EF4444)',
-              }}
-            >
-              {error}
-            </div>
-          )}
+        <form onSubmit={handleSubmit}>
+          <div className="modal-body">
+            <p className={styles.texte}>
+              Véhicule : <strong>{event.vehicleName}</strong>
+            </p>
+            {error && (
+              <div role="alert" className={`alerte danger ${styles.message}`}>
+                <CircleX size={18} aria-hidden="true" />
+                <span>{error}</span>
+              </div>
+            )}
 
-          {/* Start Date & Time */}
-          <div>
-            <label
-              htmlFor="edit-maintenance-start-date"
-              style={{ display: 'block', fontSize: '0.875rem', fontWeight: 500, marginBottom: '0.375rem' }}
-            >
-              Début de la maintenance <span style={{ color: 'var(--status-maintenance)' }}>*</span>
-            </label>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 85px 85px', gap: '0.5rem', alignItems: 'center' }}>
-              <input
-                id="edit-maintenance-start-date"
-                type="date"
-                className="form-input"
-                value={startDate}
-                onChange={(e) => setStartDate(e.target.value)}
-                required
-                style={{ padding: '0.5rem 0.75rem', borderRadius: '6px' }}
-              />
-              <select
-                className="form-input"
-                aria-label="Heure de début"
-                value={startTime.split(':')[0] || '00'}
-                onChange={(e) => {
-                  const m = startTime.split(':')[1] || '00';
-                  setStartTime(`${e.target.value}:${m}`);
-                }}
-                required
-                style={{ padding: '0.5rem 0.25rem', borderRadius: '6px', textAlign: 'center' }}
+            {/* Start Date & Time */}
+            <div className="form-group">
+              <label
+                htmlFor="edit-maintenance-start-date"
+                className="form-label"
               >
-                {Array.from({ length: 24 }, (_, i) => {
-                  const h = i.toString().padStart(2, '0');
-                  return <option key={h} value={h}>{h} h</option>;
-                })}
-              </select>
-              <select
-                className="form-input"
-                aria-label="Minutes de début"
-                value={startTime.split(':')[1] || '00'}
-                onChange={(e) => {
-                  const h = startTime.split(':')[0] || '00';
-                  setStartTime(`${h}:${e.target.value}`);
-                }}
-                required
-                style={{ padding: '0.5rem 0.25rem', borderRadius: '6px', textAlign: 'center' }}
-              >
-                {Array.from({ length: 60 }, (_, i) => {
-                  const m = i.toString().padStart(2, '0');
-                  return <option key={m} value={m}>{m} min</option>;
-                })}
-              </select>
-            </div>
-          </div>
-
-          {/* End Date & Time & Checkbox */}
-          <div>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.375rem' }}>
-              <label htmlFor="edit-maintenance-end-date" style={{ fontSize: '0.875rem', fontWeight: 500 }}>
-                Fin de la maintenance
+                Début de la maintenance <span className={styles.obligatoire}>*</span>
               </label>
-              <label style={{ fontSize: '0.875rem', display: 'flex', alignItems: 'center', gap: '0.375rem', cursor: 'pointer' }}>
+              <div className={styles.horaire}>
                 <input
-                  type="checkbox"
-                  checked={isEndDateUnknown}
-                  onChange={(e) => {
-                    setIsEndDateUnknown(e.target.checked);
-                    if (e.target.checked) setEndDate('');
-                  }}
+                  id="edit-maintenance-start-date"
+                  type="date"
+                  className="form-input"
+                  value={startDate}
+                  onChange={(e) => setStartDate(e.target.value)}
+                  required
                 />
-                <span>Date de fin inconnue</span>
+                <select
+                  className="form-select"
+                  aria-label="Heure de début"
+                  value={startTime.split(':')[0] || '00'}
+                  onChange={(e) => {
+                    const m = startTime.split(':')[1] || '00';
+                    setStartTime(`${e.target.value}:${m}`);
+                  }}
+                  required
+                >
+                  {Array.from({ length: 24 }, (_, i) => {
+                    const h = i.toString().padStart(2, '0');
+                    return <option key={h} value={h}>{h} h</option>;
+                  })}
+                </select>
+                <select
+                  className="form-select"
+                  aria-label="Minutes de début"
+                  value={startTime.split(':')[1] || '00'}
+                  onChange={(e) => {
+                    const h = startTime.split(':')[0] || '00';
+                    setStartTime(`${h}:${e.target.value}`);
+                  }}
+                  required
+                >
+                  {Array.from({ length: 60 }, (_, i) => {
+                    const m = i.toString().padStart(2, '0');
+                    return <option key={m} value={m}>{m} min</option>;
+                  })}
+                </select>
+              </div>
+            </div>
+
+            {/* End Date & Time & Checkbox */}
+            <div className="form-group">
+              <div className={styles.libelleEtCase}>
+                <label htmlFor="edit-maintenance-end-date" className="form-label">
+                  Fin de la maintenance
+                </label>
+                <label className={styles.caseSimple}>
+                  <input
+                    type="checkbox"
+                    checked={isEndDateUnknown}
+                    onChange={(e) => {
+                      setIsEndDateUnknown(e.target.checked);
+                      if (e.target.checked) setEndDate('');
+                    }}
+                  />
+                  <span>Date de fin inconnue</span>
+                </label>
+              </div>
+              <div className={styles.horaire}>
+                <input
+                  id="edit-maintenance-end-date"
+                  type="date"
+                  className="form-input"
+                  value={endDate}
+                  onChange={(e) => setEndDate(e.target.value)}
+                  disabled={isEndDateUnknown}
+                  min={startDate}
+                />
+                <select
+                  className="form-select"
+                  aria-label="Heure de fin"
+                  value={endTime.split(':')[0] || '23'}
+                  onChange={(e) => {
+                    const m = endTime.split(':')[1] || '59';
+                    setEndTime(`${e.target.value}:${m}`);
+                  }}
+                  disabled={isEndDateUnknown}
+                >
+                  {Array.from({ length: 24 }, (_, i) => {
+                    const h = i.toString().padStart(2, '0');
+                    return <option key={h} value={h}>{h} h</option>;
+                  })}
+                </select>
+                <select
+                  className="form-select"
+                  aria-label="Minutes de fin"
+                  value={endTime.split(':')[1] || '59'}
+                  onChange={(e) => {
+                    const h = endTime.split(':')[0] || '23';
+                    setEndTime(`${h}:${e.target.value}`);
+                  }}
+                  disabled={isEndDateUnknown}
+                >
+                  {Array.from({ length: 60 }, (_, i) => {
+                    const m = i.toString().padStart(2, '0');
+                    return <option key={m} value={m}>{m} min</option>;
+                  })}
+                </select>
+              </div>
+            </div>
+
+            {/* Reason */}
+            <div className="form-group">
+              <label
+                htmlFor="edit-maintenance-reason"
+                className="form-label"
+              >
+                Raison / Motif de la maintenance <span className={styles.obligatoire}>*</span>
               </label>
-            </div>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 85px 85px', gap: '0.5rem', alignItems: 'center' }}>
-              <input
-                id="edit-maintenance-end-date"
-                type="date"
-                className="form-input"
-                value={endDate}
-                onChange={(e) => setEndDate(e.target.value)}
-                disabled={isEndDateUnknown}
-                min={startDate}
-                style={{
-                  padding: '0.5rem 0.75rem',
-                  borderRadius: '6px',
-                  opacity: isEndDateUnknown ? 0.5 : 1,
-                  cursor: isEndDateUnknown ? 'not-allowed' : 'auto',
-                }}
+              <textarea
+                id="edit-maintenance-reason"
+                className="form-textarea"
+                rows={3}
+                value={reason}
+                onChange={(e) => setReason(e.target.value)}
+                placeholder="Ex: Révision périodique, panne d'embrayage, contrôle technique..."
+                required
               />
-              <select
-                className="form-input"
-                aria-label="Heure de fin"
-                value={endTime.split(':')[0] || '23'}
-                onChange={(e) => {
-                  const m = endTime.split(':')[1] || '59';
-                  setEndTime(`${e.target.value}:${m}`);
-                }}
-                disabled={isEndDateUnknown}
-                style={{
-                  padding: '0.5rem 0.25rem',
-                  borderRadius: '6px',
-                  textAlign: 'center',
-                  opacity: isEndDateUnknown ? 0.5 : 1,
-                  cursor: isEndDateUnknown ? 'not-allowed' : 'auto',
-                }}
-              >
-                {Array.from({ length: 24 }, (_, i) => {
-                  const h = i.toString().padStart(2, '0');
-                  return <option key={h} value={h}>{h} h</option>;
-                })}
-              </select>
-              <select
-                className="form-input"
-                aria-label="Minutes de fin"
-                value={endTime.split(':')[1] || '59'}
-                onChange={(e) => {
-                  const h = endTime.split(':')[0] || '23';
-                  setEndTime(`${h}:${e.target.value}`);
-                }}
-                disabled={isEndDateUnknown}
-                style={{
-                  padding: '0.5rem 0.25rem',
-                  borderRadius: '6px',
-                  textAlign: 'center',
-                  opacity: isEndDateUnknown ? 0.5 : 1,
-                  cursor: isEndDateUnknown ? 'not-allowed' : 'auto',
-                }}
-              >
-                {Array.from({ length: 60 }, (_, i) => {
-                  const m = i.toString().padStart(2, '0');
-                  return <option key={m} value={m}>{m} min</option>;
-                })}
-              </select>
             </div>
           </div>
-
-          {/* Reason */}
-          <div>
-            <label
-              htmlFor="edit-maintenance-reason"
-              style={{ display: 'block', fontSize: '0.875rem', fontWeight: 500, marginBottom: '0.375rem' }}
-            >
-              Raison / Motif de la maintenance <span style={{ color: 'var(--status-maintenance)' }}>*</span>
-            </label>
-            <textarea
-              id="edit-maintenance-reason"
-              className="form-input"
-              rows={3}
-              value={reason}
-              onChange={(e) => setReason(e.target.value)}
-              placeholder="Ex: Révision périodique, panne d'embrayage, contrôle technique..."
-              required
-              style={{ width: '100%', padding: '0.5rem 0.75rem', borderRadius: '6px', resize: 'vertical' }}
-            />
-          </div>
-
-          {/* Actions */}
-          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.75rem', marginTop: '0.5rem' }}>
+          <div className="modal-footer">
             <button
               type="button"
               className="btn btn-secondary"
@@ -369,7 +295,6 @@ export default function EditMaintenanceEventModal({
               type="submit"
               className="btn btn-primary"
               disabled={submitting}
-              style={{ backgroundColor: 'var(--status-maintenance, #EF4444)', borderColor: 'var(--status-maintenance, #EF4444)' }}
             >
               {submitting ? 'Enregistrement...' : 'Enregistrer les modifications'}
             </button>

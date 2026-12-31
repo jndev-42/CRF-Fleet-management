@@ -1,0 +1,171 @@
+.title {
+    font-family: var(--police-section);
+    font-size: 24px;
+    line-height: 30px;
+    font-weight: 400;
+}
+
+.subtitle {
+    font-family: var(--police-section);
+    font-size: 18px;
+    line-height: 24px;
+    font-weight: 400;
+}
+
+.required {
+    color: var(--danger-texte);
+}
+
+/* Les champs portent déjà la marge de leur libellé. */
+.field {
+    display: flex;
+    flex-direction: column;
+}
+
+.inline {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.expenses {
+    display: grid;
+    gap: 12px;
+}
+
+.expensesHead {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.lines {
+    display: grid;
+    gap: 12px;
+}
+
+.currency {
+    color: var(--gris);
+    font-weight: 500;
+}
+
+.total {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 12px 0;
+    border-top: 1px solid var(--trait);
+    border-bottom: 1px solid var(--trait);
+    font-weight: 600;
+}
+
+.totalValue {
+    font-family: var(--police-section);
+    font-size: 36px;
+    line-height: 40px;
+    font-weight: 400;
+}
+
+.refund {
+    display: grid;
+    gap: 16px;
+}
+
+.switchRow {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    min-height: 44px;
+    cursor: pointer;
+}
+
+.switchText {
+    min-width: 0;
+}
+
+.switchTitle {
+    display: block;
+    font-weight: 600;
+}
+
+.switchHint {
+    display: block;
+    font-size: 13px;
+    line-height: 18px;
+    color: var(--gris);
+}
+
+.switch {
+    position: relative;
+    flex-shrink: 0;
+    width: 48px;
+    height: 28px;
+}
+
+.switch input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    cursor: pointer;
+}
+
+.track {
+    position: absolute;
+    inset: 0;
+    border-radius: 999px;
+    background: var(--trait-fort);
+    pointer-events: none;
+    transition: background-color var(--transition-fast);
+}
+
+.track::after {
+    content: '';
+    position: absolute;
+    top: 4px;
+    left: 4px;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: var(--fond);
+    transition: transform var(--transition-fast);
+}
+
+.switch input:checked + .track {
+    background: var(--encre);
+}
+
+.switch input:checked + .track::after {
+    transform: translateX(20px);
+}
+
+.switch input:focus-visible + .track {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+}
+
+.switch input:disabled + .track {
+    opacity: 0.6;
+}
+
+.receipts {
+    display: grid;
+    gap: 16px;
+}
+
+.certify {
+    cursor: pointer;
+}
+
+.certify input {
+    width: 18px;
+    height: 18px;
+    flex-shrink: 0;
+    margin-top: 1px;
+    accent-color: var(--encre);
+}

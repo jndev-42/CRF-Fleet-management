@@ -1,39 +1,32 @@
+import { Camera, Car, Clock, TriangleAlert } from 'lucide-react';
+
 /**
  * Consignes affichées à l'utilisateur avant de déclarer un incident véhicule.
  */
-const linkStyle = { color: 'var(--crf-red)', textDecoration: 'none', fontWeight: 600 } as const;
-const bannerLinkStyle = { color: 'inherit', textDecoration: 'underline', fontWeight: 600 } as const;
-const sectionTitleStyle = { margin: '16px 0 8px', fontSize: 14, fontWeight: 600 } as const;
+const linkStyle = { color: 'inherit', textDecoration: 'underline', fontWeight: 600 } as const;
+const sectionTitleStyle = { display: 'flex', margin: '20px 0 8px', fontSize: 15, fontWeight: 600 } as const;
 const listStyle = { paddingLeft: 20, margin: 0 } as const;
 const itemStyle = { marginBottom: 8 } as const;
 
 export default function IncidentGuidelines() {
     return (
-        <div style={{ fontSize: 14, lineHeight: 1.7, color: 'var(--text-primary)' }}>
-            <h3 style={{ marginTop: 0, marginBottom: 12, fontSize: 15, fontWeight: 600 }}>
+        <div style={{ fontSize: 14, lineHeight: 1.6, color: 'var(--encre)' }}>
+            <h3 style={{ marginBottom: 12, fontFamily: 'var(--police-section)', fontSize: 18, lineHeight: '24px', fontWeight: 400 }}>
                 Consignes en cas d&apos;incident
             </h3>
 
-            <div
-                style={{
-                    padding: '12px 14px',
-                    background: 'rgba(239, 68, 68, 0.06)',
-                    borderRadius: 'var(--radius-sm)',
-                    border: '1px solid rgba(239, 68, 68, 0.25)',
-                    marginBottom: 8,
-                    fontSize: 13,
-                    fontWeight: 500,
-                    color: 'var(--error-text)',
-                }}
-            >
-                ⚠️ En cas de danger ou de blessé, appelez immédiatement le{' '}
-                <a href="tel:15" style={bannerLinkStyle}>15 (SAMU)</a>, le{' '}
-                <a href="tel:18" style={bannerLinkStyle}>18 (Pompiers)</a>, le{' '}
-                <a href="tel:17" style={bannerLinkStyle}>17 (Police / Gendarmerie)</a> ou le{' '}
-                <a href="tel:112" style={bannerLinkStyle}>112</a> (numéro d&apos;urgence européen).
+            <div className="alerte danger">
+                <TriangleAlert size={18} aria-hidden="true" />
+                <span>
+                    En cas de danger ou de blessé, appelez immédiatement le{' '}
+                    <a href="tel:15" style={linkStyle}>15 (SAMU)</a>, le{' '}
+                    <a href="tel:18" style={linkStyle}>18 (Pompiers)</a>, le{' '}
+                    <a href="tel:17" style={linkStyle}>17 (Police / Gendarmerie)</a> ou le{' '}
+                    <a href="tel:112" style={linkStyle}>112</a> (numéro d&apos;urgence européen).
+                </span>
             </div>
 
-            <h4 style={sectionTitleStyle}>🚗 Accident ou incident de circulation</h4>
+            <h4 className="avec-icone" style={sectionTitleStyle}><Car size={16} aria-hidden="true" />Accident ou incident de circulation</h4>
             <ol style={listStyle}>
                 <li style={itemStyle}>
                     <strong>Sécurisez la zone</strong> — coupez le moteur, allumez les feux de détresse, enfilez le gilet
@@ -60,7 +53,7 @@ export default function IncidentGuidelines() {
                 </li>
             </ol>
 
-            <h4 style={sectionTitleStyle}>📸 Flash radar ou infraction</h4>
+            <h4 className="avec-icone" style={sectionTitleStyle}><Camera size={16} aria-hidden="true" />Flash radar ou infraction</h4>
             <ul style={listStyle}>
                 <li style={itemStyle}>
                     L&apos;avis de contravention est envoyé à l&apos;UL, titulaire de la carte grise, qui doit désigner
@@ -72,7 +65,7 @@ export default function IncidentGuidelines() {
                 </li>
             </ul>
 
-            <h4 style={sectionTitleStyle}>⏱️ Délai de déclaration</h4>
+            <h4 className="avec-icone" style={sectionTitleStyle}><Clock size={16} aria-hidden="true" />Délai de déclaration</h4>
             <p style={{ margin: 0 }}>
                 Déclarez l&apos;incident dans cette application <strong>dans les 24 heures</strong> en complétant le
                 formulaire qui suit (date, lieu, n° de fiche inter et, pour un accident, les dégâts, les appels passés,

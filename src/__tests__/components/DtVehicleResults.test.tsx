@@ -79,7 +79,7 @@ describe('VehicleCard — Vue DT', () => {
 });
 
 describe('VehicleCard — Vue UL inchangée', () => {
-    it('badge historique + 🔧 Maintenance, availability ignorée', () => {
+    it('badge historique + Maintenance, availability ignorée', () => {
         render(
             <VehicleCard
                 vehicle={vehicle({ status: 'IN_USE', hasActiveMaintenance: true, availability: availability({ status: 'RESERVED', reservations: [RESERVATION] }) })}
@@ -90,7 +90,7 @@ describe('VehicleCard — Vue UL inchangée', () => {
         );
 
         expect(screen.getByLabelText('Statut : En mission')).toBeTruthy();
-        expect(screen.getByLabelText('Statut : Maintenance en cours').textContent).toContain('🔧 Maintenance');
+        expect(screen.getByLabelText('Statut : Maintenance en cours').textContent).toContain('Maintenance');
         expect(screen.queryByLabelText('Statut : Réservé')).toBeNull();
         expect(screen.queryByRole('list', { name: 'Réservations sur la période' })).toBeNull();
         expect(screen.queryByText('UL Paris 18')).toBeNull();

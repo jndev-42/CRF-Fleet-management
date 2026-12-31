@@ -2,11 +2,12 @@
 
 import { useCallback } from 'react';
 import { useParams, useRouter } from 'next/navigation';
-import Image from 'next/image';
+import { TriangleAlert } from 'lucide-react';
 import UniformCatalog from '@/components/uniforms/UniformCatalog';
 import UniformMyLoansCard from '@/components/uniforms/UniformMyLoansCard';
 import LaundryList from '@/components/uniforms/LaundryList';
 import { useUniformCatalog } from '@/components/uniforms/useUniformCatalog';
+import { QrLoading, QrScopeNotice, QrScreen } from '../../qr/QrScreen';
 import styles from './page.module.css';
 
 /**
@@ -35,34 +36,36 @@ export default function QRUniformsPage() {
     const { data, loading, error, refresh } = useUniformCatalog(`${base}/catalog`, onUnauthorized);
 
     return (
-        <div className={styles.page}>
-            <div className={styles.header}>
-                <Image src="/crf-logo.svg" alt="Croix-Rouge française" width={56} height={56} />
-                <div className={styles.headerLabel}>Uniformes — Accès QR Code</div>
-            </div>
+        <QrScreen label="Uniformes — Accès QR Code">
+            {loading && <QrLoading />}
+            {error && (
+                <div className="alerte danger" role="alert">
+                    <TriangleAlert size={18} aria-hidden="true" />
+                    <div>{error}</div>
+                </div>
+            )}
 
-            <div className={styles.container}>
-                {loading && <div className={styles.notice} role="status" aria-live="polite">Chargement…</div>}
-                {error && <div className={styles.errorBox} role="alert">{error}</div>}
+            {!loading && data?.ul && (
+                <div className={styles.content}>
+                    <h1 className="page-title">{`UL ${data.ul.name}`}</h1>
+                    <QrScopeNotice>
+                        Accès via QR Code — l&apos;emprunt est enregistré à votre nom. Rendez les pièces
+                        depuis « Mes pièces empruntées » ci-dessous.
+                    </QrScopeNotice>
 
-                {!loading && data?.ul && (
-                    <>
-                        <h1 className={styles.title}>UL {data.ul.name}</h1>
-                        <div className={styles.notice}>
-                            📲 Accès via QR Code — l&apos;emprunt est enregistré à votre nom. Rendez les pièces
-                            depuis « Mes pièces empruntées » ci-dessous.
-                        </div>
+                    <UniformMyLoansCard />
 
-                        <UniformMyLoansCard />
-
-                        <h2 className={styles.sectionTitle}>Emprunter</h2>
+                    <section className={styles.section}>
+                        <h2 className="section-title">Emprunter</h2>
                         <UniformCatalog items={data.items} submitUrl={`${base}/loans`} onSubmitted={refresh} />
+                    </section>
 
-                        <h2 className={styles.sectionTitle}>À laver</h2>
+                    <section className={styles.section}>
+                        <h2 className="section-title">À laver</h2>
                         <LaundryList listUrl={`${base}/laundry`} markUrl={markUrl} />
-                    </>
-                )}
-            </div>
-        </div>
+                    </section>
+                </div>
+            )}
+        </QrScreen>
     );
 }

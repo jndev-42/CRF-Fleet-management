@@ -97,7 +97,7 @@ describe('ExpenseForm', () => {
         fireEvent.change(screen.getByPlaceholderText('Description (ex: Essence, Billet de train...)'), { target: { value: 'Péage' } });
         fireEvent.change(screen.getByPlaceholderText('0.00'), { target: { value: '42.50' } });
 
-        expect(screen.getByText('42.50 €')).toBeTruthy();
+        expect(screen.getByText('42,50 €')).toBeTruthy();
     });
 
     it('ajoute et supprime des lignes de dépense', async () => {

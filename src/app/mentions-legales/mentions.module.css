@@ -1,0 +1,54 @@
+.page {
+    max-width: 800px;
+    margin: 0 auto;
+    display: grid;
+    gap: 32px;
+}
+
+.section {
+    display: grid;
+    gap: 16px;
+    min-width: 0;
+}
+
+.section p,
+.section dd {
+    line-height: 24px;
+}
+
+.grille {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+    gap: 16px;
+}
+
+.titre {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 16px;
+    line-height: 22px;
+    font-weight: 600;
+    margin-bottom: 8px;
+}
+
+/* Questions-réponses : une seule carte, un filet entre deux questions. */
+.questions {
+    display: grid;
+    gap: 16px;
+}
+
+.questions > * + * {
+    padding-top: 16px;
+    border-top: 1px solid var(--trait);
+}
+
+.texte {
+    font-size: 14px;
+}
+
+.lien {
+    color: var(--encre);
+    font-weight: 500;
+    overflow-wrap: anywhere;
+}

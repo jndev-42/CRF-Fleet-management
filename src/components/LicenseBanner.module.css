@@ -1,33 +1,35 @@
 .banner {
   position: sticky;
-  top: 64px;
+  /* Sous l'en-tête de 56 px. */
+  top: 56px;
   z-index: 50;
   display: flex;
   align-items: center;
   gap: 12px;
   padding: 12px 20px;
-  background: #7f1d1d;
-  color: #fecaca;
+  background: var(--attention-fond);
+  color: var(--attention-texte);
   font-size: 14px;
-  font-weight: 500;
-  border-bottom: 2px solid #ef4444;
+  line-height: 20px;
+  border-bottom: 1px solid currentColor;
 }
 
 .bannerBlocked {
-  background: #450a0a;
-  border-bottom-color: #dc2626;
+  background: var(--danger-fond);
+  color: var(--danger-texte);
 }
 
 .icon {
+  display: flex;
   flex-shrink: 0;
-  font-size: 18px;
 }
 
 .text {
   flex: 1;
+  min-width: 0;
+  color: var(--encre);
 }
 
 .strong {
-  font-weight: 700;
-  color: #fca5a5;
+  font-weight: 600;
 }

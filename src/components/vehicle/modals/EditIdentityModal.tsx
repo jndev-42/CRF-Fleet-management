@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
+import { CircleX, X } from 'lucide-react';
 import type { Vehicle } from '@/app/vehicles/[id]/types';
 import { isVpspVehicleType } from '@/lib/mission-types';
+import styles from './modals.module.css';
 import { useEscapeKey } from '@/lib/hooks/useEscapeKey';
 import VehicleMetadataFields, { metadataPayload, type VehicleMetadataValues } from './VehicleMetadataFields';
 
@@ -66,48 +68,51 @@ export default function EditIdentityModal({ vehicle, onClose, onSuccess }: EditI
         <div className="modal-overlay" onClick={onClose}>
             <div className="modal" onClick={(e) => e.stopPropagation()} style={{ maxWidth: 520 }}>
                 <div className="modal-header">
-                    <h2 className="modal-title">✏️ Éditer l&apos;identification</h2>
-                    <button className="modal-close" onClick={onClose} aria-label="Fermer">&times;</button>
+                    <h2 className="modal-title">Éditer l&apos;identification</h2>
+                    <button className="modal-close" onClick={onClose} aria-label="Fermer"><X size={20} aria-hidden="true" /></button>
                 </div>
-                <form className="modal-body" onSubmit={handleSubmit}>
-                    {error && (
-                        <div role="alert" style={{ padding: '10px 14px', background: 'rgba(239, 68, 68, 0.1)', color: 'var(--error-text)', borderRadius: 'var(--radius-sm)', marginBottom: 16, fontSize: 14 }}>
-                            {error}
-                        </div>
-                    )}
-                    <VehicleMetadataFields
-                        values={metadata}
-                        onChange={(patch) => setMetadata((prev) => ({ ...prev, ...patch }))}
-                        isVpsp={isVpsp}
-                    />
-                    <div className="form-row">
-                        <div className="form-group">
-                            <label className="form-label" htmlFor="identity-mec">Date de MEC (1ère immatriculation)</label>
-                            <input
-                                id="identity-mec"
-                                type="date"
-                                className="form-input"
-                                value={firstRegistrationDate}
-                                onChange={(e) => setFirstRegistrationDate(e.target.value)}
-                            />
-                        </div>
-                        <div className="form-group">
-                            <label className="form-label" htmlFor="identity-vin">VIN</label>
-                            <input
-                                id="identity-vin"
-                                className="form-input"
-                                maxLength={32}
-                                value={vin}
-                                onChange={(e) => setVin(e.target.value.toUpperCase())}
-                                disabled={vinLocked}
-                                title={vinLocked ? 'Géré par la connexion constructeur' : undefined}
-                            />
-                            {vinLocked && (
-                                <small style={{ color: 'var(--text-secondary)' }}>Géré par la connexion constructeur</small>
-                            )}
+                <form onSubmit={handleSubmit}>
+                    <div className={`modal-body ${styles.corps}`}>
+                        {error && (
+                            <div role="alert" className={`alerte danger ${styles.message}`}>
+                                <CircleX size={18} aria-hidden="true" />
+                                <span>{error}</span>
+                            </div>
+                        )}
+                        <VehicleMetadataFields
+                            values={metadata}
+                            onChange={(patch) => setMetadata((prev) => ({ ...prev, ...patch }))}
+                            isVpsp={isVpsp}
+                        />
+                        <div className="form-row">
+                            <div className="form-group">
+                                <label className="form-label" htmlFor="identity-mec">Date de MEC (1ère immatriculation)</label>
+                                <input
+                                    id="identity-mec"
+                                    type="date"
+                                    className="form-input"
+                                    value={firstRegistrationDate}
+                                    onChange={(e) => setFirstRegistrationDate(e.target.value)}
+                                />
+                            </div>
+                            <div className="form-group">
+                                <label className="form-label" htmlFor="identity-vin">VIN</label>
+                                <input
+                                    id="identity-vin"
+                                    className="form-input"
+                                    maxLength={32}
+                                    value={vin}
+                                    onChange={(e) => setVin(e.target.value.toUpperCase())}
+                                    disabled={vinLocked}
+                                    title={vinLocked ? 'Géré par la connexion constructeur' : undefined}
+                                />
+                                {vinLocked && (
+                                    <small className="form-hint">Géré par la connexion constructeur</small>
+                                )}
+                            </div>
                         </div>
                     </div>
-                    <div className="modal-footer" style={{ marginTop: 24, padding: 0, justifyContent: 'flex-end', display: 'flex', gap: 12 }}>
+                    <div className="modal-footer">
                         <button type="button" className="btn btn-secondary" onClick={onClose} disabled={loading}>Annuler</button>
                         <button type="submit" className="btn btn-primary" disabled={loading}>
                             {loading ? 'Enregistrement...' : 'Enregistrer'}

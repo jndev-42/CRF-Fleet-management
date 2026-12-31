@@ -13,7 +13,7 @@
     margin: 8px 0;
     font-size: 13px;
     line-height: 1.4;
-    color: var(--text-accent);
+    color: var(--danger-texte);
 }
 
 .list {
@@ -61,7 +61,7 @@
     width: 40px;
     height: 22px;
     border-radius: 999px;
-    background: var(--text-muted);
+    background: var(--trait-fort);
     transition: background var(--transition-fast);
 }
 
@@ -73,12 +73,12 @@
     width: 18px;
     height: 18px;
     border-radius: 50%;
-    background: #fff;
+    background: var(--fond);
     transition: transform var(--transition-fast);
 }
 
 .input:checked + .track {
-    background: var(--crf-red);
+    background: var(--encre);
 }
 
 .input:checked + .track::after {
@@ -86,7 +86,7 @@
 }
 
 .input:focus-visible + .track {
-    outline: 2px solid var(--crf-red);
+    outline: 2px solid var(--focus);
     outline-offset: 2px;
 }
 

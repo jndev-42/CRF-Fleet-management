@@ -1,5 +1,6 @@
 'use client';
 
+import { Globe, Landmark, TriangleAlert } from 'lucide-react';
 import styles from './attention.module.css';
 
 export type FleetScopeView = 'ul' | 'dt' | 'attention';
@@ -23,7 +24,6 @@ export default function FleetScopeToggle({ view, onSelect, showGlobal, showAtten
     const button = (target: FleetScopeView, children: React.ReactNode) => (
         <button
             type="button"
-            className={`btn ${view === target ? 'btn-primary' : 'btn-secondary'} ${styles.scopeButton}`}
             aria-pressed={view === target}
             onClick={() => onSelect(target)}
         >
@@ -32,17 +32,28 @@ export default function FleetScopeToggle({ view, onSelect, showGlobal, showAtten
     );
 
     return (
-        <div role="group" aria-label="Véhicules affichés" className={styles.scopeGroup}>
-            {button('ul', dtActive ? `🏢 Véhicules de la DT (${dtName})` : ulName ? `🏢 Vue UL (${ulName})` : '🏢 Vue UL')}
-            {showGlobal && button('dt', dtActive ? '🌐 Vue globale' : `🌐 Vue globale (${dtName})`)}
+        <div role="group" aria-label="Véhicules affichés" className="segments">
+            {button('ul', (
+                <>
+                    <Landmark size={16} aria-hidden="true" />
+                    {dtActive ? `Véhicules de la DT (${dtName})` : ulName ? `Vue UL (${ulName})` : 'Vue UL'}
+                </>
+            ))}
+            {showGlobal && button('dt', (
+                <>
+                    <Globe size={16} aria-hidden="true" />
+                    {dtActive ? 'Vue globale' : `Vue globale (${dtName})`}
+                </>
+            ))}
             {showAttention && button('attention', (
                 <>
-                    <span><span aria-hidden="true">⚠️ </span>Points d&apos;attention</span>
+                    <TriangleAlert size={16} aria-hidden="true" />
+                    Points d&apos;attention
                     {attentionCount !== null && (
                         <>
                             {' '}
                             <span className={styles.count} aria-hidden="true">{attentionCount}</span>
-                            <span className={styles.srOnly}>{vehicleCountLabel(attentionCount)}</span>
+                            <span className="sr-only">{vehicleCountLabel(attentionCount)}</span>
                         </>
                     )}
                 </>

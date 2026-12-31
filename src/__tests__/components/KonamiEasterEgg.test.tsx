@@ -45,15 +45,15 @@ describe('KonamiEasterEgg', () => {
     it('s\'active après la séquence correcte (happy path)', () => {
         render(<KonamiEasterEgg />);
         pressKeys(KONAMI_SEQUENCE);
-        expect(screen.getByText('🎮 Konami Code Activé !')).toBeTruthy();
+        expect(screen.getByText('Konami Code Activé !')).toBeTruthy();
     });
 
     it('arrête la pluie au clic sur le bouton d\'arrêt', () => {
         render(<KonamiEasterEgg />);
         pressKeys(KONAMI_SEQUENCE);
-        expect(screen.getByText('🎮 Konami Code Activé !')).toBeTruthy();
+        expect(screen.getByText('Konami Code Activé !')).toBeTruthy();
 
         fireEvent.click(screen.getByRole('button', { name: 'Arrêter la pluie' }));
-        expect(screen.queryByText('🎮 Konami Code Activé !')).toBeNull();
+        expect(screen.queryByText('Konami Code Activé !')).toBeNull();
     });
 });

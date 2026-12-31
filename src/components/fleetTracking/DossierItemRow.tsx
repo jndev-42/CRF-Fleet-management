@@ -6,6 +6,7 @@ import { ATTACHMENT_ACCEPT, validateAttachmentFile } from '@/lib/fleetTracking/a
 import { MAX_ITEM_VALUE, type DossierItem } from '@/lib/fleetTracking/dossiers';
 import { formatFrDate, type TaskAttachment } from '@/lib/fleetTracking/tasks';
 import { readError } from './useFleetContacts';
+import ErrorAlert from './ErrorAlert';
 import styles from './dossiers.module.css';
 import taskStyles from './tasks.module.css';
 
@@ -97,7 +98,7 @@ export default function DossierItemRow({ item, url, attachmentsUrl, attachments,
 
     return (
         <li className={`${styles.item}${item.received ? ` ${styles.itemReceived}` : ''}`}>
-            <span className={styles.check} aria-hidden="true">{item.received ? <Check size={14} /> : null}</span>
+            <span className={styles.check} aria-hidden="true">{item.received ? <Check size={16} /> : null}</span>
             <div className={styles.itemMain}>
                 <div className={styles.itemLabel}>
                     {item.label}
@@ -106,7 +107,7 @@ export default function DossierItemRow({ item, url, attachmentsUrl, attachments,
                 {item.received && receivedMeta && <div className={styles.rowMeta}>{receivedMeta}</div>}
                 {item.received && item.attachmentId && (
                     <a className={taskStyles.chipLink} href={`${attachmentsUrl}/${encodeURIComponent(item.attachmentId)}`} target="_blank" rel="noopener noreferrer">
-                        <Paperclip size={12} aria-hidden="true" /> {item.attachmentName}
+                        <Paperclip size={16} aria-hidden="true" /> {item.attachmentName}
                     </a>
                 )}
                 {receiving && (
@@ -131,14 +132,14 @@ export default function DossierItemRow({ item, url, attachmentsUrl, attachments,
                         </label>
                         <div className={styles.actions}>
                             <button type="button" className="btn btn-secondary" disabled={busy} onClick={cancelReceive}>Annuler</button>
-                            <button type="button" className="btn btn-primary" disabled={busy}
+                            <button type="button" className="btn btn-success" disabled={busy}
                                 onClick={() => void send('PATCH', { received: true, receivedValue: value.trim() || null, attachmentId: selectedAttachmentId || null })}>
                                 Valider la réception
                             </button>
                         </div>
                     </div>
                 )}
-                {error && <p role="alert" className={taskStyles.error}>{error}</p>}
+                {error && <ErrorAlert>{error}</ErrorAlert>}
             </div>
             <div className={styles.itemActions}>
                 {!item.received && !receiving && (
@@ -147,14 +148,14 @@ export default function DossierItemRow({ item, url, attachmentsUrl, attachments,
                     </button>
                 )}
                 {item.received && (
-                    <button type="button" className={`btn btn-secondary ${taskStyles.iconBtn}`} disabled={busy}
+                    <button type="button" className="icon-btn" disabled={busy}
                         aria-label={`Annuler la réception : ${item.label}`} onClick={() => void send('PATCH', { received: false })}>
-                        <Undo2 size={16} aria-hidden="true" />
+                        <Undo2 size={20} aria-hidden="true" />
                     </button>
                 )}
-                <button type="button" className={`btn btn-secondary ${taskStyles.iconBtn}`} disabled={busy} aria-label={`Retirer la pièce ${item.label}`}
+                <button type="button" className="icon-btn" disabled={busy} aria-label={`Retirer la pièce ${item.label}`}
                     onClick={() => { if (window.confirm(`Retirer la pièce « ${item.label} » ?`)) void send('DELETE'); }}>
-                    <Trash2 size={16} aria-hidden="true" />
+                    <Trash2 size={20} aria-hidden="true" />
                 </button>
             </div>
         </li>

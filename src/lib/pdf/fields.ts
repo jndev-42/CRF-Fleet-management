@@ -1,7 +1,7 @@
 /**
  * Création des champs de signature AVANT le premier scellement.
  *
- * ⚠️ POURQUOI EN AMONT. La signature de certification (DocMDP P=2) n'autorise
+ * ATTENTION : POURQUOI EN AMONT. La signature de certification (DocMDP P=2) n'autorise
  * après elle que le remplissage de champs PRÉEXISTANTS. Créer un champ à chaque
  * passe — ce que fait `@signpdf/placeholder-plain` — modifie l'`/AcroForm` et les
  * annotations de la page : Acrobat invalide alors les signatures antérieures, en
@@ -10,7 +10,7 @@
  * Les trois champs sont donc posés d'un coup sur le document non signé. Chaque
  * scellement se contente ensuite d'en remplir un.
  *
- * ⚠️ `useObjectStreams: false` EST OBLIGATOIRE, comme partout dans cette chaîne :
+ * ATTENTION : `useObjectStreams: false` EST OBLIGATOIRE, comme partout dans cette chaîne :
  * la pose d'emplacement travaille sur une table xref classique, absente d'un PDF
  * à flux de références croisées.
  */

@@ -1,11 +1,13 @@
 'use client';
 
 import { useState } from 'react';
+import { Hourglass, KeyRound, TriangleAlert } from 'lucide-react';
 import ChecklistItems from '@/components/vehicle/ChecklistItems';
 import UserCombobox from '@/components/ui/UserCombobox';
 import DataCorrectionFields from '@/components/vehicle/DataCorrectionFields';
 import { useQrDrivers } from './useQrDrivers';
 import type { QRVehicle } from './types';
+import styles from '../qr.module.css';
 import { missionTypesForVehicle, missionTypeLabel } from '@/lib/mission-types';
 import { DEFAULT_MIN_FUEL_RETURN_PERCENT, fuelThresholdLabel } from '@/lib/maintenanceUtils';
 import { submitWithMileageDecreaseConfirm } from '@/components/vehicle/submitWithMileageDecreaseConfirm';
@@ -97,13 +99,11 @@ export default function CheckOutForm({
     const cleanlinesses = ['Propre', 'Correct', 'Sale'];
 
     return (
-        <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+        <form onSubmit={handleSubmit} className={styles.form}>
             {error && (
-                <div style={{
-                    background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.4)',
-                    borderRadius: 8, padding: '10px 14px', color: 'var(--error-text)', fontSize: 14
-                }}>
-                    {error}
+                <div className="alerte danger" role="alert">
+                    <TriangleAlert size={18} aria-hidden="true" />
+                    <div>{error}</div>
                 </div>
             )}
 
@@ -126,7 +126,7 @@ export default function CheckOutForm({
             )}
 
             <div>
-                <label style={{ display: 'block', fontSize: 13, fontWeight: 600, marginBottom: 6, color: 'var(--text-secondary)' }}>
+                <label className="form-label">
                     2ème conducteur (optionnel)
                 </label>
                 <UserCombobox
@@ -139,12 +139,12 @@ export default function CheckOutForm({
             </div>
 
             <div>
-                <label htmlFor="qr-checkout-mission-type" style={{ display: 'block', fontSize: 13, fontWeight: 600, marginBottom: 6, color: 'var(--text-secondary)' }}>
+                <label className="form-label" htmlFor="qr-checkout-mission-type">
                     Type de mission *
                 </label>
                 <select
                     id="qr-checkout-mission-type"
-                    className="form-input"
+                    className="form-select"
                     value={form.missionType}
                     onChange={e => setForm(f => ({ ...f, missionType: e.target.value }))}
                     required
@@ -154,7 +154,7 @@ export default function CheckOutForm({
             </div>
 
             <div>
-                <label style={{ display: 'block', fontSize: 13, fontWeight: 600, marginBottom: 6, color: 'var(--text-secondary)' }}>
+                <label className="form-label">
                     Nom de la mission
                 </label>
                 <input
@@ -167,7 +167,7 @@ export default function CheckOutForm({
             </div>
 
             <div>
-                <label htmlFor="qr-mission-lead" style={{ display: 'block', fontSize: 13, fontWeight: 600, marginBottom: 6, color: 'var(--text-secondary)' }}>
+                <label className="form-label" htmlFor="qr-mission-lead">
                     Responsable de la mission
                 </label>
                 <input
@@ -182,11 +182,11 @@ export default function CheckOutForm({
             </div>
 
             <div>
-                <label style={{ display: 'block', fontSize: 13, fontWeight: 600, marginBottom: 6, color: 'var(--text-secondary)' }}>
+                <label className="form-label">
                     État du véhicule *
                 </label>
                 <select
-                    className="form-input"
+                    className="form-select"
                     value={form.conditionOut}
                     onChange={e => setForm(f => ({ ...f, conditionOut: e.target.value }))}
                     required
@@ -196,11 +196,11 @@ export default function CheckOutForm({
             </div>
 
             <div>
-                <label style={{ display: 'block', fontSize: 13, fontWeight: 600, marginBottom: 6, color: 'var(--text-secondary)' }}>
+                <label className="form-label">
                     Propreté
                 </label>
                 <select
-                    className="form-input"
+                    className="form-select"
                     value={form.cleanlinessOut}
                     onChange={e => setForm(f => ({ ...f, cleanlinessOut: e.target.value }))}
                 >
@@ -217,15 +217,14 @@ export default function CheckOutForm({
             />
 
             <div>
-                <label style={{ display: 'block', fontSize: 13, fontWeight: 600, marginBottom: 6, color: 'var(--text-secondary)' }}>
+                <label className="form-label">
                     Commentaires
                 </label>
                 <textarea
-                    className="form-input"
+                    className="form-textarea"
                     placeholder="Remarques optionnelles..."
                     value={form.commentsOut}
                     onChange={e => setForm(f => ({ ...f, commentsOut: e.target.value }))}
-                    style={{ minHeight: 72, resize: 'vertical' }}
                 />
             </div>
 
@@ -233,9 +232,9 @@ export default function CheckOutForm({
                 type="submit"
                 className="btn btn-primary btn-lg"
                 disabled={submitting}
-                style={{ marginTop: 4 }}
             >
-                {submitting ? '⏳ Prise en cours...' : '🚗 Confirmer l\'emprunt'}
+                {submitting ? <Hourglass size={18} aria-hidden="true" /> : <KeyRound size={18} aria-hidden="true" />}
+                {submitting ? 'Prise en cours...' : 'Confirmer l\'emprunt'}
             </button>
         </form>
     );

@@ -1,5 +1,37 @@
 # Changelog
 
+## [5.84.0] — 31 décembre 2026
+
+### Modifié
+
+- Martine adopte la charte graphique de la Croix-Rouge française : logo officiel, polices et couleurs de la charte, titres surlignés. Tous les écrans sont refaits, sur ordinateur comme sur téléphone, en mode clair et en mode sombre.
+- Les emojis disparaissent des écrans, des notifications et des mails. Des icônes dessinées dans le même style les remplacent, et chaque statut s'affiche avec une icône et un mot.
+- Page « Véhicules » : les compteurs (Tous, Disponibles, En mission, Maintenance) servent maintenant de filtres. Cliquez sur l'un d'eux pour n'afficher que ces véhicules.
+- Fiche véhicule : l'action principale (prendre ou rendre le véhicule) et la déclaration d'incident restent visibles. L'historique des incidents, la maintenance, la modification, la checklist et la suppression sont regroupés dans « Plus d'actions ».
+- Planning des véhicules : les couleurs changent, chaque barre porte une icône, et les réservations en attente se distinguent des réservations validées.
+- Les thèmes de saison (Vendanges, Halloween, Noël) sont conservés et redessinés : ils changent le fond, la couleur des titres, la guirlande et le décor des marges, sans toucher aux boutons ni aux statuts.
+- Le QR code d'un véhicule porte le logo officiel au-dessus du code, et non plus au centre. Ceux des UL, des stocks et des uniformes le gardent au centre. Les QR codes déjà imprimés restent valables.
+- Inventaire : un article sous son seuil affiche la mention « Stock faible », aussi sur la page ouverte par QR code.
+- Page « Aide » : les contacts sont affichés en premier.
+- Jauges de carburant et de batterie en couleurs : vert à partir de la moitié, orange entre le quart et la moitié, rouge en dessous.
+- Le bouton pour signaler un incident est rouge partout.
+- Véhicules : les compteurs et l'icône de chaque carte prennent la couleur du statut (vert disponible, violet en mission, rouge en maintenance).
+- Fiche véhicule : la carte d'une échéance (entretien, désinfection) est verte, orange si elle approche, rouge si elle est dépassée.
+- Inventaire : la quantité s'affiche en vert, en orange quand le stock est faible, en rouge quand il est épuisé.
+- Statistiques : les graphiques sont en couleurs.
+- Martine a sa propre icône : une fiche marquée d'un « M » sur fond rouge Croix-Rouge, dans l'onglet du navigateur, sur l'écran d'accueil du téléphone et dans les notifications. Si l'appli est déjà installée sur votre téléphone, l'ancienne icône peut rester affichée jusqu'à une réinstallation.
+
+### Corrigé
+
+- Sur téléphone, les boutons flottants ne recouvrent plus « Déconnexion » dans le menu.
+- Sur téléphone, le haut des fenêtres (prendre ou rendre un véhicule, réserver…) reste toujours accessible. Le titre et le bouton « Fermer » restent visibles quand vous faites défiler.
+- Sur téléphone, la fenêtre de réservation et les filtres des statistiques ne dépassent plus de l'écran.
+- Le titre « Statistiques » ne perd plus sa dernière lettre à la ligne sur l'onglet « Frais ».
+- Les montants, les consommations et les tailles de photos s'affichent avec une virgule (584,56 €). Les dates des papiers, des missions et de l'inventaire s'affichent dans l'ordre jour/mois/année.
+- Notes de frais : les adresses mail ne sont plus coupées au milieu d'un mot, et les boutons d'action restent visibles sur tablette.
+- Sur les petits téléphones, le nom de l'UL s'affiche en entier en haut de l'écran.
+- Guide de bienvenue : « Passer » ne recouvre plus les points de progression.
+
 ## [5.83.0] — 31 décembre 2026
 
 ### ✨ Ajouté

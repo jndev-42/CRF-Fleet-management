@@ -3,6 +3,8 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { Check, ChevronDown } from 'lucide-react';
 import { TASK_STATUSES, TASK_STATUS_LABELS, type TaskStatus } from '@/lib/fleetTracking/tasks';
+import TaskStatusIcon from './TaskStatusIcon';
+import { TASK_STATUS_LOOK } from './statusTones';
 import styles from './tasks.module.css';
 
 interface Props {
@@ -70,7 +72,7 @@ export default function TaskStatusPill({ status, taskTitle, onChange, disabled =
             <button
                 ref={pillRef}
                 type="button"
-                className={`${styles.statusPill} ${styles[`state_${status}`]}`}
+                className={`status-badge ${TASK_STATUS_LOOK[status].tone} ${styles.statusPill}`}
                 aria-haspopup="menu"
                 aria-expanded={open}
                 aria-label={`État : ${TASK_STATUS_LABELS[status]}. Déplacer la tâche`}
@@ -83,9 +85,9 @@ export default function TaskStatusPill({ status, taskTitle, onChange, disabled =
                     }
                 }}
             >
-                <span className={styles.dot} aria-hidden="true" />
+                <TaskStatusIcon status={status} />
                 {TASK_STATUS_LABELS[status]}
-                <ChevronDown size={14} aria-hidden="true" />
+                <ChevronDown size={16} aria-hidden="true" />
             </button>
             {open && (
                 <>
@@ -103,7 +105,7 @@ export default function TaskStatusPill({ status, taskTitle, onChange, disabled =
                                 className={`${styles.menuItem} ${styles[`state_${s}`]}`}
                                 onClick={() => choose(s)}
                             >
-                                <span className={styles.dot} aria-hidden="true" />
+                                <TaskStatusIcon status={s} />
                                 {TASK_STATUS_LABELS[s]}
                                 {s === status && <Check size={16} aria-hidden="true" className={styles.menuCheck} />}
                             </button>

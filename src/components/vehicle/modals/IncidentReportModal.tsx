@@ -1,10 +1,12 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import { Car, Cctv, CircleX, ClipboardList, FileText, Siren, X, type LucideIcon } from 'lucide-react';
 import IncidentGuidelines from '@/components/vehicle/IncidentGuidelines';
 import VehicleInteractiveSVG from '@/components/vehicle/VehicleInteractiveSVG';
 import PhotoPicker from '@/components/ui/PhotoPicker';
 import { uploadMediaSafely } from '@/lib/imageCompression';
+import styles from './modals.module.css';
 import { useEscapeKey } from '@/lib/hooks/useEscapeKey';
 
 interface IncidentReportModalProps {
@@ -252,29 +254,38 @@ export default function IncidentReportModal({
         }
     }
 
-    const titles: Record<Step, string> = {
-        GUIDELINES_PROMPT: '🚨 Déclarer un incident',
-        GUIDELINES_VIEW: '📋 Consignes incident',
-        TYPE_SELECTION: '🚨 Type d\'incident',
-        FORM_FLASH: '📸 Flash Radar',
-        FORM_ACCIDENT: '🚗 Accident / Incident',
-        SUMMARY: '📝 Récapitulatif',
+    const titles: Record<Step, { icon: LucideIcon; text: string }> = {
+        GUIDELINES_PROMPT: { icon: Siren, text: 'Déclarer un incident' },
+        GUIDELINES_VIEW: { icon: ClipboardList, text: 'Consignes incident' },
+        TYPE_SELECTION: { icon: Siren, text: 'Type d\'incident' },
+        FORM_FLASH: { icon: Cctv, text: 'Flash Radar' },
+        FORM_ACCIDENT: { icon: Car, text: 'Accident / Incident' },
+        SUMMARY: { icon: FileText, text: 'Récapitulatif' },
     };
+    const { icon: TitleIcon, text: titleText } = titles[step];
 
     return (
         <div className="modal-overlay" onClick={onClose} style={{ zIndex: 10001 }}>
             <div className="modal" role="dialog" aria-modal="true" style={{ maxWidth: step.startsWith('FORM') || step === 'SUMMARY' ? '800px' : '500px' }} onClick={e => e.stopPropagation()}>
                 <div className="modal-header">
-                    <h2 className="modal-title">{titles[step]}</h2>
-                    <button className="modal-close" onClick={onClose}>✕</button>
+                    <h2 className="modal-title">
+                        <TitleIcon size={18} aria-hidden="true" />
+                        {titleText}
+                    </h2>
+                    <button className="modal-close" onClick={onClose} aria-label="Fermer la modale"><X size={20} aria-hidden="true" /></button>
                 </div>
 
-                <div className="modal-body">
-                    {error && <div className="error-banner">{error}</div>}
+                <div className={`modal-body ${styles.corps}`}>
+                    {error && (
+                        <div role="alert" className={`alerte danger ${styles.message}`}>
+                            <CircleX size={18} aria-hidden="true" />
+                            <span>{error}</span>
+                        </div>
+                    )}
 
                     {step === 'GUIDELINES_PROMPT' && (
-                        <div className="step-prompt">
-                            <p style={{ marginBottom: 12 }}>
+                        <div>
+                            <p className={styles.texte}>
                                 Vous allez déclarer un incident sur le véhicule <strong>{vehicle.name}</strong>.
                             </p>
                             <p>Souhaitez-vous consulter les consignes à suivre en cas d&apos;incident ?</p>
@@ -284,26 +295,26 @@ export default function IncidentReportModal({
                     {step === 'GUIDELINES_VIEW' && <IncidentGuidelines />}
 
                     {step === 'TYPE_SELECTION' && (
-                        <div className="type-grid">
-                            <button className="type-card" onClick={() => handleTypeSelect('ACCIDENT')}>
-                                <span className="type-icon">🚗</span>
-                                <div className="type-info">
-                                    <div className="type-title">Accident / Incident de circulation</div>
-                                    <div className="type-desc">Collision, accrochage, bris de glace...</div>
+                        <div className={styles.typeGrille}>
+                            <button className={styles.typeCarte} onClick={() => handleTypeSelect('ACCIDENT')}>
+                                <Car size={32} aria-hidden="true" />
+                                <div>
+                                    <div className={styles.typeTitre}>Accident / Incident de circulation</div>
+                                    <div className={styles.texteSourd}>Collision, accrochage, bris de glace...</div>
                                 </div>
                             </button>
-                            <button className="type-card" onClick={() => handleTypeSelect('FLASH')}>
-                                <span className="type-icon">📸</span>
-                                <div className="type-info">
-                                    <div className="type-title">Flash radar / Infraction</div>
-                                    <div className="type-desc">Excès de vitesse, feu rouge...</div>
+                            <button className={styles.typeCarte} onClick={() => handleTypeSelect('FLASH')}>
+                                <Cctv size={32} aria-hidden="true" />
+                                <div>
+                                    <div className={styles.typeTitre}>Flash radar / Infraction</div>
+                                    <div className={styles.texteSourd}>Excès de vitesse, feu rouge...</div>
                                 </div>
                             </button>
                         </div>
                     )}
 
                     {step === 'FORM_FLASH' && (
-                        <div className="form-container">
+                        <div>
                             <div className="form-row">
                                 <div className="form-group">
                                     <label className="form-label">Date et Heure</label>
@@ -319,8 +330,8 @@ export default function IncidentReportModal({
                                     <label className="form-label">N° Fiche Inter</label>
                                     <input type="text" className="form-input" value={flashDetails.ficheInter} onChange={e => setFlashDetails({ ...flashDetails, ficheInter: e.target.value })} />
                                 </div>
-                                <div className="form-group" style={{ display: 'flex', alignItems: 'center', height: '100%', paddingTop: 25 }}>
-                                    <label className="checkbox-label">
+                                <div className={`form-group ${styles.caseAlignee}`}>
+                                    <label className={styles.case}>
                                         <input type="checkbox" checked={flashDetails.horsSamu} onChange={e => setFlashDetails({ ...flashDetails, horsSamu: e.target.checked })} />
                                         <span>Hors départ Samu/BSPP</span>
                                     </label>
@@ -330,7 +341,7 @@ export default function IncidentReportModal({
                     )}
 
                     {step === 'FORM_ACCIDENT' && (
-                        <div className="form-container scrollable" style={{ maxHeight: '60vh', overflowY: 'auto', paddingRight: 10 }}>
+                        <div>
                             <div className="form-row">
                                 <div className="form-group">
                                     <label className="form-label">Date et Heure</label>
@@ -346,14 +357,15 @@ export default function IncidentReportModal({
                                     <label className="form-label">N° Fiche Inter</label>
                                     <input type="text" className="form-input" value={flashDetails.ficheInter} onChange={e => setFlashDetails({ ...flashDetails, ficheInter: e.target.value })} />
                                 </div>
-                                <div className="form-group" style={{ display: 'flex', alignItems: 'center', height: '100%', paddingTop: 25 }}>
-                                    <label className="checkbox-label">
+                                <div className={`form-group ${styles.caseAlignee}`}>
+                                    <label className={styles.case}>
                                         <input type="checkbox" checked={flashDetails.horsSamu} onChange={e => setFlashDetails({ ...flashDetails, horsSamu: e.target.checked })} />
                                         <span>Hors départ Samu/BSPP</span>
                                     </label>
                                 </div>
                             </div>
-                            <div className="svg-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 20, marginBottom: 20 }}>
+                            <h3 className={styles.sectionTitre}>Zones de choc</h3>
+                            <div className={styles.schemas}>
                                 <VehicleInteractiveSVG
                                     title="Véhicule CRF"
                                     selectedZones={accidentDetails.crfZones}
@@ -374,33 +386,33 @@ export default function IncidentReportModal({
                                 )}
                             </div>
 
-                            <div className="section-title-sm">Dégâts matériels</div>
-                            <div className="checkbox-grid">
-                                <label className="checkbox-label"><input type="checkbox" checked={damages.crf} onChange={e => setDamages({ ...damages, crf: e.target.checked })} /> <span>Véhicule CRF</span></label>
-                                <label className="checkbox-label"><input type="checkbox" checked={damages.thirdParty} onChange={e => setDamages({ ...damages, thirdParty: e.target.checked })} /> <span>Véhicule Tiers</span></label>
-                                <label className="checkbox-label"><input type="checkbox" checked={damages.urban} onChange={e => setDamages({ ...damages, urban: e.target.checked })} /> <span>Mobilier urbain</span></label>
-                                <label className="checkbox-label"><input type="checkbox" checked={damages.person} onChange={e => setDamages({ ...damages, person: e.target.checked })} /> <span>Personne</span></label>
+                            <h3 className={styles.sectionTitre}>Dégâts matériels</h3>
+                            <div className={styles.cases}>
+                                <label className={styles.case}><input type="checkbox" checked={damages.crf} onChange={e => setDamages({ ...damages, crf: e.target.checked })} /> <span>Véhicule CRF</span></label>
+                                <label className={styles.case}><input type="checkbox" checked={damages.thirdParty} onChange={e => setDamages({ ...damages, thirdParty: e.target.checked })} /> <span>Véhicule Tiers</span></label>
+                                <label className={styles.case}><input type="checkbox" checked={damages.urban} onChange={e => setDamages({ ...damages, urban: e.target.checked })} /> <span>Mobilier urbain</span></label>
+                                <label className={styles.case}><input type="checkbox" checked={damages.person} onChange={e => setDamages({ ...damages, person: e.target.checked })} /> <span>Personne</span></label>
                             </div>
 
-                            <div className="section-title-sm">Victimes</div>
-                            <div className="checkbox-grid">
-                                <label className="checkbox-label"><input type="checkbox" checked={victims.crf} onChange={e => setVictims({ ...victims, crf: e.target.checked })} /> <span>Victime CRF</span></label>
-                                <label className="checkbox-label"><input type="checkbox" checked={victims.thirdParty} onChange={e => setVictims({ ...victims, thirdParty: e.target.checked })} /> <span>Victime Tiers</span></label>
+                            <h3 className={styles.sectionTitre}>Victimes</h3>
+                            <div className={styles.cases}>
+                                <label className={styles.case}><input type="checkbox" checked={victims.crf} onChange={e => setVictims({ ...victims, crf: e.target.checked })} /> <span>Victime CRF</span></label>
+                                <label className={styles.case}><input type="checkbox" checked={victims.thirdParty} onChange={e => setVictims({ ...victims, thirdParty: e.target.checked })} /> <span>Victime Tiers</span></label>
                                 {(victims.crf || victims.thirdParty) && (
-                                    <label className="checkbox-label" style={{ color: 'var(--status-maintenance)' }}><input type="checkbox" checked={victims.severity} onChange={e => setVictims({ ...victims, severity: e.target.checked })} /> <span>Urgence absolue / Grave</span></label>
+                                    <label className={styles.case} style={{ color: 'var(--danger-texte)' }}><input type="checkbox" checked={victims.severity} onChange={e => setVictims({ ...victims, severity: e.target.checked })} /> <span>Urgence absolue / Grave</span></label>
                                 )}
                             </div>
 
-                            <div className="section-title-sm">Actions et Contexte</div>
-                            <div className="checkbox-grid">
-                                <label className="checkbox-label"><input type="checkbox" checked={actions.emergencyCalled} onChange={e => setActions({ ...actions, emergencyCalled: e.target.checked })} /> <span>Appel 15/18/17</span></label>
-                                <label className="checkbox-label"><input type="checkbox" checked={actions.onyxContacted} onChange={e => setActions({ ...actions, onyxContacted: e.target.checked })} /> <span>Contact Onyx</span></label>
-                                <label className="checkbox-label"><input type="checkbox" checked={actions.reportMade} onChange={e => setActions({ ...actions, reportMade: e.target.checked })} /> <span>Constat effectué</span></label>
+                            <h3 className={styles.sectionTitre}>Actions et Contexte</h3>
+                            <div className={styles.cases}>
+                                <label className={styles.case}><input type="checkbox" checked={actions.emergencyCalled} onChange={e => setActions({ ...actions, emergencyCalled: e.target.checked })} /> <span>Appel 15/18/17</span></label>
+                                <label className={styles.case}><input type="checkbox" checked={actions.onyxContacted} onChange={e => setActions({ ...actions, onyxContacted: e.target.checked })} /> <span>Contact Onyx</span></label>
+                                <label className={styles.case}><input type="checkbox" checked={actions.reportMade} onChange={e => setActions({ ...actions, reportMade: e.target.checked })} /> <span>Constat effectué</span></label>
                             </div>
 
-                            <div className="form-row" style={{ marginTop: 10 }}>
+                            <div className="form-row">
                                 <div className="form-group">
-                                    <label className="checkbox-label"><input type="checkbox" checked={context.vehicleStopped} onChange={e => setContext({ ...context, vehicleStopped: e.target.checked })} /> <span>Véhicule arrêté / Stationné</span></label>
+                                    <label className={styles.case}><input type="checkbox" checked={context.vehicleStopped} onChange={e => setContext({ ...context, vehicleStopped: e.target.checked })} /> <span>Véhicule arrêté / Stationné</span></label>
                                 </div>
                                 {!context.vehicleStopped && (
                                     <div className="form-group">
@@ -422,62 +434,79 @@ export default function IncidentReportModal({
                                 <textarea className="form-textarea" value={commonData.retrospection} onChange={e => setCommonData({ ...commonData, retrospection: e.target.value })} placeholder="Comment auriez-vous pu éviter cet incident ?" />
                             </div>
 
-                            <PhotoPicker label="📸 Photos des dégâts" photos={photosDamages} onPhotosChange={setPhotosDamages} maxSizeMB={15} maxTotalSizeMB={150} />
-                            {actions.reportMade && <PhotoPicker label="📝 Photo du constat" photos={photosReport} onPhotosChange={setPhotosReport} maxSizeMB={15} maxTotalSizeMB={150} />}
+                            <h3 className={styles.sectionTitre}>Photos</h3>
+                            <div className={styles.photosGroupe}>
+                                <PhotoPicker
+                                    className={`${styles.photos} ${photosDamages.length > 0 ? styles.photosFaites : ''}`}
+                                    label="Photos des dégâts"
+                                    photos={photosDamages}
+                                    onPhotosChange={setPhotosDamages}
+                                    maxSizeMB={15}
+                                    maxTotalSizeMB={150}
+                                />
+                                {actions.reportMade && (
+                                    <PhotoPicker
+                                        className={`${styles.photos} ${photosReport.length > 0 ? styles.photosFaites : ''}`}
+                                        label="Photo du constat"
+                                        photos={photosReport}
+                                        onPhotosChange={setPhotosReport}
+                                        maxSizeMB={15}
+                                        maxTotalSizeMB={150}
+                                    />
+                                )}
+                            </div>
                         </div>
                     )}
 
                     {step === 'SUMMARY' && (
-                        <div className="summary-view scrollable" style={{ maxHeight: '60vh', overflowY: 'auto' }}>
-                            <div className="summary-section" style={{ background: 'var(--bg-secondary)', padding: 15, borderRadius: 8 }}>
-                                <div className="summary-row"><strong>Type :</strong> {selectedType === 'FLASH' ? '📸 Flash radar' : '🚗 Accident / Incident de circulation'}</div>
-                                <div className="summary-row"><strong>Date :</strong> {commonData.occurredAt.replace('T', ' ')}</div>
-                                <div className="summary-row"><strong>Lieu :</strong> {commonData.location}</div>
+                        <div>
+                            <dl className={styles.faits}>
+                                <div><dt>Type</dt><dd>{selectedType === 'FLASH' ? 'Flash radar' : 'Accident / Incident de circulation'}</dd></div>
+                                <div><dt>Date</dt><dd>{commonData.occurredAt.replace('T', ' ')}</dd></div>
+                                <div><dt>Lieu</dt><dd>{commonData.location}</dd></div>
                                 {(selectedType === 'FLASH' || flashDetails.ficheInter) && (
                                     <>
-                                        <div className="summary-row"><strong>N° Fiche Inter :</strong> {flashDetails.ficheInter || '—'}</div>
-                                        <div className="summary-row"><strong>Hors Samu/BSPP :</strong> {flashDetails.horsSamu ? 'Oui' : 'Non'}</div>
+                                        <div><dt>N° Fiche Inter</dt><dd>{flashDetails.ficheInter || '—'}</dd></div>
+                                        <div><dt>Hors Samu/BSPP</dt><dd>{flashDetails.horsSamu ? 'Oui' : 'Non'}</dd></div>
                                     </>
                                 )}
-                            </div>
+                            </dl>
 
                             {selectedType === 'ACCIDENT' && (
-                                <div className="summary-section" style={{ marginTop: 15, background: 'var(--bg-secondary)', padding: 15, borderRadius: 8 }}>
-                                    <div className="summary-row"><strong>Zones CRF :</strong> {accidentDetails.crfZones.join(', ') || 'Aucune'}</div>
+                                <dl className={styles.faits}>
+                                    <div><dt>Zones CRF</dt><dd>{accidentDetails.crfZones.join(', ') || 'Aucune'}</dd></div>
                                     {damages.thirdParty && (
-                                        <div className="summary-row"><strong>Zones Tiers :</strong> {accidentDetails.thirdPartyZones.join(', ') || 'Aucune'}</div>
+                                        <div><dt>Zones Tiers</dt><dd>{accidentDetails.thirdPartyZones.join(', ') || 'Aucune'}</dd></div>
                                     )}
-                                    <div className="summary-row"><strong>Dégâts :</strong> {[
+                                    <div><dt>Dégâts</dt><dd>{[
                                         damages.crf && 'CRF',
                                         damages.thirdParty && 'Tiers',
                                         damages.urban && 'Urbain',
                                         damages.person && 'Personne'
-                                    ].filter(Boolean).join(', ') || 'Aucun'}</div>
-                                    <div className="summary-row"><strong>Victimes :</strong> {victims.crf || victims.thirdParty ? (
+                                    ].filter(Boolean).join(', ') || 'Aucun'}</dd></div>
+                                    <div><dt>Victimes</dt><dd>{victims.crf || victims.thirdParty ? (
                                         `${[victims.crf && 'CRF', victims.thirdParty && 'Tiers'].filter(Boolean).join(', ')} ${victims.severity ? '(Grave)' : '(Léger)'}`
-                                    ) : 'Aucune'}</div>
-                                    <div className="summary-row"><strong>Actions :</strong> {[
+                                    ) : 'Aucune'}</dd></div>
+                                    <div><dt>Actions</dt><dd>{[
                                         actions.emergencyCalled && 'Appel 15/18/17',
                                         actions.onyxContacted && 'Contact Onyx',
                                         actions.reportMade && 'Constat effectué'
-                                    ].filter(Boolean).join(', ') || 'Aucune'}</div>
-                                    <div className="summary-row"><strong>Contexte :</strong> {context.vehicleStopped ? 'À l\'arrêt' : `En mouvement (${context.motion === 'forward' ? 'AV' : 'AR'})`}</div>
-                                </div>
+                                    ].filter(Boolean).join(', ') || 'Aucune'}</dd></div>
+                                    <div><dt>Contexte</dt><dd>{context.vehicleStopped ? 'À l\'arrêt' : `En mouvement (${context.motion === 'forward' ? 'AV' : 'AR'})`}</dd></div>
+                                </dl>
                             )}
 
-                            <div className="summary-section" style={{ marginTop: 15 }}>
-                                <div className="summary-row"><strong>Description :</strong></div>
-                                <div style={{ fontSize: 13, background: 'var(--bg-card)', padding: 10, borderRadius: 4, border: '1px solid var(--border-primary)' }}>{commonData.description || 'N/A'}</div>
+                            <h3 className={styles.sectionTitre}>Description</h3>
+                            <div className={`${styles.recapTexte} ${styles.message}`}>{commonData.description || 'N/A'}</div>
 
-                                {commonData.retrospection && (
-                                    <>
-                                        <div className="summary-row" style={{ marginTop: 10 }}><strong>Rétrospection :</strong></div>
-                                        <div style={{ fontSize: 13, background: 'var(--bg-card)', padding: 10, borderRadius: 4, border: '1px solid var(--border-primary)' }}>{commonData.retrospection}</div>
-                                    </>
-                                )}
-                            </div>
+                            {commonData.retrospection && (
+                                <>
+                                    <h3 className={styles.sectionTitre}>Rétrospection</h3>
+                                    <div className={`${styles.recapTexte} ${styles.message}`}>{commonData.retrospection}</div>
+                                </>
+                            )}
 
-                            <p style={{ fontStyle: 'italic', fontSize: 12, color: 'var(--text-secondary)', marginTop: 20 }}>Veuillez vérifier les informations avant de valider. Un rapport PDF sera généré et téléchargé automatiquement.</p>
+                            <p className={styles.texteSourd}>Veuillez vérifier les informations avant de valider. Un rapport PDF sera généré et téléchargé automatiquement.</p>
                         </div>
                     )}
                 </div>
@@ -487,14 +516,14 @@ export default function IncidentReportModal({
                         <>
                             <button className="btn btn-secondary" onClick={onClose}>Annuler</button>
                             <button className="btn btn-secondary" onClick={() => setStep('GUIDELINES_VIEW')}>Oui, voir les consignes</button>
-                            <button className="btn btn-primary" style={{ background: 'var(--status-maintenance)' }} onClick={handleStartDeclaration} disabled={loading}>{loading ? '...' : 'Non, déclarer directement'}</button>
+                            <button className="btn btn-primary" onClick={handleStartDeclaration} disabled={loading}>{loading ? '...' : 'Non, déclarer directement'}</button>
                         </>
                     )}
                     {step === 'GUIDELINES_VIEW' && (
                         <>
                             <button className="btn btn-secondary" onClick={() => setStep('GUIDELINES_PROMPT')}>Retour</button>
                             <button className="btn btn-secondary" onClick={onClose}>Annuler</button>
-                            <button className="btn btn-primary" style={{ background: 'var(--status-maintenance)' }} onClick={handleStartDeclaration} disabled={loading}>{loading ? '...' : '🚨 Déclarer l\'incident'}</button>
+                            <button className="btn btn-primary" onClick={handleStartDeclaration} disabled={loading}>{loading ? '...' : <><Siren size={16} aria-hidden="true" />Déclarer l&apos;incident</>}</button>
                         </>
                     )}
                     {step === 'TYPE_SELECTION' && (
@@ -512,25 +541,11 @@ export default function IncidentReportModal({
                     {step === 'SUMMARY' && (
                         <>
                             <button className="btn btn-secondary" onClick={() => setStep(selectedType === 'FLASH' ? 'FORM_FLASH' : 'FORM_ACCIDENT')}>Modifier</button>
-                            <button className="btn btn-success" onClick={() => saveForm(true)} disabled={submitting}>{submitting ? '...' : 'Valider et Générer PDF'}</button>
+                            <button className="btn btn-primary" onClick={() => saveForm(true)} disabled={submitting}>{submitting ? '...' : 'Valider et Générer PDF'}</button>
                         </>
                     )}
                 </div>
             </div>
-
-            <style jsx>{`
-                .error-banner { padding: 10px; background: rgba(239, 68, 68, 0.1); color: var(--error-text); border-radius: 4px; margin-bottom: 15px; font-size: 13px; }
-                .type-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
-                .type-card { display: flex; align-items: center; gap: 15px; padding: 20px; border: 1px solid var(--border-primary); border-radius: 8px; background: var(--bg-card); cursor: pointer; text-align: left; transition: all 0.2s; }
-                .type-card:hover { border-color: var(--status-inuse); background: var(--bg-secondary); }
-                .type-icon { font-size: 32px; }
-                .type-title { font-weight: 600; margin-bottom: 4px; }
-                .type-desc { font-size: 12px; color: var(--text-secondary); }
-                .section-title-sm { font-size: 12px; font-weight: 700; text-transform: uppercase; color: var(--text-secondary); margin: 20px 0 10px; border-bottom: 1px solid var(--border-primary); padding-bottom: 4px; }
-                .checkbox-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-                .checkbox-label { display: flex; align-items: center; gap: 8px; font-size: 14px; cursor: pointer; }
-                .summary-row { margin-bottom: 8px; font-size: 14px; }
-            `}</style>
         </div>
     );
 }

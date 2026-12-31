@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import Link from 'next/link';
+import { BookOpen, ClipboardList, Trash2 } from 'lucide-react';
 import { canManageVehicles } from '@/lib/roles';
 import PhotoViewer from '@/components/PhotoViewer';
 import TripItem from '@/components/vehicle/TripItem';
@@ -32,34 +33,33 @@ export default function TripHistoryList({
     return (
         <>
             <div className="section-header">
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%' }}>
-                    <h2 className="section-title" style={{ margin: 0 }}>Historique des sorties</h2>
-                    <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'flex-end', gap: 8 }}>
-                        {showLogbook && (
-                            <Link href={`/vehicles/${encodeURIComponent(vehicle.id)}/carnet`} className="btn btn-secondary" style={{ padding: '4px 10px', fontSize: 13 }}>
-                                📖 Carnet de bord
-                            </Link>
-                        )}
-                        {canManageVehicles(userRoles) && vehicle.trips.length > 0 && (
-                            <button
-                                className="btn btn-secondary"
-                                style={{ color: 'var(--status-maintenance)', borderColor: 'rgba(239, 68, 68, 0.3)', padding: '4px 10px', fontSize: 13 }}
-                                onClick={async () => {
-                                    if (window.confirm("Voulez-vous vraiment effacer TOUT l'historique de ce véhicule ? Cette action est irréversible.")) {
-                                        await onClearHistory();
-                                    }
-                                }}
-                            >
-                                🗑️ Vider
-                            </button>
-                        )}
-                    </div>
+                <h2 className="section-title">Historique des sorties</h2>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+                    {showLogbook && (
+                        <Link href={`/vehicles/${encodeURIComponent(vehicle.id)}/carnet`} className="btn btn-secondary btn-sm">
+                            <BookOpen size={16} aria-hidden="true" />
+                            Carnet de bord
+                        </Link>
+                    )}
+                    {canManageVehicles(userRoles) && vehicle.trips.length > 0 && (
+                        <button
+                            className="btn btn-danger btn-sm"
+                            onClick={async () => {
+                                if (window.confirm("Voulez-vous vraiment effacer TOUT l'historique de ce véhicule ? Cette action est irréversible.")) {
+                                    await onClearHistory();
+                                }
+                            }}
+                        >
+                            <Trash2 size={16} aria-hidden="true" />
+                            Vider
+                        </button>
+                    )}
                 </div>
             </div>
 
             {vehicle.trips.length === 0 ? (
                 <div className="empty-state">
-                    <div className="empty-state-icon">📋</div>
+                    <div className="empty-state-icon"><ClipboardList size={32} aria-hidden="true" /></div>
                     <div className="empty-state-title">Aucune sortie enregistrée</div>
                 </div>
             ) : (() => {

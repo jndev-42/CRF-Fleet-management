@@ -58,12 +58,11 @@ export default function FleetColumnPicker({ columns, onChange, isDtView }: Props
                 ref={buttonRef}
                 type="button"
                 className="btn btn-secondary"
-                style={{ fontSize: 13, padding: '6px 12px', display: 'inline-flex', alignItems: 'center', gap: 6 }}
                 aria-expanded={open}
                 aria-controls={panelId}
                 onClick={() => setOpen(o => !o)}
             >
-                <Columns3 size={15} aria-hidden="true" />
+                <Columns3 size={18} aria-hidden="true" />
                 Colonnes
             </button>
             {open && (
@@ -83,15 +82,16 @@ export default function FleetColumnPicker({ columns, onChange, isDtView }: Props
                         background: 'var(--bg-card)',
                         border: '1px solid var(--border-primary)',
                         borderRadius: 'var(--radius-md)',
-                        boxShadow: 'var(--shadow-lg)',
+                        boxShadow: 'var(--ombre)',
                     }}
                 >
                     {options.map(c => {
                         const locked = ALWAYS_VISIBLE_COLUMNS.includes(c);
                         return (
-                            <label key={c} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '4px 0', fontSize: 13, cursor: locked ? 'default' : 'pointer' }}>
+                            <label key={c} style={{ display: 'flex', alignItems: 'center', gap: 8, minHeight: 36, fontSize: 14, cursor: locked ? 'default' : 'pointer' }}>
                                 <input
                                     type="checkbox"
+                                    style={{ width: 18, height: 18, accentColor: 'var(--encre)' }}
                                     checked={locked || columns.includes(c)}
                                     disabled={locked}
                                     onChange={e => toggle(c, e.target.checked)}
@@ -103,7 +103,7 @@ export default function FleetColumnPicker({ columns, onChange, isDtView }: Props
                     <button
                         type="button"
                         className="btn btn-secondary"
-                        style={{ marginTop: 8, width: '100%', fontSize: 12, padding: '4px 8px' }}
+                        style={{ marginTop: 8, width: '100%' }}
                         onClick={() => onChange([...DEFAULT_FLEET_TABLE_COLUMNS])}
                     >
                         Réinitialiser

@@ -1,8 +1,9 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { X } from 'lucide-react';
 import { useEscapeKey } from '@/lib/hooks/useEscapeKey';
-import styles from './InventoryHistoryModal.module.css';
+import styles from './modals.module.css';
 
 interface InvStockLog {
     id: string;
@@ -38,11 +39,13 @@ export default function InventoryHistoryModal({ itemId, itemName, onClose }: Pro
     }, [itemId]);
 
     return (
-        <div className={`modal-overlay ${styles.overlay}`} onClick={onClose}>
-            <div className={`modal ${styles.modal}`} onClick={e => e.stopPropagation()}>
+        <div className="modal-overlay" onClick={onClose}>
+            <div className={`modal ${styles.wide}`} onClick={e => e.stopPropagation()}>
                 <div className="modal-header">
-                    <h2 className="modal-title">Historique : {itemName}</h2>
-                    <button className="modal-close" onClick={onClose}>&times;</button>
+                    <h2 className="modal-title">{`Historique : ${itemName}`}</h2>
+                    <button type="button" className="modal-close" onClick={onClose} aria-label="Fermer la fenêtre">
+                        <X size={20} aria-hidden="true" />
+                    </button>
                 </div>
                 <div className="modal-body">
                     {loading ? (
@@ -50,25 +53,25 @@ export default function InventoryHistoryModal({ itemId, itemName, onClose }: Pro
                     ) : logs.length === 0 ? (
                         <p>Aucun historique pour cet article.</p>
                     ) : (
-                        <div className={styles.tableWrapper}>
+                        <div className={`${styles.tableWrapper} ${styles.scroll}`}>
                             <table className={styles.table}>
-                                <thead className={styles.tableHead}>
-                                    <tr className={styles.headRow}>
-                                        <th className={styles.cell}>Date</th>
-                                        <th className={styles.cell}>Utilisateur</th>
-                                        <th className={styles.cell}>Action</th>
-                                        <th className={styles.cell}>Note</th>
+                                <thead>
+                                    <tr>
+                                        <th>Date</th>
+                                        <th>Utilisateur</th>
+                                        <th>Action</th>
+                                        <th>Note</th>
                                     </tr>
                                 </thead>
                                 <tbody>
                                     {logs.map(log => (
-                                        <tr key={log.id} className={styles.row}>
-                                            <td className={styles.cell}>{new Date(log.timestamp).toLocaleString()}</td>
-                                            <td className={styles.cell}>{log.userName}</td>
-                                            <td className={styles.changeCell} style={{ color: log.change > 0 ? 'green' : 'red' }}>
+                                        <tr key={log.id}>
+                                            <td>{new Date(log.timestamp).toLocaleString('fr-FR')}</td>
+                                            <td data-label="Utilisateur">{log.userName}</td>
+                                            <td data-label="Action" className={log.change > 0 ? styles.positive : styles.negative}>
                                                 {log.change > 0 ? `+${log.change}` : log.change}
                                             </td>
-                                            <td className={styles.noteCell}>{log.note || '—'}</td>
+                                            <td data-label="Note" className={styles.muted}>{log.note || '—'}</td>
                                         </tr>
                                     ))}
                                 </tbody>

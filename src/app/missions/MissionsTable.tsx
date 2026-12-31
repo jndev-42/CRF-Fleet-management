@@ -2,8 +2,10 @@
 
 import Link from 'next/link';
 import { AlertCircle } from 'lucide-react';
+import StatusBadge from '@/components/ui/StatusBadge';
 import { MISSION_TYPE_LABELS } from '@/lib/mission-supplies';
 import styles from './missions.module.css';
+import { formatIsoDayFr } from '@/lib/utils/date';
 
 export interface MissionReport {
     id: string;
@@ -34,10 +36,10 @@ const hasIncidents = (r: MissionReport) => r.had_acr || r.had_hemorrhage || r.ha
  *  jamais renseignés ensemble (invariant garanti côté API). */
 function AttachmentTag({ report }: { report: MissionReport }) {
     if (report.ul_name) {
-        return <span className={styles.attachmentTag}>{report.ul_name}</span>;
+        return <span className="vehicle-type-badge">{report.ul_name}</span>;
     }
     if (report.dt_code) {
-        return <span className={`${styles.attachmentTag} ${styles.attachmentTagDt}`}>{report.dt_code}</span>;
+        return <span className="status-badge attente">{report.dt_code}</span>;
     }
     return <>—</>;
 }
@@ -64,10 +66,10 @@ export default function MissionsTable({ reports }: MissionsTableProps) {
                 </thead>
                 <tbody>
                     {reports.map(r => (
-                        <tr key={r.id} className={styles.tableRow}>
-                            <td className={styles.dateCell}>{r.mission_date}</td>
-                            <td>
-                                <span className={`${styles.typeBadge} ${styles[`type${r.mission_type}`]}`}>
+                        <tr key={r.id}>
+                            <td className={styles.dateCell} data-label="Date">{formatIsoDayFr(r.mission_date)}</td>
+                            <td data-label="Type">
+                                <span className="vehicle-type-badge">
                                     {MISSION_TYPE_LABELS[r.mission_type] ?? r.mission_type}
                                 </span>
                             </td>
@@ -77,21 +79,21 @@ export default function MissionsTable({ reports }: MissionsTableProps) {
                                     <span className={styles.submitterName}>{r.submitter_name}</span>
                                 )}
                             </td>
-                            <td className={styles.locationCell}>{r.location}</td>
-                            <td className={styles.centerCol}>{r.victim_count > 0 ? r.victim_count : '—'}</td>
-                            <td className={styles.centerCol}>
+                            <td className={styles.locationCell} data-label="Lieu">{r.location}</td>
+                            <td className={`${styles.centerCol} ${styles.count}`} data-label="Interventions">{r.victim_count > 0 ? r.victim_count : '—'}</td>
+                            <td className={styles.centerCol} data-label="UL / DT">
                                 <AttachmentTag report={r} />
                             </td>
-                            <td className={styles.centerCol}>
+                            <td className={styles.centerCol} data-label="Incidents">
                                 {hasIncidents(r) ? (
-                                    <span className={styles.incidentBadge} title="Incidents signalés">
-                                        <AlertCircle size={15} />
-                                        {r.needs_followup && ' Suivi'}
-                                    </span>
+                                    <StatusBadge tone="danger" icon={AlertCircle} title="Incidents signalés">
+                                        <span className={styles.srOnly}>Incidents signalés</span>
+                                        {r.needs_followup && <span>Suivi</span>}
+                                    </StatusBadge>
                                 ) : '—'}
                             </td>
-                            <td>
-                                <Link href={`/missions/${r.id}`} prefetch={false} className="btn btn-secondary" style={{ fontSize: '0.8rem', padding: '0.25rem 0.6rem' }}>
+                            <td className={styles.actionCell}>
+                                <Link href={`/missions/${r.id}`} prefetch={false} className="btn btn-secondary btn-sm">
                                     Voir
                                 </Link>
                             </td>

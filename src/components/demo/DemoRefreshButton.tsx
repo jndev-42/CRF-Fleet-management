@@ -66,7 +66,7 @@ export default function DemoRefreshButton() {
             {outcome && (
                 <p
                     role={outcome.ok ? 'status' : 'alert'}
-                    style={{ fontSize: 13, margin: 0, maxWidth: 320, color: outcome.ok ? 'var(--text-secondary)' : 'var(--crf-red)' }}
+                    style={{ fontSize: 13, margin: 0, maxWidth: 320, color: outcome.ok ? 'var(--text-secondary)' : 'var(--danger-texte)' }}
                 >
                     {outcome.message}
                 </p>

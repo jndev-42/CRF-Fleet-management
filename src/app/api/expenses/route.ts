@@ -388,7 +388,7 @@ async function postHandler(request: Request) {
                 // D3 : à la soumission, les RESPO et le président de l'UL.
                 await sendPushNotification({
                     roles: ['RESPO', 'PRESIDENT'],
-                    headings: { fr: `📋 Note de frais à valider`, en: `📋 Expense report pending approval` },
+                    headings: { fr: 'Note de frais à valider', en: 'Expense report pending approval' },
                     contents: {
                         fr: `${requesterName} a soumis une note de frais (${total.toFixed(2)} €) à valider.`,
                         en: `${requesterName} submitted an expense report (${total.toFixed(2)} €) pending approval.`

@@ -113,8 +113,8 @@ export default function ReferentielChatPanel({ onClose }: ReferentielChatPanelPr
                 <header className={styles.header}>
                     <BookOpen size={18} aria-hidden="true" />
                     <h2 className={styles.title}>Référentiel secourisme</h2>
-                    <button type="button" onClick={onClose} aria-label="Fermer le chat" className={styles.closeButton}>
-                        <X size={18} />
+                    <button type="button" onClick={onClose} aria-label="Fermer le chat" className="icon-btn">
+                        <X size={20} aria-hidden="true" />
                     </button>
                 </header>
 
@@ -140,7 +140,7 @@ export default function ReferentielChatPanel({ onClose }: ReferentielChatPanelPr
                                         <span className={styles.resultTitle}>{result.title || `Page ${result.page}`}</span>
                                         <button
                                             type="button"
-                                            className={styles.openButton}
+                                            className="btn btn-secondary btn-sm"
                                             onClick={() => void openPage(result.page)}
                                             disabled={openingPage !== null}
                                         >
@@ -171,15 +171,15 @@ export default function ReferentielChatPanel({ onClose }: ReferentielChatPanelPr
                         aria-label="Votre question"
                         maxLength={200}
                         disabled={ready !== true}
-                        className={styles.input}
+                        className={`form-input ${styles.input}`}
                     />
                     <button
                         type="submit"
                         aria-label="Envoyer"
                         disabled={ready !== true || question.trim().length < MIN_QUESTION_LENGTH}
-                        className={styles.sendButton}
+                        className={`btn btn-primary ${styles.sendButton}`}
                     >
-                        <Send size={16} />
+                        <Send size={20} aria-hidden="true" />
                     </button>
                 </form>
                 <p className={styles.disclaimer}>{REFERENTIEL_DISCLAIMER}</p>

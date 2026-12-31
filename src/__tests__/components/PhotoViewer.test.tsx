@@ -70,8 +70,7 @@ describe('PhotoViewer', () => {
         fireEvent.click(screen.getByAltText('depart1.jpg'));
         expect(screen.getByAltText('Vue en plein écran')).toBeTruthy();
 
-        const closeButtons = screen.getAllByRole('button', { name: '✕' });
-        fireEvent.click(closeButtons[closeButtons.length - 1]);
+        fireEvent.click(screen.getByRole('button', { name: 'Fermer la photo' }));
         expect(screen.queryByAltText('Vue en plein écran')).toBeNull();
     });
 

@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { CheckCircle, ChevronDown } from 'lucide-react';
+import { ChevronDown, CircleCheck, X } from 'lucide-react';
 import type { ConsoleLogEntry, NetworkLogEntry } from '@/lib/bugReportLogger';
 import { useEscapeKey } from '@/lib/hooks/useEscapeKey';
 import ReportTypeSelector, { type ReportType } from './ReportTypeSelector';
@@ -75,12 +75,12 @@ export default function BugReportModal({ consoleLogs, networkLogs, onClose }: Bu
           <h2 id="bug-report-title" className="modal-title">
             {isFeature ? "Proposer une évolution" : 'Signaler un bug'}
           </h2>
-          <button className="modal-close" onClick={onClose} aria-label="Fermer la modale">✕</button>
+          <button className="modal-close" onClick={onClose} aria-label="Fermer la modale"><X size={20} aria-hidden="true" /></button>
         </div>
 
         {submitted ? (
           <div className="modal-body" style={{ textAlign: 'center', padding: '40px 24px' }}>
-            <CheckCircle size={48} style={{ color: 'var(--status-available)', marginBottom: 16 }} />
+            <CircleCheck size={48} aria-hidden="true" style={{ color: 'var(--succes-texte)', margin: '0 auto 16px' }} />
             <p style={{ fontSize: '1.1rem', fontWeight: 600, marginBottom: 8 }}>
               {isFeature ? 'Demande envoyée !' : 'Rapport envoyé !'}
             </p>
@@ -94,7 +94,7 @@ export default function BugReportModal({ consoleLogs, networkLogs, onClose }: Bu
             <div className="modal-body">
               <ReportTypeSelector value={type} onChange={setType} disabled={submitting} />
               <div className="form-group">
-                <label className="form-label" htmlFor="bug-title">Titre <span style={{ color: 'var(--crf-red)' }}>*</span></label>
+                <label className="form-label" htmlFor="bug-title">Titre <span style={{ color: 'var(--danger-texte)' }}>*</span></label>
                 <input
                   id="bug-title"
                   className="form-input"
@@ -128,10 +128,10 @@ export default function BugReportModal({ consoleLogs, networkLogs, onClose }: Bu
                   style={{
                     background: 'none', border: 'none', cursor: 'pointer',
                     color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', gap: 4,
-                    fontSize: '0.85rem', padding: '4px 0',
+                    fontFamily: 'inherit', fontSize: 14, minHeight: 44, padding: '4px 0',
                   }}
                 >
-                  <ChevronDown size={14} style={{ transform: logsExpanded ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s' }} />
+                  <ChevronDown size={14} aria-hidden="true" style={{ transform: logsExpanded ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s' }} />
                   Logs techniques ({consoleLogs.length} console, {networkLogs.length} réseau)
                 </button>
                 {logsExpanded && (
@@ -140,7 +140,7 @@ export default function BugReportModal({ consoleLogs, networkLogs, onClose }: Bu
                     padding: '10px 12px',
                     background: 'var(--bg-tertiary)',
                     borderRadius: 'var(--radius-sm)',
-                    fontSize: '0.72rem',
+                    fontSize: 12,
                     color: 'var(--text-secondary)',
                     maxHeight: 200,
                     overflow: 'auto',

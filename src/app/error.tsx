@@ -2,6 +2,7 @@
 
 import { useEffect } from 'react';
 import Link from 'next/link';
+import { TriangleAlert } from 'lucide-react';
 
 export default function Error({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
     useEffect(() => {
@@ -10,12 +11,12 @@ export default function Error({ error, reset }: { error: Error & { digest?: stri
 
     return (
         <div className="empty-state">
-            <div className="empty-state-icon">⚠️</div>
-            <div className="empty-state-title">Une erreur est survenue</div>
-            <p style={{ color: 'var(--text-secondary)', marginTop: 8 }}>
+            <div className="empty-state-icon"><TriangleAlert size={32} aria-hidden="true" /></div>
+            <h1 className="empty-state-title">Une erreur est survenue</h1>
+            <p style={{ maxWidth: 480, margin: '0 auto' }}>
                 Quelque chose s&apos;est mal passé. Vous pouvez réessayer ou revenir au tableau de bord.
             </p>
-            <div style={{ display: 'flex', gap: 12, marginTop: 16 }}>
+            <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: 8, marginTop: 16 }}>
                 <button className="btn btn-primary" onClick={() => reset()}>
                     Réessayer
                 </button>

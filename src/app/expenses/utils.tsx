@@ -1,4 +1,5 @@
-import { CheckCircle, Clock, XCircle } from 'lucide-react';
+import { Check, CircleCheck, CircleX, Hourglass, Pencil, type LucideIcon } from 'lucide-react';
+import StatusBadge, { type StatusTone } from '@/components/ui/StatusBadge';
 import { validationStage, canSignStage, signsBothSteps, type ValidationStage } from '@/lib/expenses/workflow';
 import { isPresident, isSuperAdmin } from '@/lib/roles';
 import type { ExpenseReport } from './types';
@@ -48,49 +49,17 @@ export function formatDate(isoString: string) {
     }
 }
 
+/** Étape d'une note de frais : violet tant qu'elle attend quelqu'un, vert une fois validée ou payée. */
+const STATUS_BADGES: Record<ExpenseReport['status'], { tone: StatusTone; icon: LucideIcon; label: string }> = {
+    brouillon: { tone: 'neutre', icon: Pencil, label: 'Brouillon' },
+    soumis: { tone: 'attente', icon: Hourglass, label: 'Soumis' },
+    valide_respo: { tone: 'succes', icon: Check, label: 'Validée par le responsable' },
+    en_attente_paiement: { tone: 'attente', icon: Hourglass, label: 'En attente de paiement' },
+    traité: { tone: 'succes', icon: CircleCheck, label: 'Traitée' },
+    refusé: { tone: 'danger', icon: CircleX, label: 'Refusé' },
+};
+
 export function getStatusBadge(status: ExpenseReport['status']) {
-    const styles: Record<ExpenseReport['status'], React.CSSProperties> = {
-        brouillon: { background: 'rgba(107, 114, 128, 0.15)', color: '#9ca3af', border: '1px solid rgba(107, 114, 128, 0.3)' },
-        soumis: { background: 'rgba(249, 115, 22, 0.15)', color: 'var(--status-inuse)', border: '1px solid rgba(249, 115, 22, 0.3)' },
-        valide_respo: { background: 'rgba(14, 165, 233, 0.15)', color: '#0ea5e9', border: '1px solid rgba(14, 165, 233, 0.3)' },
-        en_attente_paiement: { background: 'rgba(59, 130, 246, 0.15)', color: '#3b82f6', border: '1px solid rgba(59, 130, 246, 0.3)' },
-        traité: { background: 'rgba(34, 197, 94, 0.15)', color: 'var(--status-available)', border: '1px solid rgba(34, 197, 94, 0.3)' },
-        refusé: { background: 'rgba(239, 68, 68, 0.15)', color: 'var(--status-maintenance)', border: '1px solid rgba(239, 68, 68, 0.3)' }
-    };
-
-    const labels: Record<ExpenseReport['status'], string> = {
-        brouillon: 'Brouillon',
-        soumis: 'Soumis',
-        valide_respo: 'Validée par le responsable',
-        en_attente_paiement: 'En attente de paiement',
-        traité: 'Traitée',
-        refusé: 'Refusé'
-    };
-
-    const icons: Record<ExpenseReport['status'], React.ReactNode> = {
-        brouillon: <Clock size={12} style={{ marginRight: '4px' }} />,
-        soumis: <Clock size={12} style={{ marginRight: '4px' }} />,
-        valide_respo: <Clock size={12} style={{ marginRight: '4px' }} />,
-        en_attente_paiement: <Clock size={12} style={{ marginRight: '4px' }} />,
-        traité: <CheckCircle size={12} style={{ marginRight: '4px' }} />,
-        refusé: <XCircle size={12} style={{ marginRight: '4px' }} />
-    };
-
-    return (
-        <span style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            padding: '4px 10px',
-            borderRadius: '99px',
-            fontSize: '0.75rem',
-            fontWeight: 600,
-            textTransform: 'uppercase',
-            letterSpacing: '0.03em',
-            whiteSpace: 'nowrap',
-            ...styles[status]
-        }}>
-            {icons[status]}
-            {labels[status]}
-        </span>
-    );
+    const { tone, icon, label } = STATUS_BADGES[status];
+    return <StatusBadge tone={tone} icon={icon}>{label}</StatusBadge>;
 }

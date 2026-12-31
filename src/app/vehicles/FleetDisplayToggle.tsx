@@ -18,18 +18,16 @@ export default function FleetDisplayToggle({ mode, onChange }: Props) {
         <div
             role="group"
             aria-label="Affichage des véhicules"
-            style={{ display: 'flex', gap: 4, background: 'var(--bg-secondary)', padding: 4, borderRadius: 'var(--radius-md)', border: '1px solid var(--border-primary)' }}
+            className="segments"
         >
             {options.map(({ value, label, Icon }) => (
                 <button
                     key={value}
                     type="button"
-                    className={`btn ${mode === value ? 'btn-primary' : 'btn-secondary'}`}
-                    style={{ fontSize: 13, padding: '4px 12px', display: 'inline-flex', alignItems: 'center', gap: 6 }}
                     aria-pressed={mode === value}
                     onClick={() => onChange(value)}
                 >
-                    <Icon size={15} aria-hidden="true" />
+                    <Icon size={16} aria-hidden="true" />
                     {label}
                 </button>
             ))}

@@ -50,16 +50,14 @@ describe('types de désinfection', () => {
 });
 
 describe('desinfTypeLabel', () => {
-  it('un libellé par niveau, avec ou sans icône', () => {
+  it('un libellé par niveau', () => {
     expect([...DESINF_RETURN_CHOICES, QUARTERLY_DESINF].map(t => desinfTypeLabel(t))).toEqual([
       'Simple', 'Complète (quotidienne)', 'Pas de désinf', 'Trimestrielle',
     ]);
-    expect(desinfTypeLabel('complète', { icon: true })).toBe('✨ Complète (quotidienne)');
-    expect(desinfTypeLabel(QUARTERLY_DESINF, { icon: true })).toBe('📅 Trimestrielle');
   });
 
   it('valeur inconnue rendue telle quelle', () => {
-    expect(desinfTypeLabel('ancienne', { icon: true })).toBe('ancienne');
+    expect(desinfTypeLabel('ancienne')).toBe('ancienne');
     expect(desinfTypeLabel('toString')).toBe('toString');
   });
 });
