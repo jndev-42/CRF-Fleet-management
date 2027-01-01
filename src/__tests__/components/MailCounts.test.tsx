@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import MailCounts from '@/components/admin/MailCounts';
 
@@ -39,6 +39,48 @@ describe('MailCounts', () => {
         render(<MailCounts refreshKey={0} />);
         expect(await screen.findByText(/abandonnés et ne sont pas comptés/)).toBeTruthy();
         expect(screen.getByText('0 envoyé')).toBeTruthy();
+    });
+
+    describe('mail de test', () => {
+        function mockTest(response: () => Response | Promise<Response>) {
+            return vi.spyOn(global, 'fetch').mockImplementation(async input => String(input).endsWith('/test-mail')
+                ? response()
+                : new Response(JSON.stringify({ limit: 500, days: DAYS })));
+        }
+        const click = async () => {
+            render(<MailCounts refreshKey={0} />);
+            await screen.findByRole('table');
+            fireEvent.click(screen.getByRole('button', { name: 'M’envoyer un mail de test' }));
+        };
+
+        it('accepté : adresse affichée, compteur relu, bouton bloqué pendant l’envoi', async () => {
+            let answer: (r: Response) => void = () => {};
+            const fetchSpy = mockTest(() => new Promise(resolve => { answer = resolve; }));
+            await click();
+            expect((screen.getByRole('button', { name: 'Envoi en cours…' }) as HTMLButtonElement).disabled).toBe(true);
+            answer(new Response(JSON.stringify({ success: true, address: 'moi@croix-rouge.fr' })));
+            expect(await screen.findByText(/Gmail a accepté le mail pour moi@croix-rouge\.fr/)).toBeTruthy();
+            expect(fetchSpy).toHaveBeenCalledWith('/api/audit-logs/test-mail', { method: 'POST' });
+            expect(fetchSpy.mock.calls.filter(([url]) => url === '/api/audit-logs/mail-counts')).toHaveLength(2);
+        });
+
+        it('refusé : la cause renvoyée par le serveur', async () => {
+            mockTest(() => new Response(JSON.stringify({ error: 'authentification refusée (EAUTH 535)' }), { status: 502 }));
+            await click();
+            expect((await screen.findByRole('alert')).textContent).toContain('EAUTH 535');
+        });
+
+        it('réponse illisible ou réseau coupé : un message d’erreur', async () => {
+            mockTest(() => { throw new Error('réseau'); });
+            await click();
+            expect((await screen.findByRole('alert')).textContent).toContain('Pas de réponse du serveur');
+        });
+
+        it('mode démo : n’annonce pas d’envoi', async () => {
+            mockTest(() => new Response(JSON.stringify({ success: true, simulated: true })));
+            await click();
+            expect(await screen.findByText(/aucun mail n’a été envoyé/)).toBeTruthy();
+        });
     });
 
     it('erreur de chargement : un message, sans tableau', async () => {

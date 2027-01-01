@@ -36,7 +36,7 @@ const EXEMPT_API_PATHS = [
 ] as const;
 
 /**
- * Écritures hors base (R2, API Renault, abonnement Web Push) :
+ * Écritures hors base (R2, API Renault, abonnement Web Push, mail de test) :
  * simulées par l'intercepteur et refusées (403) par le proxy en démo.
  * Toute nouvelle route qui écrit hors base doit rejoindre cette liste.
  * Exception : `/api/media/upload` n'y figure pas — en démo, `r2.ts` range ses
@@ -52,6 +52,7 @@ export const DEMO_EXTERNAL_WRITE_ROUTES: readonly { pattern: RegExp; methods?: r
     { pattern: /^\/api\/trips\/[^/]+\/refresh-renault$/ },
     { pattern: /^\/api\/push\/subscriptions$/ },
     { pattern: /^\/api\/demo\/refresh$/ },
+    { pattern: /^\/api\/audit-logs\/test-mail$/ },
 ];
 
 /** Vrai pour une écriture vers une route à effet externe (simulée en démo). */

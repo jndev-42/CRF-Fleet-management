@@ -291,7 +291,8 @@ describe('production', () => {
         vi.stubEnv('GMAIL_APP_PASSWORD', '');
         await seedPeople('u1', 'u2');
         expect(await notify(['u1', 'u2'])).toBe(true);
-        expect(after).not.toHaveBeenCalled();
+        await runAfter();
+        expect(createTransport).not.toHaveBeenCalled();
         expect(await notified()).toEqual(['u1', 'u2']);
         expect(mailLogs()).toHaveLength(1);
         expect(mailLogs()[0]).toContain('GMAIL_APP_PASSWORD');
@@ -431,6 +432,89 @@ describe('production', () => {
         await seedPeople('u1');
         await notify(['u1']);
         expect(after).not.toHaveBeenCalled();
+    });
+});
+
+describe('alerte aux super admins', () => {
+    const alerts = async () => (await db.execute(
+        `SELECT userId, title, message, url, ulId FROM "Notification" WHERE url = '/users?onglet=audit' ORDER BY title, userId`,
+    )).rows;
+    const refusal = Object.assign(new Error('u1@test.com'), { code: 'EENVELOPE', responseCode: 550, response: '550-5.1.1 u1@test.com unknown' });
+    const authError = Object.assign(new Error('refus'), { code: 'EAUTH', responseCode: 535 });
+
+    beforeEach(async () => {
+        asProduction();
+        vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-23T12:00:00Z') });
+        await seedPeople('u1');
+        await seedUser({ id: 'super', email: 'super@test.com' });
+        await seedUserUL({ userId: 'super', ulId: UL, roles: ['CHVL'] });
+        await seedUserRole('super', 'SUPER_ADMIN');
+        await seedUser({ id: 'sans-ul', email: 'sans-ul@test.com' });
+        await seedUserRole('sans-ul', 'SUPER_ADMIN');
+        await seedUser({ id: 'bloque', email: 'bloque@test.com' });
+        await seedUserRole('bloque', 'SUPER_ADMIN');
+        await seedUserRole('bloque', 'INACTIF');
+        await seedUser({ id: 'admin', email: 'admin@test.com' });
+        await seedUserRole('admin', 'ADMIN');
+    });
+    afterEach(() => { vi.useRealTimers(); });
+    const fail = async (error: Error) => {
+        sendMail.mockRejectedValueOnce(error);
+        await notify(['u1']);
+        await runAfter();
+    };
+
+    it('mail refusé : super admins actifs seulement, dans leur UL, sans adresse, une fois par jour', async () => {
+        await fail(refusal);
+        await fail(refusal);
+        const rows = await alerts();
+        expect(rows.map(r => [r.userId, r.ulId, r.title])).toEqual([
+            ['sans-ul', 'default', 'Des mails ont été refusés'],
+            ['super', UL, 'Des mails ont été refusés'],
+        ]);
+        expect(JSON.stringify(rows)).not.toContain('@');
+
+        vi.setSystemTime(new Date('2026-12-24T12:00:00Z'));
+        await fail(refusal);
+        expect(await alerts()).toHaveLength(4);
+    });
+
+    it('compte bloqué le même jour : une seconde alerte, avec la cause', async () => {
+        await fail(refusal);
+        await fail(authError);
+        const titles = (await alerts()).map(r => r.title);
+        expect(titles).toEqual([...Array(2).fill('Des mails ont été refusés'), ...Array(2).fill('Les mails ne partent plus')]);
+        expect((await alerts())[2].message).toContain('authentification refusée');
+    });
+
+    it('variables Gmail absentes : alerte', async () => {
+        vi.stubEnv('GMAIL_USER', '');
+        await notify(['u1']);
+        await runAfter();
+        expect((await alerts())[0].message).toContain("n'est pas configuré");
+    });
+
+    it('envoi réussi, ou échec en preview : aucune alerte', async () => {
+        await notify(['u1']);
+        await runAfter();
+        asPreview();
+        await fail(authError);
+        expect(await alerts()).toHaveLength(0);
+    });
+
+    it('écriture de l\'alerte impossible : journalisée, et retentée au prochain échec', async () => {
+        const real = db.batch.bind(db);
+        const batch = vi.spyOn(db, 'batch').mockImplementation(async (statements, mode) => {
+            if (JSON.stringify(statements).includes('INSERT INTO \\"Notification')) throw new Error('base indisponible');
+            return real(statements, mode);
+        });
+        await fail(refusal);
+        batch.mockRestore();
+        expect(await alerts()).toHaveLength(0);
+        expect(mailLogs().join()).toContain('alerte aux super admins impossible');
+
+        await fail(refusal);
+        expect(await alerts()).toHaveLength(2);
     });
 });
 

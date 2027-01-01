@@ -44,8 +44,8 @@ export function absoluteLink(url: string | undefined, origin: string): string {
 
 export function renderMail({ subject, sentence, link, unsubscribeUrl, plannedRecipients }: MailText & {
     link: string;
-    /** Propre à chaque destinataire. */
-    unsubscribeUrl: string;
+    /** Propre à chaque destinataire ; `null` seulement pour le mail de test, demandé par son destinataire. */
+    unsubscribeUrl: string | null;
     /** Mail de test (hors production) : nombre de destinataires qui auraient été joints. */
     plannedRecipients?: number;
 }): RenderedMail {
@@ -55,7 +55,7 @@ export function renderMail({ subject, sentence, link, unsubscribeUrl, plannedRec
 
     return {
         subject: `${isTest ? '[TEST] ' : ''}${singleLine(subject)}`,
-        text: [body, `${BUTTON_LABEL} : ${link}`, FOOTER, `${UNSUBSCRIBE_LABEL} : ${unsubscribeUrl}`, ...testFooter].join('\n\n'),
+        text: [body, `${BUTTON_LABEL} : ${link}`, FOOTER, ...(unsubscribeUrl ? [`${UNSUBSCRIBE_LABEL} : ${unsubscribeUrl}`] : []), ...testFooter].join('\n\n'),
         html: `<!DOCTYPE html>
 <html lang="fr">
 <body style="margin:0;padding:24px;background:${COLORS.fondPage};font-family:Arial,Helvetica,sans-serif;color:${COLORS.encre};">
@@ -64,7 +64,7 @@ export function renderMail({ subject, sentence, link, unsubscribeUrl, plannedRec
 <p style="margin:0 0 24px;"><a href="${escapeHtml(link)}" style="display:inline-block;padding:12px 20px;background:${COLORS.rouge};color:${COLORS.surRouge};font-size:16px;text-decoration:none;border-radius:8px;">${BUTTON_LABEL}</a></p>
 ${[
     escapeHtml(FOOTER),
-    `<a href="${escapeHtml(unsubscribeUrl)}" style="color:${COLORS.gris};">${UNSUBSCRIBE_LABEL}</a>`,
+    ...(unsubscribeUrl ? [`<a href="${escapeHtml(unsubscribeUrl)}" style="color:${COLORS.gris};">${UNSUBSCRIBE_LABEL}</a>`] : []),
     ...testFooter.map(escapeHtml),
 ].map(line => `<p style="${FOOTER_STYLE}">${line}</p>`).join('\n')}
 </div>
