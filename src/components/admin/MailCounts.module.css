@@ -76,3 +76,7 @@
     font-weight: 600;
     color: var(--danger-texte);
 }
+
+.testButton {
+    align-self: flex-start;
+}

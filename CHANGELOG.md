@@ -1,5 +1,12 @@
 # Changelog
 
+## [5.86.0] — 1 janvier 2027
+
+### Ajouté
+
+- Super admin : dans « Administration → Journal d'audit », le bouton « M'envoyer un mail de test » envoie un mail à votre adresse et affiche tout de suite la réponse de Gmail (accepté, ou la cause du refus).
+- Super admin : une notification apparaît dans la cloche quand des mails sont refusés ou quand l'envoi est interrompu (mot de passe refusé, limite quotidienne atteinte, Gmail injoignable), une fois par jour au plus pour chaque cas.
+
 ## [5.85.0] — 31 décembre 2026
 
 ### Ajouté
