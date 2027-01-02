@@ -11,6 +11,7 @@ function vehicle(name: string, overrides: Partial<DashboardVehicle> = {}, table:
         fleetTable: {
             brand: null, model: null, firstRegistrationDate: null, seats: null, insurance: null, bausSerialNumber: null,
             nextCtDate: null, nextPollutionDate: null, nextRevisionDate: null, nextRevisionRemainingKm: null, nextDesinfDate: null,
+            lastMechanicalCheckDate: null,
             ...table,
         },
         ...overrides,

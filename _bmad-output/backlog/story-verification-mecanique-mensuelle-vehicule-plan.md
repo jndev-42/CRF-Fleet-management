@@ -111,9 +111,13 @@ deferred: []
 
 ## Tests
 
-- Commande lancée : `ob-verdict -- npx vitest run src/__tests__/components/ItemBatchesModal.test.tsx`
+- Commande lancée : `ob-verdict -- npx vitest run src/__tests__/unit/fleet-view-preference.test.ts src/__tests__/unit/fleet-table-columns.test.ts src/__tests__/unit/fleet-table-csv.test.ts src/__tests__/components/FleetTable.test.tsx src/__tests__/components/FleetColumnPicker.test.tsx src/__tests__/integration/vehicles-fleet-table.test.ts src/__tests__/integration/fleet-view-preference.test.ts src/__tests__/unit/mcp-schema-extract.test.ts src/__tests__/unit/mcp-tools.test.ts`
 - `VERDICT: PASS (exit 0)`
 - Tests ajoutés / mis à jour :
+  - `src/__tests__/integration/vehicles-fleet-table.test.ts` : ajout du test `lastMechanicalCheckDate` vérifiant le retour de la dernière vérification `COMPLETED` (jour Europe/Paris), l'ignorance des vérifications `SKIPPED`, et `null` en l'absence de vérification effectuée.
+  - `src/__tests__/unit/fleet-table-columns.test.ts` : ajout du test de définition et tri de la colonne `lastMechanicalCheckDate` (vides en fin de liste, pas d'alerte d'échéance).
+  - `src/__tests__/components/FleetTable.test.tsx` : ajout du test d'affichage (`jj/mm/aaaa` sans alerte d'échéance) et de tri de la colonne « Dernière vérif. méca. ».
+  - `src/__tests__/unit/fleet-table-csv.test.ts` : mise à jour du helper `vehicle()` avec `lastMechanicalCheckDate: null`.
   - `src/__tests__/components/ItemBatchesModal.test.tsx` : calcul dynamique de la date future du lot `batch-future` (`new Date().getFullYear() + 1` au lieu de `'2027-01-01'` en dur, devenu périmé au 2 janvier 2027) pour corriger l'échec du job `ci` (`supprime un lot périmé après confirmation (admin)`).
   - `src/__tests__/integration/mail-audience.test.ts` : ajout de `mechanical-check-issues` et `mechanical-check-skipped` dans `EXPECTED` (`VEHICLES`) pour corriger l'échec du job `ci` (`rangs > chaque notification adressée à des rôles a les siens, les autres aucun`).
   - `src/__tests__/unit/mechanicalCheck.test.ts` : validation Zod (11 points requis, 3 états, commentaire obligatoire si `FIXED`/`UNRESOLVED`, esquive avec motif), figement des libellés serveur et calcul `hasIssues`/`hasUnresolvedIssues`, bascule de mois `parisMonth` en heure de Paris, notices mail N43/N44 et audience `VEHICLES`.

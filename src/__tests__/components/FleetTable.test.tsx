@@ -20,6 +20,7 @@ function vehicle(name: string, overrides: Partial<DashboardVehicle> = {}, table:
         fleetTable: {
             brand: null, model: null, firstRegistrationDate: null, seats: null, insurance: null, bausSerialNumber: null,
             nextCtDate: null, nextPollutionDate: null, nextRevisionDate: null, nextRevisionRemainingKm: null, nextDesinfDate: null,
+            lastMechanicalCheckDate: null,
             ...table,
         },
         ...overrides,
@@ -89,6 +90,27 @@ describe('FleetTable', () => {
         expect(screen.getByText(fmt(past)).getAttribute('title')).toBe('Échéance dépassée');
         expect(screen.getByText(fmt(soon)).getAttribute('title')).toBe('Échéance sous 30 jours');
         expect(screen.getByText('01/01/2099').getAttribute('title')).toBeNull();
+    });
+
+    it('Dernière vérif. méca. : affiche la date au format jj/mm/aaaa sans alerte d\'échéance et trie par date', () => {
+        render(
+            <FleetTable
+                vehicles={[
+                    vehicle('A', {}, { lastMechanicalCheckDate: null }),
+                    vehicle('B', {}, { lastMechanicalCheckDate: '2026-12-15' }),
+                    vehicle('C', {}, { lastMechanicalCheckDate: '2027-01-02' }),
+                ]}
+                columns={['name', 'lastMechanicalCheckDate']}
+                isDtView={false}
+            />,
+        );
+        expect(screen.getByText('15/12/2026').getAttribute('title')).toBeNull();
+        expect(screen.getByText('02/01/2027').getAttribute('title')).toBeNull();
+
+        fireEvent.click(screen.getByRole('button', { name: /Dernière vérif\. méca\./ }));
+        expect(firstColumn()).toEqual(['B', 'C', 'A']);
+        fireEvent.click(screen.getByRole('button', { name: /Dernière vérif\. méca\./ }));
+        expect(firstColumn()).toEqual(['C', 'B', 'A']);
     });
 
     it('statut, kilométrage et carburant mis en forme', () => {

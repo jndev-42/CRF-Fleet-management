@@ -152,4 +152,25 @@ describe('GET /api/vehicles — champs de la vue tableau', () => {
         mockedAuth.mockResolvedValue(ulSession(['DT', 'INACTIF']));
         for (const v of await list()) expect(v).not.toHaveProperty('fleetTable');
     });
+
+    it('8. lastMechanicalCheckDate : dernière vérification effectuée (Europe/Paris), esquives ignorées, null sinon', async () => {
+        await db.execute({
+            sql: `INSERT INTO "VehicleMechanicalCheck" (id, vehicleId, tripId, month, status, stage, performedByName, performedAt, items, hasIssues, hasUnresolvedIssues)
+                  VALUES
+                  ('mc-1', 'V-VPSP', NULL, '2026-12', 'COMPLETED', 'CHECKOUT', 'Alice', '2026-12-10T10:00:00.000Z', '[]', 0, 0),
+                  ('mc-2', 'V-VPSP', NULL, '2027-01', 'COMPLETED', 'CHECKIN', 'Bob', '2027-01-01T23:30:00.000Z', '[]', 0, 0),
+                  ('mc-3', 'V-VPSP', NULL, '2027-01', 'SKIPPED', 'CHECKIN', 'Charlie', '2027-01-05T12:00:00.000Z', '[]', 0, 0),
+                  ('mc-4', 'V-VL', NULL, '2027-01', 'SKIPPED', 'CHECKIN', 'Charlie', '2027-01-03T12:00:00.000Z', '[]', 0, 0)`,
+            args: [],
+        });
+
+        mockedAuth.mockResolvedValue(ulSession(['RESP_VEHICULE']));
+        const vehicles = await list();
+        // 2027-01-01T23:30:00Z = 2027-01-02 00:30 à Paris ; l'esquive du 05/01 est ignorée.
+        expect(byName(vehicles, 'VPSP 18').fleetTable?.lastMechanicalCheckDate).toBe('2027-01-02');
+        // Uniquement une esquive → null.
+        expect(byName(vehicles, 'VL 18').fleetTable?.lastMechanicalCheckDate).toBeNull();
+        // Aucune vérification → null.
+        expect(byName(vehicles, 'REM 18').fleetTable?.lastMechanicalCheckDate).toBeNull();
+    });
 });

@@ -58,6 +58,7 @@ export const FLEET_COLUMN_DEFS: Record<FleetTableColumn, FleetColumnDef> = {
     nextPollutionDate: { id: 'nextPollutionDate', label: 'Prochain pollution', kind: 'date', deadline: true, value: v => v.fleetTable?.nextPollutionDate ?? null },
     nextRevisionDate: { id: 'nextRevisionDate', label: 'Prochaine révision', kind: 'date', deadline: true, value: v => v.fleetTable?.nextRevisionDate ?? null },
     nextDesinfDate: { id: 'nextDesinfDate', label: 'Prochaine désinf.', kind: 'date', deadline: true, value: v => v.fleetTable?.nextDesinfDate ?? null },
+    lastMechanicalCheckDate: { id: 'lastMechanicalCheckDate', label: 'Dernière vérif. méca.', kind: 'date', value: v => v.fleetTable?.lastMechanicalCheckDate ?? null },
     brand: { id: 'brand', label: 'Marque', kind: 'text', value: v => text(v.fleetTable?.brand) },
     model: { id: 'model', label: 'Modèle', kind: 'text', value: v => text(v.fleetTable?.model) },
     firstRegistrationDate: { id: 'firstRegistrationDate', label: 'Date MEC', kind: 'date', value: v => text(v.fleetTable?.firstRegistrationDate)?.slice(0, 10) ?? null },
