@@ -1,5 +1,5 @@
 /**
- * Migration production — vérification mécanique mensuelle par véhicule (v5.86.0) :
+ * Migration production — vérification mécanique mensuelle par véhicule (v5.87.0) :
  *   - `Vehicle.mechanicalCheckEnabled` (`INTEGER NOT NULL DEFAULT 0`, désactivée par défaut)
  *   - table `"VehicleMechanicalCheck"` + index `idx_VehicleMechanicalCheck_vehicle_month`
  *     et `idx_VehicleMechanicalCheck_trip`.
@@ -7,7 +7,7 @@
  * Idempotente : n'ajoute que ce qui manque. Écriture en un seul lot (tout ou rien),
  * puis vérification de la présence de la colonne, de la table et des deux index.
  *
- * À exécuter AVANT le déploiement de la v5.86.0 : sans la colonne et la table, la fiche
+ * À exécuter AVANT le déploiement de la v5.87.0 : sans la colonne et la table, la fiche
  * véhicule, le parcours QR, les emprunts/retours et le carnet de bord répondent 500.
  *
  * Usage :
