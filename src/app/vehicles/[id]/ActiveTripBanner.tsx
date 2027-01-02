@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { CircleCheck, Pencil, Route, UserRoundPlus } from 'lucide-react';
+import { CircleCheck, ClipboardCheck, Pencil, Route, UserRoundPlus } from 'lucide-react';
 import { DesinfectionIcon } from '@/components/icons';
 import { canManageVehicles } from '@/lib/roles';
 import UserCombobox from '@/components/ui/UserCombobox';
@@ -13,6 +13,9 @@ interface ActiveTripBannerProps {
     currentUserEmail: string | null;
     users: { id: string; name: string; email: string; ulIds?: string[] }[];
     canCheckIn: boolean;
+    mechanicalCheckDue?: boolean;
+    mechanicalCheckDone?: boolean;
+    onShowMechanicalCheck?: () => void;
     onShowDesinfPre: () => void;
     onEditCheckOut: (trip: Trip) => void;
     onCheckIn: () => void;
@@ -26,6 +29,9 @@ export default function ActiveTripBanner({
     currentUserEmail,
     users,
     canCheckIn,
+    mechanicalCheckDue = false,
+    mechanicalCheckDone = false,
+    onShowMechanicalCheck,
     onShowDesinfPre,
     onEditCheckOut,
     onCheckIn,
@@ -74,6 +80,7 @@ export default function ActiveTripBanner({
 
     const canManage = canManageVehicles(userRoles);
     const showDesinf = activeTrip.missionType === 'Désinfection' && canManage;
+    const showMechanicalCheckBtn = canCheckIn && mechanicalCheckDue && Boolean(onShowMechanicalCheck);
     const showSecondDriver = !activeTrip.secondDriverName && (currentUserEmail === activeTrip.driverEmail || canManage);
     const drivers = [activeTrip.driverName, activeTrip.secondDriverName].filter(Boolean).join(' & ');
 
@@ -89,8 +96,20 @@ export default function ActiveTripBanner({
                         {activeTrip.missionName && ` : ${activeTrip.missionName}`}
                     </div>
 
-                    {(showDesinf || showSecondDriver || canManage) && (
+                    {(showDesinf || showMechanicalCheckBtn || mechanicalCheckDone || showSecondDriver || canManage) && (
                         <div className={styles.actions}>
+                            {showMechanicalCheckBtn && onShowMechanicalCheck && (
+                                <button className="btn btn-secondary btn-sm" onClick={onShowMechanicalCheck}>
+                                    <ClipboardCheck size={16} aria-hidden="true" />
+                                    Vérification mécanique
+                                </button>
+                            )}
+                            {mechanicalCheckDone && (
+                                <span className="btn btn-secondary btn-sm" style={{ cursor: 'default', opacity: 0.9 }}>
+                                    <CircleCheck size={16} aria-hidden="true" />
+                                    Vérif. mécanique effectuée
+                                </span>
+                            )}
                             {showDesinf && (
                                 <button className="btn btn-secondary btn-sm" onClick={onShowDesinfPre}>
                                     {activeTrip.desinfResponsable

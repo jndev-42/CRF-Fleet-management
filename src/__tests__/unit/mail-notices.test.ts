@@ -83,6 +83,8 @@ const TEXTS: [MailNotice, string, string][] = [
     [{ kind: 'expense-waiting', toValidate: 1, toPay: 0 }, 'Note de frais en attente', 'Une note de frais attend votre validation depuis au moins 7 jours.'],
     [{ kind: 'expense-no-treasurer' }, 'Note de frais en attente : trésorier à définir', "Une note de frais validée attend son paiement, mais aucun trésorier n'est défini dans l'unité locale. Il faut en définir un dans la gestion des utilisateurs."],
     [{ kind: 'expense-waiting-no-treasurer', count: 2 }, 'Notes de frais en attente : trésorier à définir', "2 notes de frais attendent leur paiement depuis au moins 7 jours, mais aucun trésorier n'est défini dans l'unité locale. Il faut en définir un dans la gestion des utilisateurs."],
+    [{ kind: 'mechanical-check-issues', vehicle }, 'Vérification mécanique : problème signalé (VL 18)', "La vérification mécanique mensuelle de VL 18 signale un ou plusieurs problèmes. Le détail est dans l'appli."],
+    [{ kind: 'mechanical-check-skipped', vehicle }, 'Vérification mécanique non effectuée : VL 18', "La vérification mécanique mensuelle de VL 18 n'a pas été effectuée au retour."],
 ];
 
 const LINK = 'https://flotte.example/vehicles/VL%2018';
@@ -90,8 +92,8 @@ const UNSUBSCRIBE = 'https://flotte.example/desinscription-mails?token=abc.def';
 const render = (notice: MailNotice) => renderMail({ ...resolveNotice(notice), link: LINK, unsubscribeUrl: UNSUBSCRIBE });
 
 describe('textes des mails', () => {
-    it('couvre les 42 notifications (44 textes)', () => {
-        expect(MAIL_NOTICE_KINDS).toHaveLength(44);
+    it('couvre les 44 notifications (46 textes)', () => {
+        expect(MAIL_NOTICE_KINDS).toHaveLength(46);
         expect(TEXTS.map(([notice]) => notice.kind).sort()).toEqual([...MAIL_NOTICE_KINDS].sort());
     });
 
@@ -153,7 +155,7 @@ describe('textes des mails', () => {
     it('range chaque notification dans la catégorie du catalogue', () => {
         const byCategory = Object.groupBy(TEXTS.map(([notice]) => resolveNotice(notice)), n => n.category);
         expect(Object.fromEntries(Object.entries(byCategory).map(([k, v]) => [k, v?.length])))
-            .toEqual({ reservations: 13, expenses: 10, vehicles: 13, missions: 2, inventory: 1, papers: 5 });
+            .toEqual({ reservations: 13, expenses: 10, vehicles: 15, missions: 2, inventory: 1, papers: 5 });
     });
 });
 

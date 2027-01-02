@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { isAcceptableMediaRef } from '@/lib/media/refs';
 import { completedMaintenanceSchema } from '@/lib/maintenanceRecords';
 import { DESINF_RETURN_CHOICES } from '@/lib/desinfOnReturn';
+import { checkInMechanicalCheckSchema } from '@/lib/mechanicalCheck';
 
 export const checkInSchema = z.object({
     mileageIn: z.number().min(0).optional(),
@@ -24,4 +25,6 @@ export const checkInSchema = z.object({
     photosSkipped: z.boolean().optional(),
     /** Trajet « Révision / Contrôle technique » : opérations effectuées (ignoré sinon). */
     completedMaintenance: completedMaintenanceSchema.optional(),
+    /** Vérification mécanique mensuelle au retour (complétée ou esquivée avec motif). */
+    mechanicalCheck: checkInMechanicalCheckSchema.optional(),
 });

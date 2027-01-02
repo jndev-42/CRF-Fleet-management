@@ -7,6 +7,8 @@ import { readChecklist } from '@/lib/checklistLabels';
 import { displayDesinfType, NO_DESINF } from '@/lib/desinfOnReturn';
 import { isR2Ref } from '@/lib/media/refs';
 import { canRevealIncidentAuthor, canViewIncident, type IncidentViewer } from '@/lib/incidentAccess';
+import { getTripMechanicalCheck, getVehicleTripMechanicalSummaries } from '@/lib/mechanicalCheckServer';
+import type { MechanicalCheckSummary } from '@/lib/mechanicalCheck';
 import { calendarDay, parseParisLocal, parseUtc } from './time';
 import { placeIncidents, type RawIncident } from './timeline';
 import type { LogbookTripDetail, LogbookTripRow, LogbookUpkeep, LogbookVehicle } from './types';
@@ -66,7 +68,7 @@ function distance(row: Row): number | null {
     return row.checkInAt && out !== null && back !== null ? back - out : null;
 }
 
-function toTripRow(row: Row): LogbookTripRow {
+function toTripRow(row: Row, mechanicalCheck: MechanicalCheckSummary | null = null): LogbookTripRow {
     const points = [
         ...(readChecklist(str(row.checklistOut), null, {}) ?? []),
         ...(readChecklist(str(row.checklistIn), null, {}) ?? []),
@@ -83,6 +85,7 @@ function toTripRow(row: Row): LogbookTripRow {
         distanceKm: distance(row),
         checklist: points.length > 0 ? { checked: points.filter(p => p.checked).length, total: points.length } : null,
         desinfType: row.checkInAt ? displayDesinfType(str(row.missionType), str(row.desinfType)) : null,
+        mechanicalCheck,
     };
 }
 
@@ -90,6 +93,9 @@ function toTripRow(row: Row): LogbookTripRow {
 function tripFlags(row: Row, trip: LogbookTripRow): TripFlags {
     const returned = trip.checkInAt !== null;
     const hasIncidentText = Boolean(str(row.incident)?.trim());
+    const mechToCheck = Boolean(
+        trip.mechanicalCheck && (trip.mechanicalCheck.status === 'SKIPPED' || trip.mechanicalCheck.hasUnresolvedIssues),
+    );
     return {
         hasIncidentText,
         toCheck: returned && (
@@ -98,6 +104,7 @@ function tripFlags(row: Row, trip: LogbookTripRow): TripFlags {
             || row.conditionIn === 'Problème signalé'
             || Number(row.photosSkipped ?? 0) === 1
             || Number(row.photosSkippedIn ?? 0) === 1
+            || mechToCheck
         ),
         disinfected: returned && trip.desinfType !== NO_DESINF && Boolean(trip.desinfType || str(row.desinfLotNumber)),
     };
@@ -105,18 +112,21 @@ function tripFlags(row: Row, trip: LogbookTripRow): TripFlags {
 
 /** Toutes les sorties du véhicule, et de quoi les filtrer. Ni photo ni commentaire. */
 export async function listTrips(vehicleId: string): Promise<{ trips: LogbookTripRow[]; flags: Map<string, TripFlags> }> {
-    const { rows } = await db.execute({
-        sql: `SELECT t.id, t.checkOutAt, t.checkInAt, t.missionType, t.missionName, t.mileageOut, t.mileageIn,
-                     t.checklistOut, t.checklistIn, t.desinfType, t.desinfLotNumber,
-                     t.incident, t.conditionIn, t.photosSkipped, t.photosSkippedIn,
-                     COALESCE(u.name, u.email) AS driverName, COALESCE(u2.name, u2.email) AS secondDriverName
-              FROM Trip t
-              LEFT JOIN "User" u ON u.id = t.driverId
-              LEFT JOIN "User" u2 ON u2.id = t.secondDriverId
-              WHERE t.vehicleId = ?`,
-        args: [vehicleId],
-    });
-    const trips = rows.map(toTripRow);
+    const [{ rows }, mechSummaries] = await Promise.all([
+        db.execute({
+            sql: `SELECT t.id, t.checkOutAt, t.checkInAt, t.missionType, t.missionName, t.mileageOut, t.mileageIn,
+                         t.checklistOut, t.checklistIn, t.desinfType, t.desinfLotNumber,
+                         t.incident, t.conditionIn, t.photosSkipped, t.photosSkippedIn,
+                         COALESCE(u.name, u.email) AS driverName, COALESCE(u2.name, u2.email) AS secondDriverName
+                  FROM Trip t
+                  LEFT JOIN "User" u ON u.id = t.driverId
+                  LEFT JOIN "User" u2 ON u2.id = t.secondDriverId
+                  WHERE t.vehicleId = ?`,
+            args: [vehicleId],
+        }),
+        getVehicleTripMechanicalSummaries(vehicleId),
+    ]);
+    const trips = rows.map(row => toTripRow(row, mechSummaries.get(String(row.id)) ?? null));
     return { trips, flags: new Map(trips.map((trip, i) => [trip.id, tripFlags(rows[i], trip)])) };
 }
 
@@ -173,7 +183,7 @@ export async function listUpkeep(vehicleId: string): Promise<LogbookUpkeep[]> {
 
 /** Détail complet d'une sortie du véhicule, ou `null` si elle n'est pas de ce véhicule. */
 export async function getTripDetail(vehicle: AccessibleVehicle, tripId: string, user: Session['user']): Promise<LogbookTripDetail | null> {
-    const [tripRes, itemsRes, incidents] = await Promise.all([
+    const [tripRes, itemsRes, incidents, mechanicalCheck] = await Promise.all([
         db.execute({
             sql: `SELECT t.*, COALESCE(u.name, u.email) AS driverName, COALESCE(u2.name, u2.email) AS secondDriverName
                   FROM Trip t
@@ -184,6 +194,7 @@ export async function getTripDetail(vehicle: AccessibleVehicle, tripId: string, 
         }),
         db.execute({ sql: `SELECT id, label FROM "VehicleChecklistItem" WHERE vehicleId = ?`, args: [vehicle.id] }),
         listIncidents(vehicle, user, tripId),
+        getTripMechanicalCheck(tripId),
     ]);
     const row = tripRes.rows[0];
     if (!row) return null;
@@ -228,6 +239,7 @@ export async function getTripDetail(vehicle: AccessibleVehicle, tripId: string, 
         pendingValidation: returned && num(row.renaultDataValidated) === 0,
         dsaChecked: vehicle.hasDSA ? Number(row.dsaChecked ?? 0) === 1 : null,
         desinfection: desinfType || lot || responsable ? { type: desinfType, lot, responsable } : null,
+        mechanicalCheck,
         incidents: placeIncidents([toTripRow(row)], incidents, Date.now()).sort((a, b) => a.at.localeCompare(b.at)),
         incidentText: str(row.incident),
         photosRef: isR2Ref(str(row.driveFolderId)) ? str(row.driveFolderId) : null,

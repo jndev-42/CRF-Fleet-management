@@ -1,9 +1,15 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { CircleCheck, Hourglass, Radio, TriangleAlert } from 'lucide-react';
+import { CircleCheck, ClipboardCheck, Hourglass, Radio, TriangleAlert } from 'lucide-react';
 import { DesinfectionIcon } from '@/components/icons';
 import ChecklistItems from '@/components/vehicle/ChecklistItems';
+import MechanicalCheckForm, {
+    createInitialMechanicalCheckFormValue,
+    toCheckInMechanicalCheckPayload,
+    validateMechanicalCheckFormValue,
+    type MechanicalCheckFormValue,
+} from '@/components/vehicle/MechanicalCheckForm';
 import UserCombobox from '@/components/ui/UserCombobox';
 import MileageAnomalyModal from '@/components/ui/MileageAnomalyModal';
 import {
@@ -41,6 +47,8 @@ export default function CheckInForm({
     const hasDesinfTracking = requiresDesinfOnReturn(vehicle, vehicle.activeTrip?.missionType);
     const isMaintenanceTrip = vehicle.activeTrip?.missionType === MAINTENANCE_MISSION_TYPE;
     const pollutionTracking = !!vehicle.pollutionTracking;
+    const mechanicalCheckAlreadyDone = vehicle.activeTrip?.mechanicalCheck?.status === 'COMPLETED';
+    const mechanicalCheckDue = vehicle.mechanicalCheckStatus?.due === true && !mechanicalCheckAlreadyDone;
 
     const [form, setForm] = useState({
         conditionIn: 'Bon état',
@@ -58,6 +66,7 @@ export default function CheckInForm({
     // « Pas de désinf » : ni lot ni responsable, rien dans l'historique des désinfections.
     const noDesinf = desinfType === NO_DESINF;
     const [completedMaintenance, setCompletedMaintenance] = useState(EMPTY_COMPLETED_MAINTENANCE);
+    const [mechanicalCheckForm, setMechanicalCheckForm] = useState<MechanicalCheckFormValue>(createInitialMechanicalCheckFormValue);
     const [users, setUsers] = useState<{ id: string; name: string | null; email: string }[]>([]);
     const [submitting, setSubmitting] = useState(false);
     const [error, setError] = useState<string | null>(null);
@@ -100,6 +109,14 @@ export default function CheckInForm({
             return;
         }
 
+        if (mechanicalCheckDue) {
+            const mechErr = validateMechanicalCheckFormValue(mechanicalCheckForm, true);
+            if (mechErr) {
+                setError(mechErr);
+                return;
+            }
+        }
+
         // Modale ouverte avant tout envoi : « Corriger » ne doit déclencher aucune requête.
         if (mileageAnomaly === 'excessive' && activeTrip) {
             setMileageConfirm({
@@ -134,6 +151,9 @@ export default function CheckInForm({
                 desinfType: isDesinf ? undefined : (hasDesinfTracking ? desinfType : undefined),
                 completedMaintenance: isMaintenanceTrip
                     ? completedMaintenancePayload(completedMaintenance, pollutionTracking)
+                    : undefined,
+                mechanicalCheck: mechanicalCheckDue
+                    ? toCheckInMechanicalCheckPayload(mechanicalCheckForm)
                     : undefined,
             };
 
@@ -276,6 +296,32 @@ export default function CheckInForm({
                 responses={checklistIn}
                 onChange={setChecklistIn}
             />
+
+            {mechanicalCheckAlreadyDone && (
+                <div className="alerte succes" role="status">
+                    <CircleCheck size={18} aria-hidden="true" />
+                    <span>Vérification mécanique mensuelle déjà effectuée pour cette sortie.</span>
+                </div>
+            )}
+
+            {mechanicalCheckDue && (
+                <div className={styles.group}>
+                    <h3 className={styles.groupTitle}>
+                        <ClipboardCheck size={18} aria-hidden="true" />
+                        Vérification mécanique mensuelle *
+                    </h3>
+                    <MechanicalCheckForm
+                        value={mechanicalCheckForm}
+                        onChange={next => {
+                            setMechanicalCheckForm(next);
+                            if (error) setError(null);
+                        }}
+                        allowSkip
+                        disabled={submitting}
+                        idPrefix="qr-checkin-mech"
+                    />
+                </div>
+            )}
 
             {isMaintenanceTrip && (
                 <CompletedMaintenanceFields

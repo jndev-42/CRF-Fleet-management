@@ -35,6 +35,8 @@ import IncidentReportModal from '@/components/vehicle/modals/IncidentReportModal
 import IncidentHistoryModal from '@/components/vehicle/modals/IncidentHistoryModal';
 import EditCheckOutModal from '@/components/vehicle/modals/EditCheckOutModal';
 import EditVehicleModal from '@/components/vehicle/modals/EditVehicleModal';
+import MechanicalCheckModal from '@/components/vehicle/modals/MechanicalCheckModal';
+import MechanicalCheckHistoryModal from '@/components/vehicle/modals/MechanicalCheckHistoryModal';
 import VehicleConnectionBlock from '@/components/vehicle/VehicleConnectionBlock';
 import ConnectVehicleModal from '@/components/vehicle/modals/ConnectVehicleModal';
 import DisconnectVehicleModal from '@/components/vehicle/modals/DisconnectVehicleModal';
@@ -103,6 +105,8 @@ function VehicleDetailPageContent() {
     const [showEditVehicleModal, setShowEditVehicleModal] = useState(false);
     const [connectModalMode, setConnectModalMode] = useState<'connect' | 'edit' | null>(null);
     const [showDisconnectModal, setShowDisconnectModal] = useState(false);
+    const [showMechanicalCheckModal, setShowMechanicalCheckModal] = useState(false);
+    const [showMechanicalCheckHistoryModal, setShowMechanicalCheckHistoryModal] = useState(false);
     const [editingCheckOutTrip, setEditingCheckOutTrip] = useState<Trip | null>(null);
 
     /**
@@ -254,6 +258,7 @@ function VehicleDetailPageContent() {
                 currentUserEmail={currentUserEmail}
                 users={users}
                 canCheckIn={canCheckIn}
+                onShowMechanicalCheck={() => setShowMechanicalCheckModal(true)}
                 onShowDesinfPre={() => setShowDesinfPre(true)}
                 onEditCheckOut={(trip) => setEditingCheckOutTrip(trip)}
                 onCheckIn={() => setShowCheckIn(true)}
@@ -293,6 +298,7 @@ function VehicleDetailPageContent() {
                     onShowMaintenance={() => setShowMaintenanceModal(true)}
                     onEditRevision={() => setShowEditRevisionModal(true)}
                     onShowDesinfHistory={() => setShowDesinfHistoryModal(true)}
+                    onShowMechanicalCheckHistory={() => setShowMechanicalCheckHistoryModal(true)}
                 />
 
                 {!!vehicle.documents?.length && (
@@ -595,6 +601,25 @@ function VehicleDetailPageContent() {
                     onClose={() => setShowPutInMaintenanceModal(false)}
                     onSuccess={() => fetchVehicle()}
                     showToast={showToast}
+                />
+            )}
+
+            {showMechanicalCheckModal && vehicle && (
+                <MechanicalCheckModal
+                    vehicleName={vehicle.name}
+                    onClose={() => setShowMechanicalCheckModal(false)}
+                    onSuccess={() => {
+                        setShowMechanicalCheckModal(false);
+                        showToast('Vérification mécanique enregistrée !');
+                        fetchVehicle();
+                    }}
+                />
+            )}
+
+            {showMechanicalCheckHistoryModal && vehicle && (
+                <MechanicalCheckHistoryModal
+                    vehicleName={vehicle.name}
+                    onClose={() => setShowMechanicalCheckHistoryModal(false)}
                 />
             )}
 

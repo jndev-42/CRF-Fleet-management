@@ -1,23 +1,31 @@
-import { CircleCheck, KeyRound, Route, Siren, TriangleAlert, Wrench } from 'lucide-react';
+import { CircleCheck, ClipboardCheck, KeyRound, Route, Siren, TriangleAlert, Wrench } from 'lucide-react';
 import type { QRVehicle } from './types';
 import styles from '../qr.module.css';
 
 export default function QRActions({
     vehicle,
     canCheckIn,
+    canPerformMechanicalCheck,
     licenseBlocked = false,
     onCheckOut,
     onCheckIn,
+    onMechanicalCheck,
     onDeclareIncident,
 }: {
     vehicle: QRVehicle;
     canCheckIn: boolean | null;
+    /** Conducteur, second conducteur ou gestionnaire véhicule (peut effectuer la vérification mécanique en cours de sortie). */
+    canPerformMechanicalCheck?: boolean;
     /** Papiers bloqués : l'emprunt est refusé (le serveur répond 403 de toute façon). */
     licenseBlocked?: boolean;
     onCheckOut: () => void;
     onCheckIn: () => void;
+    onMechanicalCheck?: () => void;
     onDeclareIncident: () => void;
 }) {
+    const canMechanical = canPerformMechanicalCheck ?? Boolean(canCheckIn);
+    const mechanicalCheckDone = vehicle.activeTrip?.mechanicalCheck?.status === 'COMPLETED';
+    const mechanicalCheckDue = vehicle.mechanicalCheckStatus?.due === true && !mechanicalCheckDone;
     return (
         <div className={styles.actions}>
             {vehicle.status === 'AVAILABLE' && (
@@ -40,6 +48,23 @@ export default function QRActions({
                         Présentez vos papiers à votre DLUS/DLAS.
                     </div>
                 </div>
+            )}
+
+            {vehicle.status === 'IN_USE' && canMechanical && (
+                <>
+                    {mechanicalCheckDue && onMechanicalCheck && (
+                        <button className="btn btn-secondary btn-lg" onClick={onMechanicalCheck}>
+                            <ClipboardCheck size={18} aria-hidden="true" />
+                            Vérification mécanique
+                        </button>
+                    )}
+                    {mechanicalCheckDone && (
+                        <div className="alerte succes" role="status">
+                            <CircleCheck size={18} aria-hidden="true" />
+                            <span>Vérification mécanique mensuelle effectuée pour cette sortie.</span>
+                        </div>
+                    )}
+                </>
             )}
 
             {vehicle.status === 'IN_USE' && canCheckIn && (

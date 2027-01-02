@@ -5,6 +5,7 @@ import { canManageVehicles } from '@/lib/roles';
 import FuelBar, { isFuelLow } from '@/components/vehicle/FuelBar';
 import DetailCard, { deadlineTone, type DeadlineTone } from '@/components/vehicle/DetailCard';
 import MaintenanceCard from '@/components/vehicle/MaintenanceCard';
+import MechanicalCheckCard from '@/components/vehicle/MechanicalCheckCard';
 import VehicleIdentityCard from '@/components/vehicle/VehicleIdentityCard';
 import type { MaintenanceRecord, Vehicle } from './types';
 
@@ -19,6 +20,7 @@ interface VehicleDetailGridProps {
     onShowMaintenance: () => void;
     onEditRevision: () => void;
     onShowDesinfHistory: () => void;
+    onShowMechanicalCheckHistory?: () => void;
 }
 
 export default function VehicleDetailGrid({
@@ -32,6 +34,7 @@ export default function VehicleDetailGrid({
     onShowMaintenance,
     onEditRevision,
     onShowDesinfHistory,
+    onShowMechanicalCheckHistory,
 }: VehicleDetailGridProps) {
     // L'édition manuelle est ouverte tant qu'AUCUNE connexion n'existe — miroir client exact du
     // `SELECT 1 FROM VehicleConnection` de `metrics/route.ts`. Surtout pas `!isVehicleConnected()`,
@@ -97,6 +100,14 @@ export default function VehicleDetailGrid({
                     tone="succes"
                     subtitle="Voir l'historique"
                     onClick={onShowDesinfHistory}
+                />
+            )}
+            {vehicle.mechanicalCheckStatus
+                && (vehicle.mechanicalCheckEnabled || vehicle.mechanicalCheckStatus.totalCount > 0)
+                && onShowMechanicalCheckHistory && (
+                <MechanicalCheckCard
+                    status={vehicle.mechanicalCheckStatus}
+                    onClick={onShowMechanicalCheckHistory}
                 />
             )}
         </div>

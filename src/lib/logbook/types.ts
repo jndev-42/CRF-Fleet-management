@@ -3,6 +3,7 @@
  * Module sans import serveur, partagé avec le navigateur.
  */
 import type { ChecklistEntry } from '@/lib/checklistLabels';
+import type { MechanicalCheckRecord, MechanicalCheckSummary } from '@/lib/mechanicalCheck';
 
 export interface LogbookVehicle {
     id: string;
@@ -28,6 +29,8 @@ export interface LogbookTripRow {
     checklist: { checked: number; total: number } | null;
     /** Type affiché (`displayDesinfType`), seulement une fois le véhicule rendu. */
     desinfType: string | null;
+    /** Résumé de la vérification mécanique mensuelle associée à la sortie, si présente. */
+    mechanicalCheck?: MechanicalCheckSummary | null;
 }
 
 /** Écart entre un incident et une sortie. */
@@ -120,6 +123,8 @@ export interface LogbookTripDetail {
     /** `null` : véhicule sans DSA. */
     dsaChecked: boolean | null;
     desinfection: { type: string | null; lot: string | null; responsable: string | null } | null;
+    /** Vérification mécanique mensuelle réalisée ou esquivée sur cette sortie. */
+    mechanicalCheck?: MechanicalCheckRecord | null;
     /** Rapports liés à cette sortie. */
     incidents: LogbookIncident[];
     /** Texte saisi au retour. */

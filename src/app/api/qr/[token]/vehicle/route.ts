@@ -6,6 +6,7 @@ import { unauthorizedResponse, forbiddenResponse } from '@/lib/apiAuth';
 import { DEFAULT_MIN_FUEL_RETURN_PERCENT } from '@/lib/maintenanceUtils';
 import { listVehicleDocuments } from '@/lib/vehicleDocuments/server';
 import { isVpspVehicleType } from '@/lib/mission-types';
+import { getTripMechanicalCheck, getVehicleMechanicalCheckStatus } from '@/lib/mechanicalCheckServer';
 
 /**
  * GET /api/qr/[token]/vehicle
@@ -74,6 +75,12 @@ export async function GET(
 
         const row = vehicleRes.rows[0];
 
+        const mechanicalCheckEnabled = Number(row.mechanicalCheckEnabled ?? 0) === 1;
+        const [mechanicalCheckStatus, activeTripMechanicalCheck] = await Promise.all([
+            getVehicleMechanicalCheckStatus(String(row.id), mechanicalCheckEnabled),
+            row.trip_id ? getTripMechanicalCheck(String(row.trip_id)) : Promise.resolve(null),
+        ]);
+
         // Build active trip (if any)
         const activeTrip = row.trip_id
             ? {
@@ -99,6 +106,7 @@ export async function GET(
                 driveFolderId: row.trip_driveFolderId as string | null,
                 checklistOut: row.trip_checklistOut as string | null,
                 checkInAt: null,
+                mechanicalCheck: activeTripMechanicalCheck,
                 createdAt: row.trip_createdAt as string,
             }
             : null;
@@ -116,6 +124,8 @@ export async function GET(
             desinfTracking: !!row.desinfTracking,
             // VPSP : lot et type demandés à chaque retour, en plus de la désinfection périodique.
             desinfOnReturn: isVpspVehicleType(row.type as string | null) && !!Number(row.desinfOnReturn ?? 0),
+            mechanicalCheckEnabled,
+            mechanicalCheckStatus,
             // Seule métadonnée d'entretien exposée au QR : elle conditionne la case
             // « Contrôle pollution » du retour d'un trajet « Révision / Contrôle technique ».
             pollutionTracking: !!Number(row.pollutionTracking),

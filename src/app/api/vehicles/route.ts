@@ -7,7 +7,7 @@ import { computeEffectiveStatus } from '@/lib/vehicleStatusRecalc';
 import { withAudit } from '@/lib/audit/log';
 import { isVpspVehicleType } from '@/lib/mission-types';
 import { vehicleTypeSchema, vehicleMetadataFields, optionalIsoDateSchema, vinSchema } from '@/lib/vehicleMetadata';
-import { defaultPollutionTracking } from '@/lib/maintenanceUtils';
+import { defaultPollutionTracking, parisDay } from '@/lib/maintenanceUtils';
 import { canonicalVehicleType } from '@/lib/vehicleTypes';
 import { computeVehicleDueDates, type ControlVehicle } from '@/lib/fleetTracking/controls';
 import type { MaintenanceRecord } from '@/app/vehicles/[id]/types';
@@ -26,6 +26,8 @@ const createVehicleSchema = z.object({
     desinfIntervalMonths: z.union([z.literal(1), z.literal(2), z.literal(3)]).default(3),
     /** VPSP uniquement : lot et type demandés à chaque retour, en plus de la désinfection périodique. Forcé à `false` pour un autre type. */
     desinfOnReturn: z.boolean().default(false),
+    /** Vérification mécanique mensuelle demandée au 1er emprunt du mois. */
+    mechanicalCheckEnabled: z.boolean().default(false),
     notes: z.string().optional().nullable(),
     fuelType: z.string().optional().nullable(),
     transmission: z.enum(['Manuelle', 'Automatique']).optional().nullable(),
@@ -145,12 +147,19 @@ async function attachDtAvailability(
 
 const numOrNull = (v: unknown): number | null => (v === null || v === undefined || v === '' ? null : Number(v));
 const strOrNull = (v: unknown): string | null => (v === null || v === undefined || v === '' ? null : String(v));
+const parisDayOrNull = (v: unknown): string | null => {
+    const s = strOrNull(v);
+    if (!s) return null;
+    if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+    const d = new Date(s);
+    return Number.isNaN(d.getTime()) ? s.slice(0, 10) : parisDay(d);
+};
 
 /**
- * Ajoute `fleetTable` (métadonnées et échéances de la vue tableau) à chaque véhicule.
+ * Ajoute `fleetTable` (métadonnées, échéances et dernière vérification mécanique de la vue tableau) à chaque véhicule.
  * Réservé à `canUseFleetTable` : la réponse des autres rôles reste inchangée.
  * Échéances calculées par `computeVehicleDueDates`, mêmes règles que Suivi technique › Contrôles.
- * Une requête groupée pour les passages d'entretien, sur le même périmètre que la liste.
+ * Deux requêtes groupées (passages d'entretien et dernière vérification mécanique effectuée), sur le même périmètre que la liste.
  */
 async function attachFleetTableData(
     // eslint-disable-next-line @typescript-eslint/no-explicit-any -- même Map non typée que le GET (forme Prisma historique)
@@ -159,12 +168,21 @@ async function attachFleetTableData(
     whereClause: string,
     whereArgs: string[],
 ) {
-    const recordsRes = await db.execute({
-        sql: `SELECT r.id, r.vehicleId, r.date, r.type, r.mileage, r.createdAt
-              FROM "VehicleMaintenanceRecord" r JOIN Vehicle v ON v.id = r.vehicleId
-              ${whereClause}`,
-        args: whereArgs,
-    });
+    const [recordsRes, checksRes] = await Promise.all([
+        db.execute({
+            sql: `SELECT r.id, r.vehicleId, r.date, r.type, r.mileage, r.createdAt
+                  FROM "VehicleMaintenanceRecord" r JOIN Vehicle v ON v.id = r.vehicleId
+                  ${whereClause}`,
+            args: whereArgs,
+        }),
+        db.execute({
+            sql: `SELECT mc.vehicleId, MAX(mc.performedAt) AS lastPerformedAt
+                  FROM "VehicleMechanicalCheck" mc JOIN Vehicle v ON v.id = mc.vehicleId
+                  ${whereClause} AND mc.status = 'COMPLETED'
+                  GROUP BY mc.vehicleId`,
+            args: whereArgs,
+        }),
+    ]);
     const recordsByVehicle = new Map<string, MaintenanceRecord[]>();
     for (const r of recordsRes.rows) {
         const vehicleId = String(r.vehicleId);
@@ -178,6 +196,11 @@ async function attachFleetTableData(
             createdAt: String(r.createdAt ?? ''),
         });
         recordsByVehicle.set(vehicleId, list);
+    }
+    const lastMechanicalCheckByVehicle = new Map<string, string>();
+    for (const r of checksRes.rows) {
+        const day = parisDayOrNull(r.lastPerformedAt);
+        if (day) lastMechanicalCheckByVehicle.set(String(r.vehicleId), day);
     }
 
     const seen = new Set<string>();
@@ -209,6 +232,7 @@ async function attachFleetTableData(
             insurance: strOrNull(row.insurance),
             // N° BAUS : VPSP uniquement (règle des fiches véhicule).
             bausSerialNumber: isVpspVehicleType(control.type) ? strOrNull(row.bausSerialNumber) : null,
+            lastMechanicalCheckDate: lastMechanicalCheckByVehicle.get(id) ?? null,
             ...computeVehicleDueDates(control, recordsByVehicle.get(id) ?? []),
         };
     }
@@ -444,8 +468,8 @@ async function postHandler(request: Request) {
         const ulId = userUlId && userUlId !== 'default' ? userUlId : null;
 
         await db.execute({
-            sql: `INSERT INTO Vehicle (id, name, type, plate, status, parkingSpot, fuelLevel, mileage, hasDSA, desinfTracking, desinfIntervalMonths, desinfOnReturn, notes, vin, fuelType, transmission, maxFuelCapacity, maxBatteryCapacityKwh, firstRegistrationDate, revisionKmInterval, revisionYearInterval, brand, model, seats, insurance, bausSerialNumber, pollutionTracking, ulId, createdAt, updatedAt)
-                  VALUES (?, ?, ?, ?, 'AVAILABLE', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            sql: `INSERT INTO Vehicle (id, name, type, plate, status, parkingSpot, fuelLevel, mileage, hasDSA, desinfTracking, desinfIntervalMonths, desinfOnReturn, mechanicalCheckEnabled, notes, vin, fuelType, transmission, maxFuelCapacity, maxBatteryCapacityKwh, firstRegistrationDate, revisionKmInterval, revisionYearInterval, brand, model, seats, insurance, bausSerialNumber, pollutionTracking, ulId, createdAt, updatedAt)
+                  VALUES (?, ?, ?, ?, 'AVAILABLE', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
             args: [
                 id,
                 data.name,
@@ -458,6 +482,7 @@ async function postHandler(request: Request) {
                 data.desinfTracking ? 1 : 0,
                 data.desinfIntervalMonths,
                 desinfOnReturn ? 1 : 0,
+                data.mechanicalCheckEnabled ? 1 : 0,
                 data.notes ?? null,
                 data.vin ?? null,
                 data.fuelType ?? null,
@@ -493,6 +518,7 @@ async function postHandler(request: Request) {
             desinfTracking: data.desinfTracking,
             desinfIntervalMonths: data.desinfIntervalMonths,
             desinfOnReturn,
+            mechanicalCheckEnabled: data.mechanicalCheckEnabled,
             notes: data.notes || null,
             vin: data.vin ?? null,
             fuelType: data.fuelType ?? null,

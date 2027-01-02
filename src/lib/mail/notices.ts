@@ -39,7 +39,7 @@ export const RESERVATION_STATE_TEXT: Record<ReservationState, string> = {
 /** Demande en attente ; `slots` : créneaux à venir d'une série, absent pour une réservation simple. */
 export interface WaitingRequest { start: Date; end: Date; slots?: number }
 
-/** Données autorisées de chaque notification (N1 à N42 du catalogue). */
+/** Données autorisées de chaque notification (N1 à N44 du catalogue). */
 interface NoticeData {
     /** N1 */ 'reservation-requested': PeriodData;
     /** N2 */ 'recurrence-requested': VehicleData & { slots: number };
@@ -85,6 +85,8 @@ interface NoticeData {
     /** N40 */ 'expense-no-treasurer': NoData;
     /** N40, rappel */ 'expense-waiting-no-treasurer': { count: number };
     /** N41 */ 'mission-report-created': NoData;
+    /** N43 */ 'mechanical-check-issues': VehicleData;
+    /** N44 */ 'mechanical-check-skipped': VehicleData;
 }
 
 export type MailNoticeKind = keyof NoticeData;
@@ -459,6 +461,20 @@ const NOTICES: { [K in MailNoticeKind]: NoticeDefinition<K> } = {
         text: d => ({
             subject: `${d.count > 1 ? 'Notes' : 'Note'} de frais en attente : trésorier à définir`,
             sentence: `${d.count > 1 ? `${d.count} notes de frais attendent leur` : 'Une note de frais attend son'} paiement depuis au moins ${EXPENSE_WAITING_DAYS} jours, ${NO_TREASURER}`,
+        }),
+    },
+    'mechanical-check-issues': {
+        category: 'vehicles', origin: 'action',
+        text: d => ({
+            subject: `Vérification mécanique : problème signalé (${d.vehicle})`,
+            sentence: `La vérification mécanique mensuelle de ${d.vehicle} signale un ou plusieurs problèmes. Le détail est dans l'appli.`,
+        }),
+    },
+    'mechanical-check-skipped': {
+        category: 'vehicles', origin: 'action',
+        text: d => ({
+            subject: `Vérification mécanique non effectuée : ${d.vehicle}`,
+            sentence: `La vérification mécanique mensuelle de ${d.vehicle} n'a pas été effectuée au retour.`,
         }),
     },
 };

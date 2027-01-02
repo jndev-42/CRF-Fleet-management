@@ -48,6 +48,7 @@ const EXPECTED: Partial<Record<MailNoticeKind, string[]>> = {
         'reservation-requested', 'recurrence-requested', 'reservation-to-revalidate', 'reservation-waiting', 'vehicle-not-returned',
         'checkout-data-corrected', 'checkout-incident', 'checkin-incident', 'incident-declared', 'vehicle-metrics-updated',
         'suspicious-use', 'desinfection-soon', 'desinfection-overdue', 'desinfection-digest', 'controls-digest', 'appointment-tomorrow',
+        'mechanical-check-issues', 'mechanical-check-skipped',
     ].map(kind => [kind, VEHICLES])),
     'mission-incident': ['RESP_MISSION', 'ADMIN'],
     'mission-report-created': ['RESP_MISSION', 'ADMIN'],

@@ -34,6 +34,7 @@ function vehicle(name: string, overrides: Partial<DashboardVehicle> = {}, table:
         fleetTable: {
             brand: null, model: null, firstRegistrationDate: null, seats: null, insurance: null, bausSerialNumber: null,
             nextCtDate: null, nextPollutionDate: null, nextRevisionDate: null, nextRevisionRemainingKm: null, nextDesinfDate: null,
+            lastMechanicalCheckDate: null,
             ...table,
         },
         ...overrides,
@@ -98,6 +99,17 @@ describe('sortFleetVehicles', () => {
         const vs = [vehicle('B'), vehicle('A')];
         sortFleetVehicles(vs, { column: 'name', direction: 'asc' }, false);
         expect(names(vs)).toEqual(['B', 'A']);
+    });
+
+    it('lastMechanicalCheckDate : tri par date, vides en fin de liste, pas d\'échéance', () => {
+        expect(FLEET_COLUMN_DEFS.lastMechanicalCheckDate.deadline).toBeUndefined();
+        const vs = [
+            vehicle('A', {}, { lastMechanicalCheckDate: null }),
+            vehicle('B', {}, { lastMechanicalCheckDate: '2027-01-02' }),
+            vehicle('C', {}, { lastMechanicalCheckDate: '2026-12-10' }),
+        ];
+        expect(names(sortFleetVehicles(vs, { column: 'lastMechanicalCheckDate', direction: 'asc' }, false))).toEqual(['C', 'B', 'A']);
+        expect(names(sortFleetVehicles(vs, { column: 'lastMechanicalCheckDate', direction: 'desc' }, false))).toEqual(['B', 'C', 'A']);
     });
 
     it('sans données de tableau : colonnes de pilotage vides', () => {

@@ -21,6 +21,7 @@ export const FLEET_TABLE_COLUMNS = [
     'nextPollutionDate',
     'nextRevisionDate',
     'nextDesinfDate',
+    'lastMechanicalCheckDate',
     'brand',
     'model',
     'firstRegistrationDate',

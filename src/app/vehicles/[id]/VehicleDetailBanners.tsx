@@ -12,6 +12,7 @@ interface VehicleDetailBannersProps {
     currentUserEmail: string | null;
     users: { id: string; name: string; email: string }[];
     canCheckIn: boolean;
+    onShowMechanicalCheck?: () => void;
     onShowDesinfPre: () => void;
     onEditCheckOut: (trip: Trip) => void;
     onCheckIn: () => void;
@@ -40,6 +41,7 @@ export default function VehicleDetailBanners({
     currentUserEmail,
     users,
     canCheckIn,
+    onShowMechanicalCheck,
     onShowDesinfPre,
     onEditCheckOut,
     onCheckIn,
@@ -56,6 +58,9 @@ export default function VehicleDetailBanners({
                     currentUserEmail={currentUserEmail}
                     users={users}
                     canCheckIn={canCheckIn}
+                    mechanicalCheckDue={Boolean(vehicle?.mechanicalCheckStatus?.due && activeTrip.mechanicalCheck?.status !== 'COMPLETED')}
+                    mechanicalCheckDone={activeTrip.mechanicalCheck?.status === 'COMPLETED'}
+                    onShowMechanicalCheck={onShowMechanicalCheck}
                     onShowDesinfPre={onShowDesinfPre}
                     onEditCheckOut={onEditCheckOut}
                     onCheckIn={onCheckIn}

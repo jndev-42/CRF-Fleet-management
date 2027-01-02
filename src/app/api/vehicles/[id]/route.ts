@@ -12,6 +12,7 @@ import { listVehicleDocuments, deleteVehicleDocuments } from '@/lib/vehicleDocum
 import { vehicleTypeSchema, vehicleMetadataFields, vehicleDueFields, optionalIsoDateSchema, vinSchema } from '@/lib/vehicleMetadata';
 import { isVpspVehicleType } from '@/lib/mission-types';
 import { canonicalVehicleType } from '@/lib/vehicleTypes';
+import { getTripsMechanicalChecks, getVehicleMechanicalCheckStatus } from '@/lib/mechanicalCheckServer';
 
 export const dynamic = 'force-dynamic';
 
@@ -28,6 +29,8 @@ const updateVehicleSchema = z.object({
     desinfIntervalMonths: z.union([z.literal(1), z.literal(2), z.literal(3)]).optional(),
     /** VPSP uniquement : lot et type demandés à chaque retour, en plus de la désinfection périodique. Forcé à `false` pour un autre type. */
     desinfOnReturn: z.boolean().optional(),
+    /** Vérification mécanique mensuelle demandée au 1er emprunt du mois. */
+    mechanicalCheckEnabled: z.boolean().optional(),
     notes: z.string().optional().nullable(),
     fuelType: z.string().optional().nullable(),
     transmission: z.enum(['Manuelle', 'Automatique']).optional().nullable(),
@@ -145,6 +148,12 @@ export async function GET(
             { currentStatus: row.status as string, hasActiveMaintenance: Boolean(activeMaint) },
         );
 
+        const mechanicalCheckEnabled = Number(row.mechanicalCheckEnabled ?? 0) === 1;
+        const [mechanicalCheckStatus, tripMechanicalChecks] = await Promise.all([
+            getVehicleMechanicalCheckStatus(String(row.id), mechanicalCheckEnabled),
+            getTripsMechanicalChecks(tripsResult.rows.map(tRow => String(tRow.id))),
+        ]);
+
         const vehicle = {
             id: row.id,
             name: row.name,
@@ -161,6 +170,8 @@ export async function GET(
             desinfTracking: !!row.desinfTracking,
             desinfIntervalMonths: (row.desinfIntervalMonths as number | null) ?? 3,
             desinfOnReturn: isVpspVehicleType(row.type as string | null) && Number(row.desinfOnReturn ?? 0) === 1,
+            mechanicalCheckEnabled,
+            mechanicalCheckStatus,
             minFuelReturnPercent,
             checkoutPhotosRequired,
             notes: row.notes,
@@ -245,6 +256,7 @@ export async function GET(
                 desinfLotNumber: tRow.desinfLotNumber as string | null ?? null,
                 desinfType: tRow.desinfType as string | null ?? null,
                 desinfResponsableId: tRow.desinfResponsableId as string | null ?? null,
+                mechanicalCheck: tripMechanicalChecks.get(String(tRow.id)) ?? null,
                 createdAt: new Date(tRow.createdAt as string),
             }))
         };
@@ -509,7 +521,11 @@ async function deleteHandler(
             .map(row => row.driveFolderId as string)
             .filter(Boolean);
 
-        // Delete all trips associated with the vehicle first
+        // Delete all mechanical checks and trips associated with the vehicle first
+        await db.execute({
+            sql: `DELETE FROM "VehicleMechanicalCheck" WHERE vehicleId = ?`,
+            args: [realId]
+        });
         await db.execute({
             sql: `DELETE FROM Trip WHERE vehicleId = ?`,
             args: [realId]

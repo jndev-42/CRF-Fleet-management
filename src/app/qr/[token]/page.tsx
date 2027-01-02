@@ -5,12 +5,14 @@ import { useSession } from 'next-auth/react';
 import { useParams, useRouter } from 'next/navigation';
 import { ArrowLeft, CircleCheck, KeyRound } from 'lucide-react';
 import IncidentReportModal from '@/components/vehicle/modals/IncidentReportModal';
+import MechanicalCheckModal from '@/components/vehicle/modals/MechanicalCheckModal';
 import CheckOutForm from './CheckOutForm';
 import CheckInForm from './CheckInForm';
 import VehicleInfoCard from './VehicleInfoCard';
 import VehicleDocumentsCard from '@/components/vehicle/VehicleDocumentsCard';
 import QRActions from './QRActions';
 import { useLicenseBlocked } from './useLicenseBlocked';
+import { canManageVehicles } from '@/lib/roles';
 import { vehiclePhotoUrl } from '@/lib/vehiclePhoto';
 import { QrAccessError, QrDone, QrLoading, QrScopeNotice, QrScreen } from '../QrScreen';
 import type { QRVehicle } from './types';
@@ -30,6 +32,7 @@ export default function QRVehiclePage() {
     const [step, setStep] = useState<'view' | 'checkout' | 'checkin'>('view');
     const [done, setDone] = useState<'checkedout' | 'checkedin' | null>(null);
     const [showIncidentReport, setShowIncidentReport] = useState(false);
+    const [showMechanicalCheck, setShowMechanicalCheck] = useState(false);
     const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
     const licenseBlocked = useLicenseBlocked();
 
@@ -76,6 +79,9 @@ export default function QRVehiclePage() {
     const canCheckIn = !!activeTrip && (
         activeTrip.driverId === currentUserId ||
         activeTrip.secondDriverId === currentUserId
+    );
+    const canPerformMechanicalCheck = !!activeTrip && (
+        canCheckIn || canManageVehicles(session?.user?.roles || [])
     );
 
     // ── Render ────────────────────────────────────────────────────────────────
@@ -128,9 +134,11 @@ export default function QRVehiclePage() {
                         <QRActions
                             vehicle={vehicle}
                             canCheckIn={canCheckIn}
+                            canPerformMechanicalCheck={canPerformMechanicalCheck}
                             licenseBlocked={licenseBlocked}
                             onCheckOut={() => setStep('checkout')}
                             onCheckIn={() => setStep('checkin')}
+                            onMechanicalCheck={() => setShowMechanicalCheck(true)}
                             onDeclareIncident={() => setShowIncidentReport(true)}
                         />
                     )}
@@ -180,6 +188,19 @@ export default function QRVehiclePage() {
                             onClose={() => setShowIncidentReport(false)}
                             onSuccess={() => {
                                 showToast('Incident déclaré avec succès !');
+                                fetchVehicle();
+                            }}
+                        />
+                    )}
+
+                    {showMechanicalCheck && vehicle && (
+                        <MechanicalCheckModal
+                            vehicleName={vehicle.name}
+                            qrToken={token}
+                            onClose={() => setShowMechanicalCheck(false)}
+                            onSuccess={() => {
+                                setShowMechanicalCheck(false);
+                                showToast('Vérification mécanique enregistrée !');
                                 fetchVehicle();
                             }}
                         />

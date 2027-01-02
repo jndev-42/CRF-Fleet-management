@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { isAcceptableMediaRef } from '@/lib/media/refs';
 import { MISSION_TYPES } from '@/lib/mission-types';
+import { mechanicalCheckSubmissionSchema } from '@/lib/mechanicalCheck';
 
 /**
  * Type de mission d'une nouvelle prise : uniquement une valeur de la liste partagée,
@@ -36,4 +37,6 @@ export const checkOutSchema = z.object({
     correctedFuel: z.number().int().min(0).max(100).optional(),
     /** Confirmation explicite d'un kilométrage corrigé à la baisse (cf. mileageAnomaly.ts). */
     confirmMileageDecrease: z.boolean().optional(),
+    /** Vérification mécanique mensuelle réalisée dès le départ (optionnelle au départ). */
+    mechanicalCheck: mechanicalCheckSubmissionSchema.optional(),
 });

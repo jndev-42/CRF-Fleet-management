@@ -1,0 +1,74 @@
+.wrapper {
+    display: grid;
+    gap: 10px;
+}
+
+.meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    color: var(--gris);
+}
+
+.author {
+    font-weight: 600;
+    color: var(--encre);
+}
+
+.skipReason {
+    padding: 10px 12px;
+    border-radius: var(--rayon-s, 8px);
+    background: var(--attention-fond);
+    color: var(--attention-texte);
+    font-size: 14px;
+}
+
+.list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 6px;
+}
+
+.row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 6px 12px;
+    padding: 6px 10px;
+    border-radius: var(--rayon-s, 8px);
+    border: 1px solid var(--trait);
+    background: var(--fond-sourd);
+    font-size: 13px;
+}
+
+.rowLabel {
+    font-weight: 500;
+    color: var(--encre);
+}
+
+.rowStatusOk {
+    color: var(--succes-texte);
+    font-weight: 600;
+}
+
+.rowStatusFixed {
+    color: var(--attention-texte);
+    font-weight: 600;
+}
+
+.rowStatusUnresolved {
+    color: var(--danger-texte);
+    font-weight: 600;
+}
+
+.rowComment {
+    flex-basis: 100%;
+    font-size: 13px;
+    color: var(--gris);
+    padding-top: 2px;
+}

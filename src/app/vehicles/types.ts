@@ -10,6 +10,8 @@ export interface FleetTableData extends VehicleDueDates {
     insurance: string | null;
     /** VPSP uniquement, `null` sinon. */
     bausSerialNumber: string | null;
+    /** Date (YYYY-MM-DD, Europe/Paris) de la dernière vérification mécanique effectuée, ou `null`. */
+    lastMechanicalCheckDate: string | null;
 }
 
 /**

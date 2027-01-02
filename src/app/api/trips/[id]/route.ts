@@ -40,6 +40,11 @@ async function deleteHandler(
 
         const tx = await db.transaction('write');
         try {
+            // Préserver l'historique des vérifications mécaniques du véhicule lors de la suppression d'un trajet.
+            await tx.execute({
+                sql: `UPDATE "VehicleMechanicalCheck" SET tripId = NULL WHERE tripId = ?`,
+                args: [id],
+            });
             await tx.execute({
                 sql: `DELETE FROM Trip WHERE id = ?`,
                 args: [id],

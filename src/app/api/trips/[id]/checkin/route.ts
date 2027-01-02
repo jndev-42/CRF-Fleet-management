@@ -22,6 +22,14 @@ import { parisDay } from '@/lib/maintenanceUtils';
 import { omitVehicleR2Keys } from '@/lib/vehiclePhoto';
 import { isR2Ref } from '@/lib/media/refs';
 import { assertRefBindable } from '@/lib/media/server';
+import {
+    MechanicalCheckAlreadyCompletedError,
+    hasCompletedMechanicalCheckForTrip,
+    insertMechanicalCheck,
+    isMechanicalCheckDue,
+    sendMechanicalCheckNotification,
+} from '@/lib/mechanicalCheckServer';
+import type { MechanicalCheckRecord } from '@/lib/mechanicalCheck';
 // Increase duration limits for Vercel Serverless Functions
 export const maxDuration = 30; // 30 seconds max duration
 
@@ -199,10 +207,26 @@ async function patchHandler(
             }
         }
 
+        // Vérification mécanique mensuelle : si due au moment du retour et pas déjà complétée sur cette sortie
+        // (cas d'une sortie à cheval sur un changement de mois), obligatoire (complétée ou esquivée avec motif).
+        const mechanicalCheckEnabled = Number(vehicle.mechanicalCheckEnabled ?? 0) === 1;
+        const alreadyCompletedForTrip = mechanicalCheckEnabled
+            ? await hasCompletedMechanicalCheckForTrip(db, id)
+            : false;
+        const mechanicalCheckDue = !alreadyCompletedForTrip
+            && await isMechanicalCheckDue(db, String(vehicle.id), mechanicalCheckEnabled);
+        if (mechanicalCheckDue && !data.mechanicalCheck) {
+            return NextResponse.json(
+                { error: 'La vérification mécanique mensuelle est attendue au retour (complétez-la ou indiquez un motif).' },
+                { status: 400 }
+            );
+        }
+
         // Mettre à jour le trip et le véhicule en transaction
         const tx = await db.transaction('write');
         const timestamp = new Date().toISOString();
         const checkInTimeMs = new Date(timestamp).getTime();
+        let recordedMechanicalCheck: MechanicalCheckRecord | null = null;
 
         // Compute Renault data validation status for connected vehicles
         let renaultDataValidated: number | null = null;
@@ -290,7 +314,39 @@ async function patchHandler(
                 });
             }
 
+            if (mechanicalCheckDue && data.mechanicalCheck) {
+                const performedByName = session.user.name || session.user.email || null;
+                recordedMechanicalCheck = data.mechanicalCheck.mode === 'COMPLETED'
+                    ? await insertMechanicalCheck(tx, {
+                        mode: 'COMPLETED',
+                        vehicleId: String(vehicle.id),
+                        tripId: id,
+                        stage: 'CHECKIN',
+                        performedById: userId,
+                        performedByName,
+                        items: data.mechanicalCheck.items,
+                    })
+                    : await insertMechanicalCheck(tx, {
+                        mode: 'SKIPPED',
+                        vehicleId: String(vehicle.id),
+                        tripId: id,
+                        stage: 'CHECKIN',
+                        performedById: userId,
+                        performedByName,
+                        reason: data.mechanicalCheck.reason,
+                    });
+            }
+
             await tx.commit();
+
+            if (recordedMechanicalCheck) {
+                await sendMechanicalCheckNotification({
+                    check: recordedMechanicalCheck,
+                    vehicleName: String(vehicle.name),
+                    vehicleUlId: (vehicle.ulId as string | null) ?? null,
+                    excludeUserId: userId,
+                });
+            }
 
             // Incident push notification (non-blocking, after commit)
             if (data.conditionIn === "Problème signalé" || data.incident) {
@@ -338,6 +394,9 @@ async function patchHandler(
             return NextResponse.json(updatedTrip);
         } catch (e) {
             await tx.rollback();
+            if (e instanceof MechanicalCheckAlreadyCompletedError) {
+                return NextResponse.json({ error: e.message }, { status: 400 });
+            }
             throw e;
         }
     } catch (error) {

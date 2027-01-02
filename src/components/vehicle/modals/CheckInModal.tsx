@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { CircleCheck, Info, Siren, TriangleAlert, Wifi, X } from 'lucide-react';
+import { CircleCheck, ClipboardCheck, Info, Siren, TriangleAlert, Wifi, X } from 'lucide-react';
 import { DesinfectionIcon } from '@/components/icons';
 import { Trip, Vehicle } from '@/app/vehicles/[id]/types';
 import { isVehicleConnected, formatDate } from '@/app/vehicles/[id]/utils';
@@ -7,6 +7,12 @@ import { useUL } from '@/lib/contexts/ULContext';
 import FuelBar, { fuelTone } from '@/components/vehicle/FuelBar';
 import { DEFAULT_MIN_FUEL_RETURN_PERCENT, fuelThresholdLabel } from '@/lib/maintenanceUtils';
 import ChecklistItems from '../ChecklistItems';
+import MechanicalCheckForm, {
+    createInitialMechanicalCheckFormValue,
+    toCheckInMechanicalCheckPayload,
+    validateMechanicalCheckFormValue,
+    type MechanicalCheckFormValue,
+} from '@/components/vehicle/MechanicalCheckForm';
 import UserCombobox from '@/components/ui/UserCombobox';
 import PhotoPicker from '@/components/ui/PhotoPicker';
 import StatusBadge from '@/components/ui/StatusBadge';
@@ -157,6 +163,11 @@ export default function CheckInModal({ vehicle, trip, onClose, onSuccess, onRefe
     const hasDesinfTracking = requiresDesinfOnReturn(vehicle, trip.missionType);
     // « Pas de désinf » : ni lot ni responsable, rien dans l'historique des désinfections.
     const noDesinf = desinfType === NO_DESINF;
+    // Vérification mécanique mensuelle : déjà effectuée sur la sortie, ou due au retour.
+    const mechanicalCheckAlreadyDone = trip.mechanicalCheck?.status === 'COMPLETED';
+    const mechanicalCheckDue = vehicle.mechanicalCheckStatus?.due === true && !mechanicalCheckAlreadyDone;
+    const [mechanicalCheckForm, setMechanicalCheckForm] = useState<MechanicalCheckFormValue>(createInitialMechanicalCheckFormValue);
+    const [mechanicalCheckError, setMechanicalCheckError] = useState<string | null>(null);
 
     useEffect(() => {
         if (!isDesinf && !hasDesinfTracking) return;
@@ -207,6 +218,15 @@ export default function CheckInModal({ vehicle, trip, onClose, onSuccess, onRefe
         if (hasDesinfTracking && (!desinfType || (!noDesinf && !desinfLotNumber.trim()))) {
             alert('Le numéro de lot et le type de désinfection sont obligatoires.');
             return;
+        }
+
+        if (mechanicalCheckDue) {
+            const mechErr = validateMechanicalCheckFormValue(mechanicalCheckForm, true);
+            if (mechErr) {
+                setMechanicalCheckError(mechErr);
+                return;
+            }
+            setMechanicalCheckError(null);
         }
 
         // Fenêtre photos AVANT toute écriture et avant la fenêtre d'anomalie km : une seule fenêtre à la fois.
@@ -301,6 +321,9 @@ export default function CheckInModal({ vehicle, trip, onClose, onSuccess, onRefe
                     desinfType: isDesinf ? undefined : (hasDesinfTracking ? desinfType : undefined),
                     completedMaintenance: isMaintenanceTrip
                         ? completedMaintenancePayload(completedMaintenance, pollutionTracking)
+                        : undefined,
+                    mechanicalCheck: mechanicalCheckDue
+                        ? toCheckInMechanicalCheckPayload(mechanicalCheckForm)
                         : undefined,
                 }),
             });
@@ -522,6 +545,38 @@ export default function CheckInModal({ vehicle, trip, onClose, onSuccess, onRefe
                                 />
                             </div>
                         </section>
+
+                        {mechanicalCheckAlreadyDone && (
+                            <div className="alerte succes" role="status">
+                                <CircleCheck size={18} aria-hidden="true" />
+                                <span>Vérification mécanique mensuelle déjà effectuée pour cette sortie.</span>
+                            </div>
+                        )}
+
+                        {mechanicalCheckDue && (
+                            <section className={styles.section}>
+                                <h3 className={styles.sectionTitre}>
+                                    <ClipboardCheck size={18} aria-hidden="true" />
+                                    Vérification mécanique mensuelle *
+                                </h3>
+                                {mechanicalCheckError && (
+                                    <div className="alerte danger" role="alert" style={{ marginBottom: 10 }}>
+                                        <TriangleAlert size={16} aria-hidden="true" />
+                                        <span>{mechanicalCheckError}</span>
+                                    </div>
+                                )}
+                                <MechanicalCheckForm
+                                    value={mechanicalCheckForm}
+                                    onChange={next => {
+                                        setMechanicalCheckForm(next);
+                                        if (mechanicalCheckError) setMechanicalCheckError(null);
+                                    }}
+                                    allowSkip
+                                    disabled={submitting}
+                                    idPrefix="checkin-mech"
+                                />
+                            </section>
+                        )}
 
                         {isMaintenanceTrip && (
                             <CompletedMaintenanceFields

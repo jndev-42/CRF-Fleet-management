@@ -251,6 +251,7 @@ async function main() {
             "nextDesinfMaxDate"     TEXT,
             "desinfIntervalMonths"  INTEGER NOT NULL DEFAULT 3,
             "desinfOnReturn"        INTEGER NOT NULL DEFAULT 0,
+            "mechanicalCheckEnabled" INTEGER NOT NULL DEFAULT 0,
             "createdAt"             DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
             "updatedAt"   DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
         )
@@ -314,6 +315,31 @@ async function main() {
         await db.execute(`ALTER TABLE "Vehicle" ADD COLUMN "lastDesinfDate" TEXT`);
         console.log('  ↳ Migration : colonne Vehicle.lastDesinfDate ajoutée');
     }
+    if (!vehicleCols.rows.some(r => r.name === 'mechanicalCheckEnabled')) {
+        await db.execute(`ALTER TABLE "Vehicle" ADD COLUMN "mechanicalCheckEnabled" INTEGER NOT NULL DEFAULT 0`);
+        console.log('  ↳ Migration : colonne Vehicle.mechanicalCheckEnabled ajoutée');
+    }
+
+    await db.execute(`
+        CREATE TABLE IF NOT EXISTS "VehicleMechanicalCheck" (
+            "id" TEXT NOT NULL PRIMARY KEY,
+            "vehicleId" TEXT NOT NULL,
+            "tripId" TEXT,
+            "month" TEXT NOT NULL,
+            "status" TEXT NOT NULL CHECK ("status" IN ('COMPLETED', 'SKIPPED')),
+            "stage" TEXT NOT NULL CHECK ("stage" IN ('CHECKOUT', 'DURING_TRIP', 'CHECKIN')),
+            "performedById" TEXT,
+            "performedByName" TEXT,
+            "performedAt" TEXT NOT NULL,
+            "items" TEXT,
+            "hasIssues" INTEGER NOT NULL DEFAULT 0,
+            "hasUnresolvedIssues" INTEGER NOT NULL DEFAULT 0,
+            "skipReason" TEXT,
+            "createdAt" TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        )
+    `);
+    await db.execute(`CREATE INDEX IF NOT EXISTS idx_VehicleMechanicalCheck_vehicle_month ON "VehicleMechanicalCheck" (vehicleId, month, performedAt DESC)`);
+    await db.execute(`CREATE INDEX IF NOT EXISTS idx_VehicleMechanicalCheck_trip ON "VehicleMechanicalCheck" (tripId)`);
     if (!vehicleCols.rows.some(r => r.name === 'nextDesinfMaxDate')) {
         await db.execute(`ALTER TABLE "Vehicle" ADD COLUMN "nextDesinfMaxDate" TEXT`);
         console.log('  ↳ Migration : colonne Vehicle.nextDesinfMaxDate ajoutée');

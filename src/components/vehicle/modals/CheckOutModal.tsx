@@ -1,9 +1,15 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { KeyRound, Lock, Siren, TriangleAlert, Wifi, X } from 'lucide-react';
+import { ClipboardCheck, KeyRound, Lock, Siren, TriangleAlert, Wifi, X } from 'lucide-react';
 import { Vehicle } from '@/app/vehicles/[id]/types';
 import { isVehicleConnected } from '@/app/vehicles/[id]/utils';
 
 import ChecklistItems from '../ChecklistItems';
+import MechanicalCheckForm, {
+    createInitialMechanicalCheckFormValue,
+    toMechanicalCheckSubmission,
+    validateMechanicalCheckFormValue,
+    type MechanicalCheckFormValue,
+} from '@/components/vehicle/MechanicalCheckForm';
 import DataCorrectionFields from '@/components/vehicle/DataCorrectionFields';
 import UserCombobox from '@/components/ui/UserCombobox';
 import PhotoPicker from '@/components/ui/PhotoPicker';
@@ -51,6 +57,11 @@ export default function CheckOutModal({ vehicle, onClose, onSuccess, onRefetch }
 
     // Custom checklist responses
     const [checklistOut, setChecklistOut] = useState<Record<string, boolean>>({});
+    // Vérification mécanique mensuelle (optionnelle au départ, réalisable aussi pendant la sortie ou au retour)
+    const mechanicalCheckDue = vehicle.mechanicalCheckStatus?.due === true;
+    const [doMechanicalCheckNow, setDoMechanicalCheckNow] = useState(false);
+    const [mechanicalCheckForm, setMechanicalCheckForm] = useState<MechanicalCheckFormValue>(createInitialMechanicalCheckFormValue);
+    const [mechanicalCheckError, setMechanicalCheckError] = useState<string | null>(null);
 
     const [dataIncorrect, setDataIncorrect] = useState(false);
     // Chaîne vide autorisée : un champ vidé doit rester vide (et bloquer la validation
@@ -155,6 +166,14 @@ export default function CheckOutModal({ vehicle, onClose, onSuccess, onRefetch }
 
     function handleSubmit(e: React.FormEvent) {
         e.preventDefault();
+        if (mechanicalCheckDue && doMechanicalCheckNow) {
+            const err = validateMechanicalCheckFormValue(mechanicalCheckForm, false);
+            if (err) {
+                setMechanicalCheckError(err);
+                return;
+            }
+            setMechanicalCheckError(null);
+        }
         if (photosRequired && photos.length === 0) {
             setShowPhotosRequired(true);
             return;
@@ -221,6 +240,9 @@ export default function CheckOutModal({ vehicle, onClose, onSuccess, onRefetch }
                     correctedMileage: dataIncorrect && correctedMileage !== '' ? correctedMileage : undefined,
                     correctedFuel: dataIncorrect ? correctedFuel : undefined,
                     confirmMileageDecrease: confirmMileageDecrease || undefined,
+                    mechanicalCheck: mechanicalCheckDue && doMechanicalCheckNow
+                        ? toMechanicalCheckSubmission(mechanicalCheckForm)
+                        : undefined,
                 }),
             });
 
@@ -426,6 +448,54 @@ export default function CheckOutModal({ vehicle, onClose, onSuccess, onRefetch }
                                 responses={checklistOut}
                                 onChange={setChecklistOut}
                             />
+
+                            {mechanicalCheckDue && (
+                                <div className="form-group" style={{ marginTop: 12 }}>
+                                    <div className="alerte attente" role="status">
+                                        <ClipboardCheck size={18} aria-hidden="true" />
+                                        <div style={{ display: 'grid', gap: 8, width: '100%' }}>
+                                            <div>
+                                                <strong>Vérification mécanique mensuelle attendue</strong>
+                                                <div style={{ fontSize: 13 }}>
+                                                    Aucune vérification mécanique n&apos;a encore été réalisée ce mois-ci pour ce véhicule. Vous pouvez la faire maintenant, pendant l&apos;emprunt ou au retour.
+                                                </div>
+                                            </div>
+                                            <div>
+                                                <button
+                                                    type="button"
+                                                    className="btn btn-secondary btn-sm"
+                                                    onClick={() => {
+                                                        setDoMechanicalCheckNow(v => !v);
+                                                        setMechanicalCheckError(null);
+                                                    }}
+                                                >
+                                                    <ClipboardCheck size={15} aria-hidden="true" />
+                                                    {doMechanicalCheckNow ? 'La faire plus tard' : 'Faire la vérification maintenant'}
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    {doMechanicalCheckNow && (
+                                        <div style={{ marginTop: 12 }}>
+                                            {mechanicalCheckError && (
+                                                <div className="alerte danger" role="alert" style={{ marginBottom: 10 }}>
+                                                    <TriangleAlert size={16} aria-hidden="true" />
+                                                    <span>{mechanicalCheckError}</span>
+                                                </div>
+                                            )}
+                                            <MechanicalCheckForm
+                                                value={mechanicalCheckForm}
+                                                onChange={next => {
+                                                    setMechanicalCheckForm(next);
+                                                    if (mechanicalCheckError) setMechanicalCheckError(null);
+                                                }}
+                                                disabled={submitting}
+                                                idPrefix="checkout-mech"
+                                            />
+                                        </div>
+                                    )}
+                                </div>
+                            )}
 
                             {/* Commentaires */}
                             <div className="form-group">

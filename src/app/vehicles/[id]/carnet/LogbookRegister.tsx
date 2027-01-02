@@ -1,6 +1,7 @@
 import type { KeyboardEvent } from 'react';
 import { CircleCheck, CornerDownRight, Pencil, Route, Siren, TriangleAlert, Wrench } from 'lucide-react';
 import { desinfBadge } from '@/components/vehicle/desinfBadge';
+import { mechanicalCheckBadgeProps } from '@/components/vehicle/MechanicalCheckDetails';
 import StatusBadge from '@/components/ui/StatusBadge';
 import type { LogbookEntry, LogbookIncident, LogbookTripRow, LogbookUpkeep } from '@/lib/logbook/types';
 import { calendarLabel, desinfLabel, hours, incidentDate, incidentLabel, incidentMention, number, periodLabel, shortDay, upkeepLabel } from './format';
@@ -108,7 +109,8 @@ function UpkeepCell({ upkeep }: { upkeep: LogbookUpkeep }) {
 }
 
 function TripCells({ trip }: { trip: LogbookTripRow }) {
-    const { checklist, desinfType } = trip;
+    const { checklist, desinfType, mechanicalCheck } = trip;
+    const mech = mechanicalCheck ? mechanicalCheckBadgeProps(mechanicalCheck) : null;
     return (
         <>
             <td role="gridcell">
@@ -128,7 +130,12 @@ function TripCells({ trip }: { trip: LogbookTripRow }) {
             <td role="gridcell" data-label="Checklist">
                 {checklist
                     ? <StatusBadge {...(checklist.checked === checklist.total ? { tone: 'succes', icon: CircleCheck } : { tone: 'attention', icon: TriangleAlert })}>{checklist.checked}/{checklist.total}</StatusBadge>
-                    : '—'}
+                    : (!mech ? '—' : null)}
+                {mech && (
+                    <StatusBadge tone={mech.tone} icon={mech.icon} className={styles.badge}>
+                        {mech.label}
+                    </StatusBadge>
+                )}
             </td>
             <td role="gridcell" data-label="Désinf.">
                 {desinfType
