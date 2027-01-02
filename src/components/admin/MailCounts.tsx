@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { Mail, TriangleAlert } from 'lucide-react';
 import type { MailDayCount } from '@/lib/mail/dailyCount';
+import TestMailButton from './TestMailButton';
 import styles from './MailCounts.module.css';
 
 interface MailCountsData {
@@ -28,6 +29,7 @@ function plural(count: number, word: string): string {
 export default function MailCounts({ refreshKey }: MailCountsProps) {
     const [data, setData] = useState<MailCountsData | null>(null);
     const [failed, setFailed] = useState(false);
+    const [testKey, setTestKey] = useState(0);
 
     useEffect(() => {
         const controller = new AbortController();
@@ -47,7 +49,7 @@ export default function MailCounts({ refreshKey }: MailCountsProps) {
             }
         })();
         return () => controller.abort();
-    }, [refreshKey]);
+    }, [refreshKey, testKey]);
 
     const today = data?.days[0];
 
@@ -91,11 +93,12 @@ export default function MailCounts({ refreshKey }: MailCountsProps) {
                         </table>
                     </div>
                     <p className={styles.hint}>
-                        Refusé : Gmail n’a pas accepté le mail ou n’a pas répondu. Quand Gmail bloque les envois ou ne
+                        Envoyé : Gmail a accepté le mail, ce qui ne garantit pas qu’il soit arrivé. Refusé : Gmail n’a pas accepté le mail ou n’a pas répondu. Quand Gmail bloque les envois ou ne
                         répond plus, les mails encore en attente sont abandonnés et ne sont pas comptés ici.
                     </p>
                 </>
             )}
+            <TestMailButton onDone={() => setTestKey(k => k + 1)} />
         </section>
     );
 }

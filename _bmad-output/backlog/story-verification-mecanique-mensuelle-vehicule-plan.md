@@ -111,7 +111,7 @@ deferred: []
 
 ## Tests
 
-- Commande lancée : `ob-verdict -- npx vitest run src/__tests__/integration/mail-audience.test.ts src/__tests__/integration/mail.test.ts src/__tests__/integration/mail-counts.test.ts src/__tests__/integration/mail-preferences.test.ts src/__tests__/integration/notifications-events.test.ts src/__tests__/integration/mechanical-check.test.ts src/__tests__/integration/checkin-maintenance.test.ts src/__tests__/integration/checkout-photos.test.ts src/__tests__/integration/qr-checklist.test.ts src/__tests__/integration/qr-second-driver.test.ts src/__tests__/integration/trips-second-driver.test.ts src/__tests__/integration/mcp-server.test.ts src/__tests__/unit/mail-notices.test.ts src/__tests__/unit/mechanicalCheck.test.ts src/__tests__/unit/mcp-catalog.test.ts src/__tests__/unit/mcp-compat.test.ts src/__tests__/unit/mcp-schema-extract.test.ts src/__tests__/unit/mcp-tools.test.ts src/__tests__/unit/no-emoji.test.ts src/__tests__/unit/logbookTimeline.test.ts src/__tests__/unit/logbookView.test.ts src/__tests__/components/MechanicalCheckForm.test.tsx src/__tests__/components/MechanicalCheckCard.test.tsx src/__tests__/components/QRVehiclePage.test.tsx src/__tests__/components/useVehicleDetail.test.tsx src/__tests__/components/QRVehicleInfoCard.test.tsx`
+- Commande lancée : `ob-verdict -- npx vitest run src/__tests__/unit/mechanicalCheck.test.ts src/__tests__/unit/mail-notices.test.ts src/__tests__/unit/no-emoji.test.ts src/__tests__/unit/mcp-catalog.test.ts src/__tests__/unit/mcp-compat.test.ts src/__tests__/unit/mcp-schema-extract.test.ts src/__tests__/unit/mcp-tools.test.ts src/__tests__/integration/mechanical-check.test.ts src/__tests__/integration/mail-audience.test.ts src/__tests__/integration/mail.test.ts src/__tests__/integration/test-mail.test.ts src/__tests__/components/MechanicalCheckForm.test.tsx src/__tests__/components/MechanicalCheckCard.test.tsx src/__tests__/components/QRVehiclePage.test.tsx src/__tests__/components/MailCounts.test.tsx`
 - `VERDICT: PASS (exit 0)`
 - Tests ajoutés / mis à jour :
   - `src/__tests__/integration/mail-audience.test.ts` : ajout de `mechanical-check-issues` et `mechanical-check-skipped` dans `EXPECTED` (`VEHICLES`) pour corriger l'échec du job `ci` (`rangs > chaque notification adressée à des rôles a les siens, les autres aucun`).
@@ -125,9 +125,9 @@ deferred: []
 
 ## Version
 
-- Ancienne version (`origin/main`) : `5.85.0` → Nouvelle version : `5.86.0`
+- Ancienne version (`origin/main`) : `5.86.0` → Nouvelle version : `5.87.0`
 - Entrée `CHANGELOG.md` :
-  - `## [5.86.0] — 31 décembre 2026` (avec note de mise à jour de base de données) : activation de la vérification mécanique mensuelle par véhicule, signalement au 1er emprunt du mois (fiche et QR), checklist 3 états avec précision obligatoire en cas de problème, esquive au retour avec motif obligatoire, carte et historique sur la fiche véhicule + trajet + carnet de bord (filtre « À vérifier »), notifications responsables véhicule en cas de problème ou d'esquive.
+  - `## [5.87.0] — 2 janvier 2027` (avec note de mise à jour de base de données) : activation de la vérification mécanique mensuelle par véhicule, signalement au 1er emprunt du mois (fiche et QR), checklist 3 états avec précision obligatoire en cas de problème, esquive au retour avec motif obligatoire, carte et historique sur la fiche véhicule + trajet + carnet de bord (filtre « À vérifier »), notifications responsables véhicule en cas de problème ou d'esquive.
 
 ## Auto Run Result
 

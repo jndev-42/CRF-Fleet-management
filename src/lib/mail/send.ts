@@ -14,17 +14,16 @@ import { getErrorMessage } from '@/lib/utils/error';
 import { currentMailEnv, mailMode, mailOrigin, staysInApp, TEST_RECIPIENT } from './mode';
 import type { MailCategory } from './categories';
 import { openMailCounter } from './dailyCount';
+import { alertMailFailure, type MailFailure } from './failureAlert';
 import { resolveNotice, type MailNotice } from './notices';
 import { acceptsMail } from './preference';
 import { absoluteLink, renderMail, type RenderedMail } from './render';
+import { accountFailure, describeError, GMAIL_UNREACHABLE, gmailAuth, isConnectionError, SENDER_NAME, SMTP_OPTIONS, type GmailAuth } from './smtp';
 import { unsubscribeLink } from './unsubscribe';
 
-const SENDER_NAME = 'Martine';
 const MAX_CONNECTIONS = 3;
 /** Une coupure peut toucher les connexions ouvertes en même temps : Gmail n'est jugé injoignable qu'au second tour. */
 const MAX_CONSECUTIVE_CONNECTION_FAILURES = 2 * MAX_CONNECTIONS;
-/** Les délais par défaut (2 à 10 minutes) dépassent la durée maximale de certaines routes (30 s). */
-const SMTP_TIMEOUT_MS = 10_000;
 
 export interface NotificationMail {
     userIds: string[];
@@ -47,10 +46,10 @@ export async function scheduleNotificationMail({ userIds, mail, url, ulId }: Not
         // À lire avant after() : la base démo recopie les adresses réelles.
         if (await isDemoRequest()) return;
 
-        const user = process.env.GMAIL_USER;
-        const pass = process.env.GMAIL_APP_PASSWORD;
-        if (!user || !pass) {
+        const auth = gmailAuth();
+        if (!auth) {
             console.warn('[mail] GMAIL_USER ou GMAIL_APP_PASSWORD absent : aucun mail envoyé.');
+            if (mode === 'real') after(() => alertMailFailure({ kind: 'blocked', cause: 'le compte Gmail n\'est pas configuré' }));
             return;
         }
 
@@ -62,7 +61,7 @@ export async function scheduleNotificationMail({ userIds, mail, url, ulId }: Not
                 if (planned.length === 0) return;
                 const isTest = mode !== 'real';
                 // Hors production, un seul mail : celui du premier destinataire prévu, à l'adresse de test.
-                await sendBatch({ user, pass }, (isTest ? planned.slice(0, 1) : planned).map(({ userId, address }) => ({
+                await sendBatch(auth, (isTest ? planned.slice(0, 1) : planned).map(({ userId, address }) => ({
                     address: isTest ? TEST_RECIPIENT : address,
                     mail: renderMail({
                         ...notice,
@@ -128,44 +127,9 @@ async function findRecipients(userIds: string[], ulId: string | undefined, categ
     return Array.from(byAddress.values());
 }
 
-interface MailError {
-    code?: string;
-    responseCode?: number;
-    response?: string;
-}
-
-/** Codes seulement, jamais le message : une réponse SMTP contient l'adresse refusée. */
-function describeError(e: unknown): string {
-    const { code, responseCode, response } = (e ?? {}) as MailError;
-    const enhanced = enhancedCode(response);
-    const parts = [code, responseCode, enhanced].filter(Boolean);
-    return parts.length > 0 ? parts.join(' ') : e instanceof Error ? e.name : 'erreur inconnue';
-}
-
-/** Code SMTP étendu (ex. `5.4.5`) d'une réponse du serveur. */
-function enhancedCode(response: string | undefined): string | undefined {
-    return /^\d{3}[ -](\d\.\d{1,3}\.\d{1,3})\b/.exec(response ?? '')?.[1];
-}
-
-const CONNECTION_ERRORS = new Set(['ECONNECTION', 'ETIMEDOUT', 'ESOCKET', 'EDNS', 'ETLS']);
-
-/** Cause qui touche tout le compte, et non un destinataire : inutile de tenter les mails suivants. */
-function accountFailure(e: unknown): string | null {
-    const { code, responseCode, response } = (e ?? {}) as MailError;
-    if (code === 'EAUTH' || code === 'ENOAUTH') return 'authentification refusée';
-    if (enhancedCode(response) === '5.4.5') return 'quota atteint';
-    if (responseCode === 421 || responseCode === 454) return 'compte temporairement bloqué';
-    return null;
-}
-
 /** Mail vidé de la file à la fermeture du pool (nodemailer) : il n'a jamais été présenté à Gmail. */
 function wasNeverTried(e: unknown): boolean {
     return e instanceof Error && e.message === 'Connection pool was closed';
-}
-
-function isConnectionError(e: unknown): boolean {
-    const { code } = (e ?? {}) as MailError;
-    return code !== undefined && CONNECTION_ERRORS.has(code);
 }
 
 interface MailPool {
@@ -183,21 +147,15 @@ interface MailPool {
  */
 let sharedPool: MailPool | null = null;
 
-function acquirePool(auth: { user: string; pass: string }): MailPool {
+function acquirePool(auth: GmailAuth): MailPool {
     sharedPool ??= {
         transporter: createTransport({
+            ...SMTP_OPTIONS,
             pool: true,
-            host: 'smtp.gmail.com',
-            port: 465,
-            secure: true,
             auth,
             maxConnections: MAX_CONNECTIONS,
             // Une connexion coupée avant l'envoi est rouverte une fois ; un mail refusé ne repart jamais.
             maxRequeues: 1,
-            connectionTimeout: SMTP_TIMEOUT_MS,
-            greetingTimeout: SMTP_TIMEOUT_MS,
-            socketTimeout: SMTP_TIMEOUT_MS,
-            dnsTimeout: SMTP_TIMEOUT_MS,
         }),
         batches: 0,
         connectionFailures: 0,
@@ -220,10 +178,11 @@ interface AddressedMail {
 }
 
 /** Envoie chaque mail à son destinataire, un par message. Un refus isolé n'arrête pas les autres. */
-async function sendBatch(auth: { user: string; pass: string }, mails: AddressedMail[]): Promise<void> {
+async function sendBatch(auth: GmailAuth, mails: AddressedMail[]): Promise<void> {
     const pool = acquirePool(auth);
     const counter = openMailCounter();
     const queue = [...mails];
+    let failure: MailFailure | null = null;
     const worker = async () => {
         while (!pool.blocked) {
             const next = queue.shift();
@@ -244,13 +203,15 @@ async function sendBatch(auth: { user: string; pass: string }, mails: AddressedM
                 if (pool.blocked) return;
                 pool.connectionFailures = isConnectionError(e) ? pool.connectionFailures + 1 : 0;
                 const cause = pool.connectionFailures >= MAX_CONSECUTIVE_CONNECTION_FAILURES
-                    ? 'Gmail injoignable'
+                    ? GMAIL_UNREACHABLE
                     : accountFailure(e);
                 if (!cause) {
                     console.error('[mail] mail refusé :', describeError(e));
+                    failure ??= { kind: 'refused' };
                     continue;
                 }
                 pool.blocked = true;
+                failure = { kind: 'blocked', cause };
                 console.error(`[mail] envoi abandonné, ${cause} :`, describeError(e));
                 // Vide la file : sans cela, chaque mail en attente retenterait une connexion au compte bloqué.
                 pool.transporter.close();
@@ -262,5 +223,6 @@ async function sendBatch(auth: { user: string; pass: string }, mails: AddressedM
     } finally {
         releasePool(pool);
         await counter.close();
+        if (failure) await alertMailFailure(failure);
     }
 }

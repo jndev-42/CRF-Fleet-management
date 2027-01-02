@@ -76,6 +76,7 @@ describe('proxy — base démo configurée', () => {
         ['/api/trips/t1/refresh-renault', 'POST'],
         ['/api/push/subscriptions', 'POST'],
         ['/api/demo/refresh', 'POST'],
+        ['/api/audit-logs/test-mail', 'POST'],
     ])('403 sur la route externe %s (%s)', async (p, m) => {
         const res = run(req(p, m, true)) as Response;
         expect(res.status).toBe(403);
