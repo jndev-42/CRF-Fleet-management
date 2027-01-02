@@ -16,9 +16,13 @@ function getUrl(input: string | URL | Request): string {
     return String(input);
 }
 
+const futureYear = new Date().getFullYear() + 1;
+const futureExpiryIso = `${futureYear}-01-01`;
+const futureExpiryLabel = `01/01/${futureYear}`;
+
 const batches = [
     { id: 'batch-nodate', quantity: 15, expiryDate: null },
-    { id: 'batch-future', quantity: 5, expiryDate: '2027-01-01' },
+    { id: 'batch-future', quantity: 5, expiryDate: futureExpiryIso },
     { id: 'batch-expired', quantity: 3, expiryDate: '2020-01-01' },
 ];
 
@@ -65,7 +69,7 @@ describe('ItemBatchesModal', () => {
         mockFetch();
         render(<ItemBatchesModal itemId="item-1" itemName="Gants" onClose={vi.fn()} />);
 
-        expect(await screen.findByText('01/01/2027')).toBeTruthy();
+        expect(await screen.findByText(futureExpiryLabel)).toBeTruthy();
         expect(screen.getByText(/items sans date de péremption/).querySelector('strong')?.textContent).toBe('15');
     });
 
@@ -82,7 +86,7 @@ describe('ItemBatchesModal', () => {
         mockFetch();
         render(<ItemBatchesModal itemId="item-1" itemName="Gants" onClose={vi.fn()} />);
 
-        await screen.findByText('01/01/2027');
+        await screen.findByText(futureExpiryLabel);
         expect(screen.queryByTitle('+1')).toBeNull();
         expect(screen.queryByRole('button', { name: /Supprimer/ })).toBeNull();
     });
@@ -92,7 +96,7 @@ describe('ItemBatchesModal', () => {
         mockFetch();
         render(<ItemBatchesModal itemId="item-1" itemName="Gants" onClose={vi.fn()} />);
 
-        await screen.findByText('01/01/2027');
+        await screen.findByText(futureExpiryLabel);
         expect(screen.getAllByTitle('+1').length).toBeGreaterThan(0);
         expect(screen.getAllByRole('button', { name: /Supprimer/ }).length).toBeGreaterThan(0);
     });
@@ -102,7 +106,7 @@ describe('ItemBatchesModal', () => {
         const fetchMock = mockFetch();
         render(<ItemBatchesModal itemId="item-1" itemName="Gants" onClose={vi.fn()} />);
 
-        await screen.findByText('01/01/2027');
+        await screen.findByText(futureExpiryLabel);
         fireEvent.click(screen.getAllByTitle('+1')[0]);
 
         await waitFor(() => {
@@ -133,7 +137,7 @@ describe('ItemBatchesModal', () => {
         const fetchMock = mockFetch();
         render(<ItemBatchesModal itemId="item-1" itemName="Gants" onClose={vi.fn()} />);
 
-        await screen.findByText('01/01/2027');
+        await screen.findByText(futureExpiryLabel);
         const dateInput = document.querySelector('input[type="date"]') as HTMLInputElement;
         const qtyInput = document.querySelector('input[type="number"]') as HTMLInputElement;
         fireEvent.change(dateInput, { target: { value: '2027-06-01' } });
@@ -161,7 +165,7 @@ describe('ItemBatchesModal', () => {
         });
         const { container } = render(<ItemBatchesModal itemId="item-1" itemName="Gants" onClose={vi.fn()} />);
 
-        await screen.findByText('01/01/2027');
+        await screen.findByText(futureExpiryLabel);
         fireEvent.change(document.querySelector('input[type="date"]') as HTMLInputElement, { target: { value: '2027-06-01' } });
         fireEvent.change(document.querySelector('input[type="number"]') as HTMLInputElement, { target: { value: '20' } });
 

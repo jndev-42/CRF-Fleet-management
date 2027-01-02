@@ -111,9 +111,10 @@ deferred: []
 
 ## Tests
 
-- Commande lancée : `ob-verdict -- npx vitest run src/__tests__/unit/mechanicalCheck.test.ts src/__tests__/unit/mail-notices.test.ts src/__tests__/unit/no-emoji.test.ts src/__tests__/unit/mcp-catalog.test.ts src/__tests__/unit/mcp-compat.test.ts src/__tests__/unit/mcp-schema-extract.test.ts src/__tests__/unit/mcp-tools.test.ts src/__tests__/integration/mechanical-check.test.ts src/__tests__/integration/mail-audience.test.ts src/__tests__/integration/mail.test.ts src/__tests__/integration/test-mail.test.ts src/__tests__/components/MechanicalCheckForm.test.tsx src/__tests__/components/MechanicalCheckCard.test.tsx src/__tests__/components/QRVehiclePage.test.tsx src/__tests__/components/MailCounts.test.tsx`
+- Commande lancée : `ob-verdict -- npx vitest run src/__tests__/components/ItemBatchesModal.test.tsx`
 - `VERDICT: PASS (exit 0)`
 - Tests ajoutés / mis à jour :
+  - `src/__tests__/components/ItemBatchesModal.test.tsx` : calcul dynamique de la date future du lot `batch-future` (`new Date().getFullYear() + 1` au lieu de `'2027-01-01'` en dur, devenu périmé au 2 janvier 2027) pour corriger l'échec du job `ci` (`supprime un lot périmé après confirmation (admin)`).
   - `src/__tests__/integration/mail-audience.test.ts` : ajout de `mechanical-check-issues` et `mechanical-check-skipped` dans `EXPECTED` (`VEHICLES`) pour corriger l'échec du job `ci` (`rangs > chaque notification adressée à des rôles a les siens, les autres aucun`).
   - `src/__tests__/unit/mechanicalCheck.test.ts` : validation Zod (11 points requis, 3 états, commentaire obligatoire si `FIXED`/`UNRESOLVED`, esquive avec motif), figement des libellés serveur et calcul `hasIssues`/`hasUnresolvedIssues`, bascule de mois `parisMonth` en heure de Paris, notices mail N43/N44 et audience `VEHICLES`.
   - `src/__tests__/unit/mail-notices.test.ts` : ajout des textes attendus N43 (`mechanical-check-issues`) et N44 (`mechanical-check-skipped`) au catalogue vérifié (44 notifications, 46 textes).
