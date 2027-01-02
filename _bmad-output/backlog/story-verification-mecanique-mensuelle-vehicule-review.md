@@ -3,21 +3,24 @@
 - **Dépôt** : `jndev-42/CRF-Fleet-management`
 - **Branche** : `feature/issue-237`
 - **Story** : `_bmad-output/backlog/story-verification-mecanique-mensuelle-vehicule.md`
-- **Commit relu** : `5743d58ebda301a0739ab3f3dff4408169de04ed`
-- **Base comparée (`origin/main`)** : `a788e4e14496f8fee6cdef001598c714afd17ecd`
+- **Commit relu** : `35ac2e9fa805f653ecae8f9fdfd014d3ebdd4db8`
+- **Base comparée (`origin/main`)** : `537643f2b1af96579219972e87bab4db910c3310`
 - **Mode de revue** : `bmad-code-review` (`quick`, `no-code`, non interactive)
 
 ## Synthèse
 
-✅ Clean review — all lenses passed.
+> **Code review complete.** 0 `decision-needed`, 1 `patch`, 0 `defer`, 0 rejected.
 
-> **Code review complete.** 0 `decision-needed`, 0 `patch`, 0 `defer`, 0 rejected.
-
-Le correctif du commit `5743d58e` ajoute `'mechanical-check-issues'` et `'mechanical-check-skipped'` à la table `EXPECTED` (audience `VEHICLES`) dans `src/__tests__/integration/mail-audience.test.ts`, résolvant l'échec du job `ci` sur le test de cohérence des audiences mail sans régression sur le reste du diff.
+La fusion d'`origin/main` (`537643f2`) dans le commit `35ac2e9f` résout proprement les conflits (`CHANGELOG.md`, `package.json`, `package-lock.json`, `src/lib/mcp/catalog.generated.ts`) en conservant la version `5.86.0` de `main` et en passant la PR à la version `5.87.0`, sans marqueur de conflit résiduel ni régression sur les fonctionnalités de la story. Deux mentions documentaires de `v5.86.0` restent à aligner sur `v5.87.0` (section `## Mineurs`).
 
 ## Constats bloquants
 
 Aucun constat bloquant.
+
+## Mineurs
+
+- `CLAUDE.md:50` : remplacer `v5.86.0` par `v5.87.0` dans la mention « À EXÉCUTER AVANT LE DÉPLOIEMENT de la v5.86.0 » pour `scripts/add-vehicle-mechanical-check.ts`.
+- `scripts/add-vehicle-mechanical-check.ts:2,10` : remplacer `(v5.86.0)` (ligne 2) et `v5.86.0` (ligne 10) par `(v5.87.0)` et `v5.87.0` dans l'en-tête JSDoc du script de migration.
 
 ## Critères de la story non couverts
 
@@ -25,7 +28,7 @@ Aucun. Les 10 exigences, les contraintes (migration idempotente, libellés figé
 
 ## Corrections demandées
 
-- `[1]` (`La CI est en erreur`) — **Validé** : le commit `5743d58e` ajoute `'mechanical-check-issues'` et `'mechanical-check-skipped'` dans le tableau `VEHICLES` de `EXPECTED` dans `src/__tests__/integration/mail-audience.test.ts` (ligne 51), en alignement avec `AUDIENCES` dans `src/lib/mail/audience.ts` (lignes 46-47). Le plan de Dev enregistre `VERDICT: PASS (exit 0)` sur la relance incluant `src/__tests__/integration/mail-audience.test.ts`.
+- `[1]` (`résoud les conflits et re déploie en preview. la base de preview est down`) — **Validé** : la fusion d'`origin/main` (`537643f2`) est bien effectuée dans `35ac2e9f`, le conflit `CHANGELOG.md` est résolu (entrée `5.86.0` de `main` conservée, entrée de la PR portée en `5.87.0` en cohérence avec `package.json` et `package-lock.json`), le catalogue MCP (`src/lib/mcp/catalog.generated.ts`) inclut les routes de `main` et de la PR, aucun marqueur de conflit ne subsiste, et le plan de Dev rapporte `VERDICT: PASS (exit 0)`. Le redéploiement en preview et la recréation de la base de preview par la CI (`preview-db` puis `preview`) seront déclenchés par le push de livraison.
 
 ## Tests unitaires (plan de Dev)
 
@@ -51,7 +54,7 @@ aucun
 
 ## Version
 
-- Ancienne version (`origin/main`) : `5.85.0` → Nouvelle version : `5.86.0` (incrément mineur semver conforme, entrée `CHANGELOG.md` claire, orientée utilisateur et sans jargon technique).
+- Ancienne version (`origin/main`) : `5.86.0` → Nouvelle version : `5.87.0` (incrément mineur semver conforme, entrée `CHANGELOG.md` claire, orientée utilisateur et sans jargon technique).
 
 ## Conclusion
 
